@@ -2359,54 +2359,93 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Step 1 Banner: Subject Template Download Strip */}
-      <div className="bg-sky-50/70 border border-sky-200 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="font-display text-base font-bold text-slate-950">
-            1. Tải file cấu trúc mẫu chuẩn theo môn học ({subjectObj.name})
-          </h2>
-          <p className="text-xs text-slate-700 leading-relaxed max-w-2xl">
-            Tệp mẫu Word (.docx) đã điền sẵn danh sách Chuyên đề, Bài học thực tế của môn{' '}
-            <strong>{subjectObj.name}</strong> cùng ví dụ Trắc nghiệm và Tự luận giúp soạn nhanh không bị lỗi định dạng khi tải lên.
-          </p>
+      {/* Step 1 Banner: All-Subjects Template Selector & Download */}
+      <div className="bg-sky-50/80 border border-sky-200 rounded-xl p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="font-display text-base font-bold text-slate-950">
+              1. Chọn môn học & tải file cấu trúc mẫu chuẩn
+            </h2>
+            <p className="text-xs text-slate-700 leading-relaxed max-w-2xl">
+              Chọn bất kỳ môn học nào bên dưới để tải tệp mẫu Word (.docx) hoặc văn bản (.txt) đã điền sẵn đầy đủ danh sách{' '}
+              <strong>Chuyên đề ({topicsForSubject.length})</strong>,{' '}
+              <strong>Bài học ({data.lessons.filter((l) => l.subjectId === targetSubject).length})</strong> và{' '}
+              <strong>Bộ đề ({examsForSubject.length})</strong> của môn <strong>{subjectObj.name}</strong> cùng 4 câu mẫu (Trắc nghiệm, Tự luận, Đúng/Sai).
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={isDownloadingTemplate}
+              onClick={() => void handleDownloadWordTemplate()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+            >
+              <Download className="w-4 h-4" />
+              <span>
+                {isDownloadingTemplate
+                  ? 'Đang tạo tệp Word...'
+                  : `Tải mẫu Word (.docx) — ${subjectObj.name}`}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                downloadSubjectTextTemplate(subjectObj, data.topics, data.lessons, data.exams)
+              }
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 text-sky-900 text-xs font-semibold cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              <span>Tải mẫu (.txt) — {subjectObj.name}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRawText(buildSubjectTemplateText(subjectObj, data.topics, data.lessons, data.exams));
+                setPreviewOverrides({});
+                setImportNotice(null);
+                setImportError(null);
+              }}
+              className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+            >
+              Nạp mẫu vào khung nhập
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            disabled={isDownloadingTemplate}
-            onClick={() => void handleDownloadWordTemplate()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-          >
-            <Download className="w-4 h-4" />
-            <span>
-              {isDownloadingTemplate
-                ? 'Đang tạo tệp Word...'
-                : `Tải mẫu Word (.docx) — ${subjectObj.name}`}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              downloadSubjectTextTemplate(subjectObj, data.topics, data.lessons, data.exams)
-            }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 text-sky-900 text-xs font-semibold cursor-pointer"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>Tải mẫu (.txt)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setRawText(buildSubjectTemplateText(subjectObj, data.topics, data.lessons, data.exams));
-              setPreviewOverrides({});
-              setImportNotice(null);
-              setImportError(null);
-            }}
-            className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
-          >
-            Nạp mẫu vào khung nhập
-          </button>
+        {/* All-Subjects Picker Bar right inside Step 1 */}
+        <div className="pt-3 border-t border-sky-200/80 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-slate-700 mr-1">
+            Chọn môn học ({data.subjects.length} môn):
+          </span>
+          {data.subjects.map((s) => {
+            const isSelected = s.id === targetSubject;
+            const sTopicCount = data.topics.filter((t) => t.subjectId === s.id).length;
+            const sLessonCount = data.lessons.filter((l) => l.subjectId === s.id).length;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => {
+                  setTargetSubject(s.id);
+                  setDefaultTopicId('');
+                  setDefaultLessonId('');
+                  setSelectedExistingExamIds([]);
+                  setPreviewOverrides({});
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-sky-200 hover:border-sky-400 hover:bg-sky-50'
+                }`}
+              >
+                <span>{s.name}</span>
+                <span className={`ml-1.5 font-mono text-[11px] ${isSelected ? 'text-sky-200' : 'text-slate-400'}`}>
+                  ({sTopicCount} CĐ · {sLessonCount} bài)
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

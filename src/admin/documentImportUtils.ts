@@ -534,10 +534,15 @@ interface SubjectSampleSet {
   q2Sol: string;
   q3Prompt: string;
   q3Model: string;
+  q4Prompt: string;
+  q4Statements: [
+    { text: string; isTrue: boolean },
+    { text: string; isTrue: boolean },
+  ];
 }
 
-function getSubjectSamples(subjectId: SubjectId): SubjectSampleSet {
-  switch (subjectId) {
+function getSubjectSamples(subject: SubjectMeta): SubjectSampleSet {
+  switch (subject.id) {
     case 'toan':
       return {
         q1Prompt: 'Giá trị của chữ số 7 trong số 572 418 là bao nhiêu?',
@@ -557,6 +562,11 @@ function getSubjectSamples(subjectId: SubjectId): SubjectSampleSet {
           'Một thư viện có 245 quyển sách Toán và nhiều hơn sách Tiếng Việt 38 quyển. Hỏi thư viện có tất cả bao nhiêu quyển sách của cả hai môn?',
         q3Model:
           'Số quyển sách Tiếng Việt là: 245 - 38 = 207 (quyển). Tổng số quyển sách cả hai môn là: 245 + 207 = 452 (quyển). Đáp số: 452 quyển sách.',
+        q4Prompt: 'Xác định tính Đúng hoặc Sai cho mỗi nhận định sau về đơn vị đo khối lượng:',
+        q4Statements: [
+          { text: '1 tấn bằng 1 000 ki-lô-gam', isTrue: true },
+          { text: '2 yến bằng 200 ki-lô-gam', isTrue: false },
+        ],
       };
     case 'tieng_viet':
       return {
@@ -576,6 +586,11 @@ function getSubjectSamples(subjectId: SubjectId): SubjectSampleSet {
         q3Prompt: 'Viết 3 đến 4 câu nêu cảm nghĩ của em về một người bạn thân ở lớp.',
         q3Model:
           'Ở lớp em có một người bạn rất thân tên là Minh. Bạn ấy luôn vui vẻ, chăm học và sẵn sàng giúp đỡ bạn bè mỗi khi gặp bài khó. Em rất quý mến Minh và mong hai đứa sẽ luôn là bạn tốt của nhau.',
+        q4Prompt: 'Xác định tính Đúng hoặc Sai cho mỗi nhận định sau về từ loại Tiếng Việt:',
+        q4Statements: [
+          { text: 'Danh từ là những từ chỉ sự vật (người, vật, hiện tượng tự nhiên, thời gian)', isTrue: true },
+          { text: 'Từ "rực rỡ" là động từ chỉ trạng thái', isTrue: false },
+        ],
       };
     case 'khoa_hoc':
       return {
@@ -595,6 +610,11 @@ function getSubjectSamples(subjectId: SubjectId): SubjectSampleSet {
         q3Prompt: 'Hãy nêu 3 việc làm cụ thể em có thể thực hiện để tiết kiệm nước sạch hằng ngày.',
         q3Model:
           'Khóa vòi nước ngay khi đang đánh răng hoặc xà phòng tay; kiểm tra và báo người lớn sửa ngay vòi nước bị rò rỉ; tận dụng nước vo gạo để tưới cây cảnh.',
+        q4Prompt: 'Xác định tính Đúng hoặc Sai cho các nhận định sau về không khí và ánh sáng:',
+        q4Statements: [
+          { text: 'Không khí trong suốt, không màu, không mùi và không vị', isTrue: true },
+          { text: 'Âm thanh không thể truyền qua chất lỏng hoặc chất rắn', isTrue: false },
+        ],
       };
     case 'lich_su_dia_li':
       return {
@@ -609,6 +629,11 @@ function getSubjectSamples(subjectId: SubjectId): SubjectSampleSet {
         q3Prompt: 'Kể tên hai nét văn hóa hoặc địa danh tiêu biểu ở vùng Đồng bằng Bắc Bộ mà em đã học.',
         q3Model:
           'Hai nét tiêu biểu ở vùng Đồng bằng Bắc Bộ là Thăng Long – Hà Nội với Văn Miếu – Quốc Tử Giám và loại hình dân ca Quan họ Bắc Ninh.',
+        q4Prompt: 'Xác định tính Đúng hoặc Sai cho các phát biểu sau về Lịch sử và Địa lí Việt Nam:',
+        q4Statements: [
+          { text: 'Phố cổ Hội An thuộc vùng Duyên hải miền Trung', isTrue: true },
+          { text: 'Đền Hùng nằm ở vùng Đồng bằng Nam Bộ', isTrue: false },
+        ],
       };
     case 'cong_nghe':
       return {
@@ -633,19 +658,29 @@ function getSubjectSamples(subjectId: SubjectId): SubjectSampleSet {
         q3Prompt: 'Nêu các bước cơ bản để chăm sóc một chậu cây cảnh ở gia đình em.',
         q3Model:
           'Cần đặt chậu cây ở nơi có ánh sáng phù hợp, tưới nước vừa đủ ẩm hằng ngày, tỉa bỏ lá vàng úa và định kỳ bón thêm phân hữu cơ cho cây phát triển tốt.',
+        q4Prompt: 'Xác định tính Đúng hoặc Sai khi trồng và chăm sóc hoa, cây cảnh trong chậu:',
+        q4Statements: [
+          { text: 'Cần chọn giá thể tơi xốp, thoát nước tốt khi trồng hoa trong chậu', isTrue: true },
+          { text: 'Tưới thật nhiều nước ngập mặt chậu mỗi ngày sẽ giúp mọi loại cây lớn nhanh hơn', isTrue: false },
+        ],
       };
     default:
       return {
-        q1Prompt: 'Câu hỏi trắc nghiệm mẫu số 1 thuộc môn học này là gì?',
+        q1Prompt: `Câu hỏi trắc nghiệm mẫu số 1 thuộc môn ${subject.name} là gì?`,
         q1Opts: ['Phương án A', 'Phương án B (đúng)', 'Phương án C', 'Phương án D'],
         q1Ans: 'B',
-        q1Sol: 'Giải thích ngắn gọn lý do chọn phương án B.',
-        q2Prompt: 'Câu hỏi trắc nghiệm mẫu số 2 (chỉ gắn Chuyên đề & Bài học, không gắn Bộ đề)?',
+        q1Sol: `Giải thích ngắn gọn lý do chọn phương án B theo kiến thức môn ${subject.name}.`,
+        q2Prompt: `Câu hỏi trắc nghiệm mẫu số 2 môn ${subject.name} (chỉ gắn Chuyên đề & Bài học, không gắn Bộ đề)?`,
         q2Opts: ['Lựa chọn 1', 'Lựa chọn 2', 'Lựa chọn 3 (đúng)', 'Lựa chọn 4'],
         q2Ans: 'C',
         q2Sol: 'Giải thích ngắn gọn lý do chọn phương án C.',
-        q3Prompt: 'Hãy trình bày ngắn gọn nội dung trọng tâm của bài học này.',
-        q3Model: 'Học sinh nêu được đầy đủ các ý cốt lõi của bài học.',
+        q3Prompt: `Hãy trình bày ngắn gọn nội dung trọng tâm của bài học môn ${subject.name}.`,
+        q3Model: `Học sinh nêu được đầy đủ các ý cốt lõi của bài học môn ${subject.name}.`,
+        q4Prompt: `Xác định tính Đúng hoặc Sai cho các phát biểu mẫu sau của môn ${subject.name}:`,
+        q4Statements: [
+          { text: 'Phát biểu mẫu đúng số 1', isTrue: true },
+          { text: 'Phát biểu mẫu sai số 2', isTrue: false },
+        ],
       };
   }
 }
@@ -665,7 +700,7 @@ export function buildSubjectTemplateText(
   const lesson1 = sLessons.find((l) => l.topicId === sTopics[0]?.id)?.title ?? sLessons[0]?.title ?? 'Bài 1';
   const lesson2 = sLessons.find((l) => l.topicId === sTopics[1]?.id)?.title ?? sLessons[1]?.title ?? lesson1;
   const exam1 = sExams[0]?.title ?? 'Không';
-  const samples = getSubjectSamples(subject.id);
+  const samples = getSubjectSamples(subject);
 
   return [
     `# MẪU NHẬP NGÂN HÀNG CÂU HỎI — MÔN ${subject.name.toUpperCase()}`,
@@ -673,15 +708,16 @@ export function buildSubjectTemplateText(
     `# 1. Mỗi câu bắt đầu bằng "Câu 1:", "Câu 2:", ... và cách nhau 1 dòng trống.`,
     `# 2. Ghi rõ "Chuyên đề:" và "Bài học:" đúng theo danh sách bên dưới để tự động liên kết.`,
     `# 3. Dòng "Bộ đề:" KHÔNG BẮT BUỘC — ghi "Không" hoặc bỏ trống nếu chỉ muốn lưu vào ngân hàng theo Chuyên đề/Bài học.`,
-    `# 4. Với trắc nghiệm: ghi A. B. C. D. và ghi dòng "Đáp án: B" (hoặc thêm dấu * vào cuối đáp án đúng).`,
-    `# 5. Với tự luận: ghi "Loại: Tự luận" và dòng "Đáp án mẫu: ...".`,
+    `# 4. Hỗ trợ 3 dạng: "Loại: Trắc nghiệm" (A/B/C/D + Đáp án:), "Loại: Tự luận" (Đáp án mẫu:), "Loại: Đúng/Sai" (a) ... [Đúng]).`,
     `#`,
-    `# DANH SÁCH CHUYÊN ĐỀ HIỆN CÓ (${subject.name}):`,
-    ...sTopics.map((t) => `#   - ${t.title}`),
+    `# DANH SÁCH CHUYÊN ĐỀ HIỆN CÓ — ${subject.name} (${sTopics.length} chuyên đề):`,
+    ...(sTopics.length > 0 ? sTopics.map((t) => `#   - ${t.title}`) : [`#   - (Chưa có chuyên đề nào)`]),
     `#`,
-    `# DANH SÁCH BÀI HỌC HIỆN CÓ (${subject.name}):`,
-    ...sLessons.slice(0, 12).map((l) => `#   - ${l.title}`),
-    sLessons.length > 12 ? `#   ... (và ${sLessons.length - 12} bài học khác trong hệ thống)` : `#`,
+    `# DANH SÁCH BÀI HỌC HIỆN CÓ — ${subject.name} (${sLessons.length} bài học):`,
+    ...(sLessons.length > 0 ? sLessons.map((l) => `#   - ${l.title}`) : [`#   - (Chưa có bài học nào)`]),
+    `#`,
+    `# DANH SÁCH BỘ ĐỀ HIỆN CÓ — ${subject.name} (${sExams.length} bộ đề):`,
+    ...(sExams.length > 0 ? sExams.map((e) => `#   - ${e.title}`) : [`#   - (Chưa có bộ đề nào — để "Bộ đề: Không")`]),
     `#`,
     TEMPLATE_START_MARKER,
     ``,
@@ -719,6 +755,15 @@ export function buildSubjectTemplateText(
     `Điểm: 2`,
     `Đáp án mẫu: ${samples.q3Model}`,
     `Lời giải: ${samples.q3Model}`,
+    ``,
+    `Câu 4: ${samples.q4Prompt}`,
+    `Chuyên đề: ${topic2}`,
+    `Bài học: ${lesson2}`,
+    `Bộ đề: Không`,
+    `Loại: Đúng/Sai`,
+    `Điểm: 1`,
+    `a) ${samples.q4Statements[0].text} [${samples.q4Statements[0].isTrue ? 'Đúng' : 'Sai'}]`,
+    `b) ${samples.q4Statements[1].text} [${samples.q4Statements[1].isTrue ? 'Đúng' : 'Sai'}]`,
   ].join('\n');
 }
 
@@ -733,7 +778,7 @@ function triggerBlobDownload(blob: Blob, fileName: string) {
 
 /**
  * Generates and downloads a real Microsoft Word (.docx) structured template
- * customized with the selected subject's real Topics, Lessons, and Sample Questions.
+ * customized with the selected subject's full Topics, Lessons, Exams, and Sample Questions.
  */
 export async function downloadSubjectWordTemplate(
   subject: SubjectMeta,
@@ -750,7 +795,7 @@ export async function downloadSubjectWordTemplate(
   const lesson1 = sLessons.find((l) => l.topicId === sTopics[0]?.id)?.title ?? sLessons[0]?.title ?? 'Bài 1';
   const lesson2 = sLessons.find((l) => l.topicId === sTopics[1]?.id)?.title ?? sLessons[1]?.title ?? lesson1;
   const exam1 = sExams[0]?.title ?? 'Không';
-  const samples = getSubjectSamples(subject.id);
+  const samples = getSubjectSamples(subject);
 
   const makeLine = (text: string, bold = false) =>
     new Paragraph({
@@ -782,11 +827,20 @@ export async function downloadSubjectWordTemplate(
           makeLine('4. Hỗ trợ 3 dạng: "Loại: Trắc nghiệm" (A/B/C/D + Đáp án:), "Loại: Tự luận" (Đáp án mẫu:), "Loại: Đúng/Sai" (a) ... [Đúng]).'),
           makeLine('5. Sau khi soạn xong trong Word, lưu file .docx (hoặc xuất ra .pdf) rồi tải trực tiếp vào mục Nhập tài liệu.'),
           new Paragraph({ text: '' }),
-          makeLine(`DANH SÁCH CHUYÊN ĐỀ MÔN ${subject.name.toUpperCase()}:`, true),
-          ...sTopics.map((t) => makeLine(`• ${t.title}`)),
+          makeLine(`DANH SÁCH CHUYÊN ĐỀ MÔN ${subject.name.toUpperCase()} (${sTopics.length} chuyên đề):`, true),
+          ...(sTopics.length > 0
+            ? sTopics.map((t) => makeLine(`• ${t.title}`))
+            : [makeLine('• (Chưa có chuyên đề nào)')]),
           new Paragraph({ text: '' }),
-          makeLine(`DANH SÁCH BÀI HỌC TIÊU BIỂU MÔN ${subject.name.toUpperCase()}:`, true),
-          ...sLessons.slice(0, 15).map((l) => makeLine(`• ${l.title}`)),
+          makeLine(`DANH SÁCH BÀI HỌC MÔN ${subject.name.toUpperCase()} (${sLessons.length} bài học):`, true),
+          ...(sLessons.length > 0
+            ? sLessons.map((l) => makeLine(`• ${l.title}`))
+            : [makeLine('• (Chưa có bài học nào)')]),
+          new Paragraph({ text: '' }),
+          makeLine(`DANH SÁCH BỘ ĐỀ MÔN ${subject.name.toUpperCase()} (${sExams.length} bộ đề):`, true),
+          ...(sExams.length > 0
+            ? sExams.map((e) => makeLine(`• ${e.title}`))
+            : [makeLine('• (Chưa có bộ đề nào — ghi "Bộ đề: Không")')]),
           new Paragraph({ text: '' }),
           makeLine(TEMPLATE_START_MARKER, true),
           new Paragraph({ text: '' }),
@@ -830,6 +884,21 @@ export async function downloadSubjectWordTemplate(
           makeLine('Điểm: 2'),
           makeLine(`Đáp án mẫu: ${samples.q3Model}`),
           makeLine(`Lời giải: ${samples.q3Model}`),
+          new Paragraph({ text: '' }),
+
+          // Sample 4: Multi-part True/False
+          makeLine(`Câu 4: ${samples.q4Prompt}`, true),
+          makeLine(`Chuyên đề: ${topic2}`),
+          makeLine(`Bài học: ${lesson2}`),
+          makeLine('Bộ đề: Không'),
+          makeLine('Loại: Đúng/Sai'),
+          makeLine('Điểm: 1'),
+          makeLine(
+            `a) ${samples.q4Statements[0].text} [${samples.q4Statements[0].isTrue ? 'Đúng' : 'Sai'}]`,
+          ),
+          makeLine(
+            `b) ${samples.q4Statements[1].text} [${samples.q4Statements[1].isTrue ? 'Đúng' : 'Sai'}]`,
+          ),
         ],
       },
     ],
