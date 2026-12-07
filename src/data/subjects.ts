@@ -3,6 +3,9 @@ import { SubjectMeta, SubjectId } from '../types/curriculum';
 export const WORLD_MAP_BACKDROP_URL =
   '/src/assets/images/world_map_backdrop_1796552388194.jpg';
 
+export const TRAINING_VALLEY_HERO_URL =
+  '/src/assets/images/training_valley_hero_1796638808377.jpg';
+
 export const SUBJECTS: SubjectMeta[] = [
   {
     id: 'toan',
@@ -33,6 +36,21 @@ export const SUBJECTS: SubjectMeta[] = [
     accentBorderClass: 'border-amber-300',
     accentSoftBgClass: 'bg-amber-50',
     shadowHex: '#b45309',
+  },
+  {
+    id: 'tieng_anh',
+    name: 'Tiếng Anh',
+    islandName: 'Đảo Tháp Đồng Hồ Ngôn Ngữ',
+    tagline: 'Bài thi nghe · Sắp xếp câu · Nối từ · Nhìn tranh',
+    description:
+      'Luyện nghe hiểu phát âm chuẩn, sắp xếp từ thành câu hoàn chỉnh, nối từ với nghĩa hoặc hình ảnh và trả lời câu hỏi nhìn tranh.',
+    imageUrl: '/src/assets/images/island_tieng_anh_1796552392278.jpg',
+    accentHex: '#4f46e5',
+    accentBgClass: 'bg-indigo-600',
+    accentTextClass: 'text-indigo-800',
+    accentBorderClass: 'border-indigo-300',
+    accentSoftBgClass: 'bg-indigo-50',
+    shadowHex: '#3730a3',
   },
   {
     id: 'khoa_hoc',
@@ -78,21 +96,6 @@ export const SUBJECTS: SubjectMeta[] = [
     accentBorderClass: 'border-teal-300',
     accentSoftBgClass: 'bg-teal-50',
     shadowHex: '#0f766e',
-  },
-  {
-    id: 'tieng_anh',
-    name: 'Tiếng Anh',
-    islandName: 'Đảo Tháp Đồng Hồ Ngôn Ngữ',
-    tagline: 'Bài thi nghe · Sắp xếp câu · Nối từ · Nhìn tranh',
-    description:
-      'Luyện nghe hiểu phát âm chuẩn, sắp xếp từ thành câu hoàn chỉnh, nối từ với nghĩa hoặc hình ảnh và trả lời câu hỏi nhìn tranh.',
-    imageUrl: '/src/assets/images/island_tieng_anh_1796552392278.jpg',
-    accentHex: '#4f46e5',
-    accentBgClass: 'bg-indigo-600',
-    accentTextClass: 'text-indigo-800',
-    accentBorderClass: 'border-indigo-300',
-    accentSoftBgClass: 'bg-indigo-50',
-    shadowHex: '#3730a3',
   },
   {
     id: 'toan_violympic',

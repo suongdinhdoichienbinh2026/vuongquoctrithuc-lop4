@@ -13,10 +13,11 @@ import {
   Sparkles,
   Timer,
   Flag,
+  Mountain,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
-import { QuestionGradeResult, SavedSession, StudyMode } from '../../types/curriculum';
+import { QuestionGradeResult, SavedSession, StudyMode, SubjectId } from '../../types/curriculum';
 import { gradeQuestion } from '../../utils/gradingEngine';
 import {
   playPerfectFanfare,
@@ -26,8 +27,13 @@ import {
 interface SummaryViewProps {
   session: SavedSession;
   soundEnabled: boolean;
+  valleyUpdateSummary?: {
+    newlyAddedCount: number;
+    newlyMasteredCount: number;
+  } | null;
   onRetryWrongOnly: (wrongIds: string[]) => void;
   onRetryAll: (overrideStudyMode?: StudyMode) => void;
+  onOpenValley: (subjectId?: SubjectId) => void;
   onBackToCatalog: () => void;
   onBackToMap: () => void;
 }
@@ -41,8 +47,10 @@ function formatDuration(seconds: number): string {
 export const SummaryView: React.FC<SummaryViewProps> = ({
   session,
   soundEnabled,
+  valleyUpdateSummary,
   onRetryWrongOnly,
   onRetryAll,
+  onOpenValley,
   onBackToCatalog,
   onBackToMap,
 }) => {
@@ -137,6 +145,30 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                 <Timer className="w-4 h-4 text-amber-700 shrink-0" />
                 <span>Hết thời gian làm bài — Hệ thống đã tự động nộp bài và công bố kết quả.</span>
               </div>
+            )}
+
+            {valleyUpdateSummary && valleyUpdateSummary.newlyMasteredCount > 0 && (
+              <div className="mt-2 inline-flex items-center gap-2 rounded-xl bg-emerald-100 border border-emerald-300 px-3.5 py-2 text-sm font-bold text-emerald-950">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span>
+                  Chúc mừng! Con vừa chinh phục thành công{' '}
+                  {valleyUpdateSummary.newlyMasteredCount} câu sai trong Thung lũng Rèn luyện.
+                </span>
+              </div>
+            )}
+
+            {wrongOrPartialIds.length > 0 && (
+              <p className="text-sm font-semibold text-slate-600 pt-1">
+                {wrongOrPartialIds.length} câu chưa đúng đã được lưu tự động vào{' '}
+                <button
+                  type="button"
+                  onClick={() => onOpenValley(session.subjectId)}
+                  className="text-emerald-800 underline hover:text-emerald-950 font-bold cursor-pointer"
+                >
+                  Thung lũng Rèn luyện
+                </button>{' '}
+                để con chọn ôn lại theo môn học và bài học bất cứ lúc nào.
+              </p>
             )}
           </div>
 
@@ -236,6 +268,14 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
               <span>Thử sức Đấu trường thi thử</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => onOpenValley(session.subjectId)}
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-50 border-2 border-emerald-300 hover:bg-emerald-100 text-emerald-950 text-base font-bold cursor-pointer"
+          >
+            <Mountain className="w-5 h-5 text-emerald-700" />
+            <span>Thung lũng Rèn luyện</span>
+          </button>
           <button
             type="button"
             onClick={onBackToCatalog}

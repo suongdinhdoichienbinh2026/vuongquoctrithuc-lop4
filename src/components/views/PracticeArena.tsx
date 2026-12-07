@@ -21,6 +21,7 @@ import { getQuestionTypeLabel } from '../../data/questionBank';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import {
   MultipleChoiceAnswer,
+  Question,
   QuestionGradeResult,
   SavedSession,
   UserAnswer,
@@ -42,6 +43,12 @@ interface PracticeArenaProps {
   soundEnabled: boolean;
   onToggleSound: () => void;
   onUpdateSession: (next: SavedSession) => void;
+  onQuestionChecked?: (
+    sessionId: string,
+    sourceTitle: string,
+    question: Question,
+    grade: QuestionGradeResult,
+  ) => void;
   onSaveAndExit: (session: SavedSession) => Promise<void>;
   onFinishSession: (
     completedSession: SavedSession,
@@ -61,6 +68,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   soundEnabled,
   onToggleSound,
   onUpdateSession,
+  onQuestionChecked,
   onSaveAndExit,
   onFinishSession,
 }) => {
@@ -222,6 +230,13 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       playWrongSound(soundEnabled);
     }
 
+    onQuestionChecked?.(
+      session.sessionId,
+      session.targetTitle,
+      currentQuestion,
+      grade,
+    );
+
     onUpdateSession({
       ...session,
       checkedMap: { ...session.checkedMap, [currentQuestion.id]: true },
@@ -233,6 +248,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     elapsed,
     isCurrentChecked,
     isMockExam,
+    onQuestionChecked,
     onUpdateSession,
     session,
     soundEnabled,

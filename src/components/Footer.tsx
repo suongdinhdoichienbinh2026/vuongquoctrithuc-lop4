@@ -2,7 +2,7 @@ import React from 'react';
 import { useSharedCurriculum } from '../firebase/sharedCurriculumContext';
 
 interface FooterProps {
-  onNavigate: (route: 'map' | 'catalog' | 'progress' | 'admin') => void;
+  onNavigate: (route: 'map' | 'catalog' | 'valley' | 'progress' | 'admin') => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
@@ -36,6 +36,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             className="hover:text-sky-700 transition-colors cursor-pointer"
           >
             Mục lục bài học
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('valley')}
+            className="hover:text-emerald-700 transition-colors cursor-pointer"
+          >
+            Thung lũng Rèn luyện
           </button>
           <button
             type="button"

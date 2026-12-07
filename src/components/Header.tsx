@@ -2,25 +2,43 @@ import React, { useState } from 'react';
 import { LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../firebase/authContext';
 
-export type AppRoute = 'map' | 'catalog' | 'progress' | 'admin' | 'practice' | 'summary';
+export type AppRoute =
+  | 'map'
+  | 'catalog'
+  | 'valley'
+  | 'progress'
+  | 'admin'
+  | 'practice'
+  | 'summary';
+
+export type NavRoute = 'map' | 'catalog' | 'valley' | 'progress' | 'admin';
 
 interface HeaderProps {
   activeRoute: AppRoute;
-  onNavigate: (route: 'map' | 'catalog' | 'progress' | 'admin') => void;
+  pendingWrongCount?: number;
+  onNavigate: (route: NavRoute) => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ activeRoute, onNavigate }) => {
+export const Header: React.FC<HeaderProps> = ({
+  activeRoute,
+  pendingWrongCount = 0,
+  onNavigate,
+}) => {
   const { user, isOwner, signOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const navItems: { id: 'map' | 'catalog' | 'progress' | 'admin'; label: string }[] = [
+  const navItems: { id: NavRoute; label: string }[] = [
     { id: 'map', label: 'Bản đồ' },
     { id: 'catalog', label: 'Mục lục' },
+    {
+      id: 'valley',
+      label: pendingWrongCount > 0 ? `Thung lũng (${pendingWrongCount})` : 'Thung lũng',
+    },
     { id: 'progress', label: 'Tiến độ' },
     ...(user && isOwner ? [{ id: 'admin' as const, label: 'Quản trị' }] : []),
   ];
 
-  const handleNavClick = (id: 'map' | 'catalog' | 'progress' | 'admin') => {
+  const handleNavClick = (id: NavRoute) => {
     setMobileMenuOpen(false);
     onNavigate(id);
   };

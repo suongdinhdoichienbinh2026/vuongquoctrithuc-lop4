@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { AuthProvider, useAuth } from './firebase/authContext';
 import {
   deleteCloudDraftSession,
@@ -23,17 +23,31 @@ import {
 } from './firebase/sharedDbService';
 import {
   PracticeMode,
+  Question,
   QuestionGradeResult,
   SavedSession,
   StudyMode,
   SubjectId,
 } from './types/curriculum';
 import { shuffleIds } from './utils/gradingEngine';
+import {
+  clearMasteredInWrongBank,
+  getWrongBankStats,
+  loadRawWrongBank,
+  markQuestionMasteredInBank,
+  recordSessionIntoWrongBank,
+  recordSingleCheckIntoWrongBank,
+  removeQuestionFromWrongBank,
+  requeueQuestionInBank,
+  syncWrongBankWithSessionsAndCurriculum,
+  WrongQuestionBankMap,
+} from './utils/wrongQuestionBank';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { Header, AppRoute } from './components/Header';
+import { Header, AppRoute, NavRoute } from './components/Header';
 import { Footer } from './components/Footer';
 import { WorldMapHome } from './components/views/WorldMapHome';
 import { CatalogView } from './components/views/CatalogView';
+import { TrainingValleyView } from './components/views/TrainingValleyView';
 import { PracticeArena } from './components/views/PracticeArena';
 import { SummaryView } from './components/views/SummaryView';
 import { ProgressView } from './components/views/ProgressView';
@@ -79,10 +93,31 @@ const AppShell: React.FC = () => {
     Object.keys(cloudMockTimerConfig).length > 0 ? cloudMockTimerConfig : localTimerFallback;
 
   const [sessions, setSessions] = useState<SavedSession[]>(() => loadLocalSessions());
+  const [wrongBank, setWrongBank] = useState<WrongQuestionBankMap>(() =>
+    loadRawWrongBank(),
+  );
+  const [valleyFocusSubjectId, setValleyFocusSubjectId] = useState<SubjectId | undefined>(
+    undefined,
+  );
+  const [lastValleyUpdate, setLastValleyUpdate] = useState<{
+    newlyAddedCount: number;
+    newlyMasteredCount: number;
+  } | null>(null);
   const [activeSession, setActiveSession] = useState<SavedSession | null>(null);
   const [syncedSessionIds, setSyncedSessionIds] = useState<Record<string, boolean>>({});
   const [shuffleOptions, setShuffleOptions] = useState<boolean>(true);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => getSoundPreference());
+
+  useEffect(() => {
+    setWrongBank((prev) =>
+      syncWrongBankWithSessionsAndCurriculum(prev, sessions, questionMap),
+    );
+  }, [questionMap, sessions]);
+
+  const wrongBankStats = useMemo(
+    () => getWrongBankStats(wrongBank, questionMap),
+    [questionMap, wrongBank],
+  );
 
   useEffect(() => {
     if (appSettings) {
@@ -261,6 +296,20 @@ const AppShell: React.FC = () => {
     [syncedSessionIds, user],
   );
 
+  const handleQuestionChecked = useCallback(
+    (
+      sessionId: string,
+      sourceTitle: string,
+      question: Question,
+      grade: QuestionGradeResult,
+    ) => {
+      setWrongBank((prev) =>
+        recordSingleCheckIntoWrongBank(prev, sessionId, sourceTitle, question, grade),
+      );
+    },
+    [],
+  );
+
   const handleFinishSession = useCallback(
     async (
       completedSession: SavedSession,
@@ -269,6 +318,20 @@ const AppShell: React.FC = () => {
       const updatedList = saveLocalSession(completedSession);
       setSessions(updatedList);
       setActiveSession(completedSession);
+
+      // Update personal Wrong-Question Bank (record mistakes & mark conquered questions mastered)
+      const valleyRes = recordSessionIntoWrongBank(
+        wrongBank,
+        completedSession,
+        grades,
+        questionMap,
+      );
+      setWrongBank(valleyRes.nextBank);
+      setLastValleyUpdate({
+        newlyAddedCount: valleyRes.newlyAddedCount,
+        newlyMasteredCount: valleyRes.newlyMasteredCount,
+      });
+
       setRoute('summary');
 
       if (user && user.emailVerified) {
@@ -315,7 +378,7 @@ const AppShell: React.FC = () => {
         }
       }
     },
-    [syncedSessionIds, updateLearnerStats, user],
+    [questionMap, syncedSessionIds, updateLearnerStats, user, wrongBank],
   );
 
   const handleDeleteDraft = useCallback(
@@ -333,20 +396,25 @@ const AppShell: React.FC = () => {
     [syncedSessionIds, user],
   );
 
-  const handleNavigate = useCallback(
-    (nextRoute: 'map' | 'catalog' | 'progress' | 'admin') => {
-      if (nextRoute === 'admin') {
-        window.history.pushState(null, '', '/admin');
-        setRoute('admin');
-        return;
-      }
-      if (isAdminUrlLocation()) {
-        window.history.pushState(null, '', '/');
-      }
-      setRoute(nextRoute);
-    },
-    [],
-  );
+  const handleOpenValley = useCallback((focusSubjectId?: SubjectId) => {
+    setValleyFocusSubjectId(focusSubjectId);
+    setRoute('valley');
+  }, []);
+
+  const handleNavigate = useCallback((nextRoute: NavRoute) => {
+    if (nextRoute === 'admin') {
+      window.history.pushState(null, '', '/admin');
+      setRoute('admin');
+      return;
+    }
+    if (isAdminUrlLocation()) {
+      window.history.pushState(null, '', '/');
+    }
+    if (nextRoute === 'valley') {
+      setValleyFocusSubjectId(undefined);
+    }
+    setRoute(nextRoute);
+  }, []);
 
   // Dedicated standalone Admin Area (/admin) — completely distinct from student game shell
   if (route === 'admin') {
@@ -366,7 +434,11 @@ const AppShell: React.FC = () => {
   // Student Educational Game Shell
   return (
     <div className="min-h-screen flex flex-col bg-[#EEF4FA] text-slate-900">
-      <Header activeRoute={route} onNavigate={handleNavigate} />
+      <Header
+        activeRoute={route}
+        pendingWrongCount={wrongBankStats.pendingCount}
+        onNavigate={handleNavigate}
+      />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {authError && (
@@ -400,12 +472,14 @@ const AppShell: React.FC = () => {
         {route === 'map' && (
           <WorldMapHome
             sessions={sessions}
+            wrongBankStats={wrongBankStats}
             onSelectSubject={(subjectId) => {
               setSelectedSubjectId(subjectId);
               setRoute('catalog');
             }}
             onResumeSession={handleResumeSession}
             onOpenCatalog={() => setRoute('catalog')}
+            onOpenValley={handleOpenValley}
             onOpenProgress={() => setRoute('progress')}
           />
         )}
@@ -428,12 +502,38 @@ const AppShell: React.FC = () => {
           />
         )}
 
+        {route === 'valley' && (
+          <TrainingValleyView
+            wrongBank={wrongBank}
+            initialSubjectId={valleyFocusSubjectId}
+            onStartPractice={handleStartPractice}
+            onMarkMastered={(qId) =>
+              setWrongBank((prev) => markQuestionMasteredInBank(prev, qId))
+            }
+            onRequeueQuestion={(qId) =>
+              setWrongBank((prev) => requeueQuestionInBank(prev, qId))
+            }
+            onRemoveQuestion={(qId) =>
+              setWrongBank((prev) => removeQuestionFromWrongBank(prev, qId))
+            }
+            onClearMastered={(subjId) =>
+              setWrongBank((prev) => clearMasteredInWrongBank(prev, subjId))
+            }
+            onOpenCatalog={(subjId) => {
+              if (subjId) setSelectedSubjectId(subjId);
+              setRoute('catalog');
+            }}
+            onBackToMap={() => setRoute('map')}
+          />
+        )}
+
         {route === 'practice' && activeSession && (
           <PracticeArena
             session={activeSession}
             soundEnabled={soundEnabled}
             onToggleSound={handleToggleSound}
             onUpdateSession={handleUpdateSession}
+            onQuestionChecked={handleQuestionChecked}
             onSaveAndExit={handleSaveAndExit}
             onFinishSession={handleFinishSession}
           />
@@ -443,6 +543,7 @@ const AppShell: React.FC = () => {
           <SummaryView
             session={activeSession}
             soundEnabled={soundEnabled}
+            valleyUpdateSummary={lastValleyUpdate}
             onRetryWrongOnly={(wrongIds) =>
               handleStartPractice({
                 mode: activeSession.mode,
@@ -468,6 +569,7 @@ const AppShell: React.FC = () => {
                 questionIds: activeSession.questionIds,
               });
             }}
+            onOpenValley={handleOpenValley}
             onBackToCatalog={() => {
               setSelectedSubjectId(activeSession.subjectId);
               setRoute('catalog');
@@ -479,14 +581,17 @@ const AppShell: React.FC = () => {
         {route === 'progress' && (
           <ProgressView
             sessions={sessions}
+            pendingWrongCount={wrongBankStats.pendingCount}
             onResumeSession={handleResumeSession}
             onViewCompletedSummary={(completedSession) => {
               setSelectedSubjectId(completedSession.subjectId);
               setActiveSession(completedSession);
+              setLastValleyUpdate(null);
               setRoute('summary');
             }}
             onDeleteDraft={handleDeleteDraft}
             onOpenCatalog={() => setRoute('catalog')}
+            onOpenValley={() => handleOpenValley()}
           />
         )}
       </main>

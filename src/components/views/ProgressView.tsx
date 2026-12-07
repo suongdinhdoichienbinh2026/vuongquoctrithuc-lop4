@@ -6,6 +6,7 @@ import {
   Trash2,
   Eye,
   RefreshCw,
+  RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/authContext';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
@@ -14,10 +15,12 @@ import { SavedSession } from '../../types/curriculum';
 
 interface ProgressViewProps {
   sessions: SavedSession[];
+  pendingWrongCount: number;
   onResumeSession: (session: SavedSession) => void;
   onViewCompletedSummary: (session: SavedSession) => void;
   onDeleteDraft: (sessionId: string) => Promise<void>;
   onOpenCatalog: () => void;
+  onOpenValley: () => void;
 }
 
 function formatDateTime(iso: string): string {
@@ -36,10 +39,12 @@ function formatDateTime(iso: string): string {
 
 export const ProgressView: React.FC<ProgressViewProps> = ({
   sessions,
+  pendingWrongCount,
   onResumeSession,
   onViewCompletedSummary,
   onDeleteDraft,
   onOpenCatalog,
+  onOpenValley,
 }) => {
   const { user, isOwner } = useAuth();
   const { subjects: SUBJECTS, getSubjectMetaById: getSubjectMeta } = useSharedCurriculum();
@@ -85,6 +90,20 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           <p className="text-base text-slate-700 leading-relaxed">
             Mọi bài đang làm dở và kết quả hoàn thành được lưu tự động ngay trên thiết bị của học sinh mà không cần đăng nhập tài khoản.
           </p>
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={onOpenValley}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-bold game-btn-emerald cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>
+                {pendingWrongCount > 0
+                  ? `Mở Thung lũng Rèn luyện (${pendingWrongCount} câu sai cần ôn)`
+                  : 'Mở Thung lũng Rèn luyện'}
+              </span>
+            </button>
+          </div>
         </div>
 
         <div className="rounded-2xl border-2 border-slate-200 bg-slate-50 p-5 min-w-[270px] space-y-3">
