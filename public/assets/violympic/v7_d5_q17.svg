@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 165" width="430" height="165">
+  <rect width="430" height="165" rx="14" fill="#f8fafc"/>
+  <polygon points="60.0,64.0 80.0,64.0 70.0,46.7" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="60.0,84.0 80.0,84.0 70.0,101.3" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="60.0,64.0 60.0,84.0 42.7,74.0" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="80.0,64.0 80.0,84.0 97.3,74.0" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="60.0" y="64.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <text x="70" y="148" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="14" font-weight="700" fill="#334155">Hình 1</text>
+  <polygon points="175.0,54.0 195.0,54.0 185.0,36.7" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="175.0,94.0 195.0,94.0 185.0,111.3" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="175.0,54.0 175.0,74.0 157.7,64.0" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="215.0,54.0 215.0,74.0 232.3,64.0" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="195.0,54.0 215.0,54.0 205.0,36.7" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="195.0,94.0 215.0,94.0 205.0,111.3" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="175.0,74.0 175.0,94.0 157.7,84.0" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="215.0,74.0 215.0,94.0 232.3,84.0" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="175.0" y="54.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <rect x="195.0" y="54.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <rect x="175.0" y="74.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <rect x="195.0" y="74.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <text x="195" y="148" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="14" font-weight="700" fill="#334155">Hình 2</text>
+  <polygon points="310.0,44.0 330.0,44.0 320.0,26.7" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="310.0,104.0 330.0,104.0 320.0,121.3" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="310.0,44.0 310.0,64.0 292.7,54.0" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="370.0,44.0 370.0,64.0 387.3,54.0" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="330.0,44.0 350.0,44.0 340.0,26.7" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="330.0,104.0 350.0,104.0 340.0,121.3" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="310.0,64.0 310.0,84.0 292.7,74.0" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="370.0,64.0 370.0,84.0 387.3,74.0" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="350.0,44.0 370.0,44.0 360.0,26.7" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="350.0,104.0 370.0,104.0 360.0,121.3" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="310.0,84.0 310.0,104.0 292.7,94.0" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <polygon points="370.0,84.0 370.0,104.0 387.3,94.0" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="310.0" y="44.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <rect x="330.0" y="44.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <rect x="350.0" y="44.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <rect x="310.0" y="64.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <rect x="330.0" y="64.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <rect x="350.0" y="64.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <rect x="310.0" y="84.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <rect x="330.0" y="84.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <rect x="350.0" y="84.0" width="20" height="20" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <text x="340" y="148" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="14" font-weight="700" fill="#334155">Hình 3</text>
+</svg>

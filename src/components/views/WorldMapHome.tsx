@@ -214,7 +214,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                       </h3>
                     </div>
                     <span className="font-mono text-sm font-bold text-white tabular-nums shrink-0">
-                      {questionCount} câu
+                      {questionCount > 0 ? `${questionCount} câu` : 'Sẵn sàng'}
                     </span>
                   </div>
                 </div>
@@ -223,7 +223,9 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                 <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-2.5">
                     <div className="text-sm font-bold text-slate-700 tabular-nums">
-                      {examCount} bộ đề · {topicCount} chuyên đề · {lessonCount} bài học
+                      {questionCount > 0 || examCount > 0 || topicCount > 0
+                        ? `${examCount} bộ đề · ${topicCount} chuyên đề · ${lessonCount} bài học`
+                        : 'Đã sẵn sàng · Chờ nạp ngân hàng câu hỏi'}
                     </div>
                     <p className="text-base text-slate-800 leading-relaxed">
                       {subject.description}

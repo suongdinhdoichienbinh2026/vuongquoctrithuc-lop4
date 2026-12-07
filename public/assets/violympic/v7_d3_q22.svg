@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170" width="260" height="170">
+  <defs>
+    <radialGradient id="blueBall" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="55%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </radialGradient>
+  </defs>
+  <rect width="260" height="170" rx="14" fill="#f8fafc"/>
+  <!-- Open cardboard box top view -->
+  <polygon points="82,36 178,36 168,56 92,56" fill="#d97706" opacity="0.5"/>
+  <polygon points="82,144 178,144 168,124 92,124" fill="#d97706" opacity="0.5"/>
+  <polygon points="62,56 82,46 82,134 62,124" fill="#b45309" opacity="0.45"/>
+  <polygon points="198,56 178,46 178,134 198,124" fill="#b45309" opacity="0.45"/>
+  <rect x="82" y="46" width="96" height="88" rx="4" fill="#92400e" stroke="#78350f" stroke-width="2"/>
+  <rect x="90" y="54" width="80" height="72" fill="#78350f"/>
+  <circle cx="112" cy="74" r="15" fill="url(#blueBall)"/>
+  <circle cx="148" cy="74" r="15" fill="url(#blueBall)"/>
+  <circle cx="112" cy="106" r="15" fill="url(#blueBall)"/>
+  <circle cx="148" cy="106" r="15" fill="url(#blueBall)"/>
+</svg>

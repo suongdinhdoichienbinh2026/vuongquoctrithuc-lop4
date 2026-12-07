@@ -34,6 +34,8 @@ import {
 } from '../../utils/soundEffects';
 import { QuestionRenderer } from '../practice/QuestionRenderer';
 import { HintAndRubricDeck } from '../practice/HintAndRubricDeck';
+import { MathGeometryDiagram } from '../practice/MathGeometryDiagram';
+import { ListeningAudioPlayer } from '../practice/ListeningAudioPlayer';
 
 interface PracticeArenaProps {
   session: SavedSession;
@@ -835,12 +837,25 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               </div>
             )}
 
-            {/* Optional Textbook Figure / Map */}
+            {/* Optional Listening Audio Player (English / Listening Exams) */}
+            {(currentQuestion.audioUrl || currentQuestion.audioScript) && (
+              <ListeningAudioPlayer
+                questionId={currentQuestion.id}
+                audioUrl={currentQuestion.audioUrl}
+                audioScript={currentQuestion.audioScript}
+                audioLang={currentQuestion.audioLang}
+                caption={currentQuestion.audioTranscriptCaption}
+                allowTranscript={!isMockExam && isCurrentChecked}
+              />
+            )}
+
+            {/* Optional Textbook Figure / Map / Picture */}
             {currentQuestion.imageUrl && (
               <figure className="rounded-2xl bg-slate-50 border-2 border-slate-200 p-4 flex flex-col items-center gap-2.5">
                 <img
                   src={currentQuestion.imageUrl}
                   alt={currentQuestion.imageCaption ?? 'Hình minh họa câu hỏi'}
+                  referrerPolicy="no-referrer"
                   className="max-h-[400px] w-auto max-w-full rounded-xl object-contain border border-slate-300 bg-white"
                 />
                 {currentQuestion.imageCaption && (
@@ -852,110 +867,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             )}
 
             {/* Optional Geometric Angle SVG Diagram */}
-            {currentQuestion.angleDiagram && (() => {
-              const { vertex, ray1, ray2, degrees } = currentQuestion.angleDiagram;
-              const cx = degrees >= 150 ? 140 : degrees >= 110 ? 125 : 70;
-              const cy = 128;
-              const len = 96;
-              const rad = (degrees * Math.PI) / 180;
-              const x1 = cx + len;
-              const y1 = cy;
-              const x2 = cx + len * Math.cos(rad);
-              const y2 = cy - len * Math.sin(rad);
-              const arcR = 30;
-              const ax1 = cx + arcR;
-              const ay1 = cy;
-              const ax2 = cx + arcR * Math.cos(rad);
-              const ay2 = cy - arcR * Math.sin(rad);
-              const largeArc = degrees > 180 ? 1 : 0;
-
-              return (
-                <figure className="rounded-2xl bg-slate-50 border-2 border-slate-200 p-4 flex flex-col items-center gap-2">
-                  <svg
-                    viewBox="0 0 280 160"
-                    className="w-full max-w-[320px] h-auto"
-                    role="img"
-                    aria-label={`Hình vẽ góc đỉnh ${vertex}, cạnh ${vertex}${ray1} và ${vertex}${ray2}`}
-                  >
-                    <defs>
-                      <marker
-                        id="angle-arrow"
-                        markerWidth="8"
-                        markerHeight="8"
-                        refX="6"
-                        refY="3"
-                        orient="auto"
-                      >
-                        <path d="M0,0 L7,3 L0,6 Z" fill="#0369a1" />
-                      </marker>
-                    </defs>
-                    {degrees === 90 ? (
-                      <path
-                        d={`M ${cx + 22} ${cy} L ${cx + 22} ${cy - 22} L ${cx} ${cy - 22}`}
-                        fill="none"
-                        stroke="#d97706"
-                        strokeWidth="2.8"
-                      />
-                    ) : (
-                      <path
-                        d={`M ${ax1} ${ay1} A ${arcR} ${arcR} 0 ${largeArc} 0 ${ax2} ${ay2}`}
-                        fill="none"
-                        stroke="#d97706"
-                        strokeWidth="2.8"
-                      />
-                    )}
-                    <line
-                      x1={cx}
-                      y1={cy}
-                      x2={x1}
-                      y2={y1}
-                      stroke="#0369a1"
-                      strokeWidth="3.2"
-                      markerEnd="url(#angle-arrow)"
-                    />
-                    <line
-                      x1={cx}
-                      y1={cy}
-                      x2={x2}
-                      y2={y2}
-                      stroke="#0369a1"
-                      strokeWidth="3.2"
-                      markerEnd="url(#angle-arrow)"
-                    />
-                    <circle cx={cx} cy={cy} r="4.5" fill="#0f172a" />
-                    <text
-                      x={cx}
-                      y={cy + 22}
-                      textAnchor="middle"
-                      className="fill-slate-950 font-bold text-base"
-                    >
-                      {vertex}
-                    </text>
-                    <text
-                      x={x1 + 12}
-                      y={y1 + 5}
-                      textAnchor="start"
-                      className="fill-sky-900 font-bold text-base"
-                    >
-                      {ray1}
-                    </text>
-                    <text
-                      x={degrees >= 170 ? x2 - 14 : x2 + (Math.cos(rad) < 0 ? -12 : 10)}
-                      y={degrees >= 170 ? y2 + 5 : y2 - 8}
-                      textAnchor={Math.cos(rad) < -0.2 ? 'end' : 'start'}
-                      className="fill-sky-900 font-bold text-base"
-                    >
-                      {ray2}
-                    </text>
-                  </svg>
-                  <figcaption className="text-sm font-medium text-slate-700">
-                    Hình vẽ góc đỉnh {vertex}, cạnh {vertex}
-                    {ray1} và {vertex}
-                    {ray2}
-                  </figcaption>
-                </figure>
-              );
-            })()}
+            {currentQuestion.angleDiagram && (
+              <MathGeometryDiagram spec={currentQuestion.angleDiagram} />
+            )}
 
             {/* Prompt */}
             <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 leading-snug whitespace-pre-line">

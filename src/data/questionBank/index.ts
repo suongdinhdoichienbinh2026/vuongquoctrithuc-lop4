@@ -5,6 +5,8 @@ import { TIENG_VIET_PDF_QUESTIONS } from './imported/tiengVietPdfBank';
 import { KHOA_HOC_PDF_QUESTIONS } from './imported/khoaHocPdfBank';
 import { LICH_SU_PDF_QUESTIONS } from './imported/lichSuPdfBank';
 import { CONG_NGHE_PDF_QUESTIONS } from './imported/congNghePdfBank';
+import { TOAN_VIOLYMPIC_QUESTIONS } from './imported/toanViolympicBank';
+import { TOAN_VIOLYMPIC_V7_QUESTIONS } from './imported/toanViolympicV7Bank';
 
 export const ALL_QUESTIONS: Question[] = [
   ...TOAN_PDF_QUESTIONS,
@@ -12,6 +14,8 @@ export const ALL_QUESTIONS: Question[] = [
   ...KHOA_HOC_PDF_QUESTIONS,
   ...LICH_SU_PDF_QUESTIONS,
   ...CONG_NGHE_PDF_QUESTIONS,
+  ...TOAN_VIOLYMPIC_QUESTIONS,
+  ...TOAN_VIOLYMPIC_V7_QUESTIONS,
 ];
 
 export const QUESTION_MAP: Record<string, Question> = ALL_QUESTIONS.reduce(
@@ -70,6 +74,10 @@ export function getQuestionTypeLabel(type: Question['type']): string {
       return 'Toán có lời văn';
     case 'essay':
       return 'Tự luận';
+    case 'sentence_order':
+      return 'Sắp xếp câu';
+    case 'matching_pairs':
+      return 'Nối từ / Ghép cặp';
   }
 }
 

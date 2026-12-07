@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" width="240" height="200">
+  <rect width="240" height="200" rx="14" fill="#f8fafc"/>
+  <!-- Outer original dashed square -->
+  <rect x="46" y="26" width="148" height="148" fill="#ffffff" stroke="#7c2d12" stroke-width="1.8" stroke-dasharray="5,4"/>
+  <!-- Remaining cross-like shape -->
+  <polygon points="94,26 146,26 146,56 194,56 194,144 146,144 146,174 94,174 94,144 46,144 46,56 94,56" fill="#fed7aa" stroke="#9a3412" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>

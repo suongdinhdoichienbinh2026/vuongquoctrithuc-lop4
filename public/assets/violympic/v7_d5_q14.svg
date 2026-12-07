@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 484 185" width="484" height="185">
+  <rect width="484" height="185" rx="14" fill="#f8fafc"/>
+  <text x="78" y="24" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="12" font-weight="700" fill="#334155">Số ban đầu</text>
+  <text x="242" y="24" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="12" font-weight="700" fill="#15803d">Làm tròn hàng triệu</text>
+  <text x="406" y="24" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="12" font-weight="700" fill="#b45309">Làm tròn hàng chục triệu</text>
+  
+  <rect x="22" y="36" width="112" height="32" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="78" y="57" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="13.5" font-weight="700" fill="#1e3a8a">175 289 574</text>
+  <line x1="138" y1="52" x2="174" y2="52" stroke="#475569" stroke-width="2"/>
+  <polygon points="174,48 182,52 174,56" fill="#475569"/>
+  <rect x="186" y="36" width="112" height="32" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+  <text x="242" y="57" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="13.5" font-weight="700" fill="#14532d">175 000 000</text>
+  <line x1="302" y1="52" x2="338" y2="52" stroke="#475569" stroke-width="2"/>
+  <polygon points="338,48 346,52 338,56" fill="#475569"/>
+  <rect x="350" y="36" width="112" height="32" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+  <text x="406" y="57" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="13.5" font-weight="800" fill="#92400e">180 000 000</text>
+
+  
+  <rect x="22" y="84" width="112" height="32" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="78" y="105" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="13.5" font-weight="700" fill="#1e3a8a">261 703 889</text>
+  <line x1="138" y1="100" x2="174" y2="100" stroke="#475569" stroke-width="2"/>
+  <polygon points="174,96 182,100 174,104" fill="#475569"/>
+  <rect x="186" y="84" width="112" height="32" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+  <text x="242" y="105" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="13.5" font-weight="700" fill="#14532d">262 000 000</text>
+  <line x1="302" y1="100" x2="338" y2="100" stroke="#475569" stroke-width="2"/>
+  <polygon points="338,96 346,100 338,104" fill="#475569"/>
+  <rect x="350" y="84" width="112" height="32" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+  <text x="406" y="105" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="13.5" font-weight="800" fill="#92400e">260 000 000</text>
+
+  
+  <rect x="22" y="132" width="112" height="32" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="78" y="153" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="13.5" font-weight="700" fill="#1e3a8a">315 509 188</text>
+  <line x1="138" y1="148" x2="174" y2="148" stroke="#475569" stroke-width="2"/>
+  <polygon points="174,144 182,148 174,152" fill="#475569"/>
+  <rect x="186" y="132" width="112" height="32" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+  <text x="242" y="153" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="13.5" font-weight="700" fill="#14532d">...</text>
+  <line x1="302" y1="148" x2="338" y2="148" stroke="#475569" stroke-width="2"/>
+  <polygon points="338,144 346,148 338,152" fill="#475569"/>
+  <rect x="350" y="132" width="112" height="32" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+  <text x="406" y="153" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="13.5" font-weight="800" fill="#92400e">?</text>
+
+</svg>

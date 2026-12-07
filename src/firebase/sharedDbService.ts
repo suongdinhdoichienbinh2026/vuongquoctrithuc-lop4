@@ -167,6 +167,13 @@ export function buildAnswerSummaryFromQuestion(q: Question): string {
       return `${q.displayFinalAnswer} ${q.finalAnswerUnit}`.trim();
     case 'essay':
       return q.modelAnswer.slice(0, 1500);
+    case 'sentence_order':
+      return q.correctSentence.slice(0, 1500);
+    case 'matching_pairs':
+      return q.pairs
+        .map((p) => `${p.leftText} -> ${p.rightText}`)
+        .join(' | ')
+        .slice(0, 1500);
   }
 }
 
@@ -1262,11 +1269,25 @@ export async function upsertMediaAssetDoc(params: {
 export async function publishImportedExamAndQuestionsToCloud(params: {
   subjectId: SubjectId;
   examSet?: ExamMeta;
+  /** Multiple auto-extracted or newly created Exam Sets from the imported Word/PDF document */
+  examSets?: ExamMeta[];
+  /** Auto-extracted new Topics (Chuyên đề) to create in Cloud Firestore */
+  newTopics?: TopicMeta[];
+  /** Auto-extracted new Lessons (Bài học) to create in Cloud Firestore */
+  newLessons?: LessonMeta[];
   questions: Question[];
   publishImmediately: boolean;
   sourceFileName?: string;
   sourceFile?: File | null;
-}): Promise<{ examSetId?: string; importJobId: string; importedCount: number }> {
+}): Promise<{
+  examSetId?: string;
+  createdExamIds: string[];
+  createdTopicCount: number;
+  createdLessonCount: number;
+  createdExamCount: number;
+  importJobId: string;
+  importedCount: number;
+}> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) {
     throw new Error('Cần đăng nhập tài khoản Chủ sở hữu đã xác minh để xuất bản lên đám mây.');
@@ -1300,18 +1321,47 @@ export async function publishImportedExamAndQuestionsToCloud(params: {
     );
   }
 
-  // 2. ExamSet document (published immediately if requested so all devices see it!)
-  let examSetId: string | undefined;
-  if (params.examSet) {
-    examSetId = sanitizeDocId(params.examSet.id);
-    await upsertExamSetDoc(
-      params.examSet,
-      contentStatus,
-      params.questions.map((q) => sanitizeDocId(q.id)),
-    );
+  // 2. Auto-extracted Topics (Chuyên đề)
+  const topicsToCreate = params.newTopics ?? [];
+  for (const topic of topicsToCreate) {
+    await upsertTopicDoc(topic, contentStatus);
   }
 
-  // 3. Questions + AnswerKeys + ScoringRubrics + ReviewQueue
+  // 3. Auto-extracted Lessons (Bài học)
+  const lessonsToCreate = params.newLessons ?? [];
+  for (const lesson of lessonsToCreate) {
+    await upsertLessonDoc(lesson, contentStatus);
+  }
+
+  // 4. ExamSet documents (deduplicated merge of single examSet + multiple examSets)
+  const examMap = new Map<string, ExamMeta>();
+  if (params.examSet) {
+    examMap.set(params.examSet.id, params.examSet);
+  }
+  for (const ex of params.examSets ?? []) {
+    examMap.set(ex.id, ex);
+  }
+  const examsToCreate = Array.from(examMap.values());
+  const createdExamIds: string[] = [];
+
+  for (const ex of examsToCreate) {
+    const safeExId = sanitizeDocId(ex.id);
+    const linkedQuestionIds = params.questions
+      .filter((q) => q.examIds.includes(ex.id) || q.examIds.includes(safeExId))
+      .map((q) => sanitizeDocId(q.id));
+
+    await upsertExamSetDoc(
+      ex,
+      contentStatus,
+      linkedQuestionIds.length > 0
+        ? linkedQuestionIds
+        : params.questions.map((q) => sanitizeDocId(q.id)),
+    );
+    createdExamIds.push(safeExId);
+  }
+  const primaryExamSetId = createdExamIds[0];
+
+  // 5. Questions + AnswerKeys + ScoringRubrics + ReviewQueue
   for (const q of params.questions) {
     await upsertQuestionDoc(q, {
       status: contentStatus,
@@ -1331,7 +1381,13 @@ export async function publishImportedExamAndQuestionsToCloud(params: {
     });
   }
 
-  // 4. ImportJob record
+  // 6. ImportJob record
+  const structureParts: string[] = [];
+  if (topicsToCreate.length > 0) structureParts.push(`${topicsToCreate.length} chuyên đề mới`);
+  if (lessonsToCreate.length > 0) structureParts.push(`${lessonsToCreate.length} bài học mới`);
+  if (examsToCreate.length > 0) structureParts.push(`${examsToCreate.length} bộ đề mới`);
+  const structureSuffix = structureParts.length > 0 ? ` · Tạo tự động: ${structureParts.join(', ')}` : '';
+
   const importJobId = sanitizeDocId(`imp_${params.subjectId}_${Date.now()}`);
   await upsertWithServerTimestamps(
     SHARED_COLLECTIONS.importJobs,
@@ -1340,18 +1396,22 @@ export async function publishImportedExamAndQuestionsToCloud(params: {
       id: importJobId,
       subjectId: sanitizeDocId(params.subjectId, 64),
       sourceDocumentId: sourceDocId,
-      targetExamSetId: examSetId,
+      targetExamSetId: primaryExamSetId,
       createdBy: user.uid,
       importedCount: params.questions.length,
       createdQuestionIds: params.questions.map((q) => sanitizeDocId(q.id)).slice(0, 200),
-      summary: `Nhập ${params.questions.length} câu hỏi (${contentStatus === 'published' ? 'Đã xuất bản' : 'Bản nháp'})`,
+      summary: `Nhập ${params.questions.length} câu hỏi${structureSuffix} (${contentStatus === 'published' ? 'Đã xuất bản' : 'Bản nháp'})`,
       status: 'completed',
     },
     ['sourceDocumentId', 'targetExamSetId', 'importedCount', 'createdQuestionIds', 'summary', 'status'],
   );
 
   return {
-    examSetId,
+    examSetId: primaryExamSetId,
+    createdExamIds,
+    createdTopicCount: topicsToCreate.length,
+    createdLessonCount: lessonsToCreate.length,
+    createdExamCount: examsToCreate.length,
     importJobId,
     importedCount: params.questions.length,
   };

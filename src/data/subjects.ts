@@ -79,6 +79,36 @@ export const SUBJECTS: SubjectMeta[] = [
     accentSoftBgClass: 'bg-teal-50',
     shadowHex: '#0f766e',
   },
+  {
+    id: 'tieng_anh',
+    name: 'Tiếng Anh',
+    islandName: 'Đảo Tháp Đồng Hồ Ngôn Ngữ',
+    tagline: 'Bài thi nghe · Sắp xếp câu · Nối từ · Nhìn tranh',
+    description:
+      'Luyện nghe hiểu phát âm chuẩn, sắp xếp từ thành câu hoàn chỉnh, nối từ với nghĩa hoặc hình ảnh và trả lời câu hỏi nhìn tranh.',
+    imageUrl: '/src/assets/images/island_tieng_anh_1796552392278.jpg',
+    accentHex: '#4f46e5',
+    accentBgClass: 'bg-indigo-600',
+    accentTextClass: 'text-indigo-800',
+    accentBorderClass: 'border-indigo-300',
+    accentSoftBgClass: 'bg-indigo-50',
+    shadowHex: '#3730a3',
+  },
+  {
+    id: 'toan_violympic',
+    name: 'Toán Violympic',
+    islandName: 'Đảo Đấu Trường Violympic',
+    tagline: 'Tư duy logic · Tính nhanh · Chinh phục vòng thi',
+    description:
+      'Thử thách tư duy toán học nâng cao, giải nhanh các bài toán mẹo, dãy số quy luật, hình học và các vòng thi đấu trường Violympic.',
+    imageUrl: '/src/assets/images/island_toan_violympic_1796612065696.jpg',
+    accentHex: '#e11d48',
+    accentBgClass: 'bg-rose-600',
+    accentTextClass: 'text-rose-800',
+    accentBorderClass: 'border-rose-300',
+    accentSoftBgClass: 'bg-rose-50',
+    shadowHex: '#be123c',
+  },
 ];
 
 export const SUBJECT_MAP: Partial<Record<SubjectId, SubjectMeta>> = SUBJECTS.reduce(

@@ -139,6 +139,42 @@ export const IMPORTED_TOPICS: TopicMeta[] = [
     title: 'Phần Một: Công nghệ và đời sống',
     description: 'Trọn bộ 6 bài học về hoa, cây cảnh: lợi ích, các loài phổ biến, vật liệu – dụng cụ, gieo hạt, trồng và chăm sóc trong chậu.',
   },
+
+  // =========================================================================
+  // TOÁN VIOLYMPIC LỚP 4 — VÒNG CẤP TRƯỜNG
+  // =========================================================================
+  {
+    id: 'vio_cd1',
+    subjectId: 'toan_violympic',
+    order: 1,
+    title: 'Chuyên đề 1: Số tự nhiên, hàng lớp & Quy luật dãy số',
+    description:
+      'Đọc, viết, so sánh, làm tròn số nhiều chữ số, phân tích cấu tạo số, số chẵn – số lẻ, đếm số và tìm quy luật dãy số.',
+  },
+  {
+    id: 'vio_cd2',
+    subjectId: 'toan_violympic',
+    order: 2,
+    title: 'Chuyên đề 2: Phép tính, biểu thức & Thành phần chưa biết',
+    description:
+      'Tính giá trị biểu thức có chứa chữ, phép cộng trừ nhiều chữ số, phép chia có dư, bất đẳng thức số và suy luận biểu tượng.',
+  },
+  {
+    id: 'vio_cd3',
+    subjectId: 'toan_violympic',
+    order: 3,
+    title: 'Chuyên đề 3: Đại lượng đo lường & Hình học trực quan',
+    description:
+      'Đổi đơn vị khối lượng, thời gian, thế kỉ, lịch, đếm góc tù – góc nhọn, chu vi – diện tích ghép hình và quan sát khối lập phương.',
+  },
+  {
+    id: 'vio_cd4',
+    subjectId: 'toan_violympic',
+    order: 4,
+    title: 'Chuyên đề 4: Giải toán có lời văn & Tư duy logic Violympic',
+    description:
+      'Toán nhiều bước, bài toán mua bán thừa – thiếu, yếu tố xác suất và suy luận logic nguyên lí Dirichlet.',
+  },
 ];
 
 export const IMPORTED_LESSONS: LessonMeta[] = [
@@ -620,6 +656,82 @@ export const IMPORTED_LESSONS: LessonMeta[] = [
     summary: 'Kĩ thuật tưới nước, bón phân, làm cỏ, cắt tỉa lá khô và xử lí tình huống úng nước, sâu hại, gió mạnh.',
     estimatedMinutes: 15,
   },
+
+  // =========================================================================
+  // TOÁN VIOLYMPIC LỚP 4
+  // =========================================================================
+  {
+    id: 'vio_b1',
+    subjectId: 'toan_violympic',
+    topicId: 'vio_cd1',
+    order: 1,
+    title: 'Bài 1. Cấu tạo số nhiều chữ số, so sánh và làm tròn số',
+    summary: 'Đọc số, nhận biết số tròn triệu, giá trị chữ số theo hàng, tìm mật khẩu 7 chữ số và làm tròn liên tiếp.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'vio_b2',
+    subjectId: 'toan_violympic',
+    topicId: 'vio_cd1',
+    order: 2,
+    title: 'Bài 2. Số chẵn, số lẻ, đếm số và quy luật dãy số',
+    summary: 'Tính chất chẵn lẻ, đường đi số chẵn, tổng hai số chẵn liên tiếp, đếm số lẻ 6 chữ số và dãy số quy luật.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'vio_b3',
+    subjectId: 'toan_violympic',
+    topicId: 'vio_cd2',
+    order: 3,
+    title: 'Bài 3. Biểu thức chứa chữ và tính chất phép cộng, phép trừ',
+    summary: 'Tính giá trị biểu thức, tìm giá trị nhỏ nhất của biểu thức chứa chữ và quy luật thay đổi hiệu khi giảm số bị trừ.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'vio_b4',
+    subjectId: 'toan_violympic',
+    topicId: 'vio_cd2',
+    order: 4,
+    title: 'Bài 4. Phép chia có dư, bất đẳng thức số và suy luận biểu tượng',
+    summary: 'Tìm số chia trong phép chia có dư, tìm số lớn nhất thỏa mãn bất đẳng thức và giải hệ phép tính hình vuông – hình thoi.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'vio_b5',
+    subjectId: 'toan_violympic',
+    topicId: 'vio_cd3',
+    order: 5,
+    title: 'Bài 5. Đo khối lượng, thời gian, thế kỉ và bài toán lịch',
+    summary: 'Đổi yến – tạ – tấn, xác định năm cuối thế kỉ XIX, ước lượng thời gian, tính giờ thức dậy và tìm thứ trong tháng.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'vio_b6',
+    subjectId: 'toan_violympic',
+    topicId: 'vio_cd3',
+    order: 6,
+    title: 'Bài 6. Góc, chu vi – diện tích ghép hình và khối lập phương',
+    summary: 'Đếm góc tù, nhận biết góc nhọn, cắt ghép hình vuông – hình chữ nhật, lát gạch và quan sát hình chiếu khối lập phương.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'vio_b7',
+    subjectId: 'toan_violympic',
+    topicId: 'vio_cd4',
+    order: 7,
+    title: 'Bài 7. Toán lời văn nhiều bước, mua bán và thừa – thiếu',
+    summary: 'Sắp xếp trình tự các bước giải toán có lời văn, tính tổng tiền mua đồ chơi và giải bài toán mua bánh thừa – thiếu.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'vio_b8',
+    subjectId: 'toan_violympic',
+    topicId: 'vio_cd4',
+    order: 8,
+    title: 'Bài 8. Xác suất trực quan và suy luận logic Dirichlet',
+    summary: 'Nhận biết sự kiện chắc chắn – có thể – không thể và suy luận số bút đỏ, bút xanh theo nguyên lí Dirichlet.',
+    estimatedMinutes: 12,
+  },
 ];
 
 // =========================================================================
@@ -707,10 +819,104 @@ const CONG_NGHE_PDF_EXAMS: ExamMeta[] = Array.from({ length: 10 }, (_, idx) => {
   };
 });
 
+const TOAN_VIOLYMPIC_EXAMS: ExamMeta[] = [
+  {
+    id: 'vio_vtruong_de01',
+    subjectId: 'toan_violympic',
+    code: 'Vòng cấp trường · Mã đề 01',
+    title: 'Vòng Cấp Trường — Mã đề 01',
+    description: '30 câu hỏi Toán Violympic lớp 4 Vòng Cấp Trường (trắc nghiệm và điền đáp án nhanh).',
+    durationMinutes: 30,
+    difficulty: 'co_ban',
+  },
+  {
+    id: 'vio_vtruong_de02',
+    subjectId: 'toan_violympic',
+    code: 'Vòng cấp trường · Mã đề 02',
+    title: 'Vòng Cấp Trường — Mã đề 02',
+    description: '30 câu hỏi Toán Violympic lớp 4 Vòng Cấp Trường gồm toán quy luật, hình học, xác suất và tư duy logic.',
+    durationMinutes: 30,
+    difficulty: 'nang_cao',
+  },
+  {
+    id: 'vio_v7_de01',
+    subjectId: 'toan_violympic',
+    code: 'Vòng 7 Cấp trường · Đề 01',
+    title: 'Vòng 7 Cấp Trường — Đề số 01',
+    description: '30 câu luyện thi Toán Violympic lớp 4 Vòng 7: tổng–hiệu, đổi đơn vị, biểu thức, cấu tạo số và hình ghép.',
+    durationMinutes: 30,
+    difficulty: 'co_ban',
+  },
+  {
+    id: 'vio_v7_de02',
+    subjectId: 'toan_violympic',
+    code: 'Vòng 7 Cấp trường · Đề 02',
+    title: 'Vòng 7 Cấp Trường — Đề số 02',
+    description: '30 câu Vòng 7: toán tổng–hiệu nâng cao, đánh số trang, dãy hình quy luật, chu vi và diện tích hình khuyết.',
+    durationMinutes: 30,
+    difficulty: 'co_ban',
+  },
+  {
+    id: 'vio_v7_de03',
+    subjectId: 'toan_violympic',
+    code: 'Vòng 7 Cấp trường · Đề 03',
+    title: 'Vòng 7 Cấp Trường — Đề số 03',
+    description: '30 câu Vòng 7: thế kỉ, bài toán lịch, đếm góc nhọn – góc tù, xác suất, số chính phương và đơn vị diện tích.',
+    durationMinutes: 30,
+    difficulty: 'co_ban',
+  },
+  {
+    id: 'vio_v7_de04',
+    subjectId: 'toan_violympic',
+    code: 'Vòng 7 Cấp trường · Đề 04',
+    title: 'Vòng 7 Cấp Trường — Đề số 04',
+    description: '30 câu Vòng 7: đọc giờ đồng hồ, làm tròn số hàng triệu, bảng phép tính, ghép lưới màu và đếm khối lập phương.',
+    durationMinutes: 30,
+    difficulty: 'co_ban',
+  },
+  {
+    id: 'vio_v7_de05',
+    subjectId: 'toan_violympic',
+    code: 'Vòng 7 Cấp trường · Đề 05',
+    title: 'Vòng 7 Cấp Trường — Đề số 05',
+    description: '30 câu Vòng 7 nâng cao: bất đẳng thức, phép chia có dư, làm tròn nhiều bước, dãy hình quy luật và đếm tam giác.',
+    durationMinutes: 30,
+    difficulty: 'nang_cao',
+  },
+  {
+    id: 'vio_v7_de06',
+    subjectId: 'toan_violympic',
+    code: 'Vòng 7 Cấp trường · Đề 06',
+    title: 'Vòng 7 Cấp Trường — Đề số 06',
+    description: '30 câu Vòng 7: giá trị biểu thức, dãy số cách đều, ghép hình chữ nhật – viên gạch, đổi đơn vị đo lường và thế kỉ.',
+    durationMinutes: 30,
+    difficulty: 'nang_cao',
+  },
+  {
+    id: 'vio_v7_de07',
+    subjectId: 'toan_violympic',
+    code: 'Vòng 7 Cấp trường · Đề 07',
+    title: 'Vòng 7 Cấp Trường — Đề số 07',
+    description: '30 câu Vòng 7 tổng hợp: bài toán mua sắm, cân thăng bằng, mảnh ghép số 9 chữ số, trọng tải và rút về đơn vị.',
+    durationMinutes: 30,
+    difficulty: 'nang_cao',
+  },
+  {
+    id: 'vio_v7_de08',
+    subjectId: 'toan_violympic',
+    code: 'Vòng 7 Cấp trường · Đề 08',
+    title: 'Vòng 7 Cấp Trường — Đề số 08',
+    description: '40 câu Vòng 7 tổng ôn đặc biệt: hai đường thẳng vuông góc – song song, sơ đồ Ven, hình vuông lồng nhau và dãy Fibonacci.',
+    durationMinutes: 40,
+    difficulty: 'nang_cao',
+  },
+];
+
 export const IMPORTED_EXAMS: ExamMeta[] = [
   ...TOAN_PDF_EXAMS,
   ...TIENG_VIET_PDF_EXAMS,
   ...KHOA_HOC_PDF_EXAMS,
   ...LICH_SU_PDF_EXAMS,
   ...CONG_NGHE_PDF_EXAMS,
+  ...TOAN_VIOLYMPIC_EXAMS,
 ];

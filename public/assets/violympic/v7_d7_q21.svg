@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 95" width="380" height="95">
+  <rect width="380" height="95" rx="14" fill="#f8fafc"/>
+  <text x="32" y="58" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="24" font-weight="800" fill="#0f172a">807 502 −</text>
+  <polygon points="184,22 192,41 212,41 196,53 202,72 184,60 166,72 172,53 156,41 176,41" fill="#facc15" stroke="#dc2626" stroke-width="2.2" stroke-linejoin="round"/>
+  <text x="224" y="58" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="24" font-weight="800" fill="#0f172a">= 483 006</text>
+</svg>

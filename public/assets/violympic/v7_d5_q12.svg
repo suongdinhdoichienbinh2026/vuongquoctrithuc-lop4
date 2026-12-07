@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 95" width="460" height="95">
+  <rect width="460" height="95" rx="14" fill="#f8fafc"/>
+  <text x="34" y="58" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="22" font-weight="800" fill="#0f172a">57</text>
+  <rect x="65" y="34" width="28" height="32" rx="6" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+  <text x="79" y="57" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="20" font-weight="800" fill="#ffffff">?</text>
+  <text x="99" y="58" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="22" font-weight="800" fill="#0f172a">64 302</text>
+  <line x1="184" y1="50" x2="314" y2="50" stroke="#0f172a" stroke-width="2.2"/>
+  <polygon points="314,45 324,50 314,55" fill="#0f172a"/>
+  <text x="252" y="39" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="12" font-weight="700" fill="#0369a1">Làm tròn đến hàng triệu</text>
+  <text x="334" y="58" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="22" font-weight="800" fill="#15803d">57 000 000</text>
+</svg>

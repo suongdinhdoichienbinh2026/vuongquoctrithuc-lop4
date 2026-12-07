@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 135" width="400" height="135">
+  <rect width="400" height="135" rx="14" fill="#f8fafc"/>
+  <polygon points="62.0,96.0 88.0,96.0 75.0,73.5" fill="#bae6fd" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="75" y="120" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="14" font-weight="700" fill="#334155">Hình 1</text>
+  <polygon points="159.0,96.0 185.0,96.0 172.0,73.5" fill="#bae6fd" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="172.0,73.5 198.0,73.5 185.0,96.0" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="185.0,96.0 211.0,96.0 198.0,73.5" fill="#bae6fd" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="172.0,73.5 198.0,73.5 185.0,51.0" fill="#bae6fd" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="185" y="120" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="14" font-weight="700" fill="#334155">Hình 2</text>
+  <polygon points="276.0,96.0 302.0,96.0 289.0,73.5" fill="#bae6fd" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="289.0,73.5 315.0,73.5 302.0,96.0" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="302.0,96.0 328.0,96.0 315.0,73.5" fill="#bae6fd" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="315.0,73.5 341.0,73.5 328.0,96.0" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="328.0,96.0 354.0,96.0 341.0,73.5" fill="#bae6fd" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="289.0,73.5 315.0,73.5 302.0,51.0" fill="#bae6fd" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="302.0,51.0 328.0,51.0 315.0,73.5" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="315.0,73.5 341.0,73.5 328.0,51.0" fill="#bae6fd" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="302.0,51.0 328.0,51.0 315.0,28.5" fill="#bae6fd" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="315" y="120" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="14" font-weight="700" fill="#334155">Hình 3</text>
+</svg>

@@ -1443,6 +1443,8 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
             <option value="drag_drop">Kéo thả phân loại</option>
             <option value="word_problem">Toán có lời văn</option>
             <option value="essay">Tự luận</option>
+            <option value="sentence_order">Sắp xếp câu</option>
+            <option value="matching_pairs">Nối từ / Ghép cặp</option>
           </select>
 
           <select
@@ -2168,7 +2170,8 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
   const [targetSubject, setTargetSubject] = useState<SubjectId>('toan');
   const [defaultTopicId, setDefaultTopicId] = useState('');
   const [defaultLessonId, setDefaultLessonId] = useState('');
-  const [examLinkMode, setExamLinkMode] = useState<'none' | 'existing' | 'new'>('none');
+  const [autoCreateStructure, setAutoCreateStructure] = useState(true);
+  const [examLinkMode, setExamLinkMode] = useState<'auto' | 'none' | 'existing' | 'new'>('auto');
   const [selectedExistingExamIds, setSelectedExistingExamIds] = useState<string[]>([]);
   const [newExamTitle, setNewExamTitle] = useState('');
   const [newExamDuration, setNewExamDuration] = useState('40');
@@ -2186,6 +2189,13 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
   // Per-question overrides inside preview (keyed by parsed index)
   const [previewOverrides, setPreviewOverrides] = useState<
     Record<number, { topicId?: string; lessonId?: string; examIds?: string[]; excluded?: boolean }>
+  >({});
+
+  // Inline edits for auto-extracted new Topics, Lessons, and Exam Sets before committing
+  const [topicTitleEdits, setTopicTitleEdits] = useState<Record<string, string>>({});
+  const [lessonTitleEdits, setLessonTitleEdits] = useState<Record<string, string>>({});
+  const [examEdits, setExamEdits] = useState<
+    Record<string, { title?: string; durationMinutes?: number }>
   >({});
 
   const subjectObj =
@@ -2219,8 +2229,12 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
       topics: data.topics,
       lessons: data.lessons,
       exams: data.exams,
+      autoCreateStructure,
+      sourceFileName: uploadedFile?.name,
+      autoInferExamFromFileName: examLinkMode === 'auto',
     });
   }, [
+    autoCreateStructure,
     data.exams,
     data.lessons,
     data.topics,
@@ -2230,6 +2244,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
     resolvedDefaultTopicId,
     selectedExistingExamIds,
     targetSubject,
+    uploadedFile?.name,
   ]);
 
   const effectivePreview = useMemo(() => {
@@ -2237,18 +2252,89 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
       .map((q, idx) => {
         const ov = previewOverrides[idx];
         if (ov?.excluded) return null;
+        // If admin explicitly chose 'none', strip auto-extracted exam links unless overridden per-question
+        const baseExamIds = examLinkMode === 'none' ? [] : q.examIds;
         return {
           idx,
           question: {
             ...q,
             topicId: ov?.topicId ?? q.topicId,
             lessonId: ov?.lessonId ?? q.lessonId,
-            examIds: ov?.examIds ?? q.examIds,
+            examIds: ov?.examIds ?? baseExamIds,
           },
         };
       })
       .filter((item): item is { idx: number; question: Question } => item !== null);
-  }, [parsedResult.questions, previewOverrides]);
+  }, [examLinkMode, parsedResult.questions, previewOverrides]);
+
+  // Active new Topics, Lessons, and Exam Sets referenced by effectivePreview (with inline edits applied)
+  const effectiveNewStructure = useMemo(() => {
+    const usedTopicIds = new Set(effectivePreview.map((p) => p.question.topicId));
+    const usedLessonIds = new Set(effectivePreview.map((p) => p.question.lessonId));
+    const usedExamIds = new Set(effectivePreview.flatMap((p) => p.question.examIds));
+
+    const newLessons = parsedResult.extracted.newLessons
+      .filter((l) => usedLessonIds.has(l.id))
+      .map((l) => ({
+        ...l,
+        title: (lessonTitleEdits[l.id] ?? l.title).trim() || l.title,
+      }));
+
+    newLessons.forEach((l) => usedTopicIds.add(l.topicId));
+
+    const newTopics = parsedResult.extracted.newTopics
+      .filter((t) => usedTopicIds.has(t.id))
+      .map((t) => ({
+        ...t,
+        title: (topicTitleEdits[t.id] ?? t.title).trim() || t.title,
+      }));
+
+    const newExams = parsedResult.extracted.newExams
+      .filter((e) => usedExamIds.has(e.id))
+      .map((e) => {
+        const ed = examEdits[e.id];
+        return {
+          ...e,
+          title: (ed?.title ?? e.title).trim() || e.title,
+          durationMinutes: Math.max(5, Math.min(180, ed?.durationMinutes ?? e.durationMinutes)),
+        };
+      });
+
+    return { newTopics, newLessons, newExams };
+  }, [effectivePreview, examEdits, lessonTitleEdits, parsedResult.extracted, topicTitleEdits]);
+
+  const allPreviewTopics = useMemo(
+    () => [
+      ...topicsForSubject.map((t) => ({ ...t, isNew: false })),
+      ...effectiveNewStructure.newTopics.map((t) => ({ ...t, isNew: true })),
+    ],
+    [effectiveNewStructure.newTopics, topicsForSubject],
+  );
+
+  const allPreviewLessons = useMemo(
+    () => [
+      ...data.lessons
+        .filter((l) => l.subjectId === targetSubject)
+        .map((l) => ({ ...l, isNew: false })),
+      ...effectiveNewStructure.newLessons.map((l) => ({ ...l, isNew: true })),
+    ],
+    [data.lessons, effectiveNewStructure.newLessons, targetSubject],
+  );
+
+  const allPreviewExams = useMemo(
+    () => [
+      ...examsForSubject.map((e) => ({ ...e, isNew: false })),
+      ...effectiveNewStructure.newExams.map((e) => ({ ...e, isNew: true })),
+    ],
+    [effectiveNewStructure.newExams, examsForSubject],
+  );
+
+  const resetPreviewEdits = () => {
+    setPreviewOverrides({});
+    setTopicTitleEdits({});
+    setLessonTitleEdits({});
+    setExamEdits({});
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -2257,7 +2343,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
     setImportNotice(null);
     setImportError(null);
     setExtractedFormatLabel(null);
-    setPreviewOverrides({});
+    resetPreviewEdits();
     setIsExtractingFile(true);
     try {
       const { text, formatLabel } = await extractTextFromUploadedFile(file);
@@ -2293,7 +2379,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
     setImportError(null);
     try {
       const nowStamp = Date.now();
-      let examSet: ExamMeta | undefined;
+      const examSetsToCreate: ExamMeta[] = [...effectiveNewStructure.newExams];
       let questionsToSave: Question[] = effectivePreview.map((item, idx) => ({
         ...item.question,
         id: `q_${targetSubject}_${nowStamp}_${idx + 1}`,
@@ -2302,7 +2388,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
       if (examLinkMode === 'new' && newExamTitle.trim()) {
         const examId = `exam_cloud_${targetSubject}_${nowStamp}`;
         const mins = Math.max(5, Math.min(180, Number(newExamDuration) || 40));
-        examSet = {
+        const manualExam: ExamMeta = {
           id: examId,
           subjectId: targetSubject,
           code: `DE-${String(nowStamp).slice(-4)}`,
@@ -2311,6 +2397,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
           description: '',
           difficulty: 'co_ban',
         };
+        examSetsToCreate.push(manualExam);
         questionsToSave = questionsToSave.map((q) => ({
           ...q,
           examIds: Array.from(new Set([...q.examIds, examId])),
@@ -2319,34 +2406,43 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
 
       const res = await publishImportedExamAndQuestionsToCloud({
         subjectId: targetSubject,
-        examSet,
+        newTopics: effectiveNewStructure.newTopics,
+        newLessons: effectiveNewStructure.newLessons,
+        examSets: examSetsToCreate,
         questions: questionsToSave,
         publishImmediately,
         sourceFileName:
-          uploadedFile?.name ?? (examSet ? `${examSet.title}.docx` : `nhap_${targetSubject}.txt`),
+          uploadedFile?.name ??
+          (examSetsToCreate[0] ? `${examSetsToCreate[0].title}.docx` : `nhap_${targetSubject}.txt`),
         sourceFile: uploadedFile,
       });
+
+      const createdBits: string[] = [];
+      if (res.createdTopicCount > 0) createdBits.push(`${res.createdTopicCount} chuyên đề`);
+      if (res.createdLessonCount > 0) createdBits.push(`${res.createdLessonCount} bài học`);
+      if (res.createdExamCount > 0) createdBits.push(`${res.createdExamCount} bộ đề`);
+      const createdSummary = createdBits.length > 0 ? ` · Tự động tạo ${createdBits.join(', ')}` : '';
 
       await writeAdminLogDoc({
         section: 'Nhập tài liệu',
         action: publishImmediately
           ? 'Nhập Word/PDF & xuất bản Cloud Firestore'
           : 'Nhập Word/PDF dạng bản nháp',
-        targetCollection: examSet ? 'examSets' : 'questions',
+        targetCollection: examSetsToCreate.length > 0 ? 'examSets' : 'questions',
         targetId: res.examSetId ?? res.importJobId,
-        detail: `${subjectObj.name} · ${res.importedCount} câu hỏi${examSet ? ` · ${examSet.title}` : ''}`,
+        detail: `${subjectObj.name} · ${res.importedCount} câu hỏi${createdSummary}`,
       });
 
       setImportNotice(
         publishImmediately
-          ? `Đã xuất bản thành công ${res.importedCount} câu hỏi môn ${subjectObj.name}${examSet ? ` vào "${examSet.title}"` : ''} lên Cloud Firestore. Học sinh trên mọi thiết bị nhìn thấy ngay!`
-          : `Đã lưu bản nháp ${res.importedCount} câu hỏi lên Cloud Firestore (đang ẩn khỏi học sinh cho đến khi bật Hiện).`,
+          ? `Đã xuất bản thành công ${res.importedCount} câu hỏi môn ${subjectObj.name}${createdSummary} lên Cloud Firestore. Học sinh trên mọi thiết bị nhìn thấy ngay!`
+          : `Đã lưu bản nháp ${res.importedCount} câu hỏi${createdSummary} lên Cloud Firestore (đang ẩn khỏi học sinh cho đến khi bật Hiện).`,
       );
       setRawText('');
       setNewExamTitle('');
       setUploadedFile(null);
       setExtractedFormatLabel(null);
-      setPreviewOverrides({});
+      resetPreviewEdits();
     } catch (err) {
       console.error('Cloud import failed:', err);
       setImportError(
@@ -2356,6 +2452,11 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
       setIsPublishing(false);
     }
   };
+
+  const totalNewStructureCount =
+    effectiveNewStructure.newTopics.length +
+    effectiveNewStructure.newLessons.length +
+    effectiveNewStructure.newExams.length;
 
   return (
     <div className="space-y-6">
@@ -2367,10 +2468,9 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
               1. Chọn môn học & tải file cấu trúc mẫu chuẩn
             </h2>
             <p className="text-xs text-slate-700 leading-relaxed max-w-2xl">
-              Chọn bất kỳ môn học nào bên dưới để tải tệp mẫu Word (.docx) hoặc văn bản (.txt) đã điền sẵn đầy đủ danh sách{' '}
-              <strong>Chuyên đề ({topicsForSubject.length})</strong>,{' '}
-              <strong>Bài học ({data.lessons.filter((l) => l.subjectId === targetSubject).length})</strong> và{' '}
-              <strong>Bộ đề ({examsForSubject.length})</strong> của môn <strong>{subjectObj.name}</strong> cùng 4 câu mẫu (Trắc nghiệm, Tự luận, Đúng/Sai).
+              Chọn bất kỳ môn học nào bên dưới để tải tệp mẫu Word (.docx) hoặc văn bản (.txt) cho môn{' '}
+              <strong>{subjectObj.name}</strong>. Khi tải tệp Word/PDF lên, hệ thống sẽ{' '}
+              <strong>tự động trích xuất và tạo mới Chuyên đề, Bài học, Bộ đề</strong> nếu chưa có sẵn trong cơ sở dữ liệu.
             </p>
           </div>
 
@@ -2402,7 +2502,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
               type="button"
               onClick={() => {
                 setRawText(buildSubjectTemplateText(subjectObj, data.topics, data.lessons, data.exams));
-                setPreviewOverrides({});
+                resetPreviewEdits();
                 setImportNotice(null);
                 setImportError(null);
               }}
@@ -2431,7 +2531,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                   setDefaultTopicId('');
                   setDefaultLessonId('');
                   setSelectedExistingExamIds([]);
-                  setPreviewOverrides({});
+                  resetPreviewEdits();
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                   isSelected
@@ -2452,9 +2552,23 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         {/* Left: Upload Word/PDF + Relational Linking Config */}
         <div className="xl:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-          <h3 className="font-display text-base font-bold text-slate-900">
-            2. Tải tệp Word (.docx) / PDF (.pdf) & Thiết lập liên kết mặc định
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-base font-bold text-slate-900">
+              2. Tải tệp Word (.docx) / PDF (.pdf) & Thiết lập trích xuất
+            </h3>
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-sky-900 bg-sky-50 border border-sky-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoCreateStructure}
+                onChange={(e) => {
+                  setAutoCreateStructure(e.target.checked);
+                  resetPreviewEdits();
+                }}
+                className="w-3.5 h-3.5 accent-sky-600"
+              />
+              <span>Tự tạo Chuyên đề, Bài học, Bộ đề mới từ tệp</span>
+            </label>
+          </div>
 
           {/* Subject, Default Topic, Default Lesson */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2467,7 +2581,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                   setDefaultTopicId('');
                   setDefaultLessonId('');
                   setSelectedExistingExamIds([]);
-                  setPreviewOverrides({});
+                  resetPreviewEdits();
                 }}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800"
               >
@@ -2516,7 +2630,17 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
           {/* Optional Exam Set Linking Mode */}
           <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
             <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-800">
-              <span>Liên kết bộ đề (không bắt buộc):</span>
+              <span>Liên kết bộ đề:</span>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="exam_link_mode"
+                  checked={examLinkMode === 'auto'}
+                  onChange={() => setExamLinkMode('auto')}
+                  className="accent-sky-600"
+                />
+                <span>Tự động trích xuất từ tệp</span>
+              </label>
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
                 <input
                   type="radio"
@@ -2535,7 +2659,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                   onChange={() => setExamLinkMode('existing')}
                   className="accent-sky-600"
                 />
-                <span>Gắn vào bộ đề có sẵn</span>
+                <span>Gắn bộ đề có sẵn</span>
               </label>
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
                 <input
@@ -2545,7 +2669,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                   onChange={() => setExamLinkMode('new')}
                   className="accent-sky-600"
                 />
-                <span>Tạo bộ đề mới</span>
+                <span>Đặt tên bộ đề thủ công</span>
               </label>
             </div>
 
@@ -2638,11 +2762,11 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
             value={rawText}
             onChange={(e) => {
               setRawText(e.target.value);
-              setPreviewOverrides({});
+              resetPreviewEdits();
               setImportNotice(null);
               setImportError(null);
             }}
-            placeholder="Tải file Word (.docx) / PDF (.pdf) lên hoặc dán trực tiếp nội dung câu hỏi theo cấu trúc mẫu..."
+            placeholder="Tải file Word (.docx) / PDF (.pdf) lên hoặc dán nội dung (hỗ trợ tiêu đề ĐỀ SỐ..., CHUYÊN ĐỀ..., Bài học:... và dòng Chuyên đề:/Bài học:/Bộ đề:)..."
             className="w-full p-3.5 rounded-xl border border-slate-300 font-mono text-xs leading-relaxed focus:border-sky-600 focus:outline-none"
           />
 
@@ -2681,33 +2805,153 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
               <FileText className="w-4 h-4" />
               <span>
                 {isPublishing
-                  ? 'Đang lưu lên Cloud Firestore...'
+                  ? 'Đang lưu cấu trúc & câu hỏi lên Cloud Firestore...'
                   : publishImmediately
-                    ? `Xuất bản ${effectivePreview.length} câu lên Cloud Firestore`
-                    : `Lưu nháp ${effectivePreview.length} câu lên Cloud Firestore`}
+                    ? `Tạo cấu trúc & Xuất bản ${effectivePreview.length} câu`
+                    : `Tạo cấu trúc & Lưu nháp ${effectivePreview.length} câu`}
               </span>
             </button>
           </div>
         </div>
 
-        {/* Right: Interactive Preview with Per-Question Relational Linking Override */}
+        {/* Right: Auto-Extracted Structure Card + Per-Question Preview */}
         <div className="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-display text-base font-bold text-slate-900">
-              3. Xem trước & Gắn liên kết từng câu ({effectivePreview.length})
+              3. Cấu trúc trích xuất & Câu hỏi ({effectivePreview.length})
             </h3>
           </div>
+
+          {/* Auto-Extracted Topics, Lessons, and Exam Sets Panel */}
+          {totalNewStructureCount > 0 && (
+            <div className="rounded-xl bg-emerald-50/80 border border-emerald-200 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-emerald-950">
+                  Tự động tạo mới khi xuất bản ({effectiveNewStructure.newTopics.length} chuyên đề ·{' '}
+                  {effectiveNewStructure.newLessons.length} bài học ·{' '}
+                  {effectiveNewStructure.newExams.length} bộ đề)
+                </p>
+              </div>
+
+              {effectiveNewStructure.newTopics.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-bold text-emerald-900 uppercase tracking-wide">
+                    Chuyên đề mới ({effectiveNewStructure.newTopics.length})
+                  </p>
+                  {effectiveNewStructure.newTopics.map((topic) => {
+                    const qCount = effectivePreview.filter((p) => p.question.topicId === topic.id).length;
+                    return (
+                      <div key={topic.id} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={topicTitleEdits[topic.id] ?? topic.title}
+                          onChange={(e) =>
+                            setTopicTitleEdits((prev) => ({ ...prev, [topic.id]: e.target.value }))
+                          }
+                          className="flex-1 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white text-xs font-semibold text-slate-900"
+                        />
+                        <span className="text-[11px] font-mono text-emerald-800 shrink-0">
+                          {qCount} câu
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {effectiveNewStructure.newLessons.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-bold text-emerald-900 uppercase tracking-wide">
+                    Bài học mới ({effectiveNewStructure.newLessons.length})
+                  </p>
+                  {effectiveNewStructure.newLessons.map((lesson) => {
+                    const parentTopic = allPreviewTopics.find((t) => t.id === lesson.topicId);
+                    const qCount = effectivePreview.filter((p) => p.question.lessonId === lesson.id).length;
+                    return (
+                      <div key={lesson.id} className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={lessonTitleEdits[lesson.id] ?? lesson.title}
+                            onChange={(e) =>
+                              setLessonTitleEdits((prev) => ({ ...prev, [lesson.id]: e.target.value }))
+                            }
+                            className="flex-1 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white text-xs font-semibold text-slate-900"
+                          />
+                          <span className="text-[11px] font-mono text-emerald-800 shrink-0">
+                            {qCount} câu
+                          </span>
+                        </div>
+                        {parentTopic && (
+                          <p className="text-[11px] text-emerald-800 pl-1">
+                            Thuộc chuyên đề: {parentTopic.title}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {effectiveNewStructure.newExams.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-bold text-emerald-900 uppercase tracking-wide">
+                    Bộ đề mới ({effectiveNewStructure.newExams.length})
+                  </p>
+                  {effectiveNewStructure.newExams.map((ex) => {
+                    const qCount = effectivePreview.filter((p) =>
+                      p.question.examIds.includes(ex.id),
+                    ).length;
+                    const ed = examEdits[ex.id];
+                    return (
+                      <div key={ex.id} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={ed?.title ?? ex.title}
+                          onChange={(e) =>
+                            setExamEdits((prev) => ({
+                              ...prev,
+                              [ex.id]: { ...prev[ex.id], title: e.target.value },
+                            }))
+                          }
+                          className="flex-1 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white text-xs font-semibold text-slate-900"
+                        />
+                        <input
+                          type="number"
+                          min={5}
+                          max={180}
+                          value={ed?.durationMinutes ?? ex.durationMinutes}
+                          onChange={(e) =>
+                            setExamEdits((prev) => ({
+                              ...prev,
+                              [ex.id]: {
+                                ...prev[ex.id],
+                                durationMinutes: Number(e.target.value) || 40,
+                              },
+                            }))
+                          }
+                          title="Thời gian làm bài (phút)"
+                          className="w-16 px-2 py-1.5 rounded-lg border border-emerald-300 bg-white text-xs font-mono text-slate-900 text-center"
+                        />
+                        <span className="text-[11px] font-mono text-emerald-800 shrink-0">
+                          {qCount} câu
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {effectivePreview.length === 0 ? (
             <p className="text-sm text-slate-500 py-8 text-center">
               Chưa có câu hỏi hợp lệ. Hãy tải tệp Word/PDF hoặc nhấn &ldquo;Nạp mẫu vào khung nhập&rdquo;.
             </p>
           ) : (
-            <div className="space-y-3 max-h-[560px] overflow-y-auto pr-1">
+            <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
               {effectivePreview.map(({ idx, question: q }, displayIdx) => {
-                const qLessons = data.lessons.filter(
-                  (l) => l.subjectId === targetSubject && l.topicId === q.topicId,
-                );
+                const qLessons = allPreviewLessons.filter((l) => l.topicId === q.topicId);
                 return (
                   <div
                     key={`${q.id}_${idx}`}
@@ -2764,13 +3008,13 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                       </ul>
                     )}
 
-                    {/* Per-question Topic / Lesson / Exam quick override */}
+                    {/* Per-question Topic / Lesson / Exam quick override (includes auto-extracted [Mới] items) */}
                     <div className="grid grid-cols-1 gap-1.5 pt-2 border-t border-slate-100 text-xs">
                       <select
                         value={q.topicId}
                         onChange={(e) => {
                           const nextTopic = e.target.value;
-                          const firstLesson = data.lessons.find((l) => l.topicId === nextTopic);
+                          const firstLesson = allPreviewLessons.find((l) => l.topicId === nextTopic);
                           setPreviewOverrides((prev) => ({
                             ...prev,
                             [idx]: {
@@ -2782,9 +3026,9 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                         }}
                         className="px-2 py-1 rounded border border-slate-200 bg-slate-50 text-slate-700"
                       >
-                        {topicsForSubject.map((t) => (
+                        {allPreviewTopics.map((t) => (
                           <option key={t.id} value={t.id}>
-                            Chuyên đề: {t.title}
+                            Chuyên đề{t.isNew ? ' [Mới]' : ''}: {t.title}
                           </option>
                         ))}
                       </select>
@@ -2799,9 +3043,9 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                         }
                         className="px-2 py-1 rounded border border-slate-200 bg-slate-50 text-slate-700"
                       >
-                        {(qLessons.length > 0 ? qLessons : lessonsForDefaultTopic).map((l) => (
+                        {(qLessons.length > 0 ? qLessons : allPreviewLessons).map((l) => (
                           <option key={l.id} value={l.id}>
-                            Bài học: {l.title}
+                            Bài học{l.isNew ? ' [Mới]' : ''}: {l.title}
                           </option>
                         ))}
                       </select>
@@ -2818,9 +3062,9 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                         className="px-2 py-1 rounded border border-slate-200 bg-slate-50 text-sky-800 font-medium"
                       >
                         <option value="">Bộ đề: Không gắn (chỉ theo Chuyên đề & Bài học)</option>
-                        {examsForSubject.map((ex) => (
+                        {allPreviewExams.map((ex) => (
                           <option key={ex.id} value={ex.id}>
-                            Bộ đề: {ex.title}
+                            Bộ đề{ex.isNew ? ' [Mới]' : ''}: {ex.title}
                           </option>
                         ))}
                       </select>

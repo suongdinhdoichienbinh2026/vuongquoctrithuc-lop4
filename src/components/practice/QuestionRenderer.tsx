@@ -1,23 +1,48 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
   XCircle,
   GripVertical,
   RotateCcw,
+  Link2,
+  Unlink,
 } from 'lucide-react';
 import {
   ConvenientCalcAnswer,
   DragDropAnswer,
   EssayAnswer,
+  MatchingPairsAnswer,
   MultiPartChoiceAnswer,
   MultipleChoiceAnswer,
   Question,
   QuestionGradeResult,
+  SentenceOrderAnswer,
   UserAnswer,
   VerticalMathAnswer,
   WordProblemAnswer,
 } from '../../types/curriculum';
-import { isFreeFormConvenientCalc } from '../../utils/gradingEngine';
+import {
+  buildSentenceFromIndices,
+  isFreeFormConvenientCalc,
+} from '../../utils/gradingEngine';
+import { VerticalMathDisplay } from './VerticalMathDisplay';
+
+/**
+ * Splits multi-part expressions (e.g. "a) ... | b) ..." or "a) ...\nb) ...")
+ * into separate lines so sub-questions a), b), c), d) never share the same row.
+ */
+function splitSubPartLines(raw: string): string[] {
+  const normalized = raw
+    .replace(/\s*\|\s*(?=[a-d]\))/gi, '\n')
+    .replace(/\s+(?=[b-d]\)\s)/g, (match, offset, full) => {
+      // Only break before b)/c)/d) when an earlier a) exists in the string
+      return /\ba\)\s/.test(full.slice(0, offset)) ? '\n' : match;
+    });
+  return normalized
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
 
 interface QuestionRendererProps {
   question: Question;
@@ -30,6 +55,35 @@ interface QuestionRendererProps {
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
+const PAIR_BADGE_COLORS = [
+  'bg-indigo-600 text-white border-indigo-700',
+  'bg-emerald-600 text-white border-emerald-700',
+  'bg-amber-500 text-white border-amber-600',
+  'bg-rose-600 text-white border-rose-700',
+  'bg-sky-600 text-white border-sky-700',
+  'bg-violet-600 text-white border-violet-700',
+];
+
+function deterministicShuffleIds(ids: string[], seedStr: string): string[] {
+  const arr = [...ids];
+  let seed = 2166136261;
+  for (let i = 0; i < seedStr.length; i += 1) {
+    seed ^= seedStr.charCodeAt(i);
+    seed = Math.imul(seed, 16777619);
+  }
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = seed % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  // Avoid identical order when there are at least 2 items
+  if (arr.length > 1 && arr.every((id, i) => id === ids[i])) {
+    const first = arr.shift();
+    if (first !== undefined) arr.push(first);
+  }
+  return arr;
+}
+
 export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   question,
   answer,
@@ -39,9 +93,21 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   onChangeAnswer,
 }) => {
   const [selectedDragItemId, setSelectedDragItemId] = useState<string | null>(null);
+  const [selectedMatchLeftId, setSelectedMatchLeftId] = useState<string | null>(null);
+
+  const orderedRightPairIds = useMemo(() => {
+    if (question.type !== 'matching_pairs') return [];
+    if (question.rightOrder && question.rightOrder.length === question.pairs.length) {
+      return question.rightOrder;
+    }
+    return deterministicShuffleIds(
+      question.pairs.map((p) => p.id),
+      question.id,
+    );
+  }, [question]);
 
   // =========================================================================
-  // 1. Multiple Choice (with shuffled option order support)
+  // 1. Multiple Choice (supports both text options and picture-choice grids)
   // =========================================================================
   if (question.type === 'multiple_choice') {
     const selectedId =
@@ -51,9 +117,16 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           .map((id) => question.options.find((o) => o.id === id))
           .filter((o): o is NonNullable<typeof o> => Boolean(o))
       : question.options;
+    const hasOptionImages = orderedOptions.some((o) => Boolean(o.imageUrl));
 
     return (
-      <div className="space-y-3.5">
+      <div
+        className={
+          hasOptionImages
+            ? 'grid grid-cols-1 sm:grid-cols-2 gap-4'
+            : 'space-y-3.5'
+        }
+      >
         {orderedOptions.map((opt, idx) => {
           const isSelected = selectedId === opt.id;
           const isCorrectOption = opt.id === question.correctOptionId;
@@ -84,36 +157,52 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   selectedOptionId: opt.id,
                 } as MultipleChoiceAnswer)
               }
-              className={`w-full min-h-[60px] px-4 sm:px-5 py-4 rounded-2xl border-2 text-left flex items-center gap-4 transition-all cursor-pointer disabled:cursor-default ${containerStyle}`}
+              className={`w-full rounded-2xl border-2 text-left transition-all cursor-pointer disabled:cursor-default ${
+                hasOptionImages
+                  ? 'p-4 flex flex-col gap-3'
+                  : 'min-h-[60px] px-4 sm:px-5 py-4 flex items-center gap-4'
+              } ${containerStyle}`}
             >
-              <span
-                className={`w-10 h-10 rounded-xl font-mono text-base font-bold flex items-center justify-center shrink-0 ${
-                  isChecked && isCorrectOption
-                    ? 'bg-emerald-600 text-white'
-                    : isChecked && isSelected && !isCorrectOption
-                      ? 'bg-rose-600 text-white'
-                      : isSelected
-                        ? 'bg-sky-600 text-white'
-                        : 'bg-slate-100 text-slate-800 border border-slate-200'
-                }`}
-              >
-                {OPTION_LETTERS[idx] ?? idx + 1}
-              </span>
-              <span className="flex-1 text-base sm:text-lg font-medium leading-relaxed">
-                {opt.text}
-              </span>
-              {isChecked && isCorrectOption && (
-                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 shrink-0">
-                  <CheckCircle2 className="w-5 h-5" />
-                  <span>Đúng</span>
-                </span>
+              {opt.imageUrl && (
+                <div className="w-full h-40 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-2">
+                  <img
+                    src={opt.imageUrl}
+                    alt={opt.text || `Phương án ${OPTION_LETTERS[idx] ?? idx + 1}`}
+                    referrerPolicy="no-referrer"
+                    className="max-h-full max-w-full object-contain rounded-lg"
+                  />
+                </div>
               )}
-              {isChecked && isSelected && !isCorrectOption && (
-                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-rose-700 shrink-0">
-                  <XCircle className="w-5 h-5" />
-                  <span>Chưa đúng</span>
+              <div className="w-full flex items-center gap-3.5">
+                <span
+                  className={`w-10 h-10 rounded-xl font-mono text-base font-bold flex items-center justify-center shrink-0 ${
+                    isChecked && isCorrectOption
+                      ? 'bg-emerald-600 text-white'
+                      : isChecked && isSelected && !isCorrectOption
+                        ? 'bg-rose-600 text-white'
+                        : isSelected
+                          ? 'bg-sky-600 text-white'
+                          : 'bg-slate-100 text-slate-800 border border-slate-200'
+                  }`}
+                >
+                  {OPTION_LETTERS[idx] ?? idx + 1}
                 </span>
-              )}
+                <span className="flex-1 text-base sm:text-lg font-medium leading-relaxed">
+                  {opt.text}
+                </span>
+                {isChecked && isCorrectOption && (
+                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 shrink-0">
+                    <CheckCircle2 className="w-5 h-5" />
+                    <span>Đúng</span>
+                  </span>
+                )}
+                {isChecked && isSelected && !isCorrectOption && (
+                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-rose-700 shrink-0">
+                    <XCircle className="w-5 h-5" />
+                    <span>Chưa đúng</span>
+                  </span>
+                )}
+              </div>
             </button>
           );
         })}
@@ -221,15 +310,15 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     return (
       <div className="space-y-5">
         <div className="rounded-2xl bg-sky-50/70 border-2 border-sky-200 p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-8">
-          <div className="bg-white border-2 border-slate-300 rounded-2xl px-8 py-5 font-mono text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums tracking-wider min-w-[230px] text-right shadow-xs">
-            <div>{question.operandA}</div>
-            <div className="flex items-center justify-between gap-4 border-b-2 border-slate-900 pb-2">
-              <span className="text-sky-700 font-extrabold">{question.operator}</span>
-              <span>{question.operandB}</span>
-            </div>
-            <div className="pt-2 text-sky-800 min-h-[40px]">
-              {current.resultText.trim() || '?'}
-            </div>
+          <div className="bg-white border-2 border-slate-300 rounded-2xl px-7 py-5 min-w-[230px] flex items-center justify-center shadow-xs">
+            <VerticalMathDisplay
+              operandA={question.operandA}
+              operandB={question.operandB}
+              operator={question.operator}
+              mode="preview"
+              liveInput={current.resultText}
+              theme="light"
+            />
           </div>
 
           <div className="w-full sm:max-w-xs space-y-2.5">
@@ -260,11 +349,19 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
         {/* Verified Vertical Working Steps after checking */}
         {isChecked && (
-          <div className="rounded-2xl bg-slate-900 text-slate-50 p-5 font-mono text-base sm:text-lg leading-relaxed overflow-x-auto">
-            <p className="text-sm font-sans font-bold text-sky-300 mb-2">
+          <div className="rounded-2xl bg-slate-900 text-slate-50 p-5 sm:p-6 overflow-x-auto">
+            <p className="text-sm font-sans font-bold text-sky-300 mb-3">
               Bài đặt tính mẫu:
             </p>
-            <pre className="whitespace-pre">{question.verticalStepsDisplay.join('\n')}</pre>
+            <div className="pl-2">
+              <VerticalMathDisplay
+                operandA={question.operandA}
+                operandB={question.operandB}
+                operator={question.operator}
+                mode="solution"
+                theme="dark"
+              />
+            </div>
           </div>
         )}
       </div>
@@ -342,13 +439,28 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       });
     };
 
+    const hasExpression = question.expression.trim().length > 0;
+    const expressionLines = hasExpression ? splitSubPartLines(question.expression) : [];
+
     return (
       <div className="space-y-4">
-        <div className="rounded-2xl bg-sky-50 border-2 border-sky-300 px-5 py-4 text-center">
-          <p className="font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums leading-relaxed">
-            {question.expression}
-          </p>
-        </div>
+        {hasExpression && (
+          <div className="rounded-2xl bg-sky-50 border-2 border-sky-300 px-5 py-4">
+            {expressionLines.length > 1 ? (
+              <div className="flex flex-col items-start gap-2.5 w-fit mx-auto text-left font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums leading-relaxed">
+                {expressionLines.map((line, idx) => (
+                  <p key={idx} className="m-0">
+                    {line}
+                  </p>
+                ))}
+              </div>
+            ) : (
+              <p className="text-center font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums leading-relaxed">
+                {question.expression}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="space-y-3.5">
           {question.steps.map((step) => {
@@ -640,7 +752,405 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   }
 
   // =========================================================================
-  // 7. Essay (Khung tự luận trống — chỉ hiện đáp án/hướng dẫn chấm sau khi kiểm tra)
+  // 7. Sentence Order (Sắp xếp từ thành câu hoàn chỉnh — Tiếng Anh)
+  // =========================================================================
+  if (question.type === 'sentence_order') {
+    const current: SentenceOrderAnswer =
+      answer?.kind === 'sentence_order'
+        ? answer
+        : { kind: 'sentence_order', selectedIndices: [] };
+
+    const usedIndexSet = new Set(current.selectedIndices);
+    const builtSentence = buildSentenceFromIndices(
+      question.words,
+      current.selectedIndices,
+    );
+    const isOrderCorrect = gradeResult?.status === 'correct';
+
+    const handleAddWord = (wordIdx: number) => {
+      if (isChecked || usedIndexSet.has(wordIdx)) return;
+      onChangeAnswer({
+        kind: 'sentence_order',
+        selectedIndices: [...current.selectedIndices, wordIdx],
+      });
+    };
+
+    const handleRemoveAtPosition = (pos: number) => {
+      if (isChecked) return;
+      const next = current.selectedIndices.filter((_, i) => i !== pos);
+      onChangeAnswer({ kind: 'sentence_order', selectedIndices: next });
+    };
+
+    return (
+      <div className="space-y-5">
+        <p className="text-base text-slate-700 font-medium">
+          {question.instruction ||
+            'Bấm lần lượt vào các thẻ từ bên dưới để ghép thành câu hoàn chỉnh. Bấm lại vào từ đã ghép để bỏ ra.'}
+        </p>
+
+        {/* Assembled Sentence Bar */}
+        <div
+          className={`rounded-2xl border-2 p-4 sm:p-5 min-h-[104px] space-y-3 transition-colors ${
+            isChecked
+              ? isOrderCorrect
+                ? 'bg-emerald-50 border-emerald-500'
+                : 'bg-rose-50 border-rose-500'
+              : 'bg-indigo-50/60 border-indigo-300'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-bold text-slate-800">
+              Câu con đã ghép ({current.selectedIndices.length}/{question.words.length} từ):
+            </span>
+            {!isChecked && current.selectedIndices.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  onChangeAnswer({ kind: 'sentence_order', selectedIndices: [] })
+                }
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700 hover:text-slate-950 cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>Xếp lại</span>
+              </button>
+            )}
+          </div>
+
+          {current.selectedIndices.length === 0 ? (
+            <p className="text-sm sm:text-base text-slate-500 italic py-2">
+              Chưa chọn từ nào — hãy bấm vào các thẻ từ bên dưới theo đúng thứ tự.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2.5">
+              {current.selectedIndices.map((wordIdx, pos) => (
+                <button
+                  key={`${wordIdx}_${pos}`}
+                  type="button"
+                  disabled={isChecked}
+                  onClick={() => handleRemoveAtPosition(pos)}
+                  className={`min-h-[46px] px-4 py-2 rounded-xl border-2 text-base sm:text-lg font-bold transition-all cursor-pointer disabled:cursor-default ${
+                    isChecked
+                      ? isOrderCorrect
+                        ? 'bg-emerald-600 border-emerald-700 text-white'
+                        : 'bg-rose-600 border-rose-700 text-white'
+                      : 'bg-indigo-600 border-indigo-700 text-white hover:bg-indigo-700 shadow-xs'
+                  }`}
+                >
+                  {question.words[wordIdx]}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {builtSentence && (
+            <p className="text-sm font-semibold text-slate-700 pt-1">
+              Xem trước: <span className="text-slate-950 font-bold">{builtSentence}</span>
+            </p>
+          )}
+        </div>
+
+        {/* Available Word Bank */}
+        <div className="rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 p-4 sm:p-5 space-y-3">
+          <p className="text-sm font-bold text-slate-700">Kho từ gợi ý:</p>
+          <div className="flex flex-wrap gap-2.5">
+            {question.words.map((word, wordIdx) => {
+              const isUsed = usedIndexSet.has(wordIdx);
+              return (
+                <button
+                  key={wordIdx}
+                  type="button"
+                  disabled={isChecked || isUsed}
+                  onClick={() => handleAddWord(wordIdx)}
+                  className={`min-h-[46px] px-4 py-2 rounded-xl border-2 text-base sm:text-lg font-bold transition-all ${
+                    isUsed
+                      ? 'bg-slate-200/70 border-slate-200 text-slate-400 cursor-default'
+                      : 'bg-white border-slate-300 text-slate-900 hover:border-indigo-500 hover:bg-indigo-50 cursor-pointer shadow-2xs'
+                  }`}
+                >
+                  {word}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Canonical Answer Reveal After Checking */}
+        {isChecked && (
+          <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-4 sm:p-5 space-y-1.5">
+            <p className="text-sm font-bold text-emerald-900">Đáp án chuẩn:</p>
+            <p className="text-lg font-extrabold text-emerald-950">
+              {question.correctSentence}
+            </p>
+            {question.translationHint && (
+              <p className="text-sm sm:text-base font-medium text-emerald-800">
+                Nghĩa tiếng Việt: {question.translationHint}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // 8. Matching Pairs (Nối từ với nghĩa / Nối từ với tranh)
+  // =========================================================================
+  if (question.type === 'matching_pairs') {
+    const current: MatchingPairsAnswer =
+      answer?.kind === 'matching_pairs'
+        ? answer
+        : { kind: 'matching_pairs', matches: {} };
+
+    const rightPairs = orderedRightPairIds
+      .map((id) => question.pairs.find((p) => p.id === id))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+    // Build reverse map rightId -> leftId for quick lookup & badge numbering
+    const rightToLeft: Record<string, string> = {};
+    Object.entries(current.matches).forEach(([lId, rId]) => {
+      rightToLeft[rId] = lId;
+    });
+
+    const leftIndexById: Record<string, number> = {};
+    question.pairs.forEach((p, idx) => {
+      leftIndexById[p.id] = idx;
+    });
+
+    const handleSelectLeft = (leftId: string) => {
+      if (isChecked) return;
+      if (selectedMatchLeftId === leftId) {
+        setSelectedMatchLeftId(null);
+      } else {
+        setSelectedMatchLeftId(leftId);
+      }
+    };
+
+    const handleSelectRight = (rightId: string) => {
+      if (isChecked) return;
+      // If clicking an already matched right item with no active left selection, unlink it
+      if (!selectedMatchLeftId) {
+        const ownerLeft = rightToLeft[rightId];
+        if (ownerLeft) {
+          const next = { ...current.matches };
+          delete next[ownerLeft];
+          onChangeAnswer({ kind: 'matching_pairs', matches: next });
+        }
+        return;
+      }
+
+      const next = { ...current.matches };
+      // Ensure 1-to-1 matching: clear any previous left paired to this rightId
+      Object.keys(next).forEach((k) => {
+        if (next[k] === rightId) {
+          delete next[k];
+        }
+      });
+      next[selectedMatchLeftId] = rightId;
+      onChangeAnswer({ kind: 'matching_pairs', matches: next });
+      setSelectedMatchLeftId(null);
+    };
+
+    const handleUnlinkLeft = (leftId: string) => {
+      if (isChecked) return;
+      const next = { ...current.matches };
+      delete next[leftId];
+      onChangeAnswer({ kind: 'matching_pairs', matches: next });
+      if (selectedMatchLeftId === leftId) setSelectedMatchLeftId(null);
+    };
+
+    const matchedCount = Object.keys(current.matches).length;
+
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-base text-slate-700 font-medium">
+            {question.instruction ||
+              'Bấm chọn 1 ô ở Cột A, rồi bấm vào ô tương ứng ở Cột B để nối cặp.'}
+          </p>
+          {!isChecked && matchedCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                onChangeAnswer({ kind: 'matching_pairs', matches: {} });
+                setSelectedMatchLeftId(null);
+              }}
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700 hover:text-slate-950 cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Nối lại ({matchedCount}/{question.pairs.length})</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          {/* Column A (Left) */}
+          <div className="space-y-3">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-800 px-1">
+              {question.leftColumnTitle || 'Cột A'}
+            </p>
+            {question.pairs.map((pair, idx) => {
+              const chosenRightId = current.matches[pair.id];
+              const isSelected = selectedMatchLeftId === pair.id;
+              const badgeColor = PAIR_BADGE_COLORS[idx % PAIR_BADGE_COLORS.length];
+              const isPairCorrect = chosenRightId === pair.id;
+
+              let cardClass =
+                'bg-white border-slate-300 hover:border-indigo-500 text-slate-900';
+              if (isChecked) {
+                cardClass = isPairCorrect
+                  ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
+                  : 'bg-rose-50 border-rose-500 text-rose-950';
+              } else if (isSelected) {
+                cardClass = 'bg-indigo-50 border-indigo-600 text-indigo-950 ring-2 ring-indigo-300';
+              } else if (chosenRightId) {
+                cardClass = 'bg-indigo-50/50 border-indigo-400 text-slate-950';
+              }
+
+              return (
+                <div
+                  key={pair.id}
+                  className={`rounded-2xl border-2 p-3.5 sm:p-4 transition-all flex items-center gap-3 ${cardClass}`}
+                >
+                  <button
+                    type="button"
+                    disabled={isChecked}
+                    onClick={() => handleSelectLeft(pair.id)}
+                    className="flex-1 flex items-center gap-3 text-left cursor-pointer disabled:cursor-default"
+                  >
+                    <span
+                      className={`w-8 h-8 rounded-lg border font-mono text-sm font-extrabold flex items-center justify-center shrink-0 ${
+                        chosenRightId || isSelected
+                          ? badgeColor
+                          : 'bg-slate-100 border-slate-300 text-slate-800'
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
+                    <div className="flex-1 space-y-2">
+                      {pair.leftImageUrl && (
+                        <img
+                          src={pair.leftImageUrl}
+                          alt={pair.leftText}
+                          referrerPolicy="no-referrer"
+                          className="h-20 w-auto rounded-lg object-contain border border-slate-200 bg-white"
+                        />
+                      )}
+                      <span className="block text-base sm:text-lg font-bold leading-snug">
+                        {pair.leftText}
+                      </span>
+                    </div>
+                  </button>
+
+                  {!isChecked && chosenRightId && (
+                    <button
+                      type="button"
+                      onClick={() => handleUnlinkLeft(pair.id)}
+                      title="Hủy nối cặp này"
+                      className="p-2 rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0"
+                    >
+                      <Unlink className="w-4 h-4" />
+                    </button>
+                  )}
+
+                  {isChecked && (
+                    isPairCorrect ? (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                    ) : (
+                      <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
+                    )
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Column B (Right — Shuffled) */}
+          <div className="space-y-3">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-800 px-1">
+              {question.rightColumnTitle || 'Cột B'}
+            </p>
+            {rightPairs.map((pair) => {
+              const matchedLeftId = rightToLeft[pair.id];
+              const matchedLeftIdx =
+                matchedLeftId !== undefined ? leftIndexById[matchedLeftId] : undefined;
+              const badgeColor =
+                matchedLeftIdx !== undefined
+                  ? PAIR_BADGE_COLORS[matchedLeftIdx % PAIR_BADGE_COLORS.length]
+                  : '';
+              const isMatchedCorrectly = matchedLeftId === pair.id;
+
+              let cardClass = selectedMatchLeftId
+                ? 'bg-white border-indigo-400 hover:bg-indigo-50 text-slate-900'
+                : 'bg-white border-slate-300 hover:border-slate-400 text-slate-900';
+              if (isChecked) {
+                cardClass = isMatchedCorrectly
+                  ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
+                  : 'bg-slate-50 border-slate-300 text-slate-800';
+              } else if (matchedLeftId) {
+                cardClass = 'bg-indigo-50/50 border-indigo-400 text-slate-950';
+              }
+
+              return (
+                <button
+                  key={pair.id}
+                  type="button"
+                  disabled={isChecked}
+                  onClick={() => handleSelectRight(pair.id)}
+                  className={`w-full rounded-2xl border-2 p-3.5 sm:p-4 transition-all flex items-center gap-3 text-left cursor-pointer disabled:cursor-default ${cardClass}`}
+                >
+                  {matchedLeftIdx !== undefined ? (
+                    <span
+                      className={`w-8 h-8 rounded-lg border font-mono text-sm font-extrabold flex items-center justify-center shrink-0 ${badgeColor}`}
+                    >
+                      {matchedLeftIdx + 1}
+                    </span>
+                  ) : (
+                    <span className="w-8 h-8 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400 flex items-center justify-center shrink-0">
+                      <Link2 className="w-4 h-4" />
+                    </span>
+                  )}
+
+                  <div className="flex-1 space-y-2">
+                    {pair.rightImageUrl && (
+                      <img
+                        src={pair.rightImageUrl}
+                        alt={pair.rightText}
+                        referrerPolicy="no-referrer"
+                        className="h-20 w-auto rounded-lg object-contain border border-slate-200 bg-white"
+                      />
+                    )}
+                    <span className="block text-base sm:text-lg font-semibold leading-snug">
+                      {pair.rightText}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Verified Pair Key After Checking */}
+        {isChecked && (
+          <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-4 sm:p-5 space-y-2">
+            <p className="text-sm font-bold text-emerald-900">Các cặp nối đúng:</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm sm:text-base text-emerald-950">
+              {question.pairs.map((p, idx) => (
+                <div key={p.id} className="font-medium">
+                  <span className="font-mono font-bold mr-1.5">{idx + 1}.</span>
+                  <span className="font-bold">{p.leftText}</span>
+                  <span className="mx-1.5 text-emerald-700">→</span>
+                  <span>{p.rightText}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // 9. Essay (Khung tự luận trống — chỉ hiện đáp án/hướng dẫn chấm sau khi kiểm tra)
   // =========================================================================
   const essayAns: EssayAnswer =
     answer?.kind === 'essay' ? answer : { kind: 'essay', text: '' };

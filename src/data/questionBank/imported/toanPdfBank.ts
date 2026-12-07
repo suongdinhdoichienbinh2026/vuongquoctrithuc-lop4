@@ -160,7 +160,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "vertex": "O",
       "ray1": "A",
       "ray2": "B",
-      "degrees": 90
+      "degrees": 120
     }
   },
   {
@@ -236,10 +236,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "246 135",
+      "  246 135",
       "+ 132 746",
       "─────────",
-      "378 881"
+      "  378 881"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -282,10 +282,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "857 642",
+      "  857 642",
       "- 324 315",
       "─────────",
-      "533 327"
+      "  533 327"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -328,10 +328,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "21 304",
-      "× 3",
+      "  21 304",
+      "×      3",
       "────────",
-      "63 912"
+      "  63 912"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (3) thẳng hàng đơn vị với thừa số thứ nhất (21 304).",
@@ -374,9 +374,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "84 936 │ 4",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 21 234"
+      "84936 │ 4",
+      "04    ├──────",
+      " 09   │ 21234",
+      "  13  │",
+      "   16 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 84 936 cho 4 và chia lần lượt từ trái sang phải.",
@@ -397,7 +400,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 3 tạ 5 kg = …………… kg | b) 7 m² 8 dm² = …………… dm²",
+    "expression": "a) 3 tạ 5 kg = …………… kg\nb) 7 m² 8 dm² = …………… dm²",
     "steps": [
       {
         "id": "a",
@@ -863,10 +866,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "243 526",
+      "  243 526",
       "+ 135 241",
       "─────────",
-      "378 767"
+      "  378 767"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -909,10 +912,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "875 642",
+      "  875 642",
       "- 243 318",
       "─────────",
-      "632 324"
+      "  632 324"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -955,10 +958,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "21 324",
-      "× 3",
+      "  21 324",
+      "×      3",
       "────────",
-      "63 972"
+      "  63 972"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (3) thẳng hàng đơn vị với thừa số thứ nhất (21 324).",
@@ -1001,9 +1004,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "84 684 │ 4",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 21 171"
+      "84684 │ 4",
+      "04    ├──────",
+      " 06   │ 21171",
+      "  28  │",
+      "   04 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 84 684 cho 4 và chia lần lượt từ trái sang phải.",
@@ -1024,7 +1030,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 3 m² 25 dm² = ... dm² | b) 2 giờ 15 phút = ... phút",
+    "expression": "a) 3 m² 25 dm² = ... dm²\nb) 2 giờ 15 phút = ... phút",
     "steps": [
       {
         "id": "a",
@@ -1496,10 +1502,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "352 417",
+      "  352 417",
       "+ 126 351",
       "─────────",
-      "478 768"
+      "  478 768"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -1542,10 +1548,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "984 753",
+      "  984 753",
       "- 351 429",
       "─────────",
-      "633 324"
+      "  633 324"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -1588,10 +1594,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "31 213",
-      "× 4",
-      "────────",
-      "124 852"
+      "   31 213",
+      "×       4",
+      "─────────",
+      "  124 852"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (4) thẳng hàng đơn vị với thừa số thứ nhất (31 213).",
@@ -1634,9 +1640,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "96 396 │ 3",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 32 132"
+      "96396 │ 3",
+      "06    ├──────",
+      " 03   │ 32132",
+      "  09  │",
+      "   06 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 96 396 cho 3 và chia lần lượt từ trái sang phải.",
@@ -1657,7 +1666,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 4 m² 18 dm² = ... dm² | b) 3 giờ 20 phút = ... phút",
+    "expression": "a) 4 m² 18 dm² = ... dm²\nb) 3 giờ 20 phút = ... phút",
     "steps": [
       {
         "id": "a",
@@ -2129,10 +2138,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "421 638",
+      "  421 638",
       "+ 153 251",
       "─────────",
-      "574 889"
+      "  574 889"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -2175,10 +2184,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "796 853",
+      "  796 853",
       "- 352 417",
       "─────────",
-      "444 436"
+      "  444 436"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -2221,10 +2230,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "23 124",
-      "× 2",
+      "  23 124",
+      "×      2",
       "────────",
-      "46 248"
+      "  46 248"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (2) thẳng hàng đơn vị với thừa số thứ nhất (23 124).",
@@ -2267,9 +2276,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "64 848 │ 6",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 10 808"
+      "64848 │ 6",
+      "04    ├──────",
+      " 48   │ 10808",
+      "  04  │",
+      "   48 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 64 848 cho 6 và chia lần lượt từ trái sang phải.",
@@ -2290,7 +2302,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 5 m² 32 dm² = ... dm² | b) 4 giờ 25 phút = ... phút",
+    "expression": "a) 5 m² 32 dm² = ... dm²\nb) 4 giờ 25 phút = ... phút",
     "steps": [
       {
         "id": "a",
@@ -2762,10 +2774,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "264 518",
+      "  264 518",
       "+ 123 271",
       "─────────",
-      "387 789"
+      "  387 789"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -2808,10 +2820,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "865 742",
+      "  865 742",
       "- 231 316",
       "─────────",
-      "634 426"
+      "  634 426"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -2854,10 +2866,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "21 214",
-      "× 4",
+      "  21 214",
+      "×      4",
       "────────",
-      "84 856"
+      "  84 856"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (4) thẳng hàng đơn vị với thừa số thứ nhất (21 214).",
@@ -2900,9 +2912,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "73 584 │ 3",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 24 528"
+      "73584 │ 3",
+      "13    ├──────",
+      " 15   │ 24528",
+      "  08  │",
+      "   24 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 73 584 cho 3 và chia lần lượt từ trái sang phải.",
@@ -2923,7 +2938,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 6 m² 27 dm² = ... dm² | b) 2 giờ 35 phút = ... phút",
+    "expression": "a) 6 m² 27 dm² = ... dm²\nb) 2 giờ 35 phút = ... phút",
     "steps": [
       {
         "id": "a",
@@ -3395,10 +3410,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "375 426",
+      "  375 426",
       "+ 142 352",
       "─────────",
-      "517 778"
+      "  517 778"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -3441,10 +3456,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "976 854",
+      "  976 854",
       "- 352 418",
       "─────────",
-      "624 436"
+      "  624 436"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -3487,10 +3502,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "31 124",
-      "× 3",
+      "  31 124",
+      "×      3",
       "────────",
-      "93 372"
+      "  93 372"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (3) thẳng hàng đơn vị với thừa số thứ nhất (31 124).",
@@ -3533,9 +3548,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "86 575 │ 5",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 17 315"
+      "86575 │ 5",
+      "36    ├──────",
+      " 15   │ 17315",
+      "  07  │",
+      "   25 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 86 575 cho 5 và chia lần lượt từ trái sang phải.",
@@ -3556,7 +3574,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 7 m² 42 dm² = ... dm² | b) 3 giờ 45 phút = ... phút",
+    "expression": "a) 7 m² 42 dm² = ... dm²\nb) 3 giờ 45 phút = ... phút",
     "steps": [
       {
         "id": "a",
@@ -4028,10 +4046,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "482 637",
+      "  482 637",
       "+ 135 251",
       "─────────",
-      "617 888"
+      "  617 888"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -4074,10 +4092,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "897 643",
+      "  897 643",
       "- 243 318",
       "─────────",
-      "654 325"
+      "  654 325"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -4120,10 +4138,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "23 142",
-      "× 2",
+      "  23 142",
+      "×      2",
       "────────",
-      "46 284"
+      "  46 284"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (2) thẳng hàng đơn vị với thừa số thứ nhất (23 142).",
@@ -4166,9 +4184,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "94 752 │ 4",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 23 688"
+      "94752 │ 4",
+      "14    ├──────",
+      " 27   │ 23688",
+      "  35  │",
+      "   32 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 94 752 cho 4 và chia lần lượt từ trái sang phải.",
@@ -4189,7 +4210,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 8 m² 36 dm² = ... dm² | b) 4 giờ 40 phút = ... phút",
+    "expression": "a) 8 m² 36 dm² = ... dm²\nb) 4 giờ 40 phút = ... phút",
     "steps": [
       {
         "id": "a",
@@ -4661,10 +4682,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "456 218",
+      "  456 218",
       "+ 132 353",
       "─────────",
-      "588 571"
+      "  588 571"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -4707,10 +4728,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "786 453",
+      "  786 453",
       "- 253 217",
       "─────────",
-      "533 236"
+      "  533 236"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -4753,10 +4774,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "21 423",
-      "× 3",
+      "  21 423",
+      "×      3",
       "────────",
-      "64 269"
+      "  64 269"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (3) thẳng hàng đơn vị với thừa số thứ nhất (21 423).",
@@ -4799,9 +4820,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "78 564 │ 3",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 26 188"
+      "78564 │ 3",
+      "18    ├──────",
+      " 05   │ 26188",
+      "  26  │",
+      "   24 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 78 564 cho 3 và chia lần lượt từ trái sang phải.",
@@ -4822,7 +4846,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 9 m² 14 dm² = ... dm² | b) 5 giờ 25 phút = ... phút",
+    "expression": "a) 9 m² 14 dm² = ... dm²\nb) 5 giờ 25 phút = ... phút",
     "steps": [
       {
         "id": "a",
@@ -5294,10 +5318,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "563 428",
+      "  563 428",
       "+ 214 352",
       "─────────",
-      "777 780"
+      "  777 780"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -5340,10 +5364,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "958 762",
+      "  958 762",
       "- 324 135",
       "─────────",
-      "634 627"
+      "  634 627"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -5386,10 +5410,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "31 246",
-      "× 2",
+      "  31 246",
+      "×      2",
       "────────",
-      "62 492"
+      "  62 492"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (2) thẳng hàng đơn vị với thừa số thứ nhất (31 246).",
@@ -5432,9 +5456,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "96 768 │ 6",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 16 128"
+      "96768 │ 6",
+      "36    ├──────",
+      " 07   │ 16128",
+      "  16  │",
+      "   48 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 96 768 cho 6 và chia lần lượt từ trái sang phải.",
@@ -5455,7 +5482,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 5 m² 63 dm² = ... dm² | b) 6 giờ 15 phút = ... phút",
+    "expression": "a) 5 m² 63 dm² = ... dm²\nb) 6 giờ 15 phút = ... phút",
     "steps": [
       {
         "id": "a",
@@ -5927,10 +5954,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "634 518",
+      "  634 518",
       "+ 245 376",
       "─────────",
-      "879 894"
+      "  879 894"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -5973,10 +6000,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "864 731",
+      "  864 731",
       "- 231 415",
       "─────────",
-      "633 316"
+      "  633 316"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -6019,10 +6046,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "21 324",
-      "× 4",
+      "  21 324",
+      "×      4",
       "────────",
-      "85 296"
+      "  85 296"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (4) thẳng hàng đơn vị với thừa số thứ nhất (21 324).",
@@ -6065,9 +6092,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "85 264 │ 4",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 21 316"
+      "85264 │ 4",
+      "05    ├──────",
+      " 12   │ 21316",
+      "  06  │",
+      "   24 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 85 264 cho 4 và chia lần lượt từ trái sang phải.",
@@ -6088,7 +6118,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 4 m² 57 dm² = ... dm² | b) 7 giờ 30 phút = ... phút",
+    "expression": "a) 4 m² 57 dm² = ... dm²\nb) 7 giờ 30 phút = ... phút",
     "steps": [
       {
         "id": "a",
@@ -6560,10 +6590,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "554 721",
+      "  554 721",
       "+ 244 453",
       "─────────",
-      "799 174"
+      "  799 174"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -6606,10 +6636,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "566 789",
+      "  566 789",
       "- 175 730",
       "─────────",
-      "391 059"
+      "  391 059"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -6652,10 +6682,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "30 243",
-      "× 3",
+      "  30 243",
+      "×      3",
       "────────",
-      "90 729"
+      "  90 729"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (3) thẳng hàng đơn vị với thừa số thứ nhất (30 243).",
@@ -6698,9 +6728,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "51 844 │ 4",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 12 961"
+      "51844 │ 4",
+      "11    ├──────",
+      " 38   │ 12961",
+      "  24  │",
+      "   04 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 51 844 cho 4 và chia lần lượt từ trái sang phải.",
@@ -6721,11 +6754,11 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 6 m² 27 dm² = ... dm² | b) 3 giờ 45 phút = ... phút",
+    "expression": "a) 6 m² 27 dm² = ... dm²\nb) 3 giờ 45 phút = ... phút",
     "steps": [
       {
         "id": "a",
-        "label": "Ý a) 6 m² 27 dm² = ... dm² (nhập số 7)",
+        "label": "Ý a) 6 m² 27 dm² = ... dm² (nhập số)",
         "placeholder": "Nhập số (7)",
         "acceptedAnswers": [
           "627",
@@ -6737,7 +6770,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       },
       {
         "id": "b",
-        "label": "Ý b) 3 giờ 45 phút = ... phút (nhập số 5)",
+        "label": "Ý b) 3 giờ 45 phút = ... phút (nhập số)",
         "placeholder": "Nhập số (5)",
         "acceptedAnswers": [
           "225",
@@ -6911,7 +6944,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "16"
         ],
         "displayResult": "16",
-        "unit": "m",
+        "unit": "m²",
         "calculationPoints": 0.3
       },
       {
@@ -6936,25 +6969,25 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "64"
         ],
         "displayResult": "64",
-        "unit": "m",
+        "unit": "m²",
         "calculationPoints": 0.3
       }
     ],
     "finalAnswerLabel": "Đáp số cuối cùng",
     "acceptedFinalAnswers": [
       "64",
-      "64",
-      "64 m"
+      "64 m²",
+      "64m²"
     ],
     "displayFinalAnswer": "64",
-    "finalAnswerUnit": "m",
+    "finalAnswerUnit": "m²",
     "finalAnswerPoints": 0.5,
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 16 × 5 = 80 (m²) → 4 × 4 = 16 (m) → 80 - 16 = 64 (m). Đáp số: 64 m."
+      "step3": "Các bước giải: 16 × 5 = 80 (m²) → 4 × 4 = 16 (m²) → 80 - 16 = 64 (m²). Đáp số: 64 m²."
     },
-    "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 64 m (0,5đ). Tổng 2 điểm."
+    "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 64 m² (0,5đ). Tổng 2 điểm."
   },
   {
     "id": "toan_pdf_de11_q1",
@@ -7191,10 +7224,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "363 802",
+      "  363 802",
       "+ 111 413",
       "─────────",
-      "475 215"
+      "  475 215"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -7237,10 +7270,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "774 641",
+      "  774 641",
       "- 147 320",
       "─────────",
-      "627 321"
+      "  627 321"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -7283,10 +7316,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "21 849",
-      "× 2",
+      "  21 849",
+      "×      2",
       "────────",
-      "43 698"
+      "  43 698"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (2) thẳng hàng đơn vị với thừa số thứ nhất (21 849).",
@@ -7329,9 +7362,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "39 228 │ 3",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 13 076"
+      "39228 │ 3",
+      "09    ├──────",
+      " 02   │ 13076",
+      "  22  │",
+      "   18 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 39 228 cho 3 và chia lần lượt từ trái sang phải.",
@@ -7352,11 +7388,11 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 8 m² 46 dm² = ... dm² | b) 7 giờ 12 phút = ... phút",
+    "expression": "a) 8 m² 46 dm² = ... dm²\nb) 7 giờ 12 phút = ... phút",
     "steps": [
       {
         "id": "a",
-        "label": "Ý a) 8 m² 46 dm² = ... dm² (nhập số 6)",
+        "label": "Ý a) 8 m² 46 dm² = ... dm² (nhập số)",
         "placeholder": "Nhập số (6)",
         "acceptedAnswers": [
           "846",
@@ -7368,7 +7404,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       },
       {
         "id": "b",
-        "label": "Ý b) 7 giờ 12 phút = ... phút (nhập số 2)",
+        "label": "Ý b) 7 giờ 12 phút = ... phút (nhập số)",
         "placeholder": "Nhập số (2)",
         "acceptedAnswers": [
           "432",
@@ -7517,7 +7553,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "92"
         ],
         "displayResult": "92",
-        "unit": "cm",
+        "unit": "cm²",
         "calculationPoints": 0.3
       },
       {
@@ -7544,7 +7580,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "36"
         ],
         "displayResult": "36",
-        "unit": "cm",
+        "unit": "cm²",
         "calculationPoints": 0.3
       },
       {
@@ -7576,18 +7612,18 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "finalAnswerLabel": "Đáp số cuối cùng",
     "acceptedFinalAnswers": [
       "56",
-      "56",
-      "56 cm"
+      "56 cm²",
+      "56cm²"
     ],
     "displayFinalAnswer": "56",
-    "finalAnswerUnit": "cm",
+    "finalAnswerUnit": "cm²",
     "finalAnswerPoints": 0.5,
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 23 × 4 = 92 (cm) → 12 × 3 = 36 (cm) → 92 - 36 = 56 (cm²). Đáp số: 56 cm."
+      "step3": "Các bước giải: 23 × 4 = 92 (cm²) → 12 × 3 = 36 (cm²) → 92 - 36 = 56 (cm²). Đáp số: 56 cm²."
     },
-    "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 56 cm (0,5đ). Tổng 2 điểm."
+    "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 56 cm² (0,5đ). Tổng 2 điểm."
   },
   {
     "id": "toan_pdf_de12_q1",
@@ -7824,10 +7860,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "566 414",
+      "  566 414",
       "+ 203 337",
       "─────────",
-      "769 751"
+      "  769 751"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -7870,10 +7906,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "374 341",
+      "  374 341",
       "- 238 009",
       "─────────",
-      "136 332"
+      "  136 332"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -7916,10 +7952,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "18 015",
-      "× 3",
+      "  18 015",
+      "×      3",
       "────────",
-      "54 045"
+      "  54 045"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (3) thẳng hàng đơn vị với thừa số thứ nhất (18 015).",
@@ -7962,9 +7998,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "82 050 │ 6",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 13 675"
+      "82050 │ 6",
+      "22    ├──────",
+      " 40   │ 13675",
+      "  45  │",
+      "   30 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 82 050 cho 6 và chia lần lượt từ trái sang phải.",
@@ -7985,11 +8024,11 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 4 m² 85 dm² = ... dm² | b) 2 giờ 35 phút = ... phút",
+    "expression": "a) 4 m² 85 dm² = ... dm²\nb) 2 giờ 35 phút = ... phút",
     "steps": [
       {
         "id": "a",
-        "label": "Ý a) 4 m² 85 dm² = ... dm² (nhập số 5)",
+        "label": "Ý a) 4 m² 85 dm² = ... dm² (nhập số)",
         "placeholder": "Nhập số (5)",
         "acceptedAnswers": [
           "485",
@@ -8001,7 +8040,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       },
       {
         "id": "b",
-        "label": "Ý b) 2 giờ 35 phút = ... phút (nhập số 5)",
+        "label": "Ý b) 2 giờ 35 phút = ... phút (nhập số)",
         "placeholder": "Nhập số (5)",
         "acceptedAnswers": [
           "155",
@@ -8150,7 +8189,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "90"
         ],
         "displayResult": "90",
-        "unit": "m",
+        "unit": "m²",
         "calculationPoints": 0.3
       },
       {
@@ -8204,25 +8243,25 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "154"
         ],
         "displayResult": "154",
-        "unit": "m",
+        "unit": "m²",
         "calculationPoints": 0.3
       }
     ],
     "finalAnswerLabel": "Đáp số cuối cùng",
     "acceptedFinalAnswers": [
       "154",
-      "154",
-      "154 m"
+      "154 m²",
+      "154m²"
     ],
     "displayFinalAnswer": "154",
-    "finalAnswerUnit": "m",
+    "finalAnswerUnit": "m²",
     "finalAnswerPoints": 0.5,
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 18 × 5 = 90 (m) → 16 × 4 = 64 (m²) → 90 + 64 = 154 (m). Đáp số: 154 m."
+      "step3": "Các bước giải: 18 × 5 = 90 (m²) → 16 × 4 = 64 (m²) → 90 + 64 = 154 (m²). Đáp số: 154 m²."
     },
-    "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 154 m (0,5đ). Tổng 2 điểm."
+    "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 154 m² (0,5đ). Tổng 2 điểm."
   },
   {
     "id": "toan_pdf_de13_q1",
@@ -8459,10 +8498,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "659 148",
+      "  659 148",
       "+ 115 716",
       "─────────",
-      "774 864"
+      "  774 864"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -8505,10 +8544,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "788 167",
+      "  788 167",
       "- 185 653",
       "─────────",
-      "602 514"
+      "  602 514"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -8551,10 +8590,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "30 384",
-      "× 2",
+      "  30 384",
+      "×      2",
       "────────",
-      "60 768"
+      "  60 768"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (2) thẳng hàng đơn vị với thừa số thứ nhất (30 384).",
@@ -8597,9 +8636,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "61 520 │ 5",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 12 304"
+      "61520 │ 5",
+      "11    ├──────",
+      " 15   │ 12304",
+      "  02  │",
+      "   20 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 61 520 cho 5 và chia lần lượt từ trái sang phải.",
@@ -8620,11 +8662,11 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 7 m² 32 dm² = ... dm² | b) 4 giờ 18 phút = ... phút",
+    "expression": "a) 7 m² 32 dm² = ... dm²\nb) 4 giờ 18 phút = ... phút",
     "steps": [
       {
         "id": "a",
-        "label": "Ý a) 7 m² 32 dm² = ... dm² (nhập số 2)",
+        "label": "Ý a) 7 m² 32 dm² = ... dm² (nhập số)",
         "placeholder": "Nhập số (2)",
         "acceptedAnswers": [
           "732",
@@ -8636,7 +8678,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       },
       {
         "id": "b",
-        "label": "Ý b) 4 giờ 18 phút = ... phút (nhập số 8)",
+        "label": "Ý b) 4 giờ 18 phút = ... phút (nhập số)",
         "placeholder": "Nhập số (8)",
         "acceptedAnswers": [
           "258",
@@ -8810,7 +8852,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "72"
         ],
         "displayResult": "72",
-        "unit": "m",
+        "unit": "m²",
         "calculationPoints": 0.3
       },
       {
@@ -8835,25 +8877,25 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "18"
         ],
         "displayResult": "18",
-        "unit": "m",
+        "unit": "m²",
         "calculationPoints": 0.3
       }
     ],
     "finalAnswerLabel": "Đáp số cuối cùng",
     "acceptedFinalAnswers": [
       "18",
-      "18",
-      "18 m"
+      "18 m²",
+      "18m²"
     ],
     "displayFinalAnswer": "18",
-    "finalAnswerUnit": "m",
+    "finalAnswerUnit": "m²",
     "finalAnswerPoints": 0.5,
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 24 - 21 = 3 (m) → 24 × 3 = 72 (m) → 72 : 4 = 18 (m). Đáp số: 18 m."
+      "step3": "Các bước giải: 24 - 21 = 3 (m) → 24 × 3 = 72 (m²) → 72 : 4 = 18 (m²). Đáp số: 18 m²."
     },
-    "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 18 m (0,5đ). Tổng 2 điểm."
+    "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 18 m² (0,5đ). Tổng 2 điểm."
   },
   {
     "id": "toan_pdf_de14_q1",
@@ -9090,10 +9132,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "318 447",
+      "  318 447",
       "+ 155 504",
       "─────────",
-      "473 951"
+      "  473 951"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -9136,10 +9178,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "779 607",
+      "  779 607",
       "- 220 065",
       "─────────",
-      "559 542"
+      "  559 542"
     ],
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
@@ -9182,10 +9224,10 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "11 519",
-      "× 3",
+      "  11 519",
+      "×      3",
       "────────",
-      "34 557"
+      "  34 557"
     ],
     "hints": {
       "step1": "Đặt thừa số thứ hai (3) thẳng hàng đơn vị với thừa số thứ nhất (11 519).",
@@ -9228,9 +9270,12 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       "points": 0.25
     },
     "verticalStepsDisplay": [
-      "93 296 │ 7",
-      "──────┼────────",
-      "(chia lần lượt từ trái sang phải, dư 0) │ 13 328"
+      "93296 │ 7",
+      "23    ├──────",
+      " 22   │ 13328",
+      "  19  │",
+      "   56 │",
+      "    0 │"
     ],
     "hints": {
       "step1": "Đặt tính chia 93 296 cho 7 và chia lần lượt từ trái sang phải.",
@@ -9251,11 +9296,11 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "difficulty": "co_ban",
     "prompt": "Điền số thích hợp vào chỗ chấm (đổi đơn vị đo):",
     "points": 1,
-    "expression": "a) 3 m² 69 dm² = ... dm² | b) 8 giờ 24 phút = ... phút",
+    "expression": "a) 3 m² 69 dm² = ... dm²\nb) 8 giờ 24 phút = ... phút",
     "steps": [
       {
         "id": "a",
-        "label": "Ý a) 3 m² 69 dm² = ... dm² (nhập số 9)",
+        "label": "Ý a) 3 m² 69 dm² = ... dm² (nhập số)",
         "placeholder": "Nhập số (9)",
         "acceptedAnswers": [
           "369",
@@ -9267,7 +9312,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
       },
       {
         "id": "b",
-        "label": "Ý b) 8 giờ 24 phút = ... phút (nhập số 4)",
+        "label": "Ý b) 8 giờ 24 phút = ... phút (nhập số)",
         "placeholder": "Nhập số (4)",
         "acceptedAnswers": [
           "504",
@@ -9443,7 +9488,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "18"
         ],
         "displayResult": "18",
-        "unit": "m",
+        "unit": "m²",
         "calculationPoints": 0.3
       },
       {
@@ -9475,17 +9520,17 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "finalAnswerLabel": "Đáp số cuối cùng",
     "acceptedFinalAnswers": [
       "54",
-      "54",
-      "54 m"
+      "54 m²",
+      "54m²"
     ],
     "displayFinalAnswer": "54",
-    "finalAnswerUnit": "m",
+    "finalAnswerUnit": "m²",
     "finalAnswerPoints": 0.5,
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 18 × 4 = 72 (m²) → 9 × 2 = 18 (m) → 72 - 18 = 54 (m²). Đáp số: 54 m."
+      "step3": "Các bước giải: 18 × 4 = 72 (m²) → 9 × 2 = 18 (m²) → 72 - 18 = 54 (m²). Đáp số: 54 m²."
     },
-    "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 54 m (0,5đ). Tổng 2 điểm."
+    "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 54 m² (0,5đ). Tổng 2 điểm."
   }
 ];

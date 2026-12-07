@@ -209,7 +209,7 @@
         "examSetIds": { "type": "array" },
         "mediaAssetId": { "type": "string", "maxLength": 128 },
         "activeVersionId": { "type": "string", "maxLength": 128 },
-        "type": { "type": "string", "enum": ["multiple_choice", "multi_part_choice", "vertical_math", "convenient_calc", "drag_drop", "word_problem", "essay"] },
+        "type": { "type": "string", "enum": ["multiple_choice", "multi_part_choice", "vertical_math", "convenient_calc", "drag_drop", "word_problem", "essay", "sentence_order", "matching_pairs"] },
         "difficulty": { "type": "string", "enum": ["co_ban", "van_dung", "nang_cao"] },
         "points": { "type": "number" },
         "prompt": { "type": "string", "minLength": 1, "maxLength": 4000 },

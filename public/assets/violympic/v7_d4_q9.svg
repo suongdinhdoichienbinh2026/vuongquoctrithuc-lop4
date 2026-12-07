@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 155" width="420" height="155">
+  <rect width="420" height="155" rx="14" fill="#f8fafc"/>
+  <!-- Left bond -->
+  <line x1="62" y1="62" x2="105" y2="105" stroke="#64748b" stroke-width="2.2"/>
+  <line x1="148" y1="62" x2="105" y2="105" stroke="#64748b" stroke-width="2.2"/>
+  <rect x="30" y="28" width="64" height="36" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="62" y="52" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="15" font-weight="700" fill="#1e3a8a">10</text>
+  <rect x="116" y="28" width="64" height="36" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="148" y="52" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="15" font-weight="700" fill="#1e3a8a">20</text>
+  <rect x="73" y="96" width="64" height="36" rx="8" fill="#bbf7d0" stroke="#16a34a" stroke-width="2"/>
+  <text x="105" y="120" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="15" font-weight="700" fill="#14532d">30</text>
+  <!-- Right bond -->
+  <line x1="258" y1="62" x2="310" y2="105" stroke="#64748b" stroke-width="2.2"/>
+  <line x1="362" y1="62" x2="310" y2="105" stroke="#64748b" stroke-width="2.2"/>
+  <rect x="218" y="28" width="80" height="36" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="258" y="52" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="15" font-weight="700" fill="#1e3a8a">20 000</text>
+  <rect x="322" y="28" width="80" height="36" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="362" y="52" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="18" font-weight="800" fill="#b45309">?</text>
+  <rect x="270" y="96" width="80" height="36" rx="8" fill="#bbf7d0" stroke="#16a34a" stroke-width="2"/>
+  <text x="310" y="120" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="15" font-weight="700" fill="#14532d">50 000</text>
+</svg>

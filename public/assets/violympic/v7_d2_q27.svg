@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 220" width="380" height="220">
+  <rect width="380" height="220" rx="14" fill="#f8fafc"/>
+  <!-- Scale: 1cm = 18px. Left x=64, top y=42. 14cm=252px, 8cm=144px, 5cm=90px, 2cm=36px -->
+  <polygon points="64,42 154,42 154,78 226,78 226,42 316,42 316,186 64,186" fill="#fde68a" stroke="#b45309" stroke-width="2.5" stroke-linejoin="round"/>
+  <polyline points="144,42 144,52 154,52" fill="none" stroke="#b45309" stroke-width="1.4"/>
+  <polyline points="154,68 164,68 164,78" fill="none" stroke="#b45309" stroke-width="1.4"/>
+  <polyline points="216,78 216,68 226,68" fill="none" stroke="#b45309" stroke-width="1.4"/>
+  <polyline points="226,52 236,52 236,42" fill="none" stroke="#b45309" stroke-width="1.4"/>
+  <text x="109" y="33" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="14" font-weight="700" fill="#0f172a">5 cm</text>
+  <text x="271" y="33" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="14" font-weight="700" fill="#0f172a">5 cm</text>
+  <text x="148" y="65" text-anchor="end" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="13" font-weight="700" fill="#92400e">2 cm</text>
+  <text x="54" y="118" text-anchor="end" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="14" font-weight="700" fill="#0f172a">8 cm</text>
+  <text x="190" y="207" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="14" font-weight="700" fill="#0f172a">14 cm</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160" width="360" height="160">
+  <rect width="360" height="160" rx="14" fill="#f8fafc"/>
+  <!-- Center (180,80): L=(40,80), R=(320,80), T=(148,38), B=(212,122) -->
+  <polygon points="40,80 148,38 320,80 212,122" fill="#eff6ff" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="40" y1="80" x2="320" y2="80" stroke="#1e3a8a" stroke-width="2"/>
+  <line x1="148" y1="38" x2="212" y2="122" stroke="#1e3a8a" stroke-width="2"/>
+  <circle cx="40" cy="80" r="4" fill="#dc2626"/>
+  <circle cx="148" cy="38" r="4" fill="#dc2626"/>
+  <circle cx="320" cy="80" r="4" fill="#dc2626"/>
+  <circle cx="212" cy="122" r="4" fill="#dc2626"/>
+</svg>

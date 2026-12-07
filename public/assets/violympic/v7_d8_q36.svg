@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 190" width="420" height="190">
+  <rect width="420" height="190" rx="14" fill="#f8fafc"/>
+  <!-- Top legend -->
+  <ellipse cx="70" cy="32" rx="12" ry="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.4"/><rect x="54" y="32" width="32" height="32" rx="8" fill="#fdba74" stroke="#9a3412" stroke-width="1.8"/>
+  <text x="96" y="48" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="14" font-weight="700" fill="#0f172a">: 1 tạ 2 yến</text>
+  <circle cx="234" cy="28" r="6" fill="#4ade80" stroke="#15803d" stroke-width="1.2"/><circle cx="246" cy="28" r="6" fill="#22c55e" stroke="#15803d" stroke-width="1.2"/><circle cx="240" cy="25" r="6" fill="#86efac" stroke="#15803d" stroke-width="1.2"/><rect x="224" y="32" width="32" height="32" rx="8" fill="#a16207" stroke="#713f12" stroke-width="1.8"/>
+  <text x="266" y="48" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="14" font-weight="700" fill="#0f172a">: 5 yến 6 kg</text>
+  <!-- Bottom row: 4 rice + 1 veg -->
+  <ellipse cx="86" cy="110" rx="12" ry="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.4"/><rect x="70" y="110" width="32" height="32" rx="8" fill="#fdba74" stroke="#9a3412" stroke-width="1.8"/>
+  <ellipse cx="148" cy="110" rx="12" ry="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.4"/><rect x="132" y="110" width="32" height="32" rx="8" fill="#fdba74" stroke="#9a3412" stroke-width="1.8"/>
+  <ellipse cx="210" cy="110" rx="12" ry="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.4"/><rect x="194" y="110" width="32" height="32" rx="8" fill="#fdba74" stroke="#9a3412" stroke-width="1.8"/>
+  <ellipse cx="272" cy="110" rx="12" ry="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.4"/><rect x="256" y="110" width="32" height="32" rx="8" fill="#fdba74" stroke="#9a3412" stroke-width="1.8"/>
+  <circle cx="328" cy="106" r="6" fill="#4ade80" stroke="#15803d" stroke-width="1.2"/><circle cx="340" cy="106" r="6" fill="#22c55e" stroke="#15803d" stroke-width="1.2"/><circle cx="334" cy="103" r="6" fill="#86efac" stroke="#15803d" stroke-width="1.2"/><rect x="318" y="110" width="32" height="32" rx="8" fill="#a16207" stroke="#713f12" stroke-width="1.8"/>
+  <!-- Bottom bracket -->
+  <path d="M 68 152 Q 210 164 352 152" fill="none" stroke="#ea580c" stroke-width="4" stroke-linecap="round"/>
+  <text x="210" y="180" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="17" font-weight="800" fill="#0f172a">? kg</text>
+</svg>

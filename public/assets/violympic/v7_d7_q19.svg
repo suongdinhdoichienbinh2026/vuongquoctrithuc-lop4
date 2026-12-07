@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 110" width="420" height="110">
+  <rect width="420" height="110" rx="14" fill="#f8fafc"/>
+  <!-- Piece 1: 147 (tab IN left, tab OUT right) -->
+  <path d="M 30 24 L 122 24 L 122 44 C 136 44 136 66 122 66 L 122 86 L 30 86 L 30 66 C 44 66 44 44 30 44 Z" fill="#f5d0fe" stroke="#9333ea" stroke-width="2.2"/>
+  <text x="80" y="63" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="22" font-weight="800" fill="#1e293b">147</text>
+  <!-- Piece 2: 082 (tab IN left, flat right) -->
+  <path d="M 164 24 L 256 24 L 256 86 L 164 86 L 164 66 C 178 66 178 44 164 44 Z" fill="#f5d0fe" stroke="#9333ea" stroke-width="2.2"/>
+  <text x="214" y="63" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="22" font-weight="800" fill="#1e293b">082</text>
+  <!-- Piece 3: 396 (flat left, tab OUT right) -->
+  <path d="M 288 24 L 380 24 L 380 44 C 394 44 394 66 380 66 L 380 86 L 288 86 Z" fill="#f5d0fe" stroke="#9333ea" stroke-width="2.2"/>
+  <text x="334" y="63" text-anchor="middle" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="22" font-weight="800" fill="#1e293b">396</text>
+</svg>

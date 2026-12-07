@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 190" width="340" height="190">
+  <rect width="340" height="190" rx="14" fill="#f8fafc"/>
+  <!-- A=(48,38), B=(48,148), D=(208,38), C=(283.6,148). BD=(160,-110), DC=(75.625,110) -> exact 90° -->
+  <polygon points="48,38 208,38 283.6,148 48,148" fill="#eff6ff" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="48" y1="148" x2="208" y2="38" stroke="#1e3a8a" stroke-width="2.2"/>
+  <!-- Right angle at A -->
+  <polyline points="48,51 61,51 61,38" fill="none" stroke="#1e3a8a" stroke-width="1.6"/>
+  <!-- Right angle at B -->
+  <polyline points="48,135 61,135 61,148" fill="none" stroke="#1e3a8a" stroke-width="1.6"/>
+  <!-- Right angle at D (BDC): unit DB=(-0.824, 0.566), unit DC=(0.566, 0.824), d=13 -->
+  <polyline points="197.3,45.4 204.7,56.1 215.4,48.7" fill="none" stroke="#1e3a8a" stroke-width="1.6"/>
+  <text x="33" y="43" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="16" font-weight="700" fill="#1e3a8a">A</text>
+  <text x="33" y="156" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="16" font-weight="700" fill="#1e3a8a">B</text>
+  <text x="291" y="156" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="16" font-weight="700" fill="#1e3a8a">C</text>
+  <text x="212" y="32" font-family='system-ui, -apple-system, Segoe UI, Arial, sans-serif' font-size="16" font-weight="700" fill="#1e3a8a">D</text>
+</svg>

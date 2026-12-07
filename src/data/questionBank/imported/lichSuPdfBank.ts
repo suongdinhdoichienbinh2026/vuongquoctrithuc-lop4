@@ -4316,7 +4316,7 @@ export const LICH_SU_PDF_QUESTIONS: Question[] = [
     ],
     "type": "essay",
     "difficulty": "van_dung",
-    "prompt": "Viết tên cách khai thác tự nhiên tương ứng: a) Lấy quặng từ lòng đất. b) Dùng sức nước sông để sản xuất điện.",
+    "prompt": "Viết tên cách khai thác tự nhiên tương ứng:\na) Lấy quặng từ lòng đất.\nb) Dùng sức nước sông để sản xuất điện.",
     "points": 1,
     "minWords": 6,
     "placeholder": "Viết câu trả lời rõ ràng từng ý theo yêu cầu...",

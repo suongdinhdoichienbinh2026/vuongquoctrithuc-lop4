@@ -22,13 +22,25 @@ import {
 } from '../types/curriculum';
 
 // Configure local bundled PDF.js worker (zero external CDN dependency)
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+if (typeof pdfWorkerUrl === 'string' && pdfWorkerUrl.length > 0) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+}
 
 export const TEMPLATE_START_MARKER = '=== BẮT ĐẦU DANH SÁCH CÂU HỎI ===';
+
+export interface ExtractedCurriculumBundle {
+  newTopics: TopicMeta[];
+  newLessons: LessonMeta[];
+  newExams: ExamMeta[];
+  matchedTopicIds: string[];
+  matchedLessonIds: string[];
+  matchedExamIds: string[];
+}
 
 export interface ParsedImportResult {
   questions: Question[];
   warnings: string[];
+  extracted: ExtractedCurriculumBundle;
 }
 
 function normalizeSearchKey(input: string): string {
@@ -38,6 +50,31 @@ function normalizeSearchKey(input: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd')
     .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function shortDeterministicHash(input: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36).slice(0, 5);
+}
+
+function buildDeterministicSlugId(prefix: string, subjectId: string, title: string): string {
+  const norm = normalizeSearchKey(title);
+  const slug = norm.replace(/\s+/g, '_').slice(0, 26) || 'item';
+  const hash = shortDeterministicHash(`${subjectId}:${norm}`);
+  return `${prefix}_${subjectId}_${slug}_${hash}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
+}
+
+function cleanFileNameToTitle(fileName: string): string {
+  const withoutExt = fileName.replace(/\.(docx|doc|pdf|txt|md)$/i, '');
+  return withoutExt
+    .replace(/[_]+/g, ' ')
+    .replace(/\s*-\s*/g, ' – ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -67,8 +104,12 @@ function matchByIdOrTitle<T extends { id: string; title: string }>(
   const exactTitle = list.find((item) => normalizeSearchKey(item.title) === norm);
   if (exactTitle) return exactTitle;
 
+  // Avoid false-positive fuzzy matches for very short tokens (e.g. "1", "a")
+  if (norm.length < 4) return undefined;
+
   return list.find((item) => {
     const tNorm = normalizeSearchKey(item.title);
+    if (tNorm.length < 4) return false;
     return tNorm.includes(norm) || norm.includes(tNorm);
   });
 }
@@ -161,7 +202,9 @@ function expandInlineOptions(line: string): string[] {
 
 /**
  * Parses structured Vietnamese Word/PDF/Text content into linked Questions
- * supporting Multiple Choice, True/False multi-part, and Essay questions.
+ * supporting Multiple Choice, True/False multi-part, and Essay questions,
+ * AND automatically extracts & constructs new Topics (Chuyên đề), Lessons (Bài học),
+ * and Exam Sets (Bộ đề) found in document/section headings or per-question metadata.
  */
 export function parseStructuredQuestions(
   rawText: string,
@@ -173,12 +216,29 @@ export function parseStructuredQuestions(
     topics: TopicMeta[];
     lessons: LessonMeta[];
     exams: ExamMeta[];
+    /** Automatically create new Topic/Lesson/Exam entries when names aren't in existing data */
+    autoCreateStructure?: boolean;
+    /** Optional uploaded file name used as fallback Exam Set title when auto-extracting */
+    sourceFileName?: string;
+    /** If true and no explicit exam heading/line exists, infer an exam set from sourceFileName */
+    autoInferExamFromFileName?: boolean;
   },
 ): ParsedImportResult {
   const warnings: string[] = [];
+  const emptyExtracted: ExtractedCurriculumBundle = {
+    newTopics: [],
+    newLessons: [],
+    newExams: [],
+    matchedTopicIds: [],
+    matchedLessonIds: [],
+    matchedExamIds: [],
+  };
+
   if (!rawText.trim()) {
-    return { questions: [], warnings };
+    return { questions: [], warnings, extracted: emptyExtracted };
   }
+
+  const autoCreate = ctx.autoCreateStructure !== false;
 
   // Strip template instructions above start marker if present
   let body = rawText.replace(/\r\n/g, '\n');
@@ -193,12 +253,194 @@ export function parseStructuredQuestions(
     .map((l) => l.trim())
     .filter((l) => !l.startsWith('#') && !l.startsWith('//'));
 
-  // Group lines into question blocks: start new block on "Câu N:", "Câu N.", "Hỏi:", or blank line before a new header
-  const blocks: string[][] = [];
-  let current: string[] = [];
+  const subjectTopics = ctx.topics.filter((t) => t.subjectId === ctx.subjectId);
+  const subjectLessons = ctx.lessons.filter((l) => l.subjectId === ctx.subjectId);
+  const subjectExams = ctx.exams.filter((e) => e.subjectId === ctx.subjectId);
+
+  const createdTopics: TopicMeta[] = [];
+  const createdLessons: LessonMeta[] = [];
+  const createdExams: ExamMeta[] = [];
+  const matchedTopicIdSet = new Set<string>();
+  const matchedLessonIdSet = new Set<string>();
+  const matchedExamIdSet = new Set<string>();
+
+  const getAllTopics = () => [...subjectTopics, ...createdTopics];
+  const getAllLessons = () => [...subjectLessons, ...createdLessons];
+  const getAllExams = () => [...subjectExams, ...createdExams];
+
+  const resolveOrCreateTopic = (rawTitle: string, blockNum?: number): string | undefined => {
+    const cleanTitle = rawTitle.replace(/\s+/g, ' ').trim();
+    if (!cleanTitle) return undefined;
+
+    const existing = matchByIdOrTitle(cleanTitle, getAllTopics());
+    if (existing) {
+      if (subjectTopics.some((t) => t.id === existing.id)) {
+        matchedTopicIdSet.add(existing.id);
+      }
+      return existing.id;
+    }
+
+    if (!autoCreate) {
+      if (blockNum) {
+        warnings.push(`Khối ${blockNum}: Chưa khớp tên chuyên đề "${cleanTitle}", dùng chuyên đề mặc định.`);
+      }
+      return undefined;
+    }
+
+    const id = buildDeterministicSlugId('topic_imp', ctx.subjectId, cleanTitle);
+    const alreadyCreated = createdTopics.find((t) => t.id === id);
+    if (alreadyCreated) return alreadyCreated.id;
+
+    const maxOrder = getAllTopics().reduce((max, t) => Math.max(max, t.order || 0), 0);
+    const nextTopic: TopicMeta = {
+      id,
+      subjectId: ctx.subjectId,
+      title: cleanTitle.slice(0, 200),
+      description: `Chuyên đề được trích xuất tự động từ tài liệu nhập.`,
+      order: maxOrder + 1,
+    };
+    createdTopics.push(nextTopic);
+    return nextTopic.id;
+  };
+
+  const resolveOrCreateLesson = (
+    rawTitle: string,
+    parentTopicId: string,
+    blockNum?: number,
+  ): { lessonId: string; topicId: string } | undefined => {
+    const cleanTitle = rawTitle.replace(/\s+/g, ' ').trim();
+    if (!cleanTitle) return undefined;
+
+    // Prefer exact/title match inside the parentTopicId first, then across subject
+    const allLessons = getAllLessons();
+    const inTopic = allLessons.filter((l) => l.topicId === parentTopicId);
+    const existing = matchByIdOrTitle(cleanTitle, inTopic) ?? matchByIdOrTitle(cleanTitle, allLessons);
+
+    if (existing) {
+      if (subjectLessons.some((l) => l.id === existing.id)) {
+        matchedLessonIdSet.add(existing.id);
+      }
+      return { lessonId: existing.id, topicId: existing.topicId };
+    }
+
+    if (!autoCreate) {
+      if (blockNum) {
+        warnings.push(`Khối ${blockNum}: Chưa khớp tên bài học "${cleanTitle}", dùng bài học mặc định.`);
+      }
+      return undefined;
+    }
+
+    const id = buildDeterministicSlugId('lesson_imp', ctx.subjectId, `${parentTopicId}_${cleanTitle}`);
+    const alreadyCreated = createdLessons.find((l) => l.id === id);
+    if (alreadyCreated) {
+      return { lessonId: alreadyCreated.id, topicId: alreadyCreated.topicId };
+    }
+
+    const maxOrder = allLessons
+      .filter((l) => l.topicId === parentTopicId)
+      .reduce((max, l) => Math.max(max, l.order || 0), 0);
+
+    const nextLesson: LessonMeta = {
+      id,
+      subjectId: ctx.subjectId,
+      topicId: parentTopicId,
+      title: cleanTitle.slice(0, 200),
+      summary: `Bài học được trích xuất tự động từ tài liệu nhập.`,
+      estimatedMinutes: 15,
+      order: maxOrder + 1,
+    };
+    createdLessons.push(nextLesson);
+    return { lessonId: nextLesson.id, topicId: nextLesson.topicId };
+  };
+
+  const resolveOrCreateExam = (
+    rawTitle: string,
+    durationMinutes: number,
+    blockNum?: number,
+  ): string | undefined => {
+    const cleanTitle = rawTitle.replace(/\s+/g, ' ').trim();
+    if (!cleanTitle) return undefined;
+
+    const existing = matchByIdOrTitle(cleanTitle, getAllExams());
+    if (existing) {
+      if (subjectExams.some((e) => e.id === existing.id)) {
+        matchedExamIdSet.add(existing.id);
+      }
+      return existing.id;
+    }
+
+    if (!autoCreate) {
+      if (blockNum) {
+        warnings.push(`Khối ${blockNum}: Không tìm thấy bộ đề "${cleanTitle}".`);
+      }
+      return undefined;
+    }
+
+    const id = buildDeterministicSlugId('exam_imp', ctx.subjectId, cleanTitle);
+    const alreadyCreated = createdExams.find((e) => e.id === id);
+    if (alreadyCreated) return alreadyCreated.id;
+
+    const codeMatch = cleanTitle.match(/(?:Đề\s*(?:số)?|Mã\s*đề)\s*0*(\d+[A-Z]?)/i);
+    const code = codeMatch
+      ? `DE-${codeMatch[1].toUpperCase().padStart(2, '0')}`
+      : `DE-${String(getAllExams().length + 1).padStart(2, '0')}`;
+
+    const nextExam: ExamMeta = {
+      id,
+      subjectId: ctx.subjectId,
+      code,
+      title: cleanTitle.slice(0, 180),
+      durationMinutes: Math.max(5, Math.min(180, durationMinutes || 40)),
+      description: 'Bộ đề được trích xuất tự động từ tài liệu Word/PDF.',
+      difficulty: 'co_ban',
+    };
+    createdExams.push(nextExam);
+    return nextExam.id;
+  };
+
+  const ensureLessonForTopic = (topicId: string, preferredLessonId?: string): string => {
+    const allLessons = getAllLessons();
+    if (preferredLessonId) {
+      const pref = allLessons.find((l) => l.id === preferredLessonId);
+      if (pref && pref.topicId === topicId) return pref.id;
+    }
+    const existingInTopic = allLessons.find((l) => l.topicId === topicId);
+    if (existingInTopic) return existingInTopic.id;
+
+    // If this is a newly created topic with no lesson yet, auto-create a matching lesson under it
+    const newTopic = createdTopics.find((t) => t.id === topicId);
+    if (newTopic && autoCreate) {
+      const created = resolveOrCreateLesson(`Bài 1: ${newTopic.title}`, topicId);
+      if (created) return created.lessonId;
+    }
+    return ctx.defaultLessonId || subjectLessons[0]?.id || `${ctx.subjectId}_lesson_1`;
+  };
+
+  // Helper regexes to identify standalone section/document headings before/between questions
+  const isExamHeadingLine = (line: string): boolean => {
+    if (/^(?:ĐÁP\s*ÁN|HƯỚNG\s*DẪN\s*CHẤM|BẢNG\s*ĐÁP\s*ÁN)/i.test(line)) return false;
+    return (
+      /^Bộ\s*đề\s*:\s*.+/i.test(line) ||
+      /^(?:ĐỀ\s*(?:SỐ|KIỂM\s*TRA|THI|ÔN\s*TẬP|MINH\s*HỌA|CHÍNH\s*THỨC|LUYỆN\s*TẬP)(?:\s|[:.\-–—]|$).{0,140})$/i.test(line) ||
+      /^MÃ\s*ĐỀ\s*[:.\-–—]?\s*[A-Z0-9-]+/i.test(line)
+    );
+  };
+
+  const isTopicHeadingLine = (line: string): boolean =>
+    /^(?:Chuyên\s*đề|Chủ\s*đề|Chương)\s*(?:\d+|[IVX]+)?\s*[:.\-–—]\s*.+/i.test(line);
+
+  const isExplicitLessonHeadingLine = (line: string): boolean =>
+    /^Bài\s*học\s*:\s*.+/i.test(line);
+
+  const isDurationLine = (line: string): boolean =>
+    /^(?:Thời\s*gian(?:\s*làm\s*bài)?)\s*[:.\-–—]?\s*\d{1,3}\s*phút/i.test(line);
 
   const isQuestionStart = (line: string) =>
     /^(?:Câu\s*\d+\s*[:.)]|Bài\s*\d+\s*[:.)]|Hỏi\s*:)/i.test(line);
+
+  // Split cleaned lines into logical blocks, keeping section headings separated from questions
+  const blocks: string[][] = [];
+  let current: string[] = [];
 
   for (const line of cleanedLines) {
     if (!line) {
@@ -208,9 +450,29 @@ export function parseStructuredQuestions(
       }
       continue;
     }
-    if (isQuestionStart(line) && current.length > 0) {
+
+    const startsNewQuestion = isQuestionStart(line);
+    const isStandaloneExamOrDuration = isExamHeadingLine(line) || isDurationLine(line);
+
+    // If we're currently inside a question block, keep `Chuyên đề:`, `Bài học:`, `Bộ đề:`
+    // attached to that question block unless it's a top-level `ĐỀ SỐ ...` / `MÃ ĐỀ ...` divider!
+    const inQuestionBlock = current.length > 0 && isQuestionStart(current[0]);
+    const isTopLevelExamDivider =
+      !line.toLowerCase().startsWith('bộ đề:') && isStandaloneExamOrDuration;
+
+    if (startsNewQuestion && current.length > 0) {
       blocks.push(current);
       current = [line];
+    } else if (isTopLevelExamDivider && current.length > 0) {
+      blocks.push(current);
+      blocks.push([line]);
+      current = [];
+    } else if (!inQuestionBlock && (isTopicHeadingLine(line) || isExplicitLessonHeadingLine(line) || isExamHeadingLine(line) || isDurationLine(line))) {
+      if (current.length > 0) {
+        blocks.push(current);
+        current = [];
+      }
+      blocks.push([line]);
     } else {
       current.push(line);
     }
@@ -219,9 +481,12 @@ export function parseStructuredQuestions(
     blocks.push(current);
   }
 
-  const subjectTopics = ctx.topics.filter((t) => t.subjectId === ctx.subjectId);
-  const subjectLessons = ctx.lessons.filter((l) => l.subjectId === ctx.subjectId);
-  const subjectExams = ctx.exams.filter((e) => e.subjectId === ctx.subjectId);
+  // Active document/section context propagated down to subsequent questions
+  let sectionTopicId: string | undefined;
+  let sectionLessonId: string | undefined;
+  let sectionExamId: string | undefined;
+  let sectionDurationMinutes = 40;
+  let sawAnyExplicitExamDirective = false;
 
   const questions: Question[] = [];
   const baseStamp = Date.now();
@@ -230,10 +495,98 @@ export function parseStructuredQuestions(
     const lines = rawLines.flatMap(expandInlineOptions).filter(Boolean);
     if (lines.length === 0) return;
 
-    let promptParts: string[] = [];
-    let topicId = ctx.defaultTopicId || subjectTopics[0]?.id || `${ctx.subjectId}_topic_1`;
-    let lessonId = ctx.defaultLessonId || subjectLessons[0]?.id || `${ctx.subjectId}_lesson_1`;
-    let examIds: string[] = [...ctx.defaultExamIds];
+    // 1. Check if this entire block is a standalone document/section header (not a question!)
+    const hasQuestionContent = lines.some(
+      (l) =>
+        /^(?:Câu\s*\d+\s*[:.)]|Hỏi\s*:)/i.test(l) ||
+        /^(\*)?\s*[A-D]\s*[.)]\s+/i.test(l) ||
+        /^(?:Ý\s*)?[a-d][).:]\s*.+\[(Đúng|Dung|Đ|Sai|S)\]\s*$/i.test(l) ||
+        /^(?:Đáp\s*án|Đáp\s*án\s*mẫu|Loại|Dạng)\s*:/i.test(l),
+    );
+
+    if (!hasQuestionContent) {
+      let consumedAsHeader = false;
+      for (const hLine of lines) {
+        const durMatch = hLine.match(/Thời\s*gian(?:\s*làm\s*bài)?\s*[:.\-–—]?\s*(\d{1,3})\s*phút/i);
+        if (durMatch) {
+          sectionDurationMinutes = Math.max(5, Math.min(180, Number(durMatch[1]) || 40));
+          if (sectionExamId) {
+            const ex = createdExams.find((e) => e.id === sectionExamId);
+            if (ex) ex.durationMinutes = sectionDurationMinutes;
+          }
+          consumedAsHeader = true;
+          continue;
+        }
+
+        if (isExamHeadingLine(hLine)) {
+          const val = hLine.replace(/^Bộ\s*đề\s*:\s*/i, '').trim();
+          const normVal = normalizeSearchKey(val);
+          sawAnyExplicitExamDirective = true;
+          if (!val || normVal === 'khong' || normVal === 'trong' || normVal === 'none' || normVal === 'khong gan') {
+            sectionExamId = undefined;
+          } else {
+            const exId = resolveOrCreateExam(val, sectionDurationMinutes, blockIdx + 1);
+            if (exId) sectionExamId = exId;
+          }
+          consumedAsHeader = true;
+          continue;
+        }
+
+        if (isTopicHeadingLine(hLine)) {
+          // If line is "Chuyên đề: X", extract X; if "Chuyên đề 6: X" / "Chương 2: X", keep full title
+          const isPlainPrefix = /^(?:Chuyên\s*đề|Chủ\s*đề)\s*:\s*/i.test(hLine);
+          const title = isPlainPrefix
+            ? hLine.replace(/^(?:Chuyên\s*đề|Chủ\s*đề)\s*:\s*/i, '').trim()
+            : hLine.trim();
+          const tId = resolveOrCreateTopic(title, blockIdx + 1);
+          if (tId) {
+            sectionTopicId = tId;
+            sectionLessonId = undefined;
+          }
+          consumedAsHeader = true;
+          continue;
+        }
+
+        if (isExplicitLessonHeadingLine(hLine)) {
+          const title = hLine.replace(/^Bài\s*học\s*:\s*/i, '').trim();
+          const parentTopic =
+            sectionTopicId || ctx.defaultTopicId || subjectTopics[0]?.id || `${ctx.subjectId}_topic_1`;
+          const res = resolveOrCreateLesson(title, parentTopic, blockIdx + 1);
+          if (res) {
+            sectionLessonId = res.lessonId;
+            sectionTopicId = res.topicId;
+          }
+          consumedAsHeader = true;
+          continue;
+        }
+
+        // Pure 1-line "Bài 12: Tên bài học" heading (no options/answers in block)
+        if (lines.length === 1 && /^Bài\s*\d+\s*[:.\-–—]\s*.{3,120}$/i.test(hLine) && !/[?？]$/.test(hLine)) {
+          const parentTopic =
+            sectionTopicId || ctx.defaultTopicId || subjectTopics[0]?.id || `${ctx.subjectId}_topic_1`;
+          const res = resolveOrCreateLesson(hLine.trim(), parentTopic, blockIdx + 1);
+          if (res) {
+            sectionLessonId = res.lessonId;
+            sectionTopicId = res.topicId;
+          }
+          consumedAsHeader = true;
+          continue;
+        }
+      }
+      if (consumedAsHeader) return;
+    }
+
+    // 2. Parse Question Block
+    const promptParts: string[] = [];
+    let topicId =
+      sectionTopicId || ctx.defaultTopicId || subjectTopics[0]?.id || `${ctx.subjectId}_topic_1`;
+    let lessonId =
+      sectionLessonId || ctx.defaultLessonId || subjectLessons[0]?.id || `${ctx.subjectId}_lesson_1`;
+    let hasExplicitTopicLine = false;
+    let hasExplicitLessonLine = false;
+    let examIds: string[] = sectionExamId
+      ? Array.from(new Set([...ctx.defaultExamIds, sectionExamId]))
+      : [...ctx.defaultExamIds];
     let explicitKind: 'multiple_choice' | 'essay' | 'multi_part_choice' | null = null;
     let points = 1;
     let answerLetter = '';
@@ -247,35 +600,29 @@ export function parseStructuredQuestions(
     const rawStatements: { label: string; text: string; isTrue: boolean }[] = [];
 
     for (const line of lines) {
-      if (/^Chuyên\s*đề\s*:/i.test(line)) {
-        const val = line.replace(/^Chuyên\s*đề\s*:\s*/i, '').trim();
-        const found = matchByIdOrTitle(val, subjectTopics);
-        if (found) {
-          topicId = found.id;
-          // Auto-align lesson if current default lesson isn't under matched topic
-          const lessonsInTopic = subjectLessons.filter((l) => l.topicId === found.id);
-          if (lessonsInTopic.length > 0 && !lessonsInTopic.some((l) => l.id === lessonId)) {
-            lessonId = lessonsInTopic[0].id;
-          }
-        } else if (val) {
-          warnings.push(`Khối ${blockIdx + 1}: Chưa khớp tên chuyên đề "${val}", dùng chuyên đề mặc định.`);
+      if (/^(?:Chuyên\s*đề|Chủ\s*đề|Chương)\s*:/i.test(line)) {
+        const val = line.replace(/^(?:Chuyên\s*đề|Chủ\s*đề|Chương)\s*:\s*/i, '').trim();
+        const resolved = resolveOrCreateTopic(val, blockIdx + 1);
+        if (resolved) {
+          topicId = resolved;
+          hasExplicitTopicLine = true;
         }
         continue;
       }
 
       if (/^Bài\s*học\s*:/i.test(line)) {
         const val = line.replace(/^Bài\s*học\s*:\s*/i, '').trim();
-        const found = matchByIdOrTitle(val, subjectLessons);
-        if (found) {
-          lessonId = found.id;
-          topicId = found.topicId;
-        } else if (val) {
-          warnings.push(`Khối ${blockIdx + 1}: Chưa khớp tên bài học "${val}", dùng bài học mặc định.`);
+        const resolved = resolveOrCreateLesson(val, topicId, blockIdx + 1);
+        if (resolved) {
+          lessonId = resolved.lessonId;
+          topicId = resolved.topicId;
+          hasExplicitLessonLine = true;
         }
         continue;
       }
 
       if (/^Bộ\s*đề\s*:/i.test(line)) {
+        sawAnyExplicitExamDirective = true;
         const val = line.replace(/^Bộ\s*đề\s*:\s*/i, '').trim();
         const norm = normalizeSearchKey(val);
         if (!val || norm === 'khong' || norm === 'trong' || norm === 'none' || norm === 'khong gan') {
@@ -284,12 +631,8 @@ export function parseStructuredQuestions(
           const tokens = val.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
           const matchedIds: string[] = [];
           for (const tk of tokens) {
-            const found = matchByIdOrTitle(tk, subjectExams);
-            if (found) {
-              matchedIds.push(found.id);
-            } else {
-              warnings.push(`Khối ${blockIdx + 1}: Không tìm thấy bộ đề "${tk}".`);
-            }
+            const exId = resolveOrCreateExam(tk, sectionDurationMinutes, blockIdx + 1);
+            if (exId) matchedIds.push(exId);
           }
           examIds = Array.from(new Set(matchedIds));
         }
@@ -379,7 +722,6 @@ export function parseStructuredQuestions(
       return;
     }
 
-    const qId = `imp_${ctx.subjectId}_${baseStamp}_${blockIdx + 1}`;
     const resolvedKind =
       explicitKind ??
       (rawStatements.length >= 2
@@ -396,6 +738,15 @@ export function parseStructuredQuestions(
       );
       return;
     }
+
+    // Ensure relational consistency: if topic was set/created without an explicit lesson, align lesson to that topic
+    if (hasExplicitTopicLine && !hasExplicitLessonLine) {
+      lessonId = ensureLessonForTopic(topicId, lessonId);
+    } else if (!hasExplicitLessonLine) {
+      lessonId = ensureLessonForTopic(topicId, lessonId);
+    }
+
+    const qId = `imp_${ctx.subjectId}_${baseStamp}_${blockIdx + 1}`;
 
     if (resolvedKind === 'multiple_choice') {
       if (rawOptions.length < 2) {
@@ -520,7 +871,54 @@ export function parseStructuredQuestions(
     questions.push(essay);
   });
 
-  return { questions, warnings };
+  // 3. Optional fallback: if file uploaded with auto-extract enabled and NO explicit exam heading/line was found,
+  // infer a clean Exam Set from the file name (skipping template files Mau_Cau_Hoi_*)
+  if (
+    autoCreate &&
+    ctx.autoInferExamFromFileName &&
+    ctx.sourceFileName &&
+    questions.length > 0 &&
+    !sawAnyExplicitExamDirective &&
+    createdExams.length === 0 &&
+    ctx.defaultExamIds.length === 0 &&
+    !/^mau[_\s-]*cau[_\s-]*hoi/i.test(ctx.sourceFileName)
+  ) {
+    const inferredTitle = cleanFileNameToTitle(ctx.sourceFileName);
+    if (inferredTitle.length >= 3) {
+      const inferredExamId = resolveOrCreateExam(inferredTitle, sectionDurationMinutes);
+      if (inferredExamId) {
+        for (const q of questions) {
+          if (q.examIds.length === 0) {
+            q.examIds = [inferredExamId];
+          }
+        }
+      }
+    }
+  }
+
+  // 4. Prune unused extracted Topics/Lessons/Exams (only keep those referenced by at least 1 question)
+  const usedTopicIds = new Set(questions.map((q) => q.topicId));
+  const usedLessonIds = new Set(questions.map((q) => q.lessonId));
+  const usedExamIds = new Set(questions.flatMap((q) => q.examIds));
+
+  // Also keep any topic referenced by a used new lesson
+  const finalNewLessons = createdLessons.filter((l) => usedLessonIds.has(l.id));
+  finalNewLessons.forEach((l) => usedTopicIds.add(l.topicId));
+  const finalNewTopics = createdTopics.filter((t) => usedTopicIds.has(t.id));
+  const finalNewExams = createdExams.filter((e) => usedExamIds.has(e.id));
+
+  return {
+    questions,
+    warnings,
+    extracted: {
+      newTopics: finalNewTopics,
+      newLessons: finalNewLessons,
+      newExams: finalNewExams,
+      matchedTopicIds: Array.from(matchedTopicIdSet),
+      matchedLessonIds: Array.from(matchedLessonIdSet),
+      matchedExamIds: Array.from(matchedExamIdSet),
+    },
+  };
 }
 
 interface SubjectSampleSet {
@@ -664,6 +1062,45 @@ function getSubjectSamples(subject: SubjectMeta): SubjectSampleSet {
           { text: 'Tưới thật nhiều nước ngập mặt chậu mỗi ngày sẽ giúp mọi loại cây lớn nhanh hơn', isTrue: false },
         ],
       };
+    case 'tieng_anh':
+      return {
+        q1Prompt: 'Choose the best answer: "What is your favorite subject at school?" — "______."',
+        q1Opts: ['I like English very much', 'I am nine years old', 'It is on Monday', 'She is my teacher'],
+        q1Ans: 'A',
+        q1Sol: 'Câu hỏi về môn học yêu thích ("favorite subject") trả lời bằng "I like English very much.".',
+        q2Prompt: 'Choose the word whose underlined part is pronounced differently from the others:',
+        q2Opts: ['book', 'cook', 'school', 'foot'],
+        q2Ans: 'C',
+        q2Sol: 'Từ "school" đọc âm /uː/ dài, còn "book, cook, foot" đọc âm /ʊ/ ngắn.',
+        q3Prompt: 'Write 3 sentences in English to introduce yourself (your name, age, and favorite hobby).',
+        q3Model:
+          'Hello! My name is Minh. I am nine years old. My favorite hobby is reading English books and playing football.',
+        q4Prompt: 'Read and decide if each English sentence below is True (Đúng) or False (Sai) in grammar:',
+        q4Statements: [
+          { text: 'She goes to school from Monday to Friday.', isTrue: true },
+          { text: 'They is playing badminton in the schoolyard now.', isTrue: false },
+        ],
+      };
+    case 'toan_violympic':
+      return {
+        q1Prompt: 'Tìm số tiếp theo trong dãy số quy luật sau: 2; 6; 12; 20; 30; ...',
+        q1Opts: ['36', '40', '42', '48'],
+        q1Ans: 'C',
+        q1Sol: 'Quy luật: 1×2 = 2; 2×3 = 6; 3×4 = 12; 4×5 = 20; 5×6 = 30; số tiếp theo là 6×7 = 42.',
+        q2Prompt: 'Tổng của hai số là 84, hiệu của hai số là 16. Số lớn hơn là bao nhiêu?',
+        q2Opts: ['34', '46', '50', '52'],
+        q2Ans: 'C',
+        q2Sol: 'Số lớn = (Tổng + Hiệu) : 2 = (84 + 16) : 2 = 50.',
+        q3Prompt:
+          'Có bao nhiêu số tự nhiên có 2 chữ số chia hết cho cả 2 và 5? Hãy trình bày cách tính nhanh.',
+        q3Model:
+          'Số chia hết cho cả 2 và 5 có chữ số tận cùng là 0. Các số có 2 chữ số là: 10, 20, 30, 40, 50, 60, 70, 80, 90. Vậy có tất cả 9 số.',
+        q4Prompt: 'Xác định tính Đúng hoặc Sai cho mỗi nhận định Toán Violympic sau:',
+        q4Statements: [
+          { text: 'Tổng các chữ số của một số chia hết cho 9 thì số đó chia hết cho 9', isTrue: true },
+          { text: 'Trung bình cộng của 3 số 12, 18 và 24 là 20', isTrue: false },
+        ],
+      };
     default:
       return {
         q1Prompt: `Câu hỏi trắc nghiệm mẫu số 1 thuộc môn ${subject.name} là gì?`,
@@ -706,9 +1143,10 @@ export function buildSubjectTemplateText(
     `# MẪU NHẬP NGÂN HÀNG CÂU HỎI — MÔN ${subject.name.toUpperCase()}`,
     `# HƯỚNG DẪN NHANH (để tải lên không bị lỗi):`,
     `# 1. Mỗi câu bắt đầu bằng "Câu 1:", "Câu 2:", ... và cách nhau 1 dòng trống.`,
-    `# 2. Ghi rõ "Chuyên đề:" và "Bài học:" đúng theo danh sách bên dưới để tự động liên kết.`,
-    `# 3. Dòng "Bộ đề:" KHÔNG BẮT BUỘC — ghi "Không" hoặc bỏ trống nếu chỉ muốn lưu vào ngân hàng theo Chuyên đề/Bài học.`,
-    `# 4. Hỗ trợ 3 dạng: "Loại: Trắc nghiệm" (A/B/C/D + Đáp án:), "Loại: Tự luận" (Đáp án mẫu:), "Loại: Đúng/Sai" (a) ... [Đúng]).`,
+    `# 2. Ghi "Chuyên đề:", "Bài học:", "Bộ đề:" theo tên có sẵn HOẶC ghi tên MỚI — hệ thống sẽ TỰ ĐỘNG TẠO Chuyên đề, Bài học, Bộ đề tương ứng!`,
+    `# 3. Cũng hỗ trợ tiêu đề đầu mục như "ĐỀ SỐ 01...", "Thời gian: 40 phút", "CHUYÊN ĐỀ 6: ...", "Bài học: ...".`,
+    `# 4. Dòng "Bộ đề:" KHÔNG BẮT BUỘC — ghi "Không" nếu chỉ muốn lưu câu hỏi theo Chuyên đề/Bài học.`,
+    `# 5. Hỗ trợ 3 dạng: "Loại: Trắc nghiệm" (A/B/C/D + Đáp án:), "Loại: Tự luận" (Đáp án mẫu:), "Loại: Đúng/Sai" (a) ... [Đúng]).`,
     `#`,
     `# DANH SÁCH CHUYÊN ĐỀ HIỆN CÓ — ${subject.name} (${sTopics.length} chuyên đề):`,
     ...(sTopics.length > 0 ? sTopics.map((t) => `#   - ${t.title}`) : [`#   - (Chưa có chuyên đề nào)`]),
@@ -822,10 +1260,11 @@ export async function downloadSubjectWordTemplate(
           }),
           makeLine('HƯỚNG DẪN SỬ DỤNG (giữ nguyên dòng đánh dấu BẮT ĐẦU bên dưới khi nhập):', true),
           makeLine('1. Mỗi câu hỏi bắt đầu bằng "Câu 1:", "Câu 2:", ... và cách nhau một dòng trống.'),
-          makeLine('2. Ghi "Chuyên đề:" và "Bài học:" theo danh sách tham chiếu bên dưới để hệ thống tự liên kết chính xác.'),
-          makeLine('3. Dòng "Bộ đề:" KHÔNG BẮT BUỘC — để "Không" nếu câu hỏi chỉ gắn theo Chuyên đề và Bài học.'),
-          makeLine('4. Hỗ trợ 3 dạng: "Loại: Trắc nghiệm" (A/B/C/D + Đáp án:), "Loại: Tự luận" (Đáp án mẫu:), "Loại: Đúng/Sai" (a) ... [Đúng]).'),
-          makeLine('5. Sau khi soạn xong trong Word, lưu file .docx (hoặc xuất ra .pdf) rồi tải trực tiếp vào mục Nhập tài liệu.'),
+          makeLine('2. Ghi "Chuyên đề:", "Bài học:", "Bộ đề:" theo danh sách sẵn có HOẶC tên MỚI — hệ thống sẽ tự động trích xuất và tạo mới tương ứng.'),
+          makeLine('3. Có thể đặt tiêu đề đề thi (VD: "ĐỀ KIỂM TRA SỐ 01", "Thời gian: 40 phút", "CHUYÊN ĐỀ 6: ...") ngay trước nhóm câu hỏi để tự tạo Bộ đề/Chuyên đề.'),
+          makeLine('4. Dòng "Bộ đề:" KHÔNG BẮT BUỘC — để "Không" nếu câu hỏi chỉ gắn theo Chuyên đề và Bài học.'),
+          makeLine('5. Hỗ trợ 3 dạng: "Loại: Trắc nghiệm" (A/B/C/D + Đáp án:), "Loại: Tự luận" (Đáp án mẫu:), "Loại: Đúng/Sai" (a) ... [Đúng]).'),
+          makeLine('6. Sau khi soạn xong trong Word, lưu file .docx (hoặc xuất ra .pdf) rồi tải trực tiếp vào mục Nhập tài liệu.'),
           new Paragraph({ text: '' }),
           makeLine(`DANH SÁCH CHUYÊN ĐỀ MÔN ${subject.name.toUpperCase()} (${sTopics.length} chuyên đề):`, true),
           ...(sTopics.length > 0

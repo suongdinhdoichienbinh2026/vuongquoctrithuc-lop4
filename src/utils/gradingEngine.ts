@@ -108,7 +108,39 @@ export function hasAttemptedQuestion(question: Question, answer?: UserAnswer): b
       );
     case 'essay':
       return answer.kind === 'essay' && answer.text.trim().length >= 8;
+    case 'sentence_order':
+      return answer.kind === 'sentence_order' && answer.selectedIndices.length > 0;
+    case 'matching_pairs':
+      return (
+        answer.kind === 'matching_pairs' &&
+        Object.keys(answer.matches).length > 0
+      );
   }
+}
+
+/**
+ * Joins ordered word chips into a natural sentence, collapsing stray spaces
+ * before punctuation like '.', '?', '!', ',', ';', ':'.
+ */
+export function buildSentenceFromIndices(words: string[], indices: number[]): string {
+  return indices
+    .map((idx) => words[idx])
+    .filter((w): w is string => typeof w === 'string' && w.trim().length > 0)
+    .join(' ')
+    .replace(/\s+([.,!?;:])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeEnglishSentence(input: string): string {
+  return input
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/\s+([.,!?;:])/g, '$1')
+    .replace(/[.,!?;:]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function stripIntegerThousandsSeparators(input: string): string {
@@ -510,6 +542,59 @@ export function gradeQuestion(
           expectedDisplay: crit.sampleDetail,
         });
       }
+      break;
+    }
+
+    case 'sentence_order': {
+      const selectedIndices =
+        answer?.kind === 'sentence_order' ? answer.selectedIndices : [];
+      const userSentence = buildSentenceFromIndices(question.words, selectedIndices);
+      const normUser = normalizeEnglishSentence(userSentence);
+      const acceptedList = [
+        question.correctSentence,
+        ...(question.acceptedSentences ?? []),
+      ];
+      const isCorrect =
+        normUser.length > 0 &&
+        acceptedList.some((acc) => normalizeEnglishSentence(acc) === normUser);
+
+      items.push({
+        id: 'sentence_order_main',
+        label: 'Sắp xếp thành câu hoàn chỉnh',
+        earned: isCorrect ? question.points : 0,
+        max: question.points,
+        isCorrect,
+        userDisplay: userSentence || 'Chưa sắp xếp câu',
+        expectedDisplay: question.correctSentence,
+        note: question.translationHint,
+      });
+      break;
+    }
+
+    case 'matching_pairs': {
+      const matches = answer?.kind === 'matching_pairs' ? answer.matches : {};
+      const pairCount = Math.max(1, question.pairs.length);
+      const basePerPair = roundPoints(question.points / pairCount);
+
+      question.pairs.forEach((pair, idx) => {
+        const isLast = idx === question.pairs.length - 1;
+        const pairPoints = isLast
+          ? roundPoints(question.points - basePerPair * (pairCount - 1))
+          : basePerPair;
+        const chosenRightId = matches[pair.id];
+        const chosenPair = question.pairs.find((p) => p.id === chosenRightId);
+        const isCorrect = chosenRightId === pair.id;
+
+        items.push({
+          id: `match_${pair.id}`,
+          label: `Nối "${pair.leftText}"`,
+          earned: isCorrect ? pairPoints : 0,
+          max: pairPoints,
+          isCorrect,
+          userDisplay: chosenPair ? chosenPair.rightText : 'Chưa nối',
+          expectedDisplay: pair.rightText,
+        });
+      });
       break;
     }
   }

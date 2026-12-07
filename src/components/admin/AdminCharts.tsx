@@ -15,6 +15,8 @@ const QUESTION_TYPES: Question['type'][] = [
   'drag_drop',
   'word_problem',
   'essay',
+  'sentence_order',
+  'matching_pairs',
 ];
 
 const TYPE_COLORS: Record<Question['type'], string> = {
@@ -25,13 +27,17 @@ const TYPE_COLORS: Record<Question['type'], string> = {
   drag_drop: '#059669',
   word_problem: '#ea580c',
   essay: '#7c3aed',
+  sentence_order: '#4338ca',
+  matching_pairs: '#e11d48',
 };
 
 export const AdminCharts: React.FC<AdminChartsProps> = ({ data }) => {
   const subjectStats = data.subjects.map((s) => ({
     id: s.id,
     name: s.name,
-    shortName: s.name.replace('Lịch sử & Địa lí', 'LS & ĐL'),
+    shortName: s.name
+      .replace('Lịch sử & Địa lí', 'LS & ĐL')
+      .replace('Toán Violympic', 'Violympic'),
     color: s.accentHex,
     questions: data.questions.filter((q) => q.subjectId === s.id).length,
     exams: data.exams.filter((e) => e.subjectId === s.id).length,

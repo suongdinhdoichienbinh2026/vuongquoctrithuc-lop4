@@ -13,6 +13,13 @@ import {
   Trophy,
   GraduationCap,
   Clock,
+  Headphones,
+  ListOrdered,
+  Link2,
+  Image as ImageIcon,
+  Sparkles,
+  Calculator,
+  Compass,
 } from 'lucide-react';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { MockExamTimerConfig } from '../../firebase/progressService';
@@ -100,6 +107,116 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     if (matches.length === 0) return null;
     return matches.reduce((best, cur) =>
       cur.accuracyPercent > best.accuracyPercent ? cur : best,
+    );
+  };
+
+  const renderEmptyIslandState = (scopeLabel: string) => {
+    const isEnglish = subject.id === 'tieng_anh';
+    const isViolympic = subject.id === 'toan_violympic';
+
+    const capabilities = isEnglish
+      ? [
+          {
+            icon: Headphones,
+            title: 'Bài thi nghe (Listening)',
+            desc: 'Trình phát âm thanh chuẩn, hỗ trợ nghe lại và chỉnh tốc độ chậm 0.8x.',
+          },
+          {
+            icon: ListOrdered,
+            title: 'Sắp xếp câu',
+            desc: 'Bấm chọn từng thẻ từ để ghép câu tiếng Anh hoàn chỉnh và tự động chấm.',
+          },
+          {
+            icon: Link2,
+            title: 'Nối từ / Ghép cặp',
+            desc: 'Nối từ tiếng Anh với nghĩa tiếng Việt hoặc nối từ với hình ảnh minh họa.',
+          },
+          {
+            icon: ImageIcon,
+            title: 'Nhìn tranh chọn đáp án',
+            desc: 'Hỗ trợ hình minh họa đề bài và đáp án trắc nghiệm bằng hình ảnh A/B/C/D.',
+          },
+        ]
+      : isViolympic
+        ? [
+            {
+              icon: Calculator,
+              title: 'Tính nhanh & Mẹo giải',
+              desc: 'Hỗ trợ bài toán tính thuận tiện, điền kết quả và đặt tính cột thẳng hàng.',
+            },
+            {
+              icon: Compass,
+              title: 'Tư duy logic & Hình học',
+              desc: 'Hiển thị hình vẽ toán học chính xác theo số đo và dãy số quy luật.',
+            },
+            {
+              icon: Trophy,
+              title: 'Đấu trường bấm giờ',
+              desc: 'Chế độ thi thử đếm ngược, đánh dấu câu xem lại và chấm điểm tự động.',
+            },
+            {
+              icon: Sparkles,
+              title: 'Lời giải 3 bước',
+              desc: 'Gợi ý từng bước sau khi học sinh làm bài, kèm hướng dẫn chấm chi tiết.',
+            },
+          ]
+        : [];
+
+    return (
+      <section className="game-surface rounded-3xl p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <p className={`text-sm font-extrabold uppercase tracking-wider ${subject.accentTextClass}`}>
+              {subject.islandName} · Đã sẵn sàng
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
+              Chưa có {scopeLabel} nào cho môn {subject.name}
+            </h2>
+            <p className="text-base text-slate-700 leading-relaxed">
+              Hòn đảo {subject.name} và toàn bộ các dạng bài tương tác đã được thiết lập sẵn. Giáo viên có thể nhập ngân hàng câu hỏi bằng file Word/PDF hoặc thêm trực tiếp trong Khu vực Quản trị.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onBackToMap}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm sm:text-base font-bold whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Quay lại Bản đồ đảo</span>
+          </button>
+        </div>
+
+        {capabilities.length > 0 && (
+          <div className="space-y-3 pt-2 border-t border-slate-200">
+            <p className="text-sm font-bold text-slate-700">
+              Các dạng bài tương tác đã sẵn sàng trên {subject.islandName}:
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {capabilities.map((cap) => {
+                const Icon = cap.icon;
+                return (
+                  <div
+                    key={cap.title}
+                    className={`rounded-2xl border-2 ${subject.accentBorderClass} ${subject.accentSoftBgClass} p-4 space-y-2`}
+                  >
+                    <div
+                      className={`w-10 h-10 rounded-xl ${subject.accentBgClass} text-white flex items-center justify-center`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-display text-base font-extrabold text-slate-950">
+                      {cap.title}
+                    </h3>
+                    <p className="text-sm text-slate-700 leading-relaxed">
+                      {cap.desc}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
     );
   };
 
@@ -324,7 +441,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       </section>
 
       {/* Mode 1: Exam Sets (Bộ đề — chỉ hiển thị tên đánh số gọn rõ, không tóm tắt đề) */}
-      {activeMode === 'exam' && (
+      {activeMode === 'exam' &&
+        (exams.length === 0 ? (
+          renderEmptyIslandState('bộ đề')
+        ) : (
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {exams.map((exam) => {
             const qs = getQuestionsByExam(exam.id);
@@ -413,10 +533,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             );
           })}
         </section>
-      )}
+        ))}
 
       {/* Mode 2: Topics (Chuyên đề) */}
-      {activeMode === 'topic' && (
+      {activeMode === 'topic' &&
+        (topics.length === 0 ? (
+          renderEmptyIslandState('chuyên đề')
+        ) : (
         <section className="space-y-5">
           {topics.map((topic) => {
             const qs = getQuestionsByTopic(topic.id);
@@ -494,10 +617,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             );
           })}
         </section>
-      )}
+        ))}
 
       {/* Mode 3: Lessons grouped under Topics (Phân cấp Chuyên đề -> Bài học) */}
-      {activeMode === 'lesson' && (
+      {activeMode === 'lesson' &&
+        (topics.length === 0 ? (
+          renderEmptyIslandState('bài học')
+        ) : (
         <section className="space-y-8">
           {topics.map((topic) => {
             const lessons = getLessonsByTopic(topic.id);
@@ -592,7 +718,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             );
           })}
         </section>
-      )}
+        ))}
     </div>
   );
 };

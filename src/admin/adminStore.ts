@@ -417,14 +417,15 @@ export function runQuestionBankAudit(data: AdminEffectiveData): AuditIssue[] {
       });
     } else {
       const sumPts = Math.round(examQs.reduce((s, q) => s + q.points, 0) * 100) / 100;
-      if (Math.abs(sumPts - 10) > 0.01) {
+      const expectedScore = exam.subjectId === 'toan_violympic' ? examQs.length * 10 : 10;
+      if (Math.abs(sumPts - expectedScore) > 0.01) {
         issues.push({
           id: `exam_score_${exam.id}`,
           severity: 'warning',
           category: 'Thang điểm bộ đề',
           targetId: exam.id,
           subjectId: exam.subjectId,
-          message: `${exam.title} hiện có tổng điểm ${sumPts}đ (khác mốc chuẩn 10đ).`,
+          message: `${exam.title} hiện có tổng điểm ${sumPts}đ (khác mốc chuẩn ${expectedScore}đ).`,
         });
       }
     }

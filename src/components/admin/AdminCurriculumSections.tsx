@@ -17,6 +17,7 @@ import {
   Pencil,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
+import { MathGeometryDiagram } from '../practice/MathGeometryDiagram';
 import {
   deleteEssayGradeInCloud,
   deleteKnowledgeUnitDoc,
@@ -64,6 +65,10 @@ function getCorrectAnswerSummary(q: Question): string {
         .join('; ')} (Đáp số: ${q.displayFinalAnswer} ${q.finalAnswerUnit})`;
     case 'essay':
       return q.modelAnswer;
+    case 'sentence_order':
+      return q.correctSentence;
+    case 'matching_pairs':
+      return q.pairs.map((p) => `${p.leftText} → ${p.rightText}`).join(' · ');
   }
 }
 
@@ -2165,11 +2170,18 @@ export const AdminMediaSection: React.FC<AdminSectionCommonProps> = ({
                       referrerPolicy="no-referrer"
                       className="max-h-full max-w-full object-contain"
                     />
+                  ) : q.angleDiagram ? (
+                    <div className="w-full flex flex-col items-center gap-1">
+                      <MathGeometryDiagram spec={q.angleDiagram} compact />
+                      <p className="text-[11px] font-semibold text-slate-600">
+                        Góc {q.angleDiagram.degrees}° (đỉnh {q.angleDiagram.vertex})
+                      </p>
+                    </div>
                   ) : (
                     <div className="text-center space-y-1">
                       <BookOpen className="w-6 h-6 text-sky-600 mx-auto" />
                       <p className="text-xs font-semibold text-slate-700">
-                        Hình vẽ góc hình học SVG ({q.angleDiagram?.degrees}°)
+                        Chưa có hình minh họa
                       </p>
                     </div>
                   )}

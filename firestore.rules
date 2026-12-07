@@ -276,7 +276,7 @@ service cloud.firestore {
         && isValidStringList(data.examSetIds, 50)
         && isValidOptString(data, 'mediaAssetId', 128)
         && isValidOptString(data, 'activeVersionId', 128)
-        && data.type in ['multiple_choice', 'multi_part_choice', 'vertical_math', 'convenient_calc', 'drag_drop', 'word_problem', 'essay']
+        && data.type in ['multiple_choice', 'multi_part_choice', 'vertical_math', 'convenient_calc', 'drag_drop', 'word_problem', 'essay', 'sentence_order', 'matching_pairs']
         && data.difficulty in ['co_ban', 'van_dung', 'nang_cao']
         && data.points is number && data.points > 0 && data.points <= 100
         && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 4000

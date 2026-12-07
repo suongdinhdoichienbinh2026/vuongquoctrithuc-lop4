@@ -3,8 +3,9 @@ export type SubjectId =
   | 'tieng_viet'
   | 'khoa_hoc'
   | 'lich_su_dia_li'
-  | 'tieng_anh'
   | 'cong_nghe'
+  | 'tieng_anh'
+  | 'toan_violympic'
   | (string & {});
 
 export type PracticeMode = 'exam' | 'topic' | 'lesson';
@@ -18,7 +19,9 @@ export type QuestionType =
   | 'convenient_calc'
   | 'drag_drop'
   | 'word_problem'
-  | 'essay';
+  | 'essay'
+  | 'sentence_order'
+  | 'matching_pairs';
 
 export interface HintSteps {
   step1: string; // Định hướng & nhận diện dữ kiện
@@ -52,6 +55,10 @@ export interface BaseQuestion {
   contextPassage?: string;
   imageUrl?: string;
   imageCaption?: string;
+  audioUrl?: string;
+  audioScript?: string;
+  audioLang?: string;
+  audioTranscriptCaption?: string;
   angleDiagram?: AngleDiagramSpec;
   points: number;
   hints: HintSteps;
@@ -61,6 +68,7 @@ export interface BaseQuestion {
 export interface MultipleChoiceOption {
   id: string;
   text: string;
+  imageUrl?: string;
 }
 
 export interface MultipleChoiceQuestion extends BaseQuestion {
@@ -184,6 +192,37 @@ export interface EssayQuestion extends BaseQuestion {
   modelAnswer: string;
 }
 
+export interface SentenceOrderQuestion extends BaseQuestion {
+  type: 'sentence_order';
+  instruction?: string;
+  /** Word or phrase chips presented in scrambled order */
+  words: string[];
+  /** Canonical ordered sentence (e.g. "My favorite subject is English.") */
+  correctSentence: string;
+  /** Optional alternate valid wordings */
+  acceptedSentences?: string[];
+  /** Optional Vietnamese translation revealed after checking */
+  translationHint?: string;
+}
+
+export interface MatchingPairItem {
+  id: string;
+  leftText: string;
+  leftImageUrl?: string;
+  rightText: string;
+  rightImageUrl?: string;
+}
+
+export interface MatchingPairsQuestion extends BaseQuestion {
+  type: 'matching_pairs';
+  instruction?: string;
+  leftColumnTitle?: string;
+  rightColumnTitle?: string;
+  pairs: MatchingPairItem[];
+  /** Optional explicit display order of pair IDs on the right column */
+  rightOrder?: string[];
+}
+
 export type Question =
   | MultipleChoiceQuestion
   | MultiPartChoiceQuestion
@@ -191,7 +230,9 @@ export type Question =
   | ConvenientCalcQuestion
   | DragDropQuestion
   | WordProblemQuestion
-  | EssayQuestion;
+  | EssayQuestion
+  | SentenceOrderQuestion
+  | MatchingPairsQuestion;
 
 export interface LessonMeta {
   id: string;
@@ -282,6 +323,18 @@ export interface EssayAnswer {
   text: string;
 }
 
+export interface SentenceOrderAnswer {
+  kind: 'sentence_order';
+  /** Indices into question.words in the order selected by the learner */
+  selectedIndices: number[];
+}
+
+export interface MatchingPairsAnswer {
+  kind: 'matching_pairs';
+  /** Maps left pair.id -> chosen right pair.id */
+  matches: Record<string, string>;
+}
+
 export type UserAnswer =
   | MultipleChoiceAnswer
   | MultiPartChoiceAnswer
@@ -289,7 +342,9 @@ export type UserAnswer =
   | ConvenientCalcAnswer
   | DragDropAnswer
   | WordProblemAnswer
-  | EssayAnswer;
+  | EssayAnswer
+  | SentenceOrderAnswer
+  | MatchingPairsAnswer;
 
 export interface GradedRubricItem {
   id: string;
