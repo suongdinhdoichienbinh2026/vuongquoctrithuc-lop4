@@ -12,7 +12,11 @@ import {
   Target,
   Gamepad2,
 } from 'lucide-react';
-import { TRAINING_VALLEY_HERO_URL, WORLD_MAP_BACKDROP_URL } from '../../data/subjects';
+import {
+  MINI_GAME_WORLD_ISLAND_URL,
+  TRAINING_VALLEY_HERO_URL,
+  WORLD_MAP_BACKDROP_URL,
+} from '../../data/subjects';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { SavedSession, SubjectId, SubjectMeta } from '../../types/curriculum';
 import { WrongBankStats, WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
@@ -146,6 +150,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   onOpenProgress,
 }) => {
   const [valleyImgFailed, setValleyImgFailed] = useState(false);
+  const [miniGameImgFailed, setMiniGameImgFailed] = useState(false);
   const { settings } = useGameSettings();
   const { state: gState, getMissions } = useGamification();
   const { evaluateQuests } = useQuests();
@@ -570,10 +575,21 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             }}
             className="group game-surface-interactive rounded-3xl overflow-hidden border-indigo-300 bg-white flex flex-col cursor-pointer h-full"
           >
-            <div className="relative h-48 sm:h-52 overflow-hidden bg-indigo-950 shrink-0">
-              <div className="w-full h-full group-hover:scale-[1.03] transition-transform duration-300">
-                <MiniGameWorldDioramaSvg />
-              </div>
+            <div className="relative h-48 sm:h-52 overflow-hidden bg-sky-100 shrink-0">
+              {!miniGameImgFailed ? (
+                <img
+                  src={MINI_GAME_WORLD_ISLAND_URL}
+                  alt="Thế giới trò chơi kiến thức — Mini Game World"
+                  referrerPolicy="no-referrer"
+                  onError={() => setMiniGameImgFailed(true)}
+                  className="w-full h-full object-cover animate-island-float group-hover:scale-[1.04] transition-transform duration-300"
+                  style={{ animationDelay: `${(coreSubjects.length + 1) * 0.45}s` }}
+                />
+              ) : (
+                <div className="w-full h-full group-hover:scale-[1.03] transition-transform duration-300">
+                  <MiniGameWorldDioramaSvg />
+                </div>
+              )}
               <div className="absolute inset-x-0 bottom-0 h-26 bg-gradient-to-t from-slate-950/90 via-slate-900/45 to-transparent" />
 
               <div

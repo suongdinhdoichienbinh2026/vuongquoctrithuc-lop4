@@ -211,6 +211,7 @@ const GoldenBellGame: React.FC<GoldenBellGameProps> = ({ stage }) => {
         questionIndex={questionIndex}
         totalQuestions={totalQuestions}
         lockedOptionOrder={run.optionOrderMap[currentQuestion.id]}
+        savedAnswer={run.answers[currentQuestion.id]}
         grade={currentGrade}
         surfaceVariant="dark"
         onSubmitAnswer={onSubmitAnswer}

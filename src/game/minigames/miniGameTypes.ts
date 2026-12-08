@@ -59,6 +59,7 @@ export interface MiniGameTemplateDef {
     badgeBgClass: string;
     scoreUnitLabel: string;
     emblemKind: 'car' | 'bell' | 'crown' | 'carrot' | 'planned';
+    imageUrl?: string;
   };
   supportedQuestionTypes: QuestionType[];
   defaultQuestionCount: number;

@@ -4,19 +4,25 @@ import {
   CheckCircle2,
   Lightbulb,
   XCircle,
+  ZoomIn,
 } from 'lucide-react';
 import {
   Question,
   QuestionGradeResult,
   UserAnswer,
 } from '../../../types/curriculum';
+import { hasAttemptedQuestion } from '../../../utils/gradingEngine';
+import { ImageZoomModal } from '../../../components/practice/ImageZoomModal';
 import { MathGeometryDiagram } from '../../../components/practice/MathGeometryDiagram';
+import { QuestionRenderer } from '../../../components/practice/QuestionRenderer';
 
 interface MiniGameQuestionPadProps {
   question: Question;
   questionIndex: number;
   totalQuestions: number;
   lockedOptionOrder?: string[];
+  /** Previously submitted answer (preserves UI state cleanly on run resume) */
+  savedAnswer?: UserAnswer;
   /** Already graded result if this question has been answered */
   grade?: QuestionGradeResult;
   /** Optional eliminated option IDs (e.g. Game 03 50:50 lifeline) */
@@ -38,6 +44,7 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
   questionIndex,
   totalQuestions,
   lockedOptionOrder,
+  savedAnswer,
   grade,
   eliminatedOptionIds = [],
   robotPollByOptionId,
@@ -46,16 +53,48 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
   onSubmitAnswer,
   onNextQuestion,
 }) => {
-  const [selectedMcId, setSelectedMcId] = useState<string>('');
-  const [multiPartSelections, setMultiPartSelections] = useState<Record<string, boolean>>({});
-  const [numericInput, setNumericInput] = useState<string>('');
+  const [selectedMcId, setSelectedMcId] = useState<string>(() =>
+    savedAnswer?.kind === 'multiple_choice' ? savedAnswer.selectedOptionId : '',
+  );
+  const [multiPartSelections, setMultiPartSelections] = useState<Record<string, boolean>>(() =>
+    savedAnswer?.kind === 'multi_part_choice' ? savedAnswer.selections : {},
+  );
+  const [numericInput, setNumericInput] = useState<string>(() =>
+    savedAnswer?.kind === 'vertical_math' ? savedAnswer.resultText : '',
+  );
+  const [richAnswer, setRichAnswer] = useState<UserAnswer | undefined>(() =>
+    savedAnswer &&
+    (savedAnswer.kind === 'convenient_calc' ||
+      savedAnswer.kind === 'sentence_order' ||
+      savedAnswer.kind === 'matching_pairs')
+      ? savedAnswer
+      : undefined,
+  );
+  const [zoomedImage, setZoomedImage] = useState<{ url: string; caption?: string } | null>(
+    null,
+  );
 
-  // Reset local input state whenever question changes
+  // Reset or hydrate local input state whenever question changes
   useEffect(() => {
-    setSelectedMcId('');
-    setMultiPartSelections({});
-    setNumericInput('');
-  }, [question.id]);
+    setSelectedMcId(
+      savedAnswer?.kind === 'multiple_choice' ? savedAnswer.selectedOptionId : '',
+    );
+    setMultiPartSelections(
+      savedAnswer?.kind === 'multi_part_choice' ? savedAnswer.selections : {},
+    );
+    setNumericInput(
+      savedAnswer?.kind === 'vertical_math' ? savedAnswer.resultText : '',
+    );
+    setRichAnswer(
+      savedAnswer &&
+        (savedAnswer.kind === 'convenient_calc' ||
+          savedAnswer.kind === 'sentence_order' ||
+          savedAnswer.kind === 'matching_pairs')
+        ? savedAnswer
+        : undefined,
+    );
+    setZoomedImage(null);
+  }, [question.id, savedAnswer]);
 
   const isAnswered = Boolean(grade);
   const isLast = questionIndex + 1 >= totalQuestions;
@@ -72,6 +111,36 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
     }
     return question.options;
   }, [lockedOptionOrder, question]);
+
+  const orderedStatements = useMemo(() => {
+    if (question.type !== 'multi_part_choice') return [];
+    if (lockedOptionOrder && lockedOptionOrder.length === question.statements.length) {
+      const stmtMap = new Map(question.statements.map((s) => [s.id, s]));
+      const ordered = lockedOptionOrder
+        .map((id) => stmtMap.get(id))
+        .filter((s): s is NonNullable<typeof s> => Boolean(s));
+      if (ordered.length === question.statements.length) return ordered;
+    }
+    return question.statements;
+  }, [lockedOptionOrder, question]);
+
+  const isStatementsShuffled = useMemo(() => {
+    if (question.type !== 'multi_part_choice') return false;
+    return orderedStatements.some((s, idx) => s.id !== question.statements[idx]?.id);
+  }, [orderedStatements, question]);
+
+  const hasMcOptionImages = useMemo(
+    () => orderedMcOptions.some((o) => Boolean(o.imageUrl)),
+    [orderedMcOptions],
+  );
+
+  const isRichInteractiveType =
+    question.type === 'convenient_calc' ||
+    question.type === 'sentence_order' ||
+    question.type === 'matching_pairs';
+
+  const canSubmitRichAnswer =
+    isRichInteractiveType && !isAnswered && hasAttemptedQuestion(question, richAnswer);
 
   const handleConfirmMc = (optionId: string) => {
     if (isAnswered) return;
@@ -92,9 +161,15 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
     onSubmitAnswer({ kind: 'vertical_math', alignmentIndex: null, resultText: numericInput.trim() });
   };
 
-  // Keyboard shortcuts: 1-4 / A-D for multiple_choice; Enter for Next after answering
+  const handleSubmitRichAnswer = () => {
+    if (!canSubmitRichAnswer || !richAnswer) return;
+    onSubmitAnswer(richAnswer);
+  };
+
+  // Keyboard shortcuts: 1-6 / A-F for multiple_choice; Enter for Next after answering
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
+      if (zoomedImage) return;
       const tag = (ev.target as HTMLElement | null)?.tagName?.toLowerCase();
       const isTyping = tag === 'input' || tag === 'textarea';
 
@@ -130,6 +205,40 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
     ? 'bg-slate-900/95 border-2 border-indigo-400/40 text-white'
     : 'bg-white border-2 border-slate-200 text-slate-900';
 
+  const trueLabel =
+    question.type === 'multi_part_choice'
+      ? (question.trueLabel ?? (question.subjectId === 'tieng_anh' ? 'True' : 'Đúng'))
+      : 'Đúng';
+  const falseLabel =
+    question.type === 'multi_part_choice'
+      ? (question.falseLabel ?? (question.subjectId === 'tieng_anh' ? 'False' : 'Sai'))
+      : 'Sai';
+
+  const headerInstruction = (() => {
+    if (question.type === 'multiple_choice') {
+      const count = orderedMcOptions.length;
+      const lastLetter = OPTION_LETTERS[count - 1] ?? String(count);
+      return `Chọn đáp án đúng (phím 1–${count} hoặc A–${lastLetter})`;
+    }
+    if (question.type === 'multi_part_choice') {
+      return `Chọn ${trueLabel} / ${falseLabel} cho từng ý`;
+    }
+    if (question.type === 'sentence_order') {
+      return 'Bấm chọn các thẻ từ theo đúng thứ tự thành câu hoàn chỉnh';
+    }
+    if (question.type === 'matching_pairs') {
+      return 'Chọn cặp tương ứng giữa hai cột rồi chốt đáp án';
+    }
+    if (question.type === 'convenient_calc') {
+      return question.underlineSentence
+        ? 'Bấm chọn từ bị sai để gạch chân và viết lại câu đúng'
+        : question.inlineLetterBlanks
+          ? 'Điền trực tiếp các chữ cái còn thiếu vào ô trống'
+          : 'Điền đáp án tiếng Anh vào chỗ trống';
+    }
+    return 'Nhập đáp số chính xác';
+  })();
+
   return (
     <div className={`rounded-3xl p-5 sm:p-6 shadow-sm space-y-5 ${panelClass}`}>
       {/* Question Header Metadata (unboxed clean typography) */}
@@ -143,13 +252,7 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
             Câu {questionIndex + 1} / {totalQuestions}
           </span>
           <span aria-hidden="true">·</span>
-          <span>
-            {question.type === 'multiple_choice'
-              ? 'Chọn đáp án đúng (phím 1–4 hoặc A–D)'
-              : question.type === 'multi_part_choice'
-                ? 'Chọn Đúng / Sai cho từng ý'
-                : 'Nhập đáp số chính xác'}
-          </span>
+          <span>{headerInstruction}</span>
         </div>
         <span
           className={`font-semibold ${isDark ? 'text-amber-200' : 'text-slate-500'}`}
@@ -162,7 +265,7 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
         </span>
       </div>
 
-      {/* Optional Reading Passage */}
+      {/* Optional Reading Passage / Word Bank */}
       {question.contextPassage && (
         <div
           className={`rounded-2xl p-4 text-sm sm:text-base leading-relaxed whitespace-pre-line ${
@@ -175,10 +278,10 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
         </div>
       )}
 
-      {/* Main Prompt */}
+      {/* Main Prompt & Zoomable Illustration */}
       <div className="space-y-3">
         <h3
-          className={`font-display text-lg sm:text-xl font-extrabold leading-snug ${
+          className={`font-display text-lg sm:text-xl font-extrabold leading-snug whitespace-pre-line ${
             isDark ? 'text-white' : 'text-slate-950'
           }`}
         >
@@ -186,15 +289,31 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
         </h3>
 
         {question.imageUrl && (
-          <div className="rounded-2xl overflow-hidden border border-slate-200 bg-white max-w-md">
-            <img
-              src={question.imageUrl}
-              alt={question.imageCaption || 'Hình minh họa câu hỏi'}
-              referrerPolicy="no-referrer"
-              className="w-full h-auto max-h-56 object-contain"
-            />
+          <div className="rounded-2xl overflow-hidden border-2 border-slate-200 bg-white max-w-xl mx-auto shadow-xs">
+            <button
+              type="button"
+              onClick={() =>
+                setZoomedImage({
+                  url: question.imageUrl!,
+                  caption: question.imageCaption || question.prompt.split('\n')[0],
+                })
+              }
+              title="Bấm để phóng to hình"
+              className="group relative w-full bg-white p-3 flex items-center justify-center cursor-zoom-in focus:outline-none"
+            >
+              <img
+                src={question.imageUrl}
+                alt={question.imageCaption || 'Hình minh họa câu hỏi'}
+                referrerPolicy="no-referrer"
+                className="w-full min-h-[180px] sm:min-h-[220px] max-h-[360px] object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+              />
+              <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/80 group-hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-colors">
+                <ZoomIn className="w-3.5 h-3.5" />
+                <span>Phóng to</span>
+              </span>
+            </button>
             {question.imageCaption && (
-              <p className="px-3 py-1.5 text-xs text-slate-600 bg-slate-50 border-t border-slate-200">
+              <p className="px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 border-t border-slate-200 text-center">
                 {question.imageCaption}
               </p>
             )}
@@ -225,9 +344,15 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
         </div>
       )}
 
-      {/* Interactive Input Zone by QuestionType */}
+      {/* 1. Multiple Choice (Supports 4 or 6 options + option.imageUrl clocks with zoom!) */}
       {question.type === 'multiple_choice' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div
+          className={`grid grid-cols-1 gap-3 ${
+            orderedMcOptions.length > 4 && !hasMcOptionImages
+              ? 'sm:grid-cols-2 lg:grid-cols-3'
+              : 'sm:grid-cols-2'
+          }`}
+        >
           {orderedMcOptions.map((opt, idx) => {
             const letter = OPTION_LETTERS[idx] ?? String(idx + 1);
             const isEliminated = eliminatedOptionIds.includes(opt.id);
@@ -263,8 +388,45 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
                 type="button"
                 disabled={isAnswered || isEliminated}
                 onClick={() => handleConfirmMc(opt.id)}
-                className={`min-h-[54px] w-full text-left rounded-2xl border-2 px-4 py-3 transition-all flex flex-col gap-1.5 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-sky-500 ${btnStyle}`}
+                className={`min-h-[54px] w-full text-left rounded-2xl border-2 px-4 py-3 transition-all flex flex-col gap-2 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-sky-500 ${btnStyle}`}
               >
+                {opt.imageUrl && (
+                  <div className="relative w-full rounded-xl bg-white border border-slate-200 p-2.5 flex items-center justify-center">
+                    <img
+                      src={opt.imageUrl}
+                      alt={opt.text || `Phương án ${letter}`}
+                      referrerPolicy="no-referrer"
+                      className="h-32 sm:h-40 w-full object-contain"
+                    />
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setZoomedImage({
+                          url: opt.imageUrl!,
+                          caption: `${letter}. ${opt.text}`,
+                        });
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setZoomedImage({
+                            url: opt.imageUrl!,
+                            caption: `${letter}. ${opt.text}`,
+                          });
+                        }
+                      }}
+                      title="Phóng to hình"
+                      className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-sky-700 text-white text-xs font-bold cursor-zoom-in transition-colors"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" />
+                      <span>Phóng to</span>
+                    </span>
+                  </div>
+                )}
+
                 <div className="flex items-start gap-3 w-full">
                   <span
                     className={`w-7 h-7 rounded-lg font-mono text-sm font-extrabold flex items-center justify-center shrink-0 ${
@@ -310,27 +472,52 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
         </div>
       )}
 
+      {/* 2. Multi-Part Choice (Respects True/False labels + locked shuffled order + per-row feedback!) */}
       {question.type === 'multi_part_choice' && (
         <div className="space-y-3">
-          {question.statements.map((stmt) => {
+          {orderedStatements.map((stmt, idx) => {
             const val = multiPartSelections[stmt.id];
+            const isStmtCorrect = val === stmt.isTrue;
+            const displayLabel = isStatementsShuffled
+              ? String.fromCharCode(97 + idx)
+              : stmt.label;
+            const expectedText = stmt.isTrue ? trueLabel : falseLabel;
+
+            const rowStyle = isAnswered
+              ? isStmtCorrect
+                ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
+                : 'bg-rose-50 border-rose-400 text-rose-950'
+              : isDark
+                ? 'bg-slate-800/80 border-slate-700 text-white'
+                : 'bg-slate-50 border-slate-200 text-slate-900';
+
             return (
               <div
                 key={stmt.id}
-                className={`rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                  isDark
-                    ? 'bg-slate-800/80 border-slate-700 text-white'
-                    : 'bg-slate-50 border-slate-200 text-slate-900'
-                }`}
+                className={`rounded-2xl border-2 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${rowStyle}`}
               >
-                <p className="text-sm sm:text-base font-medium leading-snug">
-                  <span className="font-extrabold mr-1.5">{stmt.label})</span>
-                  {stmt.text}
-                </p>
+                <div className="space-y-1 flex-1">
+                  <p className="text-sm sm:text-base font-medium leading-snug">
+                    <span className="font-extrabold mr-1.5">{displayLabel})</span>
+                    {stmt.text}
+                  </p>
+                  {isAnswered && (
+                    <p
+                      className={`text-xs font-bold ${
+                        isStmtCorrect ? 'text-emerald-700' : 'text-rose-700'
+                      }`}
+                    >
+                      {isStmtCorrect
+                        ? `✓ Chính xác (${expectedText})`
+                        : `✗ Đáp án đúng: ${expectedText}`}
+                    </p>
+                  )}
+                </div>
+
                 <div className="flex items-center gap-2 shrink-0">
                   {[
-                    { label: 'Đúng', boolVal: true },
-                    { label: 'Sai', boolVal: false },
+                    { label: trueLabel, boolVal: true },
+                    { label: falseLabel, boolVal: false },
                   ].map((choice) => {
                     const active = val === choice.boolVal;
                     return (
@@ -344,12 +531,14 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
                             [stmt.id]: choice.boolVal,
                           }))
                         }
-                        className={`min-h-[40px] px-4 py-2 rounded-xl text-sm font-bold border-2 transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap ${
+                        className={`min-h-[40px] min-w-[76px] px-4 py-2 rounded-xl text-sm font-bold border-2 transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap ${
                           active
                             ? 'bg-sky-600 border-sky-600 text-white'
-                            : isDark
-                              ? 'bg-slate-900 border-slate-600 text-slate-200 hover:border-sky-400'
-                              : 'bg-white border-slate-300 text-slate-700 hover:border-sky-400'
+                            : isAnswered
+                              ? 'bg-white border-slate-300 text-slate-600'
+                              : isDark
+                                ? 'bg-slate-900 border-slate-600 text-slate-200 hover:border-sky-400'
+                                : 'bg-white border-slate-300 text-slate-700 hover:border-sky-400'
                         }`}
                       >
                         {choice.label}
@@ -374,6 +563,7 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
         </div>
       )}
 
+      {/* 3. Vertical Math (Numeric quick answer) */}
       {question.type === 'vertical_math' && (
         <form onSubmit={handleSubmitVerticalMath} className="space-y-3">
           <div
@@ -415,6 +605,34 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
             )}
           </div>
         </form>
+      )}
+
+      {/* 4. Rich Interactive Types (Inline Missing Letters, Fill-in, Underline Mistake, Sentence Order, Matching Pairs) */}
+      {isRichInteractiveType && (
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-white text-slate-900 p-4 sm:p-5 border-2 border-slate-200">
+            <QuestionRenderer
+              question={question}
+              answer={richAnswer}
+              optionOrder={lockedOptionOrder}
+              isChecked={isAnswered}
+              gradeResult={grade}
+              onChangeAnswer={setRichAnswer}
+              onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
+            />
+          </div>
+
+          {!isAnswered && (
+            <button
+              type="button"
+              disabled={!canSubmitRichAnswer}
+              onClick={handleSubmitRichAnswer}
+              className="min-h-[48px] px-6 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:opacity-45 text-white font-bold text-sm sm:text-base cursor-pointer transition-colors"
+            >
+              Chốt câu trả lời
+            </button>
+          )}
+        </div>
       )}
 
       {/* Post-Answer Feedback & Explanation (ONLY shown AFTER answering!) */}
@@ -464,6 +682,14 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
             </button>
           </div>
         </div>
+      )}
+
+      {zoomedImage && (
+        <ImageZoomModal
+          imageUrl={zoomedImage.url}
+          caption={zoomedImage.caption}
+          onClose={() => setZoomedImage(null)}
+        />
       )}
     </div>
   );

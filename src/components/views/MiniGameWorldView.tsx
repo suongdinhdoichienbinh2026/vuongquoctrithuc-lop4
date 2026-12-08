@@ -13,6 +13,7 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
+import { MINI_GAME_WORLD_HERO_URL } from '../../data/subjects';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import {
   Question,
@@ -40,7 +41,6 @@ import {
 import {
   LiveMiniGameTemplateId,
   MiniGameBotSpeed,
-  MiniGameConfigRecord,
   MiniGameDifficultyFilter,
   MiniGameLaunchSetup,
   MiniGameResultSummary,
@@ -70,32 +70,56 @@ interface MiniGameWorldViewProps {
 
 const QUESTION_TYPE_LABELS: Record<string, string> = {
   multiple_choice: 'Trắc nghiệm',
-  multi_part_choice: 'Đúng / Sai',
+  multi_part_choice: 'Đúng / Sai (True/False)',
   vertical_math: 'Điền đáp số',
+  sentence_order: 'Sắp xếp câu',
+  convenient_calc: 'Điền từ / Sửa lỗi',
+  matching_pairs: 'Nối cặp',
 };
 
-function renderGameEmblem(kind: 'car' | 'bell' | 'crown' | 'carrot' | 'planned') {
+function renderGameEmblem(
+  kind: 'car' | 'bell' | 'crown' | 'carrot' | 'planned',
+  tone: 'light' | 'colored' = 'light',
+) {
+  const isLight = tone === 'light';
   switch (kind) {
     case 'car':
-      return <Car className="w-6 h-6 text-white" />;
+      return <Car className={isLight ? 'w-6 h-6 text-white' : 'w-5 h-5 text-sky-700'} />;
     case 'bell':
-      return <Bell className="w-6 h-6 text-white" />;
+      return <Bell className={isLight ? 'w-6 h-6 text-white' : 'w-5 h-5 text-amber-600'} />;
     case 'crown':
-      return <Crown className="w-6 h-6 text-white" />;
+      return <Crown className={isLight ? 'w-6 h-6 text-white' : 'w-5 h-5 text-indigo-700'} />;
     case 'carrot':
-      return <Sprout className="w-6 h-6 text-white" />;
+      return <Sprout className={isLight ? 'w-6 h-6 text-white' : 'w-5 h-5 text-emerald-700'} />;
     default:
-      return <Gamepad2 className="w-6 h-6 text-white" />;
+      return <Gamepad2 className={isLight ? 'w-6 h-6 text-white' : 'w-5 h-5 text-slate-700'} />;
   }
 }
 
 /**
- * Cohesive mini-stage vector banner rendered on each of the 4 live game template cards
- * so Mini Game cards match the 3D-cartoon illustration richness of the Kingdom Islands.
+ * Renders the 3D miniature island diorama artwork for each Mini Game card
+ * (matching the Kingdom Islands art style, static without floating animation),
+ * falling back cleanly to the custom vector illustration if an image fails to load.
  */
-const MiniGameCardArt: React.FC<{ kind: 'car' | 'bell' | 'crown' | 'carrot' | 'planned' }> = ({
-  kind,
-}) => {
+const MiniGameCardArt: React.FC<{
+  kind: 'car' | 'bell' | 'crown' | 'carrot' | 'planned';
+  imageUrl?: string;
+  title: string;
+}> = ({ kind, imageUrl, title }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (imageUrl && !imgFailed) {
+    return (
+      <img
+        src={imageUrl}
+        alt={`Đảo trò chơi ${title}`}
+        referrerPolicy="no-referrer"
+        onError={() => setImgFailed(true)}
+        className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
+      />
+    );
+  }
+
   if (kind === 'car') {
     return (
       <svg viewBox="0 0 320 110" className="w-full h-full object-cover" aria-hidden="true">
@@ -216,13 +240,13 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
     getLessonsBySubject,
   } = useSharedCurriculum();
   const {
-    publishedConfigs,
     templateEnabledMap,
     activeRun,
     recentRuns,
     persistActiveRun,
     finalizeMiniGameRun,
   } = useMiniGames();
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const liveEnabledTemplates = useMemo(
     () =>
@@ -355,40 +379,6 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
     launchWithSetup(setup, compatiblePool.questions);
   };
 
-  const handleLaunchPreset = (cfg: MiniGameConfigRecord) => {
-    const poolRes = filterCompatibleQuestions({
-      allQuestions: questions,
-      templateId: cfg.gameTemplateId,
-      subjectId: cfg.subjectId,
-      sourceScope: cfg.sourceScope,
-      targetId: cfg.targetId,
-      difficulty: cfg.difficulty,
-    });
-    const setup: MiniGameLaunchSetup = {
-      gameTemplateId: cfg.gameTemplateId,
-      configId: cfg.configId,
-      title: cfg.title,
-      subjectId: cfg.subjectId,
-      sourceScope: cfg.sourceScope,
-      targetId: cfg.targetId,
-      targetTitle: resolveScopeTitle(cfg.subjectId, cfg.sourceScope, cfg.targetId),
-      difficulty: cfg.difficulty,
-      questionCount: Math.min(cfg.questionCount, poolRes.questions.length),
-      timerMode: cfg.timerMode,
-      secondsPerQuestion: cfg.secondsPerQuestion,
-      winAccuracyPercent: cfg.winAccuracyPercent,
-      botSpeed: cfg.botSpeed ?? 'normal',
-      strictNoLifelines: Boolean(cfg.strictNoLifelines),
-      xpReward: cfg.xpReward,
-      victoryBonusXp: cfg.victoryBonusXp,
-      starReward: cfg.starReward,
-      victoryBonusStars: cfg.victoryBonusStars,
-      badgeLabel: cfg.badgeLabel,
-      isAdminPreview: false,
-    };
-    launchWithSetup(setup, poolRes.questions);
-  };
-
   const handleResumeSavedRun = () => {
     if (!activeRun) return;
     setCurrentRun(activeRun);
@@ -479,42 +469,57 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
         </div>
       </div>
 
-      {/* 1. Cohesive 3D Fantasy Hero Banner (Matches WorldMapHome & QuestCenterView) */}
-      <section className="relative rounded-3xl overflow-hidden game-hero-frame bg-gradient-to-br from-indigo-950 via-indigo-900 to-sky-800 text-white p-6 sm:p-8">
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2.5 max-w-2xl">
-            <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amber-200">
-              <Gamepad2 className="w-4 h-4 shrink-0" />
-              <span>Mini Game World · Thế giới trò chơi kiến thức Lớp 4</span>
-            </p>
-            <h1
-              className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white"
-              style={{ textWrap: 'balance' }}
-            >
-              Vừa chơi vừa ôn chắc kiến thức từ ngân hàng đề chuẩn
-            </h1>
-            <p className="text-sm sm:text-base text-sky-100 leading-relaxed max-w-xl">
-              Chọn 1 trong {liveEnabledTemplates.length} trò chơi hoạt hình bên dưới và ghép với bất kỳ môn học, bộ đề, chuyên đề hay bài học nào. Điểm trò chơi tách biệt với điểm kiểm tra và mọi câu sai đều có giải thích chi tiết.
-            </p>
-          </div>
-
-          <div className="hidden lg:flex items-end gap-2 shrink-0 pr-1">
-            <CharacterAvatar
-              character={settings.heroAvatar}
-              mood="happy"
-              size="md"
-              outfitVariant={gState.profile.equippedOutfit}
-              accessorySlot={gState.profile.equippedAccessory}
-              petSlot={gState.profile.equippedPet}
-              animated={!settings.reduceMotion}
+      {/* 1. Cohesive 3D Fantasy Hero Banner (Matches WorldMapHome Panoramic Island Backdrop) */}
+      <section className="relative rounded-3xl overflow-hidden game-hero-frame bg-slate-900 text-white">
+        <div className="relative min-h-[220px] sm:min-h-[260px] flex items-end">
+          {!heroImgFailed ? (
+            <img
+              src={MINI_GAME_WORLD_HERO_URL}
+              alt="Quần đảo Mini Game World — Thế giới trò chơi kiến thức Lớp 4"
+              referrerPolicy="no-referrer"
+              onError={() => setHeroImgFailed(true)}
+              className="absolute inset-0 w-full h-full object-cover object-center"
             />
-            <div className="-ml-3 mb-1">
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-indigo-950 via-indigo-900 to-sky-800" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/62 to-sky-950/20" />
+
+          <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="space-y-2.5 max-w-2xl">
+              <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amber-200">
+                <Gamepad2 className="w-4 h-4 shrink-0" />
+                <span>Mini Game World · Thế giới trò chơi kiến thức Lớp 4</span>
+              </p>
+              <h1
+                className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white"
+                style={{ textWrap: 'balance' }}
+              >
+                Vừa chơi vừa ôn chắc kiến thức từ ngân hàng đề chuẩn
+              </h1>
+              <p className="text-sm sm:text-base text-slate-100 leading-relaxed max-w-xl">
+                Chọn 1 trong {liveEnabledTemplates.length} trò chơi hoạt hình bên dưới và ghép với bất kỳ môn học, bộ đề, chuyên đề hay bài học nào. Điểm trò chơi tách biệt với điểm kiểm tra và mọi câu sai đều có giải thích chi tiết.
+              </p>
+            </div>
+
+            <div className="hidden lg:flex items-end gap-2 shrink-0 pr-1">
               <CharacterAvatar
-                character="robot_helper"
-                mood="greeting"
-                size="sm"
+                character={settings.heroAvatar}
+                mood="happy"
+                size="md"
+                outfitVariant={gState.profile.equippedOutfit}
+                accessorySlot={gState.profile.equippedAccessory}
+                petSlot={gState.profile.equippedPet}
                 animated={!settings.reduceMotion}
               />
+              <div className="-ml-3 mb-1">
+                <CharacterAvatar
+                  character="robot_helper"
+                  mood="greeting"
+                  size="sm"
+                  animated={!settings.reduceMotion}
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -578,24 +583,28 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                     setTimerMode(tpl.defaultSecondsPerQuestion > 0 ? 'relaxed' : 'off');
                     setLaunchError(null);
                   }}
-                  className={`text-left game-surface-interactive rounded-3xl overflow-hidden flex flex-col justify-between cursor-pointer ${
+                  className={`group text-left game-surface-interactive rounded-3xl overflow-hidden flex flex-col justify-between cursor-pointer ${
                     isSelected
                       ? 'border-sky-600 ring-2 ring-sky-200'
                       : 'border-slate-300 hover:border-sky-400'
                   }`}
                 >
-                  {/* Custom 3D-Cartoon Mini Stage Header */}
-                  <div className="relative h-28 w-full overflow-hidden shrink-0">
-                    <MiniGameCardArt kind={tpl.visualTheme.emblemKind} />
-                    <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-950/85 to-transparent" />
-                    <div className="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl bg-slate-950/45 backdrop-blur-xs border border-white/30 flex items-center justify-center">
-                      {renderGameEmblem(tpl.visualTheme.emblemKind)}
+                  {/* 3D Island Diorama Header (Matches Kingdom Islands art style, static without floating bob) */}
+                  <div className="relative h-40 sm:h-44 w-full overflow-hidden bg-sky-100 shrink-0">
+                    <MiniGameCardArt
+                      kind={tpl.visualTheme.emblemKind}
+                      imageUrl={tpl.visualTheme.imageUrl}
+                      title={tpl.name}
+                    />
+                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/90 via-slate-900/40 to-transparent" />
+                    <div className="absolute top-3 right-3 w-10 h-10 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center group-hover:scale-105 transition-transform">
+                      {renderGameEmblem(tpl.visualTheme.emblemKind, 'colored')}
                     </div>
-                    <div className="absolute bottom-2.5 left-4 right-4 flex items-end justify-between gap-2 text-white">
-                      <h3 className="font-display text-lg font-extrabold leading-tight">
+                    <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-white">
+                      <h3 className="font-display text-lg sm:text-xl font-extrabold leading-tight">
                         {tpl.name}
                       </h3>
-                      <span className="font-mono text-xs font-bold text-amber-200 shrink-0">
+                      <span className="font-mono text-xs sm:text-sm font-bold text-amber-200 tabular-nums shrink-0">
                         0{tpl.orderNumber}
                       </span>
                     </div>
@@ -715,11 +724,21 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                 {subjectExams.length === 0 ? (
                   <option value="">Môn này chưa có bộ đề</option>
                 ) : (
-                  subjectExams.map((ex) => (
-                    <option key={ex.id} value={ex.id}>
-                      {ex.title}
-                    </option>
-                  ))
+                  subjectExams.map((ex) => {
+                    const cnt = filterCompatibleQuestions({
+                      allQuestions: questions,
+                      templateId: selectedTemplateId,
+                      subjectId: selectedSubjectId,
+                      sourceScope: 'exam',
+                      targetId: ex.id,
+                      difficulty,
+                    }).questions.length;
+                    return (
+                      <option key={ex.id} value={ex.id}>
+                        {ex.title} ({cnt} câu)
+                      </option>
+                    );
+                  })
                 )}
               </select>
             )}
@@ -733,11 +752,21 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                 {subjectTopics.length === 0 ? (
                   <option value="">Môn này chưa có chuyên đề</option>
                 ) : (
-                  subjectTopics.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title}
-                    </option>
-                  ))
+                  subjectTopics.map((t) => {
+                    const cnt = filterCompatibleQuestions({
+                      allQuestions: questions,
+                      templateId: selectedTemplateId,
+                      subjectId: selectedSubjectId,
+                      sourceScope: 'topic',
+                      targetId: t.id,
+                      difficulty,
+                    }).questions.length;
+                    return (
+                      <option key={t.id} value={t.id}>
+                        {t.title} ({cnt} câu)
+                      </option>
+                    );
+                  })
                 )}
               </select>
             )}
@@ -751,11 +780,21 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                 {subjectLessons.length === 0 ? (
                   <option value="">Môn này chưa có bài học</option>
                 ) : (
-                  subjectLessons.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.title}
-                    </option>
-                  ))
+                  subjectLessons.map((l) => {
+                    const cnt = filterCompatibleQuestions({
+                      allQuestions: questions,
+                      templateId: selectedTemplateId,
+                      subjectId: selectedSubjectId,
+                      sourceScope: 'lesson',
+                      targetId: l.id,
+                      difficulty,
+                    }).questions.length;
+                    return (
+                      <option key={l.id} value={l.id}>
+                        {l.title} ({cnt} câu)
+                      </option>
+                    );
+                  })
                 )}
               </select>
             )}
@@ -875,6 +914,12 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
               <p className="font-bold text-slate-900">
                 Ngân hàng câu phù hợp: {compatiblePool.questions.length} câu
               </p>
+              {compatiblePool.questions.length === 0 &&
+                selectedTemplateId === 'junior_millionaire' && (
+                  <p className="text-amber-800 font-semibold">
+                    “Ai là triệu phú nhí” chỉ dùng câu trắc nghiệm 4–6 lựa chọn. Với bài điền từ / sắp xếp câu / nối cặp, con hãy chọn Đua xe Tri thức, Rung chuông vàng hoặc Thỏ đào cà rốt nhé!
+                  </p>
+                )}
               {compatiblePool.excludedEssayCount > 0 && (
                 <p className="text-slate-600">
                   Giữ riêng {compatiblePool.excludedEssayCount} câu tự luận / toán nhiều bước cho Phòng luyện tập đầy đủ.
@@ -907,78 +952,7 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
         </div>
       </section>
 
-      {/* 4. Featured Teacher-Configured Quick-Play Presets (Clean Secondary Section) */}
-      {publishedConfigs.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div className="flex items-center gap-3">
-              <KnowledgeCrystalSvg color="amber" className="w-8 h-8 shrink-0 hidden sm:block" />
-              <div>
-                <p className="text-xs sm:text-sm font-bold text-amber-800">
-                  Gợi ý chơi nhanh · Do giáo viên thiết lập
-                </p>
-                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
-                  Bộ thử thách chọn lọc sẵn sàng vào chơi ngay
-                </h2>
-              </div>
-            </div>
-            <span className="text-xs sm:text-sm font-semibold text-slate-500">
-              {publishedConfigs.length} bộ thử thách đang mở
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {publishedConfigs.map((cfg) => {
-              const tpl = getMiniGameTemplateById(cfg.gameTemplateId);
-              if (!tpl) return null;
-              const subjName =
-                subjects.find((s) => s.id === cfg.subjectId)?.name ?? cfg.subjectId;
-              return (
-                <article
-                  key={cfg.configId}
-                  className="game-surface-interactive rounded-3xl p-5 flex flex-col justify-between gap-4"
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div
-                        className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${tpl.visualTheme.gradientClass} flex items-center justify-center shrink-0 shadow-xs`}
-                      >
-                        {renderGameEmblem(tpl.visualTheme.emblemKind)}
-                      </div>
-                      <span className="text-xs font-bold text-slate-600 tabular-nums">
-                        {cfg.questionCount} câu · +{cfg.xpReward} XP
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-sky-800">
-                        {tpl.name} · {subjName}
-                      </p>
-                      <h3 className="font-display text-base font-extrabold text-slate-950 leading-snug mt-0.5">
-                        {cfg.title}
-                      </h3>
-                      <p className="text-xs text-slate-600 leading-relaxed mt-1 line-clamp-2">
-                        {cfg.description}
-                      </p>
-                    </div>
-                  </div>
-
-                  <GameButton
-                    variant="primary"
-                    size="sm"
-                    onClick={() => handleLaunchPreset(cfg)}
-                    className="w-full"
-                  >
-                    <Play className="w-4 h-4" />
-                    <span>Chơi ngay</span>
-                  </GameButton>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* 5. Transparent Roadmap Note for Games 05–12 (NO fake play buttons!) */}
+      {/* 4. Transparent Roadmap Note for Games 05–12 (NO fake play buttons!) */}
       <section className="game-surface rounded-3xl p-5 sm:p-6 space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900">

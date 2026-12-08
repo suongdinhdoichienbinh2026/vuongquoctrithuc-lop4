@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -11,7 +11,9 @@ import {
   Star,
   Trophy,
   XCircle,
+  ZoomIn,
 } from 'lucide-react';
+import { ImageZoomModal } from '../../../components/practice/ImageZoomModal';
 import { Question, QuestionGradeResult } from '../../../types/curriculum';
 import { getMiniGameTemplateById } from '../miniGameRegistry';
 import { MiniGameResultSummary, MiniGameRunSnapshot } from '../miniGameTypes';
@@ -45,6 +47,9 @@ export const MiniGameResultScreen: React.FC<MiniGameResultScreenProps> = ({
   onPlayAgain,
   onBackToHub,
 }) => {
+  const [zoomedImage, setZoomedImage] = useState<{ url: string; caption?: string } | null>(
+    null,
+  );
   const tpl = getMiniGameTemplateById(result.gameTemplateId);
   const wrongQuestions = result.wrongQuestionIds
     .map((id) => ({
@@ -106,9 +111,33 @@ export const MiniGameResultScreen: React.FC<MiniGameResultScreenProps> = ({
                 key={question.id}
                 className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2"
               >
-                <p className="font-bold text-sm sm:text-base text-slate-950">
+                <p className="font-bold text-sm sm:text-base text-slate-950 whitespace-pre-line">
                   {idx + 1}. {question.prompt}
                 </p>
+
+                {question.imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setZoomedImage({
+                        url: question.imageUrl!,
+                        caption: question.imageCaption || question.prompt.split('\n')[0],
+                      })
+                    }
+                    className="group relative inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 cursor-zoom-in"
+                  >
+                    <img
+                      src={question.imageUrl}
+                      alt={question.imageCaption || 'Hình minh họa câu hỏi'}
+                      referrerPolicy="no-referrer"
+                      className="max-h-36 w-auto object-contain"
+                    />
+                    <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900/75 group-hover:bg-sky-700 text-white text-[11px] font-bold">
+                      <ZoomIn className="w-3 h-3" />
+                      <span>Phóng to</span>
+                    </span>
+                  </button>
+                )}
 
                 {grade &&
                   grade.items.map((item) => (
@@ -279,6 +308,13 @@ export const MiniGameResultScreen: React.FC<MiniGameResultScreenProps> = ({
           </button>
         </div>
       </section>
+      {zoomedImage && (
+        <ImageZoomModal
+          imageUrl={zoomedImage.url}
+          caption={zoomedImage.caption}
+          onClose={() => setZoomedImage(null)}
+        />
+      )}
     </div>
   );
 };

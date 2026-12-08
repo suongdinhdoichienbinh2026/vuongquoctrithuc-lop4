@@ -163,12 +163,27 @@ export const MiniGameArenaShell: React.FC<MiniGameArenaShellProps> = ({
     if (timeRemainingSec <= 0) {
       // Gently mark unanswered timeout and show explanation so learner can continue
       if (currentQuestion) {
-        const emptyAns: UserAnswer =
-          currentQuestion.type === 'multiple_choice'
-            ? { kind: 'multiple_choice', selectedOptionId: '' }
-            : currentQuestion.type === 'multi_part_choice'
-              ? { kind: 'multi_part_choice', selections: {} }
-              : { kind: 'vertical_math', alignmentIndex: null, resultText: '' };
+        let emptyAns: UserAnswer;
+        switch (currentQuestion.type) {
+          case 'multiple_choice':
+            emptyAns = { kind: 'multiple_choice', selectedOptionId: '' };
+            break;
+          case 'multi_part_choice':
+            emptyAns = { kind: 'multi_part_choice', selections: {} };
+            break;
+          case 'convenient_calc':
+            emptyAns = { kind: 'convenient_calc', stepValues: {}, freeText: '' };
+            break;
+          case 'sentence_order':
+            emptyAns = { kind: 'sentence_order', selectedIndices: [] };
+            break;
+          case 'matching_pairs':
+            emptyAns = { kind: 'matching_pairs', matches: {} };
+            break;
+          default:
+            emptyAns = { kind: 'vertical_math', alignmentIndex: null, resultText: '' };
+            break;
+        }
         handleSubmitAnswer(emptyAns);
       }
       return;

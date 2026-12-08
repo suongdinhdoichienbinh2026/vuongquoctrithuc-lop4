@@ -213,6 +213,7 @@ const JuniorMillionaireGame: React.FC<JuniorMillionaireGameProps> = ({ stage }) 
           questionIndex={questionIndex}
           totalQuestions={totalQuestions}
           lockedOptionOrder={lockedOptions}
+          savedAnswer={run.answers[currentQuestion.id]}
           grade={currentGrade}
           eliminatedOptionIds={eliminatedIds}
           robotPollByOptionId={robotPoll}

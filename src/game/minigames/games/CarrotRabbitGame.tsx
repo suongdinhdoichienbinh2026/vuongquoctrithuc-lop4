@@ -208,6 +208,7 @@ const CarrotRabbitGame: React.FC<CarrotRabbitGameProps> = ({ stage }) => {
         questionIndex={questionIndex}
         totalQuestions={totalQuestions}
         lockedOptionOrder={run.optionOrderMap[currentQuestion.id]}
+        savedAnswer={run.answers[currentQuestion.id]}
         grade={currentGrade}
         onSubmitAnswer={onSubmitAnswer}
         onNextQuestion={onNextQuestion}

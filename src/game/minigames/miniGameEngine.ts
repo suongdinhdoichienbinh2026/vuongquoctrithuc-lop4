@@ -4,7 +4,11 @@ import {
   SubjectId,
   UserAnswer,
 } from '../../types/curriculum';
-import { gradeQuestion, shuffleIds } from '../../utils/gradingEngine';
+import {
+  gradeQuestion,
+  isFreeFormConvenientCalc,
+  shuffleIds,
+} from '../../utils/gradingEngine';
 import { sanitizeRewardEventId } from '../gamification/gamificationEngine';
 import { getMiniGameTemplateById } from './miniGameRegistry';
 import {
@@ -74,7 +78,11 @@ export function filterCompatibleQuestions(params: {
   let excludedEssayCount = 0;
   const typeCompatible: Question[] = [];
   for (const q of scoped) {
-    if (q.type === 'essay' || q.type === 'word_problem') {
+    if (
+      q.type === 'essay' ||
+      q.type === 'word_problem' ||
+      (q.type === 'convenient_calc' && isFreeFormConvenientCalc(q))
+    ) {
       excludedEssayCount++;
       continue;
     }
@@ -146,33 +154,51 @@ export function createMiniGameRun(params: {
     qMap.set(q.id, q);
   }
 
-  // Lock shuffled option order for every multiple_choice question
+  // Lock shuffled option/item order for interactive questions
   const optionOrderMap: Record<string, string[]> = {};
   let hasLongPassageInRun = false;
+  let hasInteractiveTypingOrMatching = false;
   for (const qId of selectedIds) {
     const q = qMap.get(qId);
     if (!q) continue;
     if ((q.contextPassage?.trim().length ?? 0) >= LONG_PASSAGE_CHAR_THRESHOLD) {
       hasLongPassageInRun = true;
     }
+    if (
+      q.type === 'convenient_calc' ||
+      q.type === 'sentence_order' ||
+      q.type === 'matching_pairs'
+    ) {
+      hasInteractiveTypingOrMatching = true;
+    }
     if (q.type === 'multiple_choice') {
-      optionOrderMap[qId] = shuffleIds(q.options.map((o) => o.id));
+      optionOrderMap[qId] = shuffleIds(q.options.map((o) => o.id), true);
+    } else if (q.type === 'multi_part_choice') {
+      optionOrderMap[qId] = shuffleIds(q.statements.map((s) => s.id), true);
+    } else if (q.type === 'matching_pairs') {
+      optionOrderMap[qId] = shuffleIds(q.pairs.map((p) => p.id), true);
+    } else if (q.type === 'sentence_order') {
+      optionOrderMap[qId] = shuffleIds(
+        q.words.map((_, idx) => String(idx)),
+        true,
+      );
     }
   }
 
-  // Enforce Section 16: never apply a short countdown to long reading passages
+  // Enforce Section 16: never apply a stressful short countdown to long reading passages or typing/matching items
   const effectiveSetup: MiniGameLaunchSetup = { ...setup, questionCount: selectedIds.length };
   let timerAutoRelaxedReason: string | undefined;
   if (
-    hasLongPassageInRun &&
+    (hasLongPassageInRun || hasInteractiveTypingOrMatching) &&
     effectiveSetup.timerMode !== 'off' &&
     effectiveSetup.secondsPerQuestion > 0 &&
     effectiveSetup.secondsPerQuestion < 45
   ) {
     effectiveSetup.timerMode = 'off';
     effectiveSetup.secondsPerQuestion = 0;
-    timerAutoRelaxedReason =
-      'Lượt chơi có bài đọc dài nên hệ thống tự tắt đếm ngược ngắn để con đọc kỹ và hiểu sâu.';
+    timerAutoRelaxedReason = hasLongPassageInRun
+      ? 'Lượt chơi có bài đọc dài nên hệ thống tự tắt đếm ngược ngắn để con đọc kỹ và hiểu sâu.'
+      : 'Lượt chơi có câu điền từ / sắp xếp câu / nối cặp nên hệ thống tự tắt đếm ngược ngắn để con làm cẩn thận.';
   }
 
   const nowIso = new Date().toISOString();
@@ -277,7 +303,11 @@ export function computeFiftyFiftyEliminatedIds(
   const wrongIds = optionIds.filter((id) => id !== question.correctOptionId);
   if (wrongIds.length <= 1) return [];
   const shuffledWrong = shuffleIds(wrongIds);
-  return shuffledWrong.slice(0, Math.min(2, wrongIds.length - 1));
+  const removeCount = Math.min(
+    Math.max(2, Math.floor(optionIds.length / 2)),
+    wrongIds.length - 1,
+  );
+  return shuffledWrong.slice(0, removeCount);
 }
 
 /**

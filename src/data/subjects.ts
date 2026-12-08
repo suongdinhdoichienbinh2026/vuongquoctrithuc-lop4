@@ -6,6 +6,12 @@ export const WORLD_MAP_BACKDROP_URL =
 export const TRAINING_VALLEY_HERO_URL =
   '/src/assets/images/training_valley_hero_1796638808377.jpg';
 
+export const MINI_GAME_WORLD_ISLAND_URL =
+  '/src/assets/images/island_mini_game_world_1796718583970.jpg';
+
+export const MINI_GAME_WORLD_HERO_URL =
+  '/src/assets/images/mini_game_world_hero_banner_1796719879294.jpg';
+
 export const SUBJECTS: SubjectMeta[] = [
   {
     id: 'toan',

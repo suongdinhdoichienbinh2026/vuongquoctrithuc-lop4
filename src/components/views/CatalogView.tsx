@@ -404,7 +404,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 {kingdomTheme.landmarkLabel}
               </p>
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
-                Mục lục môn {subject.name}
+                Môn {subject.name}
               </h1>
               <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
                 {kingdomTheme.guideGreeting}
