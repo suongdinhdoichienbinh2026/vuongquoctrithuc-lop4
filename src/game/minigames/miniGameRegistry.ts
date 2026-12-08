@@ -31,7 +31,7 @@ export const MINI_GAME_TEMPLATES: MiniGameTemplateDef[] = [
       badgeBgClass: 'bg-sky-50 text-sky-900 border-sky-200',
       scoreUnitLabel: 'điểm tốc độ',
       emblemKind: 'car',
-      imageUrl: '/src/assets/images/minigame_racing_island_1796719257033.jpg',
+      imageUrl: '/src/assets/images/cover_racing_game_1796742170713.jpg',
     },
     supportedQuestionTypes: [
       'multiple_choice',
@@ -75,7 +75,7 @@ export const MINI_GAME_TEMPLATES: MiniGameTemplateDef[] = [
       badgeBgClass: 'bg-amber-50 text-amber-950 border-amber-200',
       scoreUnitLabel: 'điểm sân khấu',
       emblemKind: 'bell',
-      imageUrl: '/src/assets/images/minigame_golden_bell_island_1796719255060.jpg',
+      imageUrl: '/src/assets/images/cover_golden_bell_1796742167015.jpg',
     },
     supportedQuestionTypes: [
       'multiple_choice',
@@ -119,7 +119,7 @@ export const MINI_GAME_TEMPLATES: MiniGameTemplateDef[] = [
       badgeBgClass: 'bg-indigo-50 text-indigo-950 border-indigo-200',
       scoreUnitLabel: 'điểm mốc tri thức',
       emblemKind: 'crown',
-      imageUrl: '/src/assets/images/minigame_millionaire_island_1796719260551.jpg',
+      imageUrl: '/src/assets/images/cover_millionaire_game_1796742170017.jpg',
     },
     supportedQuestionTypes: ['multiple_choice'],
     defaultQuestionCount: 10,
@@ -156,7 +156,7 @@ export const MINI_GAME_TEMPLATES: MiniGameTemplateDef[] = [
       badgeBgClass: 'bg-emerald-50 text-emerald-950 border-emerald-200',
       scoreUnitLabel: 'củ cà rốt',
       emblemKind: 'carrot',
-      imageUrl: '/src/assets/images/minigame_carrot_rabbit_island_1796719256924.jpg',
+      imageUrl: '/src/assets/images/cover_carrot_rabbit_1796742168754.jpg',
     },
     supportedQuestionTypes: [
       'multiple_choice',

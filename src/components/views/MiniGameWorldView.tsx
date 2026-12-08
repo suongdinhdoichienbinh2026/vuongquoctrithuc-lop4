@@ -112,7 +112,7 @@ const MiniGameCardArt: React.FC<{
     return (
       <img
         src={imageUrl}
-        alt={`Đảo trò chơi ${title}`}
+        alt={`Ảnh bìa trò chơi ${title}`}
         referrerPolicy="no-referrer"
         onError={() => setImgFailed(true)}
         className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
@@ -589,8 +589,8 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                       : 'border-slate-300 hover:border-sky-400'
                   }`}
                 >
-                  {/* 3D Island Diorama Header (Matches Kingdom Islands art style, static without floating bob) */}
-                  <div className="relative h-40 sm:h-44 w-full overflow-hidden bg-sky-100 shrink-0">
+                  {/* Full-Bleed 3D Game Cover Artwork */}
+                  <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-slate-900 shrink-0">
                     <MiniGameCardArt
                       kind={tpl.visualTheme.emblemKind}
                       imageUrl={tpl.visualTheme.imageUrl}
