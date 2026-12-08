@@ -129,6 +129,8 @@ export interface ConvenientCalcQuestion extends BaseQuestion {
   expression: string;
   /** Optional interactive sentence whose words can be clicked to underline a mistake (English Part 20) */
   underlineSentence?: string;
+  /** When true (English Parts 6 & 8), renders each `__` in `expression` as a live inline letter input box */
+  inlineLetterBlanks?: boolean;
   steps: ConvenientCalcStep[];
 }
 

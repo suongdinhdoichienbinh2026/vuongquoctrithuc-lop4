@@ -27,7 +27,10 @@ import {
   StudyMode,
   SubjectId,
 } from './types/curriculum';
-import { shuffleIds } from './utils/gradingEngine';
+import {
+  shuffleIds,
+  shuffleQuestionIdsPreservingParts,
+} from './utils/gradingEngine';
 import {
   clearMasteredInWrongBank,
   getWrongBankStats,
@@ -230,6 +233,12 @@ const AppShell: React.FC = () => {
             : q.rightOrder && q.rightOrder.length === ids.length
               ? q.rightOrder
               : shuffleIds(ids, true);
+        } else if (q && q.type === 'multi_part_choice') {
+          const ids = q.statements.map((s) => s.id);
+          map[qId] = shouldShuffle ? shuffleIds(ids, true) : ids;
+        } else if (q && q.type === 'sentence_order') {
+          const idxIds = q.words.map((_, idx) => String(idx));
+          map[qId] = shouldShuffle ? shuffleIds(idxIds, true) : idxIds;
         }
       }
       return map;
@@ -251,7 +260,7 @@ const AppShell: React.FC = () => {
     }) => {
       const resolvedStudyMode: StudyMode = params.studyMode ?? studyMode;
       const orderedQuestionIds = params.shuffleQuestions
-        ? shuffleIds(params.questionIds, true)
+        ? shuffleQuestionIdsPreservingParts(params.questionIds, questionMap)
         : params.questionIds;
       const effectiveShuffleOptions = params.forceShuffleOptions
         ? true

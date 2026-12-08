@@ -79,6 +79,81 @@ export function shuffleIds(ids: string[], ensureDifferent = false): string[] {
 }
 
 /**
+ * Extracts the Part number (e.g., "Part 1", "Part 25", or ID pattern "_p03_")
+ * when a question belongs to a numbered multi-Part review pack.
+ */
+export function extractPartNumber(question?: Question): number | null {
+  if (!question) return null;
+  const promptMatch = question.prompt.match(/^\s*Part\s+(\d+)\b/i);
+  if (promptMatch) {
+    const num = Number(promptMatch[1]);
+    if (Number.isFinite(num)) return num;
+  }
+  const idMatch = question.id.match(/_p(\d+)_/i);
+  if (idMatch) {
+    const num = Number(idMatch[1]);
+    if (Number.isFinite(num)) return num;
+  }
+  return null;
+}
+
+/**
+ * Shuffles question order on retry/restart:
+ * - For multi-Part exams/packs (such as Đảo Tiếng Anh Parts 1–25), preserves the
+ *   strict ascending order of Parts (Part 1 → Part 2 → ... → Part 25) while
+ *   randomizing the question order inside every Part.
+ * - For non-Part question lists, shuffles the entire list with ensureDifferent=true.
+ */
+export function shuffleQuestionIdsPreservingParts(
+  questionIds: string[],
+  questionMap: Record<string, Question>,
+): string[] {
+  if (questionIds.length <= 1) return [...questionIds];
+
+  const partBuckets = new Map<number, string[]>();
+  const nonPartIds: string[] = [];
+
+  for (const id of questionIds) {
+    const partNum = extractPartNumber(questionMap[id]);
+    if (partNum !== null) {
+      const bucket = partBuckets.get(partNum);
+      if (bucket) {
+        bucket.push(id);
+      } else {
+        partBuckets.set(partNum, [id]);
+      }
+    } else {
+      nonPartIds.push(id);
+    }
+  }
+
+  // No Part markers detected -> standard full shuffle
+  if (partBuckets.size === 0) {
+    return shuffleIds(questionIds, true);
+  }
+
+  const sortedPartNumbers = Array.from(partBuckets.keys()).sort((a, b) => a - b);
+  const result: string[] = [];
+
+  for (const partNum of sortedPartNumbers) {
+    const bucket = partBuckets.get(partNum)!;
+    if (bucket.length > 1) {
+      result.push(...shuffleIds(bucket, true));
+    } else {
+      result.push(...bucket);
+    }
+  }
+
+  if (nonPartIds.length > 1) {
+    result.push(...shuffleIds(nonPartIds, true));
+  } else if (nonPartIds.length === 1) {
+    result.push(...nonPartIds);
+  }
+
+  return result;
+}
+
+/**
  * Determines whether the learner has meaningfully attempted a question
  * (Used to unlock the 3-step hint mechanism!)
  */

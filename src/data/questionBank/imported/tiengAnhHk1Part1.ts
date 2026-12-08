@@ -60,6 +60,7 @@ interface FillSpec {
   difficulty?: 'co_ban' | 'van_dung' | 'nang_cao';
   prompt: string;
   expression: string;
+  inlineLetterBlanks?: boolean;
   contextPassage?: string;
   imageUrl?: string;
   imageCaption?: string;
@@ -80,6 +81,10 @@ function makeFill(spec: FillSpec): ConvenientCalcQuestion {
   const totalPoints =
     Math.round(spec.steps.reduce((sum, s) => sum + s.points, 0) * 100) / 100;
   const answerSummary = spec.steps.map((s) => s.displayAnswer).join(' / ');
+  const isInlineMissingLetters =
+    spec.inlineLetterBlanks ??
+    (spec.lessonId === 'ta_b3_dien_chu_con_thieu_1' ||
+      spec.lessonId === 'ta_b4_dien_chu_con_thieu_2');
   return {
     id: spec.id,
     subjectId: 'tieng_anh',
@@ -93,6 +98,7 @@ function makeFill(spec: FillSpec): ConvenientCalcQuestion {
     imageUrl: spec.imageUrl,
     imageCaption: spec.imageCaption,
     expression: spec.expression,
+    ...(isInlineMissingLetters ? { inlineLetterBlanks: true } : {}),
     steps: spec.steps,
     points: totalPoints,
     hints: {
@@ -820,20 +826,20 @@ export const TIENG_ANH_HK1_PART1_QUESTIONS: Question[] = [
     topicId: 'ta_cd1_tu_vung_chinh_ta',
     lessonId: 'ta_b3_dien_chu_con_thieu_1',
     prompt: 'Part 6 – Câu 7: Điền chữ cái còn thiếu (Fill in the missing letters):',
-    expression: '__o  __o  sch__l',
+    expression: '__o  __o  sch____l',
     steps: [
       {
         id: 'p06_7',
-        label: 'Viết cụm từ hoàn chỉnh (hoặc điền các chữ cái còn thiếu):',
+        label: 'Điền trực tiếp các chữ cái còn thiếu:',
         placeholder: 'Nhập cụm từ hoàn chỉnh...',
-        acceptedAnswers: ['go to school', 'g, t, oo', 'g t oo', 'gtoo'],
+        acceptedAnswers: ['go to school', 'g, t, o, o', 'g, t, oo', 'g t oo', 'gtoo'],
         displayAnswer: 'go to school',
         points: 1,
       },
     ],
-    explanation: 'Điền g, t, oo được "go to school" (đi học).',
+    explanation: 'Điền g, t, o, o được "go to school" (đi học).',
     step1: 'Cụm từ chỉ hoạt động đến trường gồm 3 tiếng: go + to + school.',
-    step2: 'Ở giữa "sch__l" thiếu hai chữ o ("oo") → go to school.',
+    step2: 'Ở giữa "sch____l" thiếu hai chữ o ("o" và "o") → go to school.',
   }),
   makeFill({
     id: 'ta_hk1_p06_q08',

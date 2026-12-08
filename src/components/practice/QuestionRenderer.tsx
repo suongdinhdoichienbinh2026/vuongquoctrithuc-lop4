@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   XCircle,
@@ -86,6 +86,376 @@ function deterministicShuffleIds(ids: string[], seedStr: string): string[] {
   }
   return arr;
 }
+
+interface InlineWordToken {
+  kind: 'text' | 'blank';
+  text?: string;
+  blankIndex?: number;
+}
+
+function parseInlineLetterWords(expression: string): {
+  words: InlineWordToken[][];
+  totalBlanks: number;
+  isAllUppercase: boolean;
+} {
+  const rawWords = expression.trim().split(/\s+/).filter(Boolean);
+  let blankCursor = 0;
+  const words: InlineWordToken[][] = rawWords.map((word) => {
+    const parts = word.split(/(__)/g);
+    const tokens: InlineWordToken[] = [];
+    for (const part of parts) {
+      if (!part) continue;
+      if (part === '__') {
+        tokens.push({ kind: 'blank', blankIndex: blankCursor });
+        blankCursor += 1;
+      } else {
+        tokens.push({ kind: 'text', text: part });
+      }
+    }
+    return tokens;
+  });
+  const fixedLetters = expression.replace(/[^A-Za-z]/g, '');
+  const isAllUppercase =
+    fixedLetters.length > 0 && fixedLetters === fixedLetters.toUpperCase();
+  return { words, totalBlanks: blankCursor, isAllUppercase };
+}
+
+function extractExpectedBlankLetters(
+  expression: string,
+  targetText: string,
+): string[] {
+  const normExpr = expression.trim().replace(/\s+/g, ' ');
+  const normTarget = targetText.trim().replace(/\s+/g, ' ');
+  const lowerTarget = normTarget.toLowerCase();
+  const rawTokens = normExpr.split(/(__)/g);
+  const blanks: string[] = [];
+  let pos = 0;
+  let i = 0;
+
+  while (i < rawTokens.length) {
+    const tok = rawTokens[i];
+    if (tok === '__') {
+      // Count consecutive blanks separated only by empty strings
+      let count = 1;
+      let j = i + 1;
+      while (j < rawTokens.length) {
+        if (rawTokens[j] === '') {
+          j += 1;
+        } else if (rawTokens[j] === '__') {
+          count += 1;
+          j += 1;
+        } else {
+          break;
+        }
+      }
+      const nextLit = j < rawTokens.length ? rawTokens[j] : '';
+      let endIdx = normTarget.length;
+      if (nextLit) {
+        const found = lowerTarget.indexOf(nextLit.toLowerCase(), pos + count);
+        if (found !== -1) {
+          endIdx = found;
+        } else {
+          const fallback = lowerTarget.indexOf(nextLit.toLowerCase(), pos);
+          if (fallback !== -1) endIdx = fallback;
+        }
+      }
+      const segment = normTarget.slice(pos, endIdx);
+      for (let b = 0; b < count; b += 1) {
+        if (b < count - 1) {
+          blanks.push(segment[b] ?? '');
+        } else {
+          blanks.push(segment.slice(b) || '');
+        }
+      }
+      pos = endIdx;
+      i = j;
+    } else if (tok.length > 0) {
+      const idx = lowerTarget.indexOf(tok.toLowerCase(), pos);
+      pos = idx !== -1 ? idx + tok.length : pos + tok.length;
+      i += 1;
+    } else {
+      i += 1;
+    }
+  }
+  return blanks;
+}
+
+interface InlineLetterBlankFieldProps {
+  questionId: string;
+  expression: string;
+  step: {
+    id: string;
+    label: string;
+    displayAnswer: string;
+  };
+  current: ConvenientCalcAnswer;
+  isChecked: boolean;
+  gradeResult?: QuestionGradeResult;
+  onChangeAnswer: (next: UserAnswer) => void;
+}
+
+const InlineLetterBlankField: React.FC<InlineLetterBlankFieldProps> = ({
+  questionId,
+  expression,
+  step,
+  current,
+  isChecked,
+  gradeResult,
+  onChangeAnswer,
+}) => {
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const { words, totalBlanks, isAllUppercase } = useMemo(
+    () => parseInlineLetterWords(expression),
+    [expression],
+  );
+  const expectedLetters = useMemo(
+    () => extractExpectedBlankLetters(expression, step.displayAnswer),
+    [expression, step.displayAnswer],
+  );
+
+  // Read current per-blank values (with graceful fallback for older saved drafts)
+  const hasPerBlankKeys = useMemo(() => {
+    for (let i = 0; i < totalBlanks; i += 1) {
+      if (current.stepValues[`${step.id}__b${i}`] !== undefined) return true;
+    }
+    return false;
+  }, [current.stepValues, step.id, totalBlanks]);
+
+  const fallbackLetters = useMemo(() => {
+    if (hasPerBlankKeys) return [];
+    const saved = (current.stepValues[step.id] ?? '').trim();
+    if (!saved) return [];
+    return extractExpectedBlankLetters(expression, saved);
+  }, [current.stepValues, expression, hasPerBlankKeys, step.id]);
+
+  const blankValues = useMemo(() => {
+    const arr: string[] = [];
+    for (let i = 0; i < totalBlanks; i += 1) {
+      const val = hasPerBlankKeys
+        ? (current.stepValues[`${step.id}__b${i}`] ?? '')
+        : (fallbackLetters[i] ?? '');
+      arr.push(val);
+    }
+    return arr;
+  }, [current.stepValues, fallbackLetters, hasPerBlankKeys, step.id, totalBlanks]);
+
+  const commitBlanks = (nextBlanks: string[]) => {
+    const nextStepValues: Record<string, string> = { ...current.stepValues };
+    nextBlanks.forEach((ch, idx) => {
+      nextStepValues[`${step.id}__b${idx}`] = ch;
+    });
+    const hasAnyChar = nextBlanks.some((ch) => ch.trim().length > 0);
+    if (!hasAnyChar) {
+      nextStepValues[step.id] = '';
+    } else {
+      const builtWords = words.map((tokens) =>
+        tokens
+          .map((tok) =>
+            tok.kind === 'blank'
+              ? (nextBlanks[tok.blankIndex!]?.trim() || '_')
+              : (tok.text ?? ''),
+          )
+          .join(''),
+      );
+      nextStepValues[step.id] = builtWords.join(' ');
+    }
+    onChangeAnswer({
+      kind: 'convenient_calc',
+      stepValues: nextStepValues,
+      freeText: current.freeText,
+    });
+  };
+
+  const handleBlankChange = (blankIndex: number, rawVal: string) => {
+    if (isChecked) return;
+    const cleaned = rawVal.replace(/\s+/g, '');
+    const normalized = isAllUppercase ? cleaned.toUpperCase() : cleaned;
+    const next = [...blankValues];
+
+    if (!normalized) {
+      next[blankIndex] = '';
+      commitBlanks(next);
+      return;
+    }
+
+    if (normalized.length === 1) {
+      next[blankIndex] = normalized;
+      commitBlanks(next);
+      if (blankIndex + 1 < totalBlanks) {
+        inputRefs.current[blankIndex + 1]?.focus();
+        inputRefs.current[blankIndex + 1]?.select();
+      }
+      return;
+    }
+
+    // If user typed a replacement char into an already-filled box (2 chars) -> keep the newest char
+    const prevVal = blankValues[blankIndex];
+    if (normalized.length === 2 && prevVal && normalized.startsWith(prevVal)) {
+      next[blankIndex] = normalized[1];
+      commitBlanks(next);
+      if (blankIndex + 1 < totalBlanks) {
+        inputRefs.current[blankIndex + 1]?.focus();
+        inputRefs.current[blankIndex + 1]?.select();
+      }
+      return;
+    }
+    if (normalized.length === 2 && prevVal && normalized.endsWith(prevVal)) {
+      next[blankIndex] = normalized[0];
+      commitBlanks(next);
+      if (blankIndex + 1 < totalBlanks) {
+        inputRefs.current[blankIndex + 1]?.focus();
+        inputRefs.current[blankIndex + 1]?.select();
+      }
+      return;
+    }
+
+    // Pasted multiple letters -> fill sequentially across remaining blanks
+    let lastFilled = blankIndex;
+    for (let k = 0; k < normalized.length && blankIndex + k < totalBlanks; k += 1) {
+      next[blankIndex + k] = normalized[k];
+      lastFilled = blankIndex + k;
+    }
+    commitBlanks(next);
+    const focusIdx = Math.min(lastFilled + 1, totalBlanks - 1);
+    inputRefs.current[focusIdx]?.focus();
+  };
+
+  const handleKeyDown = (
+    blankIndex: number,
+    e: React.KeyboardEvent<HTMLInputElement>,
+  ) => {
+    if (isChecked) return;
+    if (e.key === 'Backspace' && !blankValues[blankIndex] && blankIndex > 0) {
+      e.preventDefault();
+      const next = [...blankValues];
+      next[blankIndex - 1] = '';
+      commitBlanks(next);
+      inputRefs.current[blankIndex - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && blankIndex > 0) {
+      e.preventDefault();
+      inputRefs.current[blankIndex - 1]?.focus();
+      inputRefs.current[blankIndex - 1]?.select();
+    } else if (e.key === 'ArrowRight' && blankIndex + 1 < totalBlanks) {
+      e.preventDefault();
+      inputRefs.current[blankIndex + 1]?.focus();
+      inputRefs.current[blankIndex + 1]?.select();
+    }
+  };
+
+  const hasAnyFilled = blankValues.some((v) => v.trim().length > 0);
+  const gradedItem = gradeResult?.items.find((it) => it.id === step.id);
+
+  return (
+    <div className="space-y-4">
+      <div
+        className={`rounded-2xl border-2 p-5 sm:p-7 space-y-5 transition-colors ${
+          isChecked
+            ? gradedItem?.isCorrect
+              ? 'bg-emerald-50/75 border-emerald-400'
+              : 'bg-rose-50/70 border-rose-300'
+            : 'bg-sky-50/70 border-sky-300'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm sm:text-base font-bold text-slate-800">
+            Điền trực tiếp từng chữ cái còn thiếu vào các ô trống:
+          </p>
+          {!isChecked && hasAnyFilled && (
+            <button
+              type="button"
+              onClick={() => {
+                commitBlanks(Array(totalBlanks).fill(''));
+                inputRefs.current[0]?.focus();
+              }}
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-slate-950 cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Xóa điền lại</span>
+            </button>
+          )}
+        </div>
+
+        {/* Inline Word + Missing Letter Input Boxes */}
+        <div className="flex flex-wrap items-start justify-center gap-x-7 sm:gap-x-10 gap-y-6 py-3">
+          {words.map((tokens, wordIdx) => (
+            <div
+              key={`${questionId}_w_${wordIdx}`}
+              className="inline-flex items-start gap-1 flex-nowrap"
+            >
+              {tokens.map((tok, tokIdx) => {
+                if (tok.kind === 'text') {
+                  return (
+                    <span
+                      key={`${wordIdx}_t_${tokIdx}`}
+                      className="inline-flex items-center h-12 sm:h-14 font-mono text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-wide select-none"
+                    >
+                      {tok.text}
+                    </span>
+                  );
+                }
+
+                const bIdx = tok.blankIndex!;
+                const val = blankValues[bIdx] ?? '';
+                const expectedChar = expectedLetters[bIdx] ?? '';
+                const isBlankCorrect =
+                  val.trim().length > 0 &&
+                  expectedChar.length > 0 &&
+                  val.trim().toLowerCase() === expectedChar.toLowerCase();
+
+                return (
+                  <span
+                    key={`${wordIdx}_b_${bIdx}`}
+                    className="inline-flex flex-col items-center"
+                  >
+                    <input
+                      ref={(el) => {
+                        inputRefs.current[bIdx] = el;
+                      }}
+                      type="text"
+                      inputMode="text"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize={isAllUppercase ? 'characters' : 'off'}
+                      spellCheck={false}
+                      disabled={isChecked}
+                      aria-label={`Chữ cái còn thiếu số ${bIdx + 1}`}
+                      value={val}
+                      placeholder="_"
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) => handleBlankChange(bIdx, e.target.value)}
+                      onKeyDown={(e) => handleKeyDown(bIdx, e)}
+                      className={`w-11 sm:w-14 h-12 sm:h-14 text-center font-mono text-2xl sm:text-3xl font-extrabold rounded-xl border-2 border-b-4 transition-all focus:outline-none ${
+                        isChecked
+                          ? isBlankCorrect
+                            ? 'bg-emerald-100 border-emerald-500 text-emerald-900'
+                            : 'bg-rose-100 border-rose-500 text-rose-900'
+                          : 'bg-white border-sky-400 border-b-sky-600 text-sky-900 placeholder:text-sky-300 shadow-xs focus:border-indigo-600 focus:border-b-indigo-700 focus:ring-2 focus:ring-indigo-300'
+                      }`}
+                    />
+                    {isChecked && !isBlankCorrect && expectedChar && (
+                      <span className="mt-1.5 px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-400 font-mono text-xs sm:text-sm font-extrabold text-emerald-900">
+                        {expectedChar}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        {isChecked && (
+          <div className="pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-center gap-2 text-base sm:text-lg">
+            <span className="font-semibold text-slate-700">Đáp án chuẩn:</span>
+            <span className="font-mono font-extrabold text-emerald-800 bg-white px-3.5 py-1 rounded-xl border border-emerald-300">
+              {step.displayAnswer}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
 
 export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   question,
@@ -270,11 +640,24 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       } as MultiPartChoiceAnswer);
     };
 
+    const orderedStatements =
+      optionOrder && optionOrder.length === question.statements.length
+        ? optionOrder
+            .map((id) => question.statements.find((s) => s.id === id))
+            .filter((s): s is (typeof question.statements)[number] => Boolean(s))
+        : question.statements;
+    const isOrderShuffled =
+      orderedStatements.length === question.statements.length &&
+      orderedStatements.some((s, i) => s.id !== question.statements[i].id);
+
     return (
       <div className="space-y-3.5">
-        {question.statements.map((stmt) => {
+        {orderedStatements.map((stmt, idx) => {
           const picked = selections[stmt.id];
           const isCorrect = picked === stmt.isTrue;
+          const displayLabel = isOrderShuffled
+            ? String.fromCharCode(97 + idx)
+            : stmt.label;
           return (
             <div
               key={stmt.id}
@@ -289,7 +672,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <p className="text-base sm:text-lg text-slate-900 leading-relaxed flex-1 font-medium">
                   <span className="font-mono font-bold text-sky-800 mr-2">
-                    {stmt.label})
+                    {displayLabel})
                   </span>
                   {stmt.text}
                 </p>
@@ -473,6 +856,25 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             </div>
           )}
         </div>
+      );
+    }
+
+    // Direct inline missing-letter boxes (e.g., English Part 6 & Part 8: __et __p, M__NDA__)
+    if (
+      question.inlineLetterBlanks &&
+      question.steps.length === 1 &&
+      question.expression.includes('__')
+    ) {
+      return (
+        <InlineLetterBlankField
+          questionId={question.id}
+          expression={question.expression}
+          step={question.steps[0]}
+          current={current}
+          isChecked={isChecked}
+          gradeResult={gradeResult}
+          onChangeAnswer={onChangeAnswer}
+        />
       );
     }
 
@@ -958,24 +1360,36 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         <div className="rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 p-4 sm:p-5 space-y-3">
           <p className="text-sm font-bold text-slate-700">Kho từ gợi ý:</p>
           <div className="flex flex-wrap gap-2.5">
-            {question.words.map((word, wordIdx) => {
-              const isUsed = usedIndexSet.has(wordIdx);
-              return (
-                <button
-                  key={wordIdx}
-                  type="button"
-                  disabled={isChecked || isUsed}
-                  onClick={() => handleAddWord(wordIdx)}
-                  className={`min-h-[46px] px-4 py-2 rounded-xl border-2 text-base sm:text-lg font-bold transition-all ${
-                    isUsed
-                      ? 'bg-slate-200/70 border-slate-200 text-slate-400 cursor-default'
-                      : 'bg-white border-slate-300 text-slate-900 hover:border-indigo-500 hover:bg-indigo-50 cursor-pointer shadow-2xs'
-                  }`}
-                >
-                  {word}
-                </button>
-              );
-            })}
+            {(() => {
+              const validOrderedIndices =
+                optionOrder &&
+                optionOrder.length === question.words.length &&
+                optionOrder.every((raw) => {
+                  const n = Number(raw);
+                  return Number.isInteger(n) && n >= 0 && n < question.words.length;
+                })
+                  ? optionOrder.map((raw) => Number(raw))
+                  : question.words.map((_, i) => i);
+              return validOrderedIndices.map((wordIdx) => {
+                const word = question.words[wordIdx];
+                const isUsed = usedIndexSet.has(wordIdx);
+                return (
+                  <button
+                    key={wordIdx}
+                    type="button"
+                    disabled={isChecked || isUsed}
+                    onClick={() => handleAddWord(wordIdx)}
+                    className={`min-h-[46px] px-4 py-2 rounded-xl border-2 text-base sm:text-lg font-bold transition-all ${
+                      isUsed
+                        ? 'bg-slate-200/70 border-slate-200 text-slate-400 cursor-default'
+                        : 'bg-white border-slate-300 text-slate-900 hover:border-indigo-500 hover:bg-indigo-50 cursor-pointer shadow-2xs'
+                    }`}
+                  >
+                    {word}
+                  </button>
+                );
+              });
+            })()}
           </div>
         </div>
 
