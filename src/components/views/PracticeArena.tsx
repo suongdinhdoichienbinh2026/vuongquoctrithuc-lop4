@@ -16,6 +16,8 @@ import {
   HelpCircle,
   Sparkles,
   Trophy,
+  SlidersHorizontal,
+  ZoomIn,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
@@ -33,10 +35,19 @@ import {
   playPartialSound,
   playWrongSound,
 } from '../../utils/soundEffects';
+import { audioManager } from '../../game/audioManager';
+import { useGameSettings } from '../../game/gameSettingsContext';
+import { getKingdomTheme } from '../../game/kingdomThemes';
+import { CharacterAvatar, CharacterMood } from '../../game/svg/CharacterAvatar';
+import {
+  GameControlPanelDialog,
+  GameProgressBar,
+} from '../../game/ui/GameDesignSystem';
 import { QuestionRenderer } from '../practice/QuestionRenderer';
 import { HintAndRubricDeck } from '../practice/HintAndRubricDeck';
 import { MathGeometryDiagram } from '../practice/MathGeometryDiagram';
 import { ListeningAudioPlayer } from '../practice/ListeningAudioPlayer';
+import { ImageZoomModal } from '../practice/ImageZoomModal';
 
 interface PracticeArenaProps {
   session: SavedSession;
@@ -49,6 +60,8 @@ interface PracticeArenaProps {
     question: Question,
     grade: QuestionGradeResult,
   ) => void;
+  onMathLabInteract?: (questionId: string) => void;
+  onSimulationInteract?: (questionId: string) => void;
   onSaveAndExit: (session: SavedSession) => Promise<void>;
   onFinishSession: (
     completedSession: SavedSession,
@@ -69,6 +82,8 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   onToggleSound,
   onUpdateSession,
   onQuestionChecked,
+  onMathLabInteract,
+  onSimulationInteract,
   onSaveAndExit,
   onFinishSession,
 }) => {
@@ -79,6 +94,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [zoomedImage, setZoomedImage] = useState<{ url: string; caption?: string } | null>(null);
+  const { settings } = useGameSettings();
 
   const hasAutoSubmittedRef = useRef(false);
   const warnedLowRef = useRef(false);
@@ -193,6 +211,23 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   const handleChangeAnswer = useCallback(
     (nextAnswer: UserAnswer) => {
       if (!currentQuestion || (!isMockExam && isCurrentChecked)) return;
+      if (
+        currentQuestion.angleDiagram ||
+        currentQuestion.type === 'vertical_math' ||
+        currentQuestion.type === 'convenient_calc'
+      ) {
+        onMathLabInteract?.(currentQuestion.id);
+      }
+      if (
+        currentQuestion.angleDiagram ||
+        currentQuestion.type === 'drag_drop' ||
+        currentQuestion.type === 'matching_pairs' ||
+        currentQuestion.type === 'sentence_order' ||
+        currentQuestion.audioUrl ||
+        currentQuestion.audioScript
+      ) {
+        onSimulationInteract?.(currentQuestion.id);
+      }
       onUpdateSession({
         ...session,
         answers: { ...session.answers, [currentQuestion.id]: nextAnswer },
@@ -200,7 +235,16 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         updatedAtIso: new Date().toISOString(),
       });
     },
-    [currentQuestion, elapsed, isCurrentChecked, isMockExam, onUpdateSession, session],
+    [
+      currentQuestion,
+      elapsed,
+      isCurrentChecked,
+      isMockExam,
+      onMathLabInteract,
+      onSimulationInteract,
+      onUpdateSession,
+      session,
+    ],
   );
 
   const handleToggleFlagCurrent = useCallback(() => {
@@ -468,7 +512,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         return;
       }
 
-      // Multiple-choice quick keys (1-4 or A-D)
+      // Multiple-choice quick keys (1-6 or A-F)
       if (currentQuestion?.type === 'multiple_choice' && (isMockExam || !isCurrentChecked)) {
         const keyLower = e.key.toLowerCase();
         const keyMap: Record<string, number> = {
@@ -476,10 +520,14 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           '2': 1,
           '3': 2,
           '4': 3,
+          '5': 4,
+          '6': 5,
           a: 0,
           b: 1,
           c: 2,
           d: 3,
+          e: 4,
+          f: 5,
         };
         const optIdx = keyMap[keyLower];
         if (optIdx !== undefined) {
@@ -521,10 +569,53 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   }
 
   const subject = getSubjectMeta(session.subjectId);
+  const kingdomTheme = getKingdomTheme(session.subjectId);
   const answeredCount = questions.length - unansweredIndices.length;
+  const answeredPercent =
+    questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
+
+  // Non-punitive live companion mood & coaching message
+  let companionMood: CharacterMood = 'idle';
+  let companionMessage =
+    'Đọc kỹ đề bài và chọn đáp án chắc chắn nhất nhé Chiến binh!';
+
+  if (isMockExam) {
+    if (isCriticalTime) {
+      companionMood = 'encouraging';
+      companionMessage =
+        'Sắp hết giờ rồi! Hãy kiểm tra nhanh các câu chưa làm rồi nộp bài nhé!';
+    } else if (isLowTime) {
+      companionMood = 'thinking';
+      companionMessage =
+        'Thời gian không còn nhiều — rà soát nhanh các câu đánh dấu xem lại nhé!';
+    } else {
+      companionMood = 'thinking';
+      companionMessage =
+        'Đấu trường thi thử đang diễn ra. Giữ bình tĩnh, đọc kỹ từng chi tiết nhé!';
+    }
+  } else if (isCurrentChecked && currentGrade) {
+    if (currentGrade.status === 'correct') {
+      companionMood = 'correct';
+      companionMessage =
+        'Xuất sắc! Con đã giải chính xác hoàn toàn câu hỏi này!';
+    } else if (currentGrade.status === 'partial') {
+      companionMood = 'encouraging';
+      companionMessage =
+        'Gần đúng rồi! Xem bảng chấm từng ý ở bên dưới để hoàn thiện trọn vẹn nhé!';
+    } else {
+      companionMood = 'try_again';
+      companionMessage =
+        'Không sao cả! Sai giúp mình nhớ lâu hơn — mở hướng dẫn từng bước để hiểu rõ nhé!';
+    }
+  } else if (hasAttemptedQuestion(currentQuestion, currentAnswer)) {
+    companionMood = 'thinking';
+    companionMessage =
+      'Con đã điền câu trả lời. Bấm "Kiểm tra câu này" hoặc nhấn Enter để xem kết quả!';
+  }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 animate-page-reveal">
+      <GameControlPanelDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       {/* Top Bar — Visually Distinct between Practice Mode & Mock Exam Arena */}
       <div
         className={`game-surface rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
@@ -594,6 +685,19 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             ) : (
               <VolumeX className="w-5 h-5 text-slate-500" />
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              audioManager.play('click');
+              setSettingsOpen(true);
+            }}
+            aria-label="Tùy chỉnh âm thanh và đồ họa"
+            title="Cài đặt âm thanh & đồ họa"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-xl border-2 border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer"
+          >
+            <SlidersHorizontal className="w-5 h-5 text-sky-700" />
           </button>
 
           <button
@@ -817,7 +921,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b-2 border-slate-100">
               <div className="text-sm sm:text-base font-bold text-slate-700">
                 Câu {session.currentIndex + 1}/{questions.length} ·{' '}
-                {getQuestionTypeLabel(currentQuestion.type)}
+                {getQuestionTypeLabel(currentQuestion.type, currentQuestion.subjectId)}
               </div>
 
               <div className="flex items-center gap-3">
@@ -865,15 +969,31 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               />
             )}
 
-            {/* Optional Textbook Figure / Map / Picture */}
+            {/* Optional Textbook Figure / Map / Picture — larger view + click-to-zoom */}
             {currentQuestion.imageUrl && (
-              <figure className="rounded-2xl bg-slate-50 border-2 border-slate-200 p-4 flex flex-col items-center gap-2.5">
-                <img
-                  src={currentQuestion.imageUrl}
-                  alt={currentQuestion.imageCaption ?? 'Hình minh họa câu hỏi'}
-                  referrerPolicy="no-referrer"
-                  className="max-h-[400px] w-auto max-w-full rounded-xl object-contain border border-slate-300 bg-white"
-                />
+              <figure className="rounded-2xl bg-slate-50 border-2 border-slate-200 p-4 sm:p-5 flex flex-col items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setZoomedImage({
+                      url: currentQuestion.imageUrl!,
+                      caption: currentQuestion.imageCaption ?? 'Hình minh họa câu hỏi',
+                    })
+                  }
+                  className="group relative inline-flex items-center justify-center rounded-xl overflow-hidden cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  title="Bấm vào hình để phóng to"
+                >
+                  <img
+                    src={currentQuestion.imageUrl}
+                    alt={currentQuestion.imageCaption ?? 'Hình minh họa câu hỏi'}
+                    referrerPolicy="no-referrer"
+                    className="min-h-[210px] sm:min-h-[260px] max-h-[440px] w-auto max-w-full rounded-xl object-contain border border-slate-300 bg-white shadow-xs transition-transform group-hover:scale-[1.015]"
+                  />
+                  <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/80 text-white text-xs sm:text-sm font-bold shadow-sm group-hover:bg-sky-700 transition-colors">
+                    <ZoomIn className="w-4 h-4" />
+                    <span>Phóng to</span>
+                  </span>
+                </button>
                 {currentQuestion.imageCaption && (
                   <figcaption className="text-sm font-medium text-slate-700 text-center">
                     {currentQuestion.imageCaption}
@@ -884,7 +1004,14 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
 
             {/* Optional Geometric Angle SVG Diagram */}
             {currentQuestion.angleDiagram && (
-              <MathGeometryDiagram spec={currentQuestion.angleDiagram} />
+              <div
+                onClick={() => {
+                  onMathLabInteract?.(currentQuestion.id);
+                  onSimulationInteract?.(currentQuestion.id);
+                }}
+              >
+                <MathGeometryDiagram spec={currentQuestion.angleDiagram} />
+              </div>
             )}
 
             {/* Prompt */}
@@ -900,6 +1027,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               isChecked={isMockExam ? false : isCurrentChecked}
               gradeResult={isMockExam ? undefined : currentGrade}
               onChangeAnswer={handleChangeAnswer}
+              onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
             />
 
             {/* Immediate Feedback Banner after checking (Practice Mode Only) */}
@@ -997,8 +1125,33 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           </div>
         </div>
 
-        {/* Right Zone (~34%): Practice Hint/Rubric Deck OR Mock Exam Control Panel */}
+        {/* Right Zone (~34%): Non-obtrusive Companion + Practice Hint/Rubric Deck OR Mock Exam Control Panel */}
         <aside className="lg:col-span-4 space-y-5">
+          {/* Compact Live-Reacting Kingdom Guide / Robot Assistant Card */}
+          <div className="game-surface rounded-2xl p-4 flex items-center gap-3.5 bg-gradient-to-r from-sky-50/80 via-white to-white">
+            <div className="w-16 h-16 rounded-2xl bg-sky-100/70 border border-sky-200 flex items-center justify-center shrink-0 overflow-hidden">
+              <CharacterAvatar
+                character={isMockExam ? 'robot_helper' : kingdomTheme.guideCharacter}
+                mood={companionMood}
+                size="xs"
+                animated={!settings.reduceMotion}
+                className="w-16 h-16"
+              />
+            </div>
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <p className="text-xs font-extrabold text-sky-900">
+                {isMockExam ? 'Robot Trợ Lý · Đồng hành thi thử' : `${kingdomTheme.kingdomVietnamese} · Trợ lý`}
+              </p>
+              <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-snug">
+                {companionMessage}
+              </p>
+              <GameProgressBar
+                percent={answeredPercent}
+                barClassName={isMockExam ? 'bg-amber-500' : 'bg-sky-600'}
+              />
+            </div>
+          </div>
+
           {!isMockExam ? (
             <HintAndRubricDeck
               question={currentQuestion}
@@ -1140,6 +1293,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           )}
         </aside>
       </div>
+
+      <ImageZoomModal
+        imageUrl={zoomedImage?.url ?? null}
+        caption={zoomedImage?.caption}
+        onClose={() => setZoomedImage(null)}
+      />
     </div>
   );
 };

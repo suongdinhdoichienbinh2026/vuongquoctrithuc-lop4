@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { LogOut, Menu, X } from 'lucide-react';
+import { Award, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../firebase/authContext';
 
 export type AppRoute =
   | 'map'
+  | 'quests'
+  | 'minigames'
   | 'catalog'
   | 'valley'
   | 'progress'
@@ -11,30 +13,37 @@ export type AppRoute =
   | 'practice'
   | 'summary';
 
-export type NavRoute = 'map' | 'catalog' | 'valley' | 'progress' | 'admin';
+export type NavRoute = 'map' | 'quests' | 'minigames' | 'catalog' | 'valley' | 'progress' | 'admin';
 
 interface HeaderProps {
   activeRoute: AppRoute;
   pendingWrongCount?: number;
+  claimableQuestCount?: number;
   onNavigate: (route: NavRoute) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   activeRoute,
   pendingWrongCount = 0,
+  claimableQuestCount = 0,
   onNavigate,
 }) => {
   const { user, isOwner, signOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // Clean 5-item primary navigation (logical student journey order)
   const navItems: { id: NavRoute; label: string }[] = [
     { id: 'map', label: 'Bản đồ' },
-    { id: 'catalog', label: 'Mục lục' },
+    { id: 'catalog', label: 'Bài học' },
+    {
+      id: 'quests',
+      label: claimableQuestCount > 0 ? `Nhiệm vụ (${claimableQuestCount})` : 'Nhiệm vụ',
+    },
+    { id: 'minigames', label: 'Mini Game' },
     {
       id: 'valley',
       label: pendingWrongCount > 0 ? `Thung lũng (${pendingWrongCount})` : 'Thung lũng',
     },
-    { id: 'progress', label: 'Tiến độ' },
     ...(user && isOwner ? [{ id: 'admin' as const, label: 'Quản trị' }] : []),
   ];
 
@@ -43,9 +52,11 @@ export const Header: React.FC<HeaderProps> = ({
     onNavigate(id);
   };
 
+  const isProfileActive = activeRoute === 'progress';
+
   return (
-    <header className="sticky top-0 z-40 bg-white border-b-2 border-slate-200 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between gap-8">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-slate-200/90 shadow-xs">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-18 flex items-center justify-between gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
@@ -58,7 +69,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Zone 2: Clean Single-Line Nav Links */}
         <nav
           aria-label="Điều hướng chính"
-          className="hidden md:flex items-center gap-8 text-base font-bold text-slate-700"
+          className="hidden md:flex items-center gap-6 lg:gap-7 text-sm lg:text-[15px] font-bold text-slate-700"
         >
           {navItems.map((item) => {
             const isActive =
@@ -77,26 +88,37 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 {item.label}
                 {isActive && (
-                  <span className="absolute left-0 right-0 -bottom-[22px] h-1 bg-sky-600 rounded-full" />
+                  <span className="absolute left-0 right-0 -bottom-[21px] sm:-bottom-[23px] h-1 bg-sky-600 rounded-full" />
                 )}
               </button>
             );
           })}
         </nav>
 
-        {/* Zone 3: Owner Sign-out (only visible when Owner is authenticated) + Mobile Menu */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Zone 3: Balanced Primary Action (Hồ sơ Thành tích) + Owner Sign-out + Mobile Toggle */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => handleNavClick('progress')}
+            className={`hidden md:inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 ${
+              isProfileActive
+                ? 'bg-sky-700 text-white game-btn-primary'
+                : 'bg-sky-600 hover:bg-sky-500 text-white game-btn-primary'
+            }`}
+          >
+            <Award className="w-4 h-4 shrink-0" />
+            <span>Thành tích</span>
+          </button>
+
           {user && isOwner && (
             <button
               type="button"
               onClick={() => void signOut()}
-              className="hidden md:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer border border-slate-300"
-              title={user.displayName || 'Đăng xuất Chủ sở hữu'}
+              className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors shrink-0 cursor-pointer border border-slate-300"
+              title={`Đăng xuất (${user.displayName || 'Chủ sở hữu'})`}
+              aria-label="Đăng xuất Chủ sở hữu"
             >
               <LogOut className="w-4 h-4" />
-              <span className="max-w-[140px] truncate">
-                {user.displayName?.split(' ').slice(-1)[0] || 'Đăng xuất'}
-              </span>
             </button>
           )}
 
@@ -114,8 +136,10 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Responsive Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="md:hidden border-t-2 border-slate-200 bg-white px-4 py-3.5 space-y-1.5">
-          {navItems.map((item) => {
-            const isActive = activeRoute === item.id;
+          {[...navItems, { id: 'progress' as const, label: 'Hồ sơ & Thành tích' }].map((item) => {
+            const isActive =
+              activeRoute === item.id ||
+              (item.id === 'catalog' && (activeRoute === 'practice' || activeRoute === 'summary'));
             return (
               <button
                 key={item.id}

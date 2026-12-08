@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
@@ -27,6 +28,9 @@ import {
   groupWrongQuestionsByTopicAndLesson,
   WrongQuestionBankMap,
 } from '../../utils/wrongQuestionBank';
+import { useGameSettings } from '../../game/gameSettingsContext';
+import { CharacterAvatar } from '../../game/svg/CharacterAvatar';
+import { GameProgressBar } from '../../game/ui/GameDesignSystem';
 
 interface TrainingValleyViewProps {
   wrongBank: WrongQuestionBankMap;
@@ -38,6 +42,8 @@ interface TrainingValleyViewProps {
     targetId: string;
     targetTitle: string;
     questionIds: string[];
+    shuffleQuestions?: boolean;
+    forceShuffleOptions?: boolean;
   }) => void;
   onMarkMastered: (questionId: string) => void;
   onRequeueQuestion: (questionId: string) => void;
@@ -83,6 +89,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   onOpenCatalog,
   onBackToMap,
 }) => {
+  const { settings } = useGameSettings();
   const {
     subjects,
     topics,
@@ -313,6 +320,8 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
         `Thung lũng Rèn luyện — ${activeSubject.name} (${activeSubjectPendingIds.length} câu sai)`,
       ),
       questionIds: activeSubjectPendingIds,
+      shuffleQuestions: true,
+      forceShuffleOptions: true,
     });
   };
 
@@ -329,6 +338,8 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
       targetId: buildSafeValleyTargetId('lesson', lessonId),
       targetTitle: truncateTitle(`Thung lũng Rèn luyện — ${lessonTitle}`),
       questionIds,
+      shuffleQuestions: true,
+      forceShuffleOptions: true,
     });
   };
 
@@ -345,6 +356,8 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
       targetId: buildSafeValleyTargetId('topic', topicId),
       targetTitle: truncateTitle(`Thung lũng Rèn luyện — ${topicTitle}`),
       questionIds,
+      shuffleQuestions: true,
+      forceShuffleOptions: true,
     });
   };
 
@@ -359,6 +372,8 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
         `Thung lũng Rèn luyện — Tự chọn ${validSelectedIds.length} câu (${activeSubject.name})`,
       ),
       questionIds: validSelectedIds,
+      shuffleQuestions: true,
+      forceShuffleOptions: true,
     });
   };
 
@@ -374,6 +389,8 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
       targetId: buildSafeValleyTargetId('lesson', lessonId),
       targetTitle: truncateTitle(`Thung lũng Rèn luyện — Ôn câu sai (${lessonTitle})`),
       questionIds: [questionId],
+      shuffleQuestions: true,
+      forceShuffleOptions: true,
     });
   };
 
@@ -383,9 +400,25 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
       : 100;
 
   return (
-    <div className="space-y-8">
-      {/* 1. Hero Diorama Banner */}
-      <section className="relative rounded-3xl overflow-hidden border-2 border-emerald-300 shadow-sm bg-emerald-950">
+    <div className="space-y-8 animate-page-reveal">
+      {/* Unified Top Return Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={onBackToMap}
+          className="inline-flex items-center gap-2 text-base font-bold text-slate-700 hover:text-slate-950 cursor-pointer"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          <span>Quay lại Bản đồ Vương quốc</span>
+        </button>
+
+        <p className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
+          {stats.pendingCount} câu cần ôn · {stats.masteredCount} câu đã chinh phục
+        </p>
+      </div>
+
+      {/* 1. Hero Diorama Banner with Robot Assistant Companion */}
+      <section className="relative rounded-3xl overflow-hidden game-hero-frame border-emerald-300 bg-emerald-950">
         <div className="relative min-h-[280px] sm:min-h-[320px] flex items-end">
           {!heroImgFailed ? (
             <img
@@ -403,7 +436,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
           <div className="relative z-10 w-full p-6 sm:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-2.5">
               <p className="text-sm sm:text-base font-bold text-emerald-200">
-                Thung lũng Rèn luyện · Ngân hàng câu sai riêng của con
+                Training Valley · Thung lũng Rèn luyện · Ngân hàng câu sai riêng của con
               </p>
               <h1
                 className="font-display text-3xl sm:text-4xl font-extrabold text-white leading-tight tracking-tight"
@@ -414,38 +447,47 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
               <p className="text-base text-slate-100 leading-relaxed max-w-xl">
                 Mọi câu trả lời chưa đúng hoặc thiếu ý trong các bài luyện tập và thi thử đều được lưu tự động tại đây. Khi con làm đúng lại, câu đó sẽ chuyển sang trạng thái đã chinh phục.
               </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                {activeSubjectPendingIds.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={launchSubjectRetry}
+                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-base font-extrabold game-btn-amber whitespace-nowrap cursor-pointer"
+                  >
+                    <RotateCcw className="w-5 h-5" />
+                    <span>
+                      Luyện {activeSubjectPendingIds.length} câu sai · {activeSubject.name}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onOpenCatalog(activeSubjectId)}
+                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white text-base font-bold game-btn-primary whitespace-nowrap cursor-pointer"
+                  >
+                    <Compass className="w-5 h-5" />
+                    <span>Chọn bài mới để luyện</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onBackToMap}
+                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white/95 hover:bg-white text-slate-950 text-base font-bold game-btn-secondary whitespace-nowrap cursor-pointer"
+                >
+                  <span>Về bản đồ</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              {activeSubjectPendingIds.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={launchSubjectRetry}
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-base font-extrabold game-btn-amber whitespace-nowrap cursor-pointer"
-                >
-                  <RotateCcw className="w-5 h-5" />
-                  <span>
-                    Luyện {activeSubjectPendingIds.length} câu sai · {activeSubject.name}
-                  </span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onOpenCatalog(activeSubjectId)}
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white text-base font-bold game-btn-primary whitespace-nowrap cursor-pointer"
-                >
-                  <Compass className="w-5 h-5" />
-                  <span>Chọn bài mới để luyện</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={onBackToMap}
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white/95 hover:bg-white text-slate-950 text-base font-bold whitespace-nowrap cursor-pointer"
-              >
-                <span>Về bản đồ</span>
-              </button>
+            <div className="hidden lg:flex items-end shrink-0">
+              <CharacterAvatar
+                character="robot_helper"
+                mood={stats.pendingCount > 0 ? 'encouraging' : 'victory'}
+                size="lg"
+                animated={!settings.reduceMotion}
+              />
             </div>
           </div>
         </div>
@@ -483,14 +525,12 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
           </p>
         </div>
 
-        <div className="game-surface rounded-2xl p-5 space-y-1">
+        <div className="game-surface rounded-2xl p-5 space-y-2">
           <p className="text-sm font-bold text-slate-600">Tỉ lệ khắc phục lỗi</p>
           <p className="font-mono text-3xl font-extrabold text-sky-800 tabular-nums">
             {masteryRate}%
           </p>
-          <p className="text-xs font-medium text-slate-600 tabular-nums">
-            Tổng {stats.totalRecords} câu từng ghi nhận
-          </p>
+          <GameProgressBar percent={masteryRate} barClassName="bg-emerald-600" />
         </div>
       </section>
 
@@ -1014,7 +1054,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                               ·
                                             </span>
                                             <span className="text-slate-600">
-                                              {getQuestionTypeLabel(question.type)}
+                                              {getQuestionTypeLabel(question.type, question.subjectId)}
                                             </span>
                                             <span className="text-slate-400" aria-hidden="true">
                                               ·

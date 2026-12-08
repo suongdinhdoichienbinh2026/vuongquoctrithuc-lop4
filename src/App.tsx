@@ -3,13 +3,11 @@ import { AuthProvider, useAuth } from './firebase/authContext';
 import {
   deleteCloudDraftSession,
   deleteLocalSession,
-  getSoundPreference,
   loadLocalSessions,
   loadMockExamTimerConfig,
   MockExamTimerConfig,
   saveLocalSession,
   saveMockExamTimerConfig,
-  setSoundPreference,
   syncMasteryToCloud,
   syncSessionToCloud,
 } from './firebase/progressService';
@@ -42,10 +40,28 @@ import {
   syncWrongBankWithSessionsAndCurriculum,
   WrongQuestionBankMap,
 } from './utils/wrongQuestionBank';
+import { GameSettingsProvider, useGameSettings } from './game/gameSettingsContext';
+import { GamificationProvider, useGamification } from './game/gamification/gamificationContext';
+import { QuestProvider, useQuests } from './game/quests/questContext';
+import { QuestActionTarget } from './game/quests/questTypes';
+import { MiniGameProvider } from './game/minigames/miniGameContext';
+import { getKingdomTheme } from './game/kingdomThemes';
+import { AmbientSkyCanvas } from './game/animation/AmbientSkyCanvas';
+import {
+  AchievementUnlockToast,
+  LevelUpOverlay,
+} from './game/animation/LevelUpOverlay';
+import { QuestClaimOverlay } from './game/animation/QuestClaimOverlay';
+import {
+  PortalDestination,
+  PortalTransitionOverlay,
+} from './game/animation/PortalTransitionOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header, AppRoute, NavRoute } from './components/Header';
 import { Footer } from './components/Footer';
 import { WorldMapHome } from './components/views/WorldMapHome';
+import { QuestCenterView } from './components/views/QuestCenterView';
+import { MiniGameWorldView } from './components/views/MiniGameWorldView';
 import { CatalogView } from './components/views/CatalogView';
 import { TrainingValleyView } from './components/views/TrainingValleyView';
 import { PracticeArena } from './components/views/PracticeArena';
@@ -80,11 +96,34 @@ const AppShell: React.FC = () => {
     questionMap,
     appSettings,
     cloudMockTimerConfig,
+    getSubjectMetaById,
   } = useSharedCurriculum();
+  const { isSoundEffectivelyOn, toggleMuteAll } = useGameSettings();
+  const {
+    state: gamificationState,
+    pendingLevelUp,
+    pendingAchievementToast,
+    dismissLevelUp,
+    dismissAchievementToast,
+    recordKingdomExplored,
+    recordMathLabInteraction,
+    recordSimulationInteraction,
+    awardQuestionChecked,
+    awardSessionCompleted,
+  } = useGamification();
+  const {
+    pendingCelebration: pendingQuestCelebration,
+    dismissCelebration: dismissQuestCelebration,
+    evaluateQuests,
+  } = useQuests();
+
   const [route, setRoute] = useState<AppRoute>(() =>
     isAdminUrlLocation() ? 'admin' : 'map',
   );
   const [selectedSubjectId, setSelectedSubjectId] = useState<SubjectId>('toan');
+  const [catalogModeOverride, setCatalogModeOverride] = useState<
+    'adventure' | PracticeMode | undefined
+  >(undefined);
   const [studyMode, setStudyMode] = useState<StudyMode>('practice');
   const [localTimerFallback, setLocalTimerFallback] = useState<MockExamTimerConfig>(() =>
     loadMockExamTimerConfig(),
@@ -104,9 +143,13 @@ const AppShell: React.FC = () => {
     newlyMasteredCount: number;
   } | null>(null);
   const [activeSession, setActiveSession] = useState<SavedSession | null>(null);
+  const [isFreshSummary, setIsFreshSummary] = useState<boolean>(false);
   const [syncedSessionIds, setSyncedSessionIds] = useState<Record<string, boolean>>({});
   const [shuffleOptions, setShuffleOptions] = useState<boolean>(true);
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => getSoundPreference());
+  const [portalState, setPortalState] = useState<{
+    destination: PortalDestination;
+    onArrive: () => void;
+  } | null>(null);
 
   useEffect(() => {
     setWrongBank((prev) =>
@@ -153,14 +196,6 @@ const AppShell: React.FC = () => {
     setRoute('map');
   }, []);
 
-  const handleToggleSound = useCallback(() => {
-    setSoundEnabled((prev) => {
-      const next = !prev;
-      setSoundPreference(next);
-      return next;
-    });
-  }, []);
-
   const handleUpdateMockTimerConfig = useCallback(
     (nextConfig: MockExamTimerConfig) => {
       setLocalTimerFallback(nextConfig);
@@ -187,7 +222,14 @@ const AppShell: React.FC = () => {
         const q = questionMap[qId];
         if (q && q.type === 'multiple_choice') {
           const ids = q.options.map((o) => o.id);
-          map[qId] = shouldShuffle ? shuffleIds(ids) : ids;
+          map[qId] = shouldShuffle ? shuffleIds(ids, true) : ids;
+        } else if (q && q.type === 'matching_pairs') {
+          const ids = q.pairs.map((p) => p.id);
+          map[qId] = shouldShuffle
+            ? shuffleIds(ids, true)
+            : q.rightOrder && q.rightOrder.length === ids.length
+              ? q.rightOrder
+              : shuffleIds(ids, true);
         }
       }
       return map;
@@ -204,9 +246,17 @@ const AppShell: React.FC = () => {
       targetId: string;
       targetTitle: string;
       questionIds: string[];
+      shuffleQuestions?: boolean;
+      forceShuffleOptions?: boolean;
     }) => {
       const resolvedStudyMode: StudyMode = params.studyMode ?? studyMode;
-      const maxScore = params.questionIds.reduce(
+      const orderedQuestionIds = params.shuffleQuestions
+        ? shuffleIds(params.questionIds, true)
+        : params.questionIds;
+      const effectiveShuffleOptions = params.forceShuffleOptions
+        ? true
+        : shuffleOptions;
+      const maxScore = orderedQuestionIds.reduce(
         (sum, id) => sum + (questionMap[id]?.points ?? 0),
         0,
       );
@@ -216,7 +266,7 @@ const AppShell: React.FC = () => {
         const adminMinutes = mockTimerConfig[params.subjectId];
         const fallbackMinutes =
           params.durationMinutes ??
-          Math.max(10, Math.min(60, Math.ceil(params.questionIds.length * 2.5)));
+          Math.max(10, Math.min(60, Math.ceil(orderedQuestionIds.length * 2.5)));
         const finalMinutes = adminMinutes ?? fallbackMinutes;
         timeLimitSeconds = finalMinutes * 60;
       }
@@ -237,9 +287,9 @@ const AppShell: React.FC = () => {
         targetId: params.targetId,
         targetTitle: params.targetTitle,
         status: 'in_progress',
-        questionIds: params.questionIds,
-        shuffleOptions,
-        optionOrderMap: buildOptionOrderMap(params.questionIds, shuffleOptions),
+        questionIds: orderedQuestionIds,
+        shuffleOptions: effectiveShuffleOptions,
+        optionOrderMap: buildOptionOrderMap(orderedQuestionIds, effectiveShuffleOptions),
         currentIndex: 0,
         answers: {},
         checkedMap: {},
@@ -254,6 +304,7 @@ const AppShell: React.FC = () => {
       };
       setSelectedSubjectId(params.subjectId);
       setActiveSession(newSession);
+      setIsFreshSummary(false);
       const updatedList = saveLocalSession(newSession);
       setSessions(updatedList);
       setRoute('practice');
@@ -265,6 +316,7 @@ const AppShell: React.FC = () => {
     setSelectedSubjectId(session.subjectId);
     setStudyMode(session.studyMode ?? 'practice');
     setActiveSession(session);
+    setIsFreshSummary(false);
     setRoute('practice');
   }, []);
 
@@ -303,11 +355,18 @@ const AppShell: React.FC = () => {
       question: Question,
       grade: QuestionGradeResult,
     ) => {
+      const wasPreviouslyWrong = wrongBank[question.id]?.status === 'needs_review';
       setWrongBank((prev) =>
         recordSingleCheckIntoWrongBank(prev, sessionId, sourceTitle, question, grade),
       );
+      awardQuestionChecked({
+        question,
+        grade,
+        wasPreviouslyWrong,
+        isAdminPreview: route === 'admin',
+      });
     },
-    [],
+    [awardQuestionChecked, route, wrongBank],
   );
 
   const handleFinishSession = useCallback(
@@ -318,6 +377,7 @@ const AppShell: React.FC = () => {
       const updatedList = saveLocalSession(completedSession);
       setSessions(updatedList);
       setActiveSession(completedSession);
+      setIsFreshSummary(true);
 
       // Update personal Wrong-Question Bank (record mistakes & mark conquered questions mastered)
       const valleyRes = recordSessionIntoWrongBank(
@@ -330,6 +390,15 @@ const AppShell: React.FC = () => {
       setLastValleyUpdate({
         newlyAddedCount: valleyRes.newlyAddedCount,
         newlyMasteredCount: valleyRes.newlyMasteredCount,
+      });
+
+      // Award verified XP, Stars, Level-Up & Achievements (strictly independent of exam score)
+      awardSessionCompleted({
+        completedSession,
+        allSessions: updatedList,
+        wrongBank: valleyRes.nextBank,
+        newlyMasteredWrongCount: valleyRes.newlyMasteredCount,
+        isAdminPreview: route === 'admin',
       });
 
       setRoute('summary');
@@ -378,7 +447,7 @@ const AppShell: React.FC = () => {
         }
       }
     },
-    [questionMap, syncedSessionIds, updateLearnerStats, user, wrongBank],
+    [awardSessionCompleted, questionMap, route, syncedSessionIds, updateLearnerStats, user, wrongBank],
   );
 
   const handleDeleteDraft = useCallback(
@@ -399,6 +468,49 @@ const AppShell: React.FC = () => {
   const handleOpenValley = useCallback((focusSubjectId?: SubjectId) => {
     setValleyFocusSubjectId(focusSubjectId);
     setRoute('valley');
+  }, []);
+
+  const handlePortalToKingdom = useCallback(
+    (subjectId: SubjectId) => {
+      recordKingdomExplored(subjectId);
+      const subject = getSubjectMetaById(subjectId);
+      const theme = getKingdomTheme(subjectId);
+      setPortalState({
+        destination: {
+          kind: 'kingdom',
+          subjectId,
+          title: `${theme.kingdomVietnamese} — ${subject.name}`,
+          subtitle: theme.landmarkLabel,
+        },
+        onArrive: () => {
+          setSelectedSubjectId(subjectId);
+          setRoute('catalog');
+        },
+      });
+    },
+    [getSubjectMetaById, recordKingdomExplored],
+  );
+
+  const handlePortalToValley = useCallback((focusSubjectId?: SubjectId) => {
+    setPortalState({
+      destination: {
+        kind: 'valley',
+        subjectId: focusSubjectId,
+        title: 'Thung lũng Rèn luyện',
+        subtitle: 'Ngân hàng câu sai riêng · Luyện vững từng bài học',
+      },
+      onArrive: () => {
+        setValleyFocusSubjectId(focusSubjectId);
+        setRoute('valley');
+      },
+    });
+  }, []);
+
+  const handleCompletePortal = useCallback(() => {
+    setPortalState((prev) => {
+      if (prev) prev.onArrive();
+      return null;
+    });
   }, []);
 
   const handleNavigate = useCallback((nextRoute: NavRoute) => {
@@ -433,170 +545,278 @@ const AppShell: React.FC = () => {
 
   // Student Educational Game Shell
   return (
-    <div className="min-h-screen flex flex-col bg-[#EEF4FA] text-slate-900">
-      <Header
-        activeRoute={route}
-        pendingWrongCount={wrongBankStats.pendingCount}
-        onNavigate={handleNavigate}
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#E6F2FE] via-[#EEF4FA] to-[#F4F7FB] text-slate-900 relative overflow-x-clip">
+      <AmbientSkyCanvas />
+
+      <PortalTransitionOverlay
+        destination={portalState?.destination ?? null}
+        onComplete={handleCompletePortal}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {authError && (
-          <div
-            role="alert"
-            className="mb-6 rounded-2xl bg-rose-50 border-2 border-rose-200 px-5 py-4 text-sm text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          >
-            <p className="font-semibold leading-relaxed">{authError}</p>
-            <div className="flex items-center gap-2 shrink-0">
-              {authErrorCode !== 'auth/owner-only' && (
+      <LevelUpOverlay
+        payload={pendingLevelUp}
+        equippedOutfit={gamificationState.profile.equippedOutfit}
+        equippedAccessory={gamificationState.profile.equippedAccessory}
+        equippedPet={gamificationState.profile.equippedPet}
+        onDismiss={dismissLevelUp}
+      />
+
+      <AchievementUnlockToast
+        payload={pendingAchievementToast}
+        onDismiss={dismissAchievementToast}
+      />
+
+      <QuestClaimOverlay
+        payload={pendingQuestCelebration}
+        onClose={dismissQuestCelebration}
+      />
+
+      <div className="relative z-10 flex flex-col min-h-screen">
+        <Header
+          activeRoute={route}
+          pendingWrongCount={wrongBankStats.pendingCount}
+          claimableQuestCount={evaluateQuests(sessions, wrongBank).claimableCount}
+          onNavigate={handleNavigate}
+        />
+
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+          {authError && (
+            <div
+              role="alert"
+              className="mb-6 rounded-2xl bg-rose-50 border-2 border-rose-200 px-5 py-4 text-sm text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <p className="font-semibold leading-relaxed">{authError}</p>
+              <div className="flex items-center gap-2 shrink-0">
+                {authErrorCode !== 'auth/owner-only' && (
+                  <button
+                    type="button"
+                    disabled={isSigningIn}
+                    onClick={() => void signInWithGoogleRedirect()}
+                    className="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                  >
+                    Thử đăng nhập chuyển hướng
+                  </button>
+                )}
                 <button
                   type="button"
-                  disabled={isSigningIn}
-                  onClick={() => void signInWithGoogleRedirect()}
-                  className="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                  onClick={clearAuthError}
+                  className="px-3 py-2 rounded-xl bg-white border border-rose-300 hover:bg-rose-100 text-rose-800 text-xs font-bold cursor-pointer"
                 >
-                  Thử đăng nhập chuyển hướng
+                  Đóng
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={clearAuthError}
-                className="px-3 py-2 rounded-xl bg-white border border-rose-300 hover:bg-rose-100 text-rose-800 text-xs font-bold cursor-pointer"
-              >
-                Đóng
-              </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {route === 'map' && (
-          <WorldMapHome
-            sessions={sessions}
-            wrongBankStats={wrongBankStats}
-            onSelectSubject={(subjectId) => {
-              setSelectedSubjectId(subjectId);
-              setRoute('catalog');
-            }}
-            onResumeSession={handleResumeSession}
-            onOpenCatalog={() => setRoute('catalog')}
-            onOpenValley={handleOpenValley}
-            onOpenProgress={() => setRoute('progress')}
-          />
-        )}
+          {route === 'map' && (
+            <WorldMapHome
+              sessions={sessions}
+              wrongBank={wrongBank}
+              wrongBankStats={wrongBankStats}
+              onSelectSubject={handlePortalToKingdom}
+              onResumeSession={handleResumeSession}
+              onOpenQuests={() => setRoute('quests')}
+              onOpenMiniGames={() => setRoute('minigames')}
+              onOpenCatalog={() => {
+                setCatalogModeOverride('adventure');
+                setRoute('catalog');
+              }}
+              onOpenValley={handlePortalToValley}
+              onOpenProgress={() => setRoute('progress')}
+            />
+          )}
 
-        {route === 'catalog' && (
-          <CatalogView
-            selectedSubjectId={selectedSubjectId}
-            onChangeSubject={setSelectedSubjectId}
-            studyMode={studyMode}
-            onChangeStudyMode={setStudyMode}
-            mockTimerConfig={mockTimerConfig}
-            sessions={sessions}
-            shuffleOptions={shuffleOptions}
-            onToggleShuffle={() => setShuffleOptions((v) => !v)}
-            soundEnabled={soundEnabled}
-            onToggleSound={handleToggleSound}
-            onStartPractice={handleStartPractice}
-            onResumeSession={handleResumeSession}
-            onBackToMap={() => setRoute('map')}
-          />
-        )}
+          {route === 'minigames' && (
+            <MiniGameWorldView
+              sessions={sessions}
+              wrongBank={wrongBank}
+              onQuestionGraded={handleQuestionChecked}
+              onRetryWrongQuestions={({ subjectId, title, wrongIds }) =>
+                handleStartPractice({
+                  mode: 'lesson',
+                  studyMode: 'practice',
+                  subjectId,
+                  targetId: `minigame_retry_${Date.now()}`,
+                  targetTitle: title,
+                  questionIds: wrongIds,
+                  shuffleQuestions: true,
+                  forceShuffleOptions: true,
+                })
+              }
+              onBackToMap={() => setRoute('map')}
+            />
+          )}
 
-        {route === 'valley' && (
-          <TrainingValleyView
-            wrongBank={wrongBank}
-            initialSubjectId={valleyFocusSubjectId}
-            onStartPractice={handleStartPractice}
-            onMarkMastered={(qId) =>
-              setWrongBank((prev) => markQuestionMasteredInBank(prev, qId))
-            }
-            onRequeueQuestion={(qId) =>
-              setWrongBank((prev) => requeueQuestionInBank(prev, qId))
-            }
-            onRemoveQuestion={(qId) =>
-              setWrongBank((prev) => removeQuestionFromWrongBank(prev, qId))
-            }
-            onClearMastered={(subjId) =>
-              setWrongBank((prev) => clearMasteredInWrongBank(prev, subjId))
-            }
-            onOpenCatalog={(subjId) => {
-              if (subjId) setSelectedSubjectId(subjId);
-              setRoute('catalog');
-            }}
-            onBackToMap={() => setRoute('map')}
-          />
-        )}
+          {route === 'quests' && (
+            <QuestCenterView
+              sessions={sessions}
+              wrongBank={wrongBank}
+              onExecuteQuestAction={(action: QuestActionTarget) => {
+                if (
+                  action.kind === 'start_practice' &&
+                  action.subjectId &&
+                  action.questionIds &&
+                  action.questionIds.length > 0
+                ) {
+                  handleStartPractice({
+                    mode: action.practiceMode ?? 'lesson',
+                    studyMode: 'practice',
+                    subjectId: action.subjectId,
+                    targetId: action.targetId ?? 'quest_target',
+                    targetTitle: action.targetTitle ?? 'Nhiệm vụ học tập',
+                    questionIds: action.questionIds,
+                  });
+                  return;
+                }
+                if (action.kind === 'open_valley') {
+                  handleOpenValley(action.subjectId);
+                  return;
+                }
+                if (action.kind === 'open_progress') {
+                  setRoute('progress');
+                  return;
+                }
+                if (action.subjectId) {
+                  setSelectedSubjectId(action.subjectId);
+                  recordKingdomExplored(action.subjectId);
+                }
+                setCatalogModeOverride(action.practiceMode ?? 'adventure');
+                setRoute('catalog');
+              }}
+              onBackToMap={() => setRoute('map')}
+            />
+          )}
 
-        {route === 'practice' && activeSession && (
-          <PracticeArena
-            session={activeSession}
-            soundEnabled={soundEnabled}
-            onToggleSound={handleToggleSound}
-            onUpdateSession={handleUpdateSession}
-            onQuestionChecked={handleQuestionChecked}
-            onSaveAndExit={handleSaveAndExit}
-            onFinishSession={handleFinishSession}
-          />
-        )}
+          {route === 'catalog' && (
+            <CatalogView
+              selectedSubjectId={selectedSubjectId}
+              onChangeSubject={(subj) => {
+                setSelectedSubjectId(subj);
+                recordKingdomExplored(subj);
+              }}
+              studyMode={studyMode}
+              onChangeStudyMode={setStudyMode}
+              mockTimerConfig={mockTimerConfig}
+              sessions={sessions}
+              wrongBank={wrongBank}
+              initialCatalogMode={catalogModeOverride}
+              shuffleOptions={shuffleOptions}
+              onToggleShuffle={() => setShuffleOptions((v) => !v)}
+              soundEnabled={isSoundEffectivelyOn}
+              onToggleSound={toggleMuteAll}
+              onStartPractice={handleStartPractice}
+              onResumeSession={handleResumeSession}
+              onOpenQuests={() => setRoute('quests')}
+              onBackToMap={() => setRoute('map')}
+            />
+          )}
 
-        {route === 'summary' && activeSession && (
-          <SummaryView
-            session={activeSession}
-            soundEnabled={soundEnabled}
-            valleyUpdateSummary={lastValleyUpdate}
-            onRetryWrongOnly={(wrongIds) =>
-              handleStartPractice({
-                mode: activeSession.mode,
-                studyMode: 'practice',
-                subjectId: activeSession.subjectId,
-                targetId: activeSession.targetId,
-                targetTitle: `Ôn lại câu sai — ${activeSession.targetTitle}`,
-                questionIds: wrongIds,
-              })
-            }
-            onRetryAll={(overrideStudyMode) => {
-              const nextStudyMode = overrideStudyMode ?? activeSession.studyMode ?? 'practice';
-              const prevLimitMins = activeSession.timeLimitSeconds
-                ? Math.round(activeSession.timeLimitSeconds / 60)
-                : undefined;
-              handleStartPractice({
-                mode: activeSession.mode,
-                studyMode: nextStudyMode,
-                durationMinutes: prevLimitMins,
-                subjectId: activeSession.subjectId,
-                targetId: activeSession.targetId,
-                targetTitle: activeSession.targetTitle,
-                questionIds: activeSession.questionIds,
-              });
-            }}
-            onOpenValley={handleOpenValley}
-            onBackToCatalog={() => {
-              setSelectedSubjectId(activeSession.subjectId);
-              setRoute('catalog');
-            }}
-            onBackToMap={() => setRoute('map')}
-          />
-        )}
+          {route === 'valley' && (
+            <TrainingValleyView
+              wrongBank={wrongBank}
+              initialSubjectId={valleyFocusSubjectId}
+              onStartPractice={handleStartPractice}
+              onMarkMastered={(qId) =>
+                setWrongBank((prev) => markQuestionMasteredInBank(prev, qId))
+              }
+              onRequeueQuestion={(qId) =>
+                setWrongBank((prev) => requeueQuestionInBank(prev, qId))
+              }
+              onRemoveQuestion={(qId) =>
+                setWrongBank((prev) => removeQuestionFromWrongBank(prev, qId))
+              }
+              onClearMastered={(subjId) =>
+                setWrongBank((prev) => clearMasteredInWrongBank(prev, subjId))
+              }
+              onOpenCatalog={(subjId) => {
+                if (subjId) setSelectedSubjectId(subjId);
+                setRoute('catalog');
+              }}
+              onBackToMap={() => setRoute('map')}
+            />
+          )}
 
-        {route === 'progress' && (
-          <ProgressView
-            sessions={sessions}
-            pendingWrongCount={wrongBankStats.pendingCount}
-            onResumeSession={handleResumeSession}
-            onViewCompletedSummary={(completedSession) => {
-              setSelectedSubjectId(completedSession.subjectId);
-              setActiveSession(completedSession);
-              setLastValleyUpdate(null);
-              setRoute('summary');
-            }}
-            onDeleteDraft={handleDeleteDraft}
-            onOpenCatalog={() => setRoute('catalog')}
-            onOpenValley={() => handleOpenValley()}
-          />
-        )}
-      </main>
+          {route === 'practice' && activeSession && (
+            <PracticeArena
+              session={activeSession}
+              soundEnabled={isSoundEffectivelyOn}
+              onToggleSound={toggleMuteAll}
+              onUpdateSession={handleUpdateSession}
+              onQuestionChecked={handleQuestionChecked}
+              onMathLabInteract={recordMathLabInteraction}
+              onSimulationInteract={recordSimulationInteraction}
+              onSaveAndExit={handleSaveAndExit}
+              onFinishSession={handleFinishSession}
+            />
+          )}
 
-      <Footer onNavigate={handleNavigate} />
+          {route === 'summary' && activeSession && (
+            <SummaryView
+              session={activeSession}
+              soundEnabled={isSoundEffectivelyOn}
+              isFreshCompletion={isFreshSummary}
+              valleyUpdateSummary={lastValleyUpdate}
+              onRetryWrongOnly={(wrongIds) =>
+                handleStartPractice({
+                  mode: activeSession.mode,
+                  studyMode: 'practice',
+                  subjectId: activeSession.subjectId,
+                  targetId: activeSession.targetId,
+                  targetTitle: `Ôn lại câu sai — ${activeSession.targetTitle}`,
+                  questionIds: wrongIds,
+                  shuffleQuestions: true,
+                  forceShuffleOptions: true,
+                })
+              }
+              onRetryAll={(overrideStudyMode) => {
+                const nextStudyMode = overrideStudyMode ?? activeSession.studyMode ?? 'practice';
+                const prevLimitMins = activeSession.timeLimitSeconds
+                  ? Math.round(activeSession.timeLimitSeconds / 60)
+                  : undefined;
+                handleStartPractice({
+                  mode: activeSession.mode,
+                  studyMode: nextStudyMode,
+                  durationMinutes: prevLimitMins,
+                  subjectId: activeSession.subjectId,
+                  targetId: activeSession.targetId,
+                  targetTitle: activeSession.targetTitle,
+                  questionIds: activeSession.questionIds,
+                  shuffleQuestions: true,
+                  forceShuffleOptions: true,
+                });
+              }}
+              onOpenValley={handleOpenValley}
+              onBackToCatalog={() => {
+                setSelectedSubjectId(activeSession.subjectId);
+                setRoute('catalog');
+              }}
+              onBackToMap={() => setRoute('map')}
+            />
+          )}
+
+          {route === 'progress' && (
+            <ProgressView
+              sessions={sessions}
+              wrongBank={wrongBank}
+              pendingWrongCount={wrongBankStats.pendingCount}
+              onResumeSession={handleResumeSession}
+              onViewCompletedSummary={(completedSession) => {
+                setSelectedSubjectId(completedSession.subjectId);
+                setActiveSession(completedSession);
+                setIsFreshSummary(false);
+                setLastValleyUpdate(null);
+                setRoute('summary');
+              }}
+              onDeleteDraft={handleDeleteDraft}
+              onOpenCatalog={() => setRoute('catalog')}
+              onOpenValley={() => handleOpenValley()}
+              onBackToMap={() => setRoute('map')}
+            />
+          )}
+        </main>
+
+        <Footer onNavigate={handleNavigate} />
+      </div>
     </div>
   );
 };
@@ -604,11 +824,19 @@ const AppShell: React.FC = () => {
 export default function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <SharedCurriculumProvider>
-          <AppShell />
-        </SharedCurriculumProvider>
-      </AuthProvider>
+      <GameSettingsProvider>
+        <AuthProvider>
+          <SharedCurriculumProvider>
+            <GamificationProvider>
+              <QuestProvider>
+                <MiniGameProvider>
+                  <AppShell />
+                </MiniGameProvider>
+              </QuestProvider>
+            </GamificationProvider>
+          </SharedCurriculumProvider>
+        </AuthProvider>
+      </GameSettingsProvider>
     </ErrorBoundary>
   );
 }

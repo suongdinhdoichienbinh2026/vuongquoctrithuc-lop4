@@ -485,6 +485,260 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "appDisplayName", "defaultShuffleOptions", "defaultSoundEnabled", "allowGuestPractice", "mockExamLowTimePercent", "mockExamTimers", "status", "createdAt", "updatedAt"]
+    },
+    "PlayerProfileRecord": {
+      "title": "PlayerProfileRecord",
+      "description": "Private learner gamification profile storing XP summary, Star balance, equipped decorative gear, and real exploration counters.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "equippedOutfit": { "type": "string", "enum": ["default", "royal", "explorer_gold"] },
+        "equippedAccessory": { "type": "string", "enum": ["none", "star_crown", "halo_crystal", "sci_fi_visor"] },
+        "equippedPet": { "type": "string", "enum": ["none", "mini_spark", "mini_owl"] },
+        "unlockedCosmeticIds": { "type": "array" },
+        "totalXp": { "type": "number" },
+        "totalStarsEarned": { "type": "number" },
+        "starsSpent": { "type": "number" },
+        "currentLevel": { "type": "number" },
+        "highestCelebratedLevel": { "type": "number" },
+        "unlockedAchievementCount": { "type": "number" },
+        "mathLabInteractions": { "type": "number" },
+        "simulationInteractions": { "type": "number" },
+        "exploredKingdomIds": { "type": "array" },
+        "activeStudyDates": { "type": "array" },
+        "retriedWrongCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "displayName", "equippedOutfit", "equippedAccessory", "equippedPet", "unlockedCosmeticIds", "totalXp", "totalStarsEarned", "starsSpent", "currentLevel", "highestCelebratedLevel", "unlockedAchievementCount", "mathLabInteractions", "simulationInteractions", "exploredKingdomIds", "activeStudyDates", "retriedWrongCount", "createdAt", "updatedAt"]
+    },
+    "XpTransactionRecord": {
+      "title": "XpTransactionRecord",
+      "description": "Append-only immutable XP and Reward Star ledger transaction keyed by unique reward eventId.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["first_time_correct", "self_fix_wrong", "lesson_complete", "topic_complete", "exam_complete", "perfect_self_score", "boss_battle_complete", "daily_mission_complete", "weekly_mission_complete", "achievement_unlock", "level_up_bonus", "admin_adjustment"] },
+        "xpDelta": { "type": "number" },
+        "starDelta": { "type": "number" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "sourceId": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventId", "userId", "type", "xpDelta", "starDelta", "reason", "createdAt"]
+    },
+    "LevelDefinitionRecord": {
+      "title": "LevelDefinitionRecord",
+      "description": "Owner-configurable Warrior Level threshold, title, badge tier, and optional cosmetic unlock.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "level": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "minXp": { "type": "number" },
+        "badgeTier": { "type": "string", "enum": ["gold", "sky", "emerald", "violet"] },
+        "congratsMessage": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "unlockCosmeticId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "level", "title", "minXp", "badgeTier", "congratsMessage", "status", "createdAt", "updatedAt"]
+    },
+    "AchievementDefinitionRecord": {
+      "title": "AchievementDefinitionRecord",
+      "description": "Owner-configurable achievement badge definition with deterministic unlock rule.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "group": { "type": "string", "enum": ["knowledge", "study", "progress", "exploration"] },
+        "tier": { "type": "string", "enum": ["gold", "sky", "emerald", "violet"] },
+        "conditionType": { "type": "string", "enum": ["subject_completed_count", "total_completed_sessions", "unique_exams_completed", "perfect_self_sessions", "unique_topics_completed", "retried_wrong_count", "mastered_wrong_count", "active_study_days", "unique_subjects_studied", "math_lab_interactions", "simulation_interactions", "explored_kingdoms"] },
+        "conditionSubjectId": { "type": "string", "maxLength": 64 },
+        "targetValue": { "type": "number" },
+        "xpReward": { "type": "number" },
+        "starReward": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "order": { "type": "number" },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "code", "title", "description", "group", "tier", "conditionType", "targetValue", "xpReward", "starReward", "isActive", "order", "status", "createdAt", "updatedAt"]
+    },
+    "PlayerAchievementRecord": {
+      "title": "PlayerAchievementRecord",
+      "description": "Immutable unlocked achievement record scoped to userId.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "achievementId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "group": { "type": "string", "enum": ["knowledge", "study", "progress", "exploration"] },
+        "rewardEventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "achievementId", "code", "title", "group", "rewardEventId", "createdAt"]
+    },
+    "RewardEventRecord": {
+      "title": "RewardEventRecord",
+      "description": "Deduplication & anti-cheat event log keyed by unique eventId.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["first_time_correct", "self_fix_wrong", "lesson_complete", "topic_complete", "exam_complete", "perfect_self_score", "boss_battle_complete", "daily_mission_complete", "weekly_mission_complete", "achievement_unlock", "level_up_bonus", "admin_adjustment"] },
+        "status": { "type": "string", "enum": ["granted", "blocked_duplicate", "blocked_cap", "blocked_preview", "blocked_disabled", "blocked_unverified"] },
+        "xpDelta": { "type": "number" },
+        "starDelta": { "type": "number" },
+        "duplicateAttempts": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventId", "userId", "type", "status", "xpDelta", "starDelta", "duplicateAttempts", "createdAt"]
+    },
+    "RewardSettingsRecord": {
+      "title": "RewardSettingsRecord",
+      "description": "Global Owner-editable XP amounts, rule toggles, Star rewards, and anti-farming caps.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "enabled": { "type": "boolean" },
+        "xpRewards": { "type": "object" },
+        "enabledRules": { "type": "object" },
+        "starRewards": { "type": "object" },
+        "maxRepeatRewardsPerDay": { "type": "number" },
+        "dailyXpCap": { "type": "number" },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "enabled", "xpRewards", "enabledRules", "starRewards", "maxRepeatRewardsPerDay", "dailyXpCap", "status", "createdAt", "updatedAt"]
+    },
+    "QuestDefinitionRecord": {
+      "title": "QuestDefinitionRecord",
+      "description": "Owner-managed learning quest definition supporting all 9 quest types, real curriculum targets, Asia/Ho_Chi_Minh time windows, and XP/Star/Badge rewards.",
+      "type": "object",
+      "properties": {
+        "missionId": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "type": {
+          "type": "string",
+          "enum": ["daily", "weekly", "subject", "lesson", "topic", "wrong_answer", "simulation", "achievement", "special_event"]
+        },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "targetMode": { "type": "string", "enum": ["exam", "topic", "lesson"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "conditionType": {
+          "type": "string",
+          "enum": [
+            "questions_answered_today", "lesson_completed_today", "wrong_fixed_today",
+            "simulation_explored", "activity_completed_today", "weekly_unique_exams",
+            "weekly_total_sessions", "subject_sessions_completed", "specific_lesson_completed",
+            "specific_topic_completed", "specific_exam_completed", "wrong_fixed_total",
+            "achievements_unlocked", "perfect_sessions"
+          ]
+        },
+        "targetValue": { "type": "number" },
+        "startAtIso": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "endAtIso": { "type": "string", "maxLength": 64 },
+        "xpReward": { "type": "number" },
+        "starReward": { "type": "number" },
+        "badgeLabel": { "type": "string", "maxLength": 120 },
+        "cosmeticRewardId": { "type": "string", "maxLength": 128 },
+        "enabled": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["published", "draft", "archived"] },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["missionId", "title", "description", "type", "subjectId", "conditionType", "targetValue", "startAtIso", "xpReward", "starReward", "enabled", "status", "order", "createdAt", "updatedAt"]
+    },
+    "PlayerQuestClaimRecord": {
+      "title": "PlayerQuestClaimRecord",
+      "description": "Append-only single-claim registry per user, missionId, and periodKey preventing duplicate quest reward claims.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "missionId": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "periodKey": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "rewardEventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "xpAwarded": { "type": "number" },
+        "starsAwarded": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "missionId", "periodKey", "rewardEventId", "xpAwarded", "starsAwarded", "createdAt"]
+    },
+    "MiniGameConfigRecord": {
+      "title": "MiniGameConfigRecord",
+      "description": "Owner-managed reusable Mini Game configuration binding any template to real published subjects, exams, topics, or lessons.",
+      "type": "object",
+      "properties": {
+        "configId": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gameTemplateId": { "type": "string", "enum": ["racing_knowledge", "golden_bell", "junior_millionaire", "carrot_rabbit"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "sourceScope": { "type": "string", "enum": ["subject", "exam", "topic", "lesson"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "difficulty": { "type": "string", "enum": ["all", "co_ban", "van_dung", "nang_cao"] },
+        "questionCount": { "type": "number" },
+        "timerMode": { "type": "string", "enum": ["off", "relaxed", "challenge"] },
+        "secondsPerQuestion": { "type": "number" },
+        "winAccuracyPercent": { "type": "number" },
+        "botSpeed": { "type": "string", "enum": ["slow", "normal", "fast"] },
+        "strictNoLifelines": { "type": "boolean" },
+        "xpReward": { "type": "number" },
+        "victoryBonusXp": { "type": "number" },
+        "starReward": { "type": "number" },
+        "victoryBonusStars": { "type": "number" },
+        "badgeLabel": { "type": "string", "maxLength": 120 },
+        "enabled": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["published", "draft", "archived"] },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["configId", "gameTemplateId", "title", "description", "subjectId", "sourceScope", "difficulty", "questionCount", "timerMode", "secondsPerQuestion", "winAccuracyPercent", "xpReward", "victoryBonusXp", "starReward", "victoryBonusStars", "enabled", "status", "order", "createdAt", "updatedAt"]
+    },
+    "MiniGameRunRecord": {
+      "title": "MiniGameRunRecord",
+      "description": "Append-only completed student mini game run log separating game score from knowledge accuracy.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "runId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gameTemplateId": { "type": "string", "enum": ["racing_knowledge", "golden_bell", "junior_millionaire", "carrot_rabbit"] },
+        "configId": { "type": "string", "maxLength": 120 },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "gameScore": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "wrongCount": { "type": "number" },
+        "totalCount": { "type": "number" },
+        "knowledgeAccuracyPercent": { "type": "number" },
+        "achievedVictory": { "type": "boolean" },
+        "xpAwarded": { "type": "number" },
+        "starsAwarded": { "type": "number" },
+        "elapsedSeconds": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "runId", "userId", "gameTemplateId", "subjectId", "title", "gameScore", "correctCount", "wrongCount", "totalCount", "knowledgeAccuracyPercent", "achievedVictory", "xpAwarded", "starsAwarded", "elapsedSeconds", "createdAt"]
     }
   },
   "firestore": {
@@ -591,6 +845,50 @@
     "/appSettings/{settingId}": {
       "schema": { "$ref": "#/entities/AppSettingsRecord" },
       "description": "Global application configuration and mock exam timers."
+    },
+    "/playerProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfileRecord" },
+      "description": "Private learner gamification profile strictly restricted to owner or admin."
+    },
+    "/xpTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/XpTransactionRecord" },
+      "description": "Append-only XP & Star transaction ledger keyed by unique eventId."
+    },
+    "/levelDefinitions/{levelId}": {
+      "schema": { "$ref": "#/entities/LevelDefinitionRecord" },
+      "description": "Owner-managed 8-tier warrior level definitions published to all devices."
+    },
+    "/achievementDefinitions/{achievementId}": {
+      "schema": { "$ref": "#/entities/AchievementDefinitionRecord" },
+      "description": "Owner-managed achievement definitions published to all devices."
+    },
+    "/playerAchievements/{playerAchievementId}": {
+      "schema": { "$ref": "#/entities/PlayerAchievementRecord" },
+      "description": "Private unlocked achievements scoped strictly to userId or admin."
+    },
+    "/rewardEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/RewardEventRecord" },
+      "description": "Append-only reward event deduplication registry scoped to userId or admin."
+    },
+    "/rewardSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/RewardSettingsRecord" },
+      "description": "Owner-managed global XP values, toggles, Star rewards, and anti-farming caps."
+    },
+    "/questDefinitions/{missionId}": {
+      "schema": { "$ref": "#/entities/QuestDefinitionRecord" },
+      "description": "Owner-managed learning quest definitions published to all student devices."
+    },
+    "/playerQuestClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/PlayerQuestClaimRecord" },
+      "description": "Append-only single-claim quest reward records scoped strictly to userId or admin."
+    },
+    "/miniGameConfigs/{configId}": {
+      "schema": { "$ref": "#/entities/MiniGameConfigRecord" },
+      "description": "Owner-managed reusable Mini Game configurations published to all student devices."
+    },
+    "/miniGameRuns/{runId}": {
+      "schema": { "$ref": "#/entities/MiniGameRunRecord" },
+      "description": "Append-only student Mini Game run summaries scoped strictly to userId or admin."
     }
   }
 }

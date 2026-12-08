@@ -7,10 +7,12 @@ import { LICH_SU_PDF_QUESTIONS } from './imported/lichSuPdfBank';
 import { CONG_NGHE_PDF_QUESTIONS } from './imported/congNghePdfBank';
 import { TOAN_VIOLYMPIC_QUESTIONS } from './imported/toanViolympicBank';
 import { TOAN_VIOLYMPIC_V7_QUESTIONS } from './imported/toanViolympicV7Bank';
+import { TIENG_ANH_HK1_QUESTIONS } from './imported/tiengAnhHk1Bank';
 
 export const ALL_QUESTIONS: Question[] = [
   ...TOAN_PDF_QUESTIONS,
   ...TIENG_VIET_PDF_QUESTIONS,
+  ...TIENG_ANH_HK1_QUESTIONS,
   ...KHOA_HOC_PDF_QUESTIONS,
   ...LICH_SU_PDF_QUESTIONS,
   ...CONG_NGHE_PDF_QUESTIONS,
@@ -58,16 +60,19 @@ export function getExamsBySubject(subjectId: SubjectId): ExamMeta[] {
   return EXAMS.filter((e) => e.subjectId === subjectId);
 }
 
-export function getQuestionTypeLabel(type: Question['type']): string {
+export function getQuestionTypeLabel(
+  type: Question['type'],
+  subjectId?: SubjectId,
+): string {
   switch (type) {
     case 'multiple_choice':
       return 'Trắc nghiệm';
     case 'multi_part_choice':
-      return 'Đúng / Sai từng ý';
+      return subjectId === 'tieng_anh' ? 'True / False từng ý' : 'Đúng / Sai từng ý';
     case 'vertical_math':
       return 'Đặt tính rồi tính';
     case 'convenient_calc':
-      return 'Tự luận toán';
+      return subjectId === 'tieng_anh' ? 'Tự luận điền từ' : 'Tự luận toán';
     case 'drag_drop':
       return 'Kéo thả phân loại';
     case 'word_problem':

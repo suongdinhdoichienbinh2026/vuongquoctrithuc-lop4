@@ -6,17 +6,68 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+/* ============================================================================
+   PHASE 3A — UNIFIED GAME DESIGN SYSTEM TOKENS
+   Concept: Warriors of Knowledge — Vương Quốc Tri Thức
+   ============================================================================ */
+:root {
+  /* Palette & Atmospheric Canvas */
+  --game-canvas-top: #e6f2ff;
+  --game-canvas-mid: #eef5fc;
+  --game-canvas-bottom: #f6f8fe;
+  --game-ink: #0f172a;
+  --game-ink-muted: #475569;
+
+  /* Kingdom Accent Tokens */
+  --kingdom-math-a: #0284c7;
+  --kingdom-math-b: #6366f1;
+  --kingdom-language-a: #9333ea;
+  --kingdom-language-b: #ec4899;
+  --kingdom-science-a: #059669;
+  --kingdom-science-b: #0284c7;
+  --kingdom-discovery-a: #d97706;
+  --kingdom-discovery-b: #16a34a;
+  --kingdom-tech-a: #ea580c;
+  --kingdom-tech-b: #0284c7;
+  --kingdom-valley-a: #059669;
+  --kingdom-valley-b: #0d9488;
+
+  /* Radii & Spacing Scale */
+  --game-radius-sm: 0.75rem;
+  --game-radius-md: 1.125rem;
+  --game-radius-lg: 1.5rem;
+  --game-radius-xl: 1.875rem;
+
+  /* Tactile 3D Elevation & Rim Lighting (Balanced & Cohesive) */
+  --game-border-color: #cbd5e1;
+  --game-shadow-surface: 0 5px 0 0 #cbd5e1, 0 12px 26px -12px rgba(15, 23, 42, 0.13);
+  --game-shadow-card-hover: 0 8px 0 0 #94a3b8, 0 18px 32px -14px rgba(15, 23, 42, 0.18);
+  --game-inner-rim: inset 0 1.5px 0 0 rgba(255, 255, 255, 0.94);
+
+  /* Animation Durations */
+  --anim-fast: 140ms;
+  --anim-base: 240ms;
+  --anim-slow: 460ms;
+  --anim-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
     font-size: 16px;
-    color: #0f172a;
+    color: var(--game-ink);
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: #eef4fa;
-    color: #0f172a;
+    background: linear-gradient(
+      180deg,
+      var(--game-canvas-top) 0%,
+      var(--game-canvas-mid) 42%,
+      var(--game-canvas-bottom) 100%
+    );
+    background-attachment: fixed;
+    color: var(--game-ink);
     line-height: 1.6;
   }
 
@@ -26,21 +77,66 @@
   }
 }
 
-/* Tactile 3D cartoon game elevation — crisp high-contrast borders & depth */
+/* ============================================================================
+   TACTILE 3D CARTOON GAME SURFACES & BUTTONS
+   ============================================================================ */
 .game-surface {
-  background: #ffffff;
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+  border: 2px solid var(--game-border-color);
+  box-shadow: var(--game-shadow-surface), var(--game-inner-rim);
+}
+
+.game-surface-interactive {
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+  border: 2px solid var(--game-border-color);
+  box-shadow: var(--game-shadow-surface), var(--game-inner-rim);
+  transition:
+    transform var(--anim-base) var(--anim-ease-spring),
+    box-shadow var(--anim-base) var(--anim-ease-spring),
+    border-color var(--anim-fast) ease;
+}
+
+.game-surface-interactive:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--game-shadow-card-hover), var(--game-inner-rim);
+}
+
+.game-hero-frame {
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  box-shadow:
+    0 6px 0 0 rgba(148, 163, 184, 0.45),
+    0 18px 36px -16px rgba(15, 23, 42, 0.24);
+}
+
+.game-panel-glow {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 251, 255, 0.96) 100%);
+  border: 2px solid #bfdbfe;
+  box-shadow:
+    0 5px 0 0 #bfdbfe,
+    0 14px 32px -16px rgba(2, 132, 199, 0.18),
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.95);
+}
+
+.game-hud-bar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(244, 249, 255, 0.96) 100%);
   border: 2px solid #cbd5e1;
-  box-shadow: 0 5px 0 0 #cbd5e1;
+  box-shadow:
+    0 4px 0 0 #cbd5e1,
+    0 10px 22px -12px rgba(15, 23, 42, 0.12),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.96);
 }
 
 .game-btn-primary {
-  box-shadow: 0 4px 0 0 #0369a1;
-  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+  box-shadow: 0 4px 0 0 #0369a1, inset 0 1.5px 0 0 rgba(255, 255, 255, 0.35);
+  transition:
+    transform var(--anim-fast) var(--anim-ease-spring),
+    box-shadow var(--anim-fast) var(--anim-ease-spring),
+    background-color var(--anim-fast) ease;
 }
 
 .game-btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 5px 0 0 #0369a1;
+  box-shadow: 0 5px 0 0 #0369a1, inset 0 1.5px 0 0 rgba(255, 255, 255, 0.45);
 }
 
 .game-btn-primary:active:not(:disabled) {
@@ -49,13 +145,16 @@
 }
 
 .game-btn-amber {
-  box-shadow: 0 4px 0 0 #b45309;
-  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+  box-shadow: 0 4px 0 0 #b45309, inset 0 1.5px 0 0 rgba(255, 255, 255, 0.4);
+  transition:
+    transform var(--anim-fast) var(--anim-ease-spring),
+    box-shadow var(--anim-fast) var(--anim-ease-spring),
+    background-color var(--anim-fast) ease;
 }
 
 .game-btn-amber:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 5px 0 0 #b45309;
+  box-shadow: 0 5px 0 0 #b45309, inset 0 1.5px 0 0 rgba(255, 255, 255, 0.5);
 }
 
 .game-btn-amber:active:not(:disabled) {
@@ -64,13 +163,16 @@
 }
 
 .game-btn-emerald {
-  box-shadow: 0 4px 0 0 #047857;
-  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+  box-shadow: 0 4px 0 0 #047857, inset 0 1.5px 0 0 rgba(255, 255, 255, 0.35);
+  transition:
+    transform var(--anim-fast) var(--anim-ease-spring),
+    box-shadow var(--anim-fast) var(--anim-ease-spring),
+    background-color var(--anim-fast) ease;
 }
 
 .game-btn-emerald:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 5px 0 0 #047857;
+  box-shadow: 0 5px 0 0 #047857, inset 0 1.5px 0 0 rgba(255, 255, 255, 0.45);
 }
 
 .game-btn-emerald:active:not(:disabled) {
@@ -78,14 +180,35 @@
   box-shadow: 0 1px 0 0 #047857;
 }
 
+.game-btn-violet {
+  box-shadow: 0 4px 0 0 #6d28d9, inset 0 1.5px 0 0 rgba(255, 255, 255, 0.35);
+  transition:
+    transform var(--anim-fast) var(--anim-ease-spring),
+    box-shadow var(--anim-fast) var(--anim-ease-spring),
+    background-color var(--anim-fast) ease;
+}
+
+.game-btn-violet:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 0 #6d28d9, inset 0 1.5px 0 0 rgba(255, 255, 255, 0.45);
+}
+
+.game-btn-violet:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #6d28d9;
+}
+
 .game-btn-secondary {
-  box-shadow: 0 3px 0 0 #94a3b8;
-  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+  box-shadow: 0 3px 0 0 #94a3b8, inset 0 1.5px 0 0 rgba(255, 255, 255, 0.9);
+  transition:
+    transform var(--anim-fast) var(--anim-ease-spring),
+    box-shadow var(--anim-fast) var(--anim-ease-spring),
+    background-color var(--anim-fast) ease;
 }
 
 .game-btn-secondary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 4px 0 0 #94a3b8;
+  box-shadow: 0 4px 0 0 #94a3b8, inset 0 1.5px 0 0 rgba(255, 255, 255, 1);
 }
 
 .game-btn-secondary:active:not(:disabled) {
@@ -93,6 +216,9 @@
   box-shadow: 0 1px 0 0 #94a3b8;
 }
 
+/* ============================================================================
+   ANIMATION ENGINE (GPU-COMPOSITED TRANSFORM & OPACITY ONLY)
+   ============================================================================ */
 @keyframes islandFloat {
   0%, 100% {
     transform: translateY(0px);
@@ -102,12 +228,147 @@
   }
 }
 
+@keyframes characterIdle {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.015);
+  }
+}
+
+@keyframes characterCelebrate {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-9px) rotate(-2.5deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-8px) rotate(2.5deg);
+  }
+}
+
+@keyframes crystalGlow {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: translateY(-4px) scale(1.05);
+    opacity: 1;
+  }
+}
+
+@keyframes portalRotate {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.04);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes starTwinkle {
+  0%, 100% {
+    transform: scale(0.92) rotate(0deg);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.12) rotate(12deg);
+    opacity: 1;
+  }
+}
+
+@keyframes sunRayDrift {
+  0%, 100% {
+    transform: translateX(0px) skewX(-16deg);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translateX(18px) skewX(-14deg);
+    opacity: 0.36;
+  }
+}
+
+@keyframes pageReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+
 .animate-island-float {
   animation: islandFloat 5.5s ease-in-out infinite;
 }
 
+.animate-character-idle {
+  animation: characterIdle 3.4s ease-in-out infinite;
+}
+
+.animate-character-celebrate {
+  animation: characterCelebrate 1.5s ease-in-out infinite;
+}
+
+.animate-crystal-glow {
+  animation: crystalGlow 3.2s ease-in-out infinite;
+}
+
+.animate-portal-spin {
+  animation: portalRotate 12s linear infinite;
+}
+
+.animate-star-twinkle {
+  animation: starTwinkle 2.6s ease-in-out infinite;
+}
+
+.animate-sun-ray {
+  animation: sunRayDrift 8s ease-in-out infinite;
+}
+
+.animate-page-reveal {
+  animation: pageReveal 260ms var(--anim-ease-spring) both;
+}
+
+/* Graphics Quality: Low Mode disables ambient loops for max battery & clarity */
+[data-graphics="low"] .animate-island-float,
+[data-graphics="low"] .animate-character-idle,
+[data-graphics="low"] .animate-crystal-glow,
+[data-graphics="low"] .animate-portal-spin,
+[data-graphics="low"] .animate-star-twinkle,
+[data-graphics="low"] .animate-sun-ray {
+  animation: none !important;
+}
+
+/* Reduce Motion (OS preference OR manual learner toggle) */
+[data-reduce-motion="true"] *,
+[data-reduce-motion="true"] *::before,
+[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-island-float {
-    animation: none;
+  .animate-island-float,
+  .animate-character-idle,
+  .animate-character-celebrate,
+  .animate-crystal-glow,
+  .animate-portal-spin,
+  .animate-star-twinkle,
+  .animate-sun-ray,
+  .animate-page-reveal {
+    animation: none !important;
   }
 }

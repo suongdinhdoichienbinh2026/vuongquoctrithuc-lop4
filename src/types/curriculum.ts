@@ -90,6 +90,8 @@ export interface MultiPartStatement {
 export interface MultiPartChoiceQuestion extends BaseQuestion {
   type: 'multi_part_choice';
   statements: MultiPartStatement[];
+  trueLabel?: string;
+  falseLabel?: string;
 }
 
 export interface VerticalMathQuestion extends BaseQuestion {
@@ -125,6 +127,8 @@ export interface ConvenientCalcStep {
 export interface ConvenientCalcQuestion extends BaseQuestion {
   type: 'convenient_calc';
   expression: string;
+  /** Optional interactive sentence whose words can be clicked to underline a mistake (English Part 20) */
+  underlineSentence?: string;
   steps: ConvenientCalcStep[];
 }
 

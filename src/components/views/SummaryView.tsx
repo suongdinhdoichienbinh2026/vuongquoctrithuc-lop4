@@ -19,14 +19,24 @@ import { getQuestionTypeLabel } from '../../data/questionBank';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { QuestionGradeResult, SavedSession, StudyMode, SubjectId } from '../../types/curriculum';
 import { gradeQuestion } from '../../utils/gradingEngine';
+import { audioManager } from '../../game/audioManager';
 import {
-  playPerfectFanfare,
-  triggerPerfectFireworks,
-} from '../../utils/soundEffects';
+  hasSessionBeenCelebrated,
+  markSessionCelebrated,
+  useGameSettings,
+} from '../../game/gameSettingsContext';
+import { useGamification } from '../../game/gamification/gamificationContext';
+import {
+  PerfectVictoryOverlay,
+  shouldTriggerPerfectCelebration,
+} from '../../game/animation/PerfectVictoryOverlay';
+import { CharacterAvatar, CharacterMood } from '../../game/svg/CharacterAvatar';
+import { TreasureChestSvg, Trophy3DSvg } from '../../game/svg/GameArtAssets';
 
 interface SummaryViewProps {
   session: SavedSession;
   soundEnabled: boolean;
+  isFreshCompletion?: boolean;
   valleyUpdateSummary?: {
     newlyAddedCount: number;
     newlyMasteredCount: number;
@@ -47,6 +57,7 @@ function formatDuration(seconds: number): string {
 export const SummaryView: React.FC<SummaryViewProps> = ({
   session,
   soundEnabled,
+  isFreshCompletion = false,
   valleyUpdateSummary,
   onRetryWrongOnly,
   onRetryAll,
@@ -54,22 +65,47 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
   onBackToCatalog,
   onBackToMap,
 }) => {
+  void soundEnabled;
+  const { settings } = useGameSettings();
+  const { state: gState, lastSessionReceipt } = useGamification();
   const { questionMap, getSubjectMetaById: getSubjectMeta } = useSharedCurriculum();
+  const sessionReceipt =
+    lastSessionReceipt && lastSessionReceipt.sessionId === session.sessionId
+      ? lastSessionReceipt
+      : null;
   const [expandedSolutions, setExpandedSolutions] = useState<Record<string, boolean>>({});
+  const [showPerfectOverlay, setShowPerfectOverlay] = useState<boolean>(false);
+  const [chestOpened, setChestOpened] = useState<boolean>(false);
+
   const subject = getSubjectMeta(session.subjectId);
   const isMockExam = session.studyMode === 'mock_exam';
   const isPerfect = session.accuracyPercent === 100 && session.maxScore > 0;
+  const usedStep3Hint = Object.values(session.hintLevels ?? {}).some((lvl) => lvl >= 3);
   const flaggedSet = useMemo(
     () => new Set(session.flaggedQuestionIds ?? []),
     [session.flaggedQuestionIds],
   );
 
+  // Strictly guarded Perfect-Score Celebration:
+  // Only fires once on fresh self-earned 100% completion (never on reload, history review, or if Step-3 solution was unlocked)
   useEffect(() => {
-    if (isPerfect) {
-      triggerPerfectFireworks();
-      playPerfectFanfare(soundEnabled);
+    setChestOpened(false);
+    const eligible = shouldTriggerPerfectCelebration({
+      session,
+      isFreshCompletion,
+      alreadyCelebrated: hasSessionBeenCelebrated(session.sessionId),
+    });
+
+    if (eligible) {
+      markSessionCelebrated(session.sessionId);
+      setShowPerfectOverlay(true);
+    } else {
+      setShowPerfectOverlay(false);
+      if (isFreshCompletion && session.accuracyPercent >= 80) {
+        audioManager.play('mission_complete');
+      }
     }
-  }, [isPerfect, soundEnabled]);
+  }, [isFreshCompletion, session]);
 
   const gradedList = useMemo(() => {
     const rows = session.questionIds
@@ -99,8 +135,30 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
     setExpandedSolutions((prev) => ({ ...prev, [qId]: !prev[qId] }));
   };
 
+  const heroMood: CharacterMood = isPerfect
+    ? 'victory'
+    : session.accuracyPercent >= 80
+      ? 'happy'
+      : 'encouraging';
+
+  const handleOpenChest = () => {
+    if (!chestOpened) {
+      audioManager.play('treasure', true);
+      setChestOpened(true);
+    }
+  };
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-page-reveal">
+      <PerfectVictoryOverlay
+        open={showPerfectOverlay}
+        score={session.score}
+        maxScore={session.maxScore}
+        subjectName={subject.name}
+        targetTitle={session.targetTitle}
+        onDismiss={() => setShowPerfectOverlay(false)}
+      />
+
       {/* 1. Celebratory Hero Summary Card */}
       <section
         className={`game-surface rounded-3xl p-6 sm:p-8 ${
@@ -112,67 +170,112 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
         }`}
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <p
-              className={`inline-flex items-center gap-1.5 text-sm font-bold ${
-                isMockExam ? 'text-amber-800' : 'text-sky-800'
-              }`}
-            >
-              {isMockExam ? (
-                <Trophy className="w-4 h-4 text-amber-600" />
-              ) : (
-                <Sparkles className="w-4 h-4 text-sky-600" />
-              )}
-              <span>
-                {isMockExam
-                  ? `Kết quả Đấu trường thi thử · ${subject.name}`
-                  : `Tổng kết chế độ luyện tập · ${subject.name}`}
-              </span>
-            </p>
-            <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-950">
-              {isPerfect
-                ? 'Tuyệt vời! Con đã đạt điểm tuyệt đối 100%!'
-                : session.accuracyPercent >= 80
-                  ? 'Kết quả rất tốt! Cùng rà soát lại các ý cần củng cố.'
-                  : isMockExam
-                    ? 'Bài thi thử đã được chấm điểm! Hãy xem lại các câu sai ở ngay phía dưới.'
-                    : 'Con đã hoàn thành bài luyện tập! Hãy ôn lại các câu sai ở ngay phía dưới.'}
-            </h1>
-            <p className="text-base font-medium text-slate-700">{session.targetTitle}</p>
+          <div className="flex items-start gap-4 max-w-2xl">
+            <div className="hidden sm:flex flex-col items-center shrink-0">
+              <CharacterAvatar
+                character={settings.heroAvatar}
+                mood={heroMood}
+                size="md"
+                outfitVariant={gState.profile.equippedOutfit}
+                accessorySlot={gState.profile.equippedAccessory}
+                petSlot={gState.profile.equippedPet}
+                animated={!settings.reduceMotion}
+              />
+            </div>
 
-            {session.submittedByTimeout && (
-              <div className="mt-2 inline-flex items-center gap-2 rounded-xl bg-amber-100 border border-amber-300 px-3.5 py-2 text-sm font-bold text-amber-950">
-                <Timer className="w-4 h-4 text-amber-700 shrink-0" />
-                <span>Hết thời gian làm bài — Hệ thống đã tự động nộp bài và công bố kết quả.</span>
-              </div>
-            )}
-
-            {valleyUpdateSummary && valleyUpdateSummary.newlyMasteredCount > 0 && (
-              <div className="mt-2 inline-flex items-center gap-2 rounded-xl bg-emerald-100 border border-emerald-300 px-3.5 py-2 text-sm font-bold text-emerald-950">
-                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+            <div className="space-y-2">
+              <p
+                className={`inline-flex items-center gap-1.5 text-sm font-bold ${
+                  isMockExam ? 'text-amber-800' : 'text-sky-800'
+                }`}
+              >
+                {isMockExam ? (
+                  <Trophy className="w-4 h-4 text-amber-600" />
+                ) : (
+                  <Sparkles className="w-4 h-4 text-sky-600" />
+                )}
                 <span>
-                  Chúc mừng! Con vừa chinh phục thành công{' '}
-                  {valleyUpdateSummary.newlyMasteredCount} câu sai trong Thung lũng Rèn luyện.
+                  {isMockExam
+                    ? `Kết quả Đấu trường thi thử · ${subject.name}`
+                    : `Tổng kết chế độ luyện tập · ${subject.name}`}
                 </span>
-              </div>
-            )}
-
-            {wrongOrPartialIds.length > 0 && (
-              <p className="text-sm font-semibold text-slate-600 pt-1">
-                {wrongOrPartialIds.length} câu chưa đúng đã được lưu tự động vào{' '}
-                <button
-                  type="button"
-                  onClick={() => onOpenValley(session.subjectId)}
-                  className="text-emerald-800 underline hover:text-emerald-950 font-bold cursor-pointer"
-                >
-                  Thung lũng Rèn luyện
-                </button>{' '}
-                để con chọn ôn lại theo môn học và bài học bất cứ lúc nào.
               </p>
-            )}
+              <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-950">
+                {isPerfect
+                  ? Math.abs(session.maxScore - 10) < 0.01
+                    ? 'Tuyệt vời! Chiến binh đã chinh phục điểm 10!'
+                    : `Tuyệt vời! Chiến binh đã đạt điểm tuyệt đối ${session.score}/${session.maxScore}!`
+                  : session.accuracyPercent >= 80
+                    ? 'Kết quả rất tốt! Cùng rà soát lại các ý cần củng cố.'
+                    : isMockExam
+                      ? 'Bài thi thử đã được chấm điểm! Hãy xem lại các câu sai ở ngay phía dưới.'
+                      : 'Con đã hoàn thành bài luyện tập! Hãy ôn lại các câu sai ở ngay phía dưới.'}
+              </h1>
+              <p className="text-base font-medium text-slate-700">{session.targetTitle}</p>
+
+              {isPerfect && usedStep3Hint && (
+                <p className="text-xs sm:text-sm font-semibold text-amber-800">
+                  Mẹo nhỏ: Lượt này con có mở xem lời giải chi tiết Bước 3 — hãy thử tự làm lại không mở lời giải để nhận pháo hoa chúc mừng Điểm 10 nhé!
+                </p>
+              )}
+
+              {session.submittedByTimeout && (
+                <div className="mt-2 inline-flex items-center gap-2 rounded-xl bg-amber-100 border border-amber-300 px-3.5 py-2 text-sm font-bold text-amber-950">
+                  <Timer className="w-4 h-4 text-amber-700 shrink-0" />
+                  <span>Hết thời gian làm bài — Hệ thống đã tự động nộp bài và công bố kết quả.</span>
+                </div>
+              )}
+
+              {valleyUpdateSummary && valleyUpdateSummary.newlyMasteredCount > 0 && (
+                <div className="mt-2 inline-flex items-center gap-2 rounded-xl bg-emerald-100 border border-emerald-300 px-3.5 py-2 text-sm font-bold text-emerald-950">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span>
+                    Chúc mừng! Con vừa chinh phục thành công{' '}
+                    {valleyUpdateSummary.newlyMasteredCount} câu sai trong Thung lũng Rèn luyện.
+                  </span>
+                </div>
+              )}
+
+              {wrongOrPartialIds.length > 0 && (
+                <p className="text-sm font-semibold text-slate-600 pt-1">
+                  {wrongOrPartialIds.length} câu chưa đúng đã được lưu tự động vào{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenValley(session.subjectId)}
+                    className="text-emerald-800 underline hover:text-emerald-950 font-bold cursor-pointer"
+                  >
+                    Thung lũng Rèn luyện
+                  </button>{' '}
+                  để con chọn ôn lại theo môn học và bài học bất cứ lúc nào.
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="flex items-center gap-4 shrink-0">
+            {/* Interactive Knowledge Treasure Chest OR 3D Trophy */}
+            {isPerfect ? (
+              <div className="flex flex-col items-center">
+                <Trophy3DSvg className="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-sm" />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleOpenChest}
+                title={chestOpened ? 'Đã mở rương tri thức!' : 'Bấm để mở Rương Tri Thức'}
+                className="flex flex-col items-center p-2 rounded-2xl hover:bg-amber-50/70 transition-colors cursor-pointer"
+              >
+                <TreasureChestSvg opened={chestOpened} className="w-20 h-20" />
+                <span className="text-xs font-extrabold text-amber-800 mt-0.5 text-center">
+                  {chestOpened
+                    ? sessionReceipt && sessionReceipt.xpEarned > 0
+                      ? `+${sessionReceipt.xpEarned} XP${sessionReceipt.starsEarned > 0 ? ` · +${sessionReceipt.starsEarned} Sao` : ''}`
+                      : 'Đã ghi nhận vào Hồ sơ Chiến binh!'
+                    : 'Mở rương thưởng'}
+                </span>
+              </button>
+            )}
+
             <div
               className={`w-28 h-28 rounded-3xl flex flex-col items-center justify-center border-2 ${
                 isPerfect
@@ -191,6 +294,27 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Verified XP & Star Reward Breakdown (Strict separation: never modifies test score) */}
+        {sessionReceipt && (sessionReceipt.xpEarned > 0 || sessionReceipt.starsEarned > 0) && (
+          <div className="mt-5 rounded-2xl bg-sky-50/90 border-2 border-sky-200 px-5 py-4 space-y-1.5">
+            <p className="text-sm font-extrabold text-sky-950">
+              Phần thưởng kinh nghiệm (độc lập với điểm kiểm tra):{' '}
+              <span className="font-mono text-sky-800">+{sessionReceipt.xpEarned} XP</span>
+              {sessionReceipt.starsEarned > 0 && (
+                <span className="font-mono text-amber-700">
+                  {' '}
+                  · +{sessionReceipt.starsEarned} Sao thưởng
+                </span>
+              )}
+            </p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs sm:text-sm font-semibold text-slate-700">
+              {sessionReceipt.breakdown.map((line, i) => (
+                <span key={i}>• {line}</span>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* 4-Column Quantitative KPI Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-6 border-t-2 border-slate-200">
@@ -347,7 +471,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                       )}
                       <span className="text-slate-400">·</span>
                       <span className="text-slate-600">
-                        Câu số {originalIndex + 1} · {getQuestionTypeLabel(question.type)}
+                        Câu số {originalIndex + 1} · {getQuestionTypeLabel(question.type, question.subjectId)}
                       </span>
                       {isMockExam && flaggedSet.has(question.id) && (
                         <>

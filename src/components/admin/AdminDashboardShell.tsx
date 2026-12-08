@@ -17,6 +17,9 @@ import {
   HardDrive,
   History,
   Settings,
+  Trophy,
+  Target,
+  Gamepad2,
   Search,
   Menu,
   X,
@@ -69,6 +72,9 @@ import {
   AdminQualityAuditSection,
   AdminSettingsSection,
 } from './AdminSystemSections';
+import { AdminGamificationSection } from './AdminGamificationSection';
+import { AdminQuestManagerSection } from './AdminQuestManagerSection';
+import { AdminMiniGameManagerSection } from './AdminMiniGameManagerSection';
 
 interface AdminDashboardShellProps {
   sessions: SavedSession[];
@@ -121,6 +127,9 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
       { id: 'quality_audit', label: 'Kiểm định ngân hàng câu hỏi', icon: ClipboardCheck },
       { id: 'backup_restore', label: 'Sao lưu và khôi phục', icon: HardDrive },
       { id: 'activity_logs', label: 'Nhật ký hoạt động', icon: History },
+      { id: 'quests', label: 'Quản lý Nhiệm vụ', icon: Target },
+      { id: 'minigames', label: 'Quản lý Mini Game', icon: Gamepad2 },
+      { id: 'gamification', label: 'Cài đặt Gamification', icon: Trophy },
       { id: 'settings', label: 'Cài đặt hệ thống', icon: Settings },
     ],
   },
@@ -742,6 +751,9 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           {activeSection === 'quality_audit' && <AdminQualityAuditSection {...commonProps} />}
           {activeSection === 'backup_restore' && <AdminBackupRestoreSection {...commonProps} />}
           {activeSection === 'activity_logs' && <AdminActivityLogsSection {...commonProps} />}
+          {activeSection === 'quests' && <AdminQuestManagerSection />}
+          {activeSection === 'minigames' && <AdminMiniGameManagerSection />}
+          {activeSection === 'gamification' && <AdminGamificationSection />}
           {activeSection === 'settings' && <AdminSettingsSection {...commonProps} />}
         </main>
       </div>

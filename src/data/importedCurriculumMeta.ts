@@ -175,6 +175,66 @@ export const IMPORTED_TOPICS: TopicMeta[] = [
     description:
       'Toán nhiều bước, bài toán mua bán thừa – thiếu, yếu tố xác suất và suy luận logic nguyên lí Dirichlet.',
   },
+
+  // =========================================================================
+  // TIẾNG ANH 4 — ĐỀ CƯƠNG ÔN TẬP HỌC KÌ I (PHÂN CHIA THEO DẠNG BÀI)
+  // =========================================================================
+  {
+    id: 'ta_cd1_tu_vung_chinh_ta',
+    subjectId: 'tieng_anh',
+    order: 1,
+    title: 'Chuyên đề 1: Từ vựng — Sắp xếp chữ cái & Điền chữ còn thiếu',
+    description:
+      'Luyện chính tả từ vựng Units 1–10 gồm tên quốc gia, môn học, hoạt động hằng ngày và các thứ trong tuần (Parts 1, 6, 8, 19).',
+  },
+  {
+    id: 'ta_cd2_dong_ho_thoi_gian',
+    subjectId: 'tieng_anh',
+    order: 2,
+    title: 'Chuyên đề 2: Xem đồng hồ & Nói giờ tiếng Anh',
+    description:
+      'Quan sát mặt đồng hồ kim đọc giờ tiếng Anh và đọc giờ tiếng Anh chọn đúng mặt đồng hồ (Parts 4, 5).',
+  },
+  {
+    id: 'ta_cd3_trac_nghiem_ngu_phap',
+    subjectId: 'tieng_anh',
+    order: 3,
+    title: 'Chuyên đề 3: Trắc nghiệm Ngữ pháp & Chọn từ khác loại',
+    description:
+      'Luyện mẫu câu hỏi giờ, sinh hoạt, phân loại từ vựng (Odd one out) và trắc nghiệm ngữ pháp tổng hợp Units 1–10 (Parts 7, 9, 25).',
+  },
+  {
+    id: 'ta_cd4_sap_xep_cau',
+    subjectId: 'tieng_anh',
+    order: 4,
+    title: 'Chuyên đề 4: Sắp xếp từ thành câu hoàn chỉnh',
+    description:
+      'Thực hành ghép thẻ từ thành câu hỏi và câu trả lời chuẩn ngữ pháp về quốc tịch, thứ ngày, sinh nhật và khả năng (Parts 2, 13, 14).',
+  },
+  {
+    id: 'ta_cd5_dien_tu_chia_tu_sua_loi',
+    subjectId: 'tieng_anh',
+    order: 5,
+    title: 'Chuyên đề 5: Điền từ, Chia dạng từ & Tìm sửa lỗi sai',
+    description:
+      'Luyện động từ to be (is/isn\'t/are/aren\'t, was/were), điền từ theo ngữ cảnh, chia danh từ số nhiều và sửa lỗi ngữ pháp (Parts 15, 18, 20, 21, 23).',
+  },
+  {
+    id: 'ta_cd6_nhin_tranh_noi_cap',
+    subjectId: 'tieng_anh',
+    order: 6,
+    title: 'Chuyên đề 6: Nhìn tranh, Nối cặp & Đánh dấu Đúng/Sai',
+    description:
+      'Quan sát tranh minh họa hoàn thành câu, nối câu hỏi – câu trả lời, ghép 16 thẻ tranh từ vựng và đánh dấu Tick/Cross (Parts 10, 12, 22, 24).',
+  },
+  {
+    id: 'ta_cd7_doc_hieu_dich_cau',
+    subjectId: 'tieng_anh',
+    order: 7,
+    title: 'Chuyên đề 7: Đọc hiểu đoạn văn & Dịch câu sang tiếng Anh',
+    description:
+      'Dịch câu giao tiếp Việt–Anh, đọc đoạn văn trả lời câu hỏi, điền từ vào chỗ trống và xác định Đúng/Sai theo bài đọc (Parts 3, 11, 16, 17).',
+  },
 ];
 
 export const IMPORTED_LESSONS: LessonMeta[] = [
@@ -732,6 +792,235 @@ export const IMPORTED_LESSONS: LessonMeta[] = [
     summary: 'Nhận biết sự kiện chắc chắn – có thể – không thể và suy luận số bút đỏ, bút xanh theo nguyên lí Dirichlet.',
     estimatedMinutes: 12,
   },
+
+  // =========================================================================
+  // TIẾNG ANH 4 — 25 BÀI HỌC THEO DẠNG BÀI (PARTS 1–25)
+  // =========================================================================
+  {
+    id: 'ta_b1_xep_chu_quoc_gia',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd1_tu_vung_chinh_ta',
+    order: 1,
+    title: 'Dạng 1A. Sắp xếp chữ cái thành tên quốc gia (Part 1)',
+    summary: 'Ôn chính tả 8 tên quốc gia quen thuộc: England, Britain, Japan, Australia, Vietnam, Malaysia, Thailand, France.',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b2_xep_chu_mon_hoc',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd1_tu_vung_chinh_ta',
+    order: 2,
+    title: 'Dạng 1B. Sắp xếp chữ cái thành tên môn học (Part 19)',
+    summary: 'Sắp xếp chữ cái tạo thành 6 môn học: Music, English, Science, Maths, Art, Vietnamese.',
+    estimatedMinutes: 6,
+  },
+  {
+    id: 'ta_b3_dien_chu_con_thieu_1',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd1_tu_vung_chinh_ta',
+    order: 3,
+    title: 'Dạng 1C. Điền chữ cái còn thiếu — Sinh hoạt & Quốc gia (Part 6)',
+    summary: 'Hoàn thiện chính tả 16 từ và cụm từ về hoạt động hằng ngày, bữa ăn, món ăn, thể thao và tên nước.',
+    estimatedMinutes: 12,
+  },
+  {
+    id: 'ta_b4_dien_chu_con_thieu_2',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd1_tu_vung_chinh_ta',
+    order: 4,
+    title: 'Dạng 1D. Điền chữ cái còn thiếu — Thứ trong tuần & Hoạt động (Part 8)',
+    summary: 'Hoàn thiện chính tả các thứ trong tuần (Monday, Wednesday, Sunday) và cụm hoạt động thường gặp.',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b5_xem_dong_ho_viet_gio',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd2_dong_ho_thoi_gian',
+    order: 5,
+    title: 'Dạng 2A. Quan sát đồng hồ và chọn giờ tiếng Anh (Part 4)',
+    summary: 'Đọc đúng 6 mặt đồng hồ kim theo mẫu giờ chẵn (o\'clock), giờ rưỡi (thirty) và giờ lẻ (forty-five).',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b6_doc_gio_chon_dong_ho',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd2_dong_ho_thoi_gian',
+    order: 6,
+    title: 'Dạng 2B. Đọc giờ tiếng Anh và chọn mặt đồng hồ đúng (Part 5)',
+    summary: 'Đọc giờ viết bằng chữ tiếng Anh và chọn mặt đồng hồ có vị trí kim giờ – kim phút chính xác.',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b7_trac_nghiem_gio_sinh_hoat',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd3_trac_nghiem_ngu_phap',
+    order: 7,
+    title: 'Dạng 3A. Trắc nghiệm hỏi giờ & sinh hoạt hằng ngày (Part 7)',
+    summary: 'Luyện 10 câu trắc nghiệm mẫu câu What time is it?, What time do/does..., giới từ "at" và bữa ăn.',
+    estimatedMinutes: 10,
+  },
+  {
+    id: 'ta_b8_chon_tu_khac_loai',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd3_trac_nghiem_ngu_phap',
+    order: 8,
+    title: 'Dạng 3B. Chọn từ khác loại — Odd one out (Part 9)',
+    summary: 'Phân biệt nhóm từ theo chủ đề: buổi trong ngày, thứ trong tuần, đồ ăn và màu sắc.',
+    estimatedMinutes: 6,
+  },
+  {
+    id: 'ta_b9_trac_nghiem_tong_hop',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd3_trac_nghiem_ngu_phap',
+    order: 9,
+    title: 'Dạng 3C. Trắc nghiệm ngữ pháp tổng hợp Units 1–10 (Part 25)',
+    summary: 'Tổng hợp 10 câu hỏi về động từ to be, hỏi tuổi, How many, can, Would you like và từ để hỏi.',
+    estimatedMinutes: 10,
+  },
+  {
+    id: 'ta_b10_xep_cau_co_ban',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd4_sap_xep_cau',
+    order: 10,
+    title: 'Dạng 4A. Sắp xếp câu về quốc tịch, môn học & ăn uống (Part 2)',
+    summary: 'Ghép thẻ từ thành 5 câu chuẩn cấu trúc Units 1–4.',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b11_xep_cau_thu_ngay_sinh_nhat',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd4_sap_xep_cau',
+    order: 11,
+    title: 'Dạng 4B. Sắp xếp câu về thứ, sinh nhật & bạn bè (Part 13)',
+    summary: 'Ghép thẻ từ thành 6 câu hỏi – đáp về thứ trong tuần, tháng sinh nhật và hoạt động cuối tuần.',
+    estimatedMinutes: 10,
+  },
+  {
+    id: 'ta_b12_xep_cau_kha_nang_hoat_dong',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd4_sap_xep_cau',
+    order: 12,
+    title: 'Dạng 4C. Sắp xếp câu với "can" & lịch hoạt động (Part 14)',
+    summary: 'Ghép thẻ từ thành 7 câu hỏi và câu khẳng định về khả năng (can) và lịch chơi đàn, đá bóng.',
+    estimatedMinutes: 10,
+  },
+  {
+    id: 'ta_b13_dong_tu_tobe_hien_tai',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd5_dien_tu_chia_tu_sua_loi',
+    order: 13,
+    title: 'Dạng 5A. Điền "is / isn\'t / are / aren\'t" (Part 15)',
+    summary: 'Phân biệt chủ ngữ số ít – số nhiều và chọn đúng cặp khẳng định – phủ định của động từ to be.',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b14_chon_tu_hoan_thanh_cau',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd5_dien_tu_chia_tu_sua_loi',
+    order: 14,
+    title: 'Dạng 5B. Chọn từ trong khung hoàn thành câu (Part 18)',
+    summary: 'Vận dụng 6 từ vựng trọng tâm (has, like, can, subject, subjects, name) điền vào ngữ cảnh phù hợp.',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b15_tim_va_sua_loi_sai',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd5_dien_tu_chia_tu_sua_loi',
+    order: 15,
+    title: 'Dạng 5C. Tìm lỗi sai và sửa lại cho đúng (Part 20)',
+    summary: 'Phát hiện 5 lỗi ngữ pháp phổ biến: hòa hợp chủ–vị, How many/much, There is/are, do/does và What\'s.',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b16_chia_danh_tu_so_nhieu',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd5_dien_tu_chia_tu_sua_loi',
+    order: 16,
+    title: 'Dạng 5D. Chia danh từ số ít – số nhiều (Part 21)',
+    summary: 'Nhận biết dấu hiệu số ít (does) và số nhiều (How many, Those are, these, two) để chia đúng danh từ.',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b17_dong_tu_was_were',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd5_dien_tu_chia_tu_sua_loi',
+    order: 17,
+    title: 'Dạng 5E. Nhìn tranh điền "was" hoặc "were" (Part 23)',
+    summary: 'Luyện thì quá khứ đơn (Unit 10) với các địa điểm zoo, countryside, beach, campsite.',
+    estimatedMinutes: 6,
+  },
+  {
+    id: 'ta_b18_nhin_tranh_hoan_thanh_cau',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd6_nhin_tranh_noi_cap',
+    order: 18,
+    title: 'Dạng 6A. Nhìn tranh hoàn thành câu (Part 10)',
+    summary: 'Quan sát 6 tranh minh họa quốc kì và hoạt động cuối tuần để điền đúng từ/cụm từ còn thiếu.',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b19_noi_hoi_dap',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd6_nhin_tranh_noi_cap',
+    order: 19,
+    title: 'Dạng 6B. Nối câu hỏi với câu trả lời tương ứng (Part 12)',
+    summary: 'Ghép 5 cặp câu hỏi – trả lời về thứ, hoạt động, giờ, sinh nhật và ngày tháng.',
+    estimatedMinutes: 6,
+  },
+  {
+    id: 'ta_b20_noi_tranh_tu_vung',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd6_nhin_tranh_noi_cap',
+    order: 20,
+    title: 'Dạng 6C. Ghép 16 tranh với từ vựng tiếng Anh (Part 22)',
+    summary: 'Thực hành 4 bảng nối tranh với từ vựng về môn học, môn thể thao, tháng trong năm và hoạt động.',
+    estimatedMinutes: 10,
+  },
+  {
+    id: 'ta_b21_nhin_tranh_tick_cross',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd6_nhin_tranh_noi_cap',
+    order: 21,
+    title: 'Dạng 6D. Nhìn tranh đánh dấu Đúng (✓) hay Sai (×) (Part 24)',
+    summary: 'Đối chiếu câu mô tả địa điểm kì nghỉ với 4 tranh minh họa để xác định Đúng (Tick) hoặc Sai (Cross).',
+    estimatedMinutes: 6,
+  },
+  {
+    id: 'ta_b22_dich_cau_tieng_anh',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd7_doc_hieu_dich_cau',
+    order: 22,
+    title: 'Dạng 7A. Dịch câu giao tiếp sang tiếng Anh (Part 3)',
+    summary: 'Luyện dịch 5 mẫu câu chào hỏi và hỏi – đáp quê quán từ tiếng Việt sang tiếng Anh.',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b23_doc_hieu_tra_loi_nhi',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd7_doc_hieu_dich_cau',
+    order: 23,
+    title: 'Dạng 7B. Đọc hiểu lịch sinh hoạt của Nhi (Part 11)',
+    summary: 'Đọc đoạn văn về lịch đi học và chơi cầu lông của bạn Nhi rồi trả lời 3 câu hỏi.',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b24_doc_hieu_dien_tu_linh',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd7_doc_hieu_dich_cau',
+    order: 24,
+    title: 'Dạng 7C. Đọc hiểu tiệc sinh nhật của Linh (Part 16)',
+    summary: 'Đọc đoạn văn mô tả bữa tiệc sinh nhật của Linh và điền thông tin còn thiếu vào 4 câu.',
+    estimatedMinutes: 8,
+  },
+  {
+    id: 'ta_b25_doc_hieu_dung_sai_alice',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd7_doc_hieu_dich_cau',
+    order: 25,
+    title: 'Dạng 7D. Đọc hiểu về Alice và bạn bè — True / False (Part 17)',
+    summary: 'Đọc đoạn văn giới thiệu Alice, Thu Huyền, Jack, Maria và chọn Đúng/Sai cho 5 nhận định.',
+    estimatedMinutes: 8,
+  },
 ];
 
 // =========================================================================
@@ -912,9 +1201,23 @@ const TOAN_VIOLYMPIC_EXAMS: ExamMeta[] = [
   },
 ];
 
+const TIENG_ANH_HK1_EXAMS: ExamMeta[] = [
+  {
+    id: 'ta_dc_hk1_full',
+    subjectId: 'tieng_anh',
+    code: 'Đề cương HK1 · 25 Phần',
+    title: 'Đề cương Ôn tập Học kì I – Tiếng Anh 4',
+    description:
+      'Trọn bộ 25 phần ôn tập Học kì I (Units 1–10): từ vựng, xem đồng hồ, ngữ pháp, sắp xếp câu, điền từ, chia danh từ, sửa lỗi, nối tranh và đọc hiểu.',
+    durationMinutes: 60,
+    difficulty: 'co_ban',
+  },
+];
+
 export const IMPORTED_EXAMS: ExamMeta[] = [
   ...TOAN_PDF_EXAMS,
   ...TIENG_VIET_PDF_EXAMS,
+  ...TIENG_ANH_HK1_EXAMS,
   ...KHOA_HOC_PDF_EXAMS,
   ...LICH_SU_PDF_EXAMS,
   ...CONG_NGHE_PDF_EXAMS,

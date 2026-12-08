@@ -57,13 +57,23 @@ export function isFreeFormConvenientCalc(question: ConvenientCalcQuestion): bool
 }
 
 /**
- * Fisher-Yates shuffle returning a new array of IDs
+ * Fisher-Yates shuffle returning a new array of IDs.
+ * When ensureDifferent is true and there are at least 2 distinct items,
+ * guarantees the returned order differs from the input order.
  */
-export function shuffleIds(ids: string[]): string[] {
+export function shuffleIds(ids: string[], ensureDifferent = false): string[] {
   const copy = [...ids];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  if (
+    ensureDifferent &&
+    copy.length > 1 &&
+    copy.every((id, idx) => id === ids[idx])
+  ) {
+    const first = copy.shift();
+    if (first !== undefined) copy.push(first);
   }
   return copy;
 }
@@ -136,11 +146,58 @@ function normalizeEnglishSentence(input: string): string {
   return input
     .trim()
     .toLowerCase()
-    .replace(/[’‘]/g, "'")
+    .replace(/[’‘`]/g, "'")
+    .replace(/[–—]/g, '-')
     .replace(/\s+([.,!?;:])/g, '$1')
     .replace(/[.,!?;:]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function normalizeEnglishFlexible(input: string): string {
+  return input
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/[–—-]/g, ' ')
+    .replace(/\bi'm\b/g, 'i am')
+    .replace(/\bhe's\b/g, 'he is')
+    .replace(/\bshe's\b/g, 'she is')
+    .replace(/\bit's\b/g, 'it is')
+    .replace(/\bwhat's\b/g, 'what is')
+    .replace(/\bwhen's\b/g, 'when is')
+    .replace(/\bwhere's\b/g, 'where is')
+    .replace(/\bthey're\b/g, 'they are')
+    .replace(/\bwe're\b/g, 'we are')
+    .replace(/\byou're\b/g, 'you are')
+    .replace(/\bdon't\b/g, 'do not')
+    .replace(/\bdoesn't\b/g, 'does not')
+    .replace(/\bisn't\b/g, 'is not')
+    .replace(/\baren't\b/g, 'are not')
+    .replace(/\bcan't\b/g, 'cannot')
+    .replace(/\bviet nam\b/g, 'vietnam')
+    .replace(/[.,!?;:"()[\]{}]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function matchesEnglishFillAnswer(
+  userValue: string,
+  accepted: string[],
+): boolean {
+  const normUser = normalizeEnglishFlexible(userValue);
+  if (!normUser) return false;
+  const compactUser = normUser.replace(/\s+/g, '');
+  return accepted.some((acc) => {
+    const normAcc = normalizeEnglishFlexible(acc);
+    if (!normAcc) return false;
+    if (normAcc === normUser) return true;
+    // Allow missing-letter answers typed with or without spaces/commas (e.g., "g u" or "gu")
+    if (compactUser.length > 0 && compactUser === normAcc.replace(/\s+/g, '')) {
+      return true;
+    }
+    return false;
+  });
 }
 
 function stripIntegerThousandsSeparators(input: string): string {
@@ -264,6 +321,10 @@ export function gradeQuestion(
     case 'multi_part_choice': {
       const selections =
         answer?.kind === 'multi_part_choice' ? answer.selections : {};
+      const trueLabel =
+        question.trueLabel ?? (question.subjectId === 'tieng_anh' ? 'True' : 'Đúng');
+      const falseLabel =
+        question.falseLabel ?? (question.subjectId === 'tieng_anh' ? 'False' : 'Sai');
       for (const stmt of question.statements) {
         const picked = selections[stmt.id];
         const isCorrect = picked === stmt.isTrue;
@@ -274,8 +335,8 @@ export function gradeQuestion(
           max: stmt.points,
           isCorrect,
           userDisplay:
-            picked === undefined ? 'Chưa chọn' : picked ? 'Đúng' : 'Sai',
-          expectedDisplay: stmt.isTrue ? 'Đúng' : 'Sai',
+            picked === undefined ? 'Chưa chọn' : picked ? trueLabel : falseLabel,
+          expectedDisplay: stmt.isTrue ? trueLabel : falseLabel,
           note: stmt.explanation,
         });
       }
@@ -343,9 +404,12 @@ export function gradeQuestion(
         });
       } else {
         const stepValues = ans?.stepValues ?? {};
+        const isEnglishFill = question.subjectId === 'tieng_anh';
         for (const step of question.steps) {
           const userVal = stepValues[step.id] ?? '';
-          const isCorrect = matchesMathAnswer(userVal, step.acceptedAnswers);
+          const isCorrect = isEnglishFill
+            ? matchesEnglishFillAnswer(userVal, step.acceptedAnswers)
+            : matchesMathAnswer(userVal, step.acceptedAnswers);
           items.push({
             id: step.id,
             label: step.label,

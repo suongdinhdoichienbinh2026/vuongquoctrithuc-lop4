@@ -24,6 +24,9 @@ export type AdminSectionId =
   | 'quality_audit'
   | 'backup_restore'
   | 'activity_logs'
+  | 'quests'
+  | 'minigames'
+  | 'gamification'
   | 'settings';
 
 export type ModerationStatus = 'approved' | 'pending' | 'needs_revision';

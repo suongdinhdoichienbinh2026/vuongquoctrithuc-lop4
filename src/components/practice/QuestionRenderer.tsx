@@ -6,7 +6,9 @@ import {
   RotateCcw,
   Link2,
   Unlink,
+  ZoomIn,
 } from 'lucide-react';
+import { ImageZoomModal } from './ImageZoomModal';
 import {
   ConvenientCalcAnswer,
   DragDropAnswer,
@@ -51,6 +53,7 @@ interface QuestionRendererProps {
   isChecked: boolean;
   gradeResult?: QuestionGradeResult;
   onChangeAnswer: (next: UserAnswer) => void;
+  onZoomImage?: (imageUrl: string, caption?: string) => void;
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -91,12 +94,25 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   isChecked,
   gradeResult,
   onChangeAnswer,
+  onZoomImage,
 }) => {
   const [selectedDragItemId, setSelectedDragItemId] = useState<string | null>(null);
   const [selectedMatchLeftId, setSelectedMatchLeftId] = useState<string | null>(null);
+  const [localZoom, setLocalZoom] = useState<{ url: string; caption?: string } | null>(null);
+
+  const openZoom = (url: string, caption?: string) => {
+    if (onZoomImage) {
+      onZoomImage(url, caption);
+    } else {
+      setLocalZoom({ url, caption });
+    }
+  };
 
   const orderedRightPairIds = useMemo(() => {
     if (question.type !== 'matching_pairs') return [];
+    if (optionOrder && optionOrder.length === question.pairs.length) {
+      return optionOrder;
+    }
     if (question.rightOrder && question.rightOrder.length === question.pairs.length) {
       return question.rightOrder;
     }
@@ -104,7 +120,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       question.pairs.map((p) => p.id),
       question.id,
     );
-  }, [question]);
+  }, [optionOrder, question]);
 
   // =========================================================================
   // 1. Multiple Choice (supports both text options and picture-choice grids)
@@ -164,13 +180,39 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               } ${containerStyle}`}
             >
               {opt.imageUrl && (
-                <div className="w-full h-40 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-2">
+                <div className="relative w-full h-44 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-2">
                   <img
                     src={opt.imageUrl}
                     alt={opt.text || `Phương án ${OPTION_LETTERS[idx] ?? idx + 1}`}
                     referrerPolicy="no-referrer"
                     className="max-h-full max-w-full object-contain rounded-lg"
                   />
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openZoom(
+                        opt.imageUrl!,
+                        opt.text || `Phương án ${OPTION_LETTERS[idx] ?? idx + 1}`,
+                      );
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openZoom(
+                          opt.imageUrl!,
+                          opt.text || `Phương án ${OPTION_LETTERS[idx] ?? idx + 1}`,
+                        );
+                      }
+                    }}
+                    title="Phóng to hình"
+                    className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900/75 hover:bg-sky-700 text-white text-xs font-bold cursor-zoom-in transition-colors"
+                  >
+                    <ZoomIn className="w-3.5 h-3.5" />
+                    <span>Phóng to</span>
+                  </span>
                 </div>
               )}
               <div className="w-full flex items-center gap-3.5">
@@ -216,6 +258,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   if (question.type === 'multi_part_choice') {
     const selections =
       answer?.kind === 'multi_part_choice' ? answer.selections : {};
+    const trueLabel =
+      question.trueLabel ?? (question.subjectId === 'tieng_anh' ? 'True' : 'Đúng');
+    const falseLabel =
+      question.falseLabel ?? (question.subjectId === 'tieng_anh' ? 'False' : 'Sai');
 
     const handlePick = (stmtId: string, val: boolean) => {
       onChangeAnswer({
@@ -259,7 +305,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                         : 'bg-slate-50 border-slate-300 text-slate-800 hover:border-sky-500'
                     }`}
                   >
-                    Đúng
+                    {trueLabel}
                   </button>
                   <button
                     type="button"
@@ -271,7 +317,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                         : 'bg-slate-50 border-slate-300 text-slate-800 hover:border-sky-500'
                     }`}
                   >
-                    Sai
+                    {falseLabel}
                   </button>
                 </div>
               </div>
@@ -285,7 +331,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   )}
                   <div className="text-slate-800 leading-relaxed">
                     <span className="font-bold">
-                      Đáp án: {stmt.isTrue ? 'Đúng' : 'Sai'} ({isCorrect ? `+${stmt.points}` : '0'}/{stmt.points} điểm)
+                      Đáp án: {stmt.isTrue ? trueLabel : falseLabel} ({isCorrect ? `+${stmt.points}` : '0'}/{stmt.points} điểm)
                     </span>{' '}
                     — {stmt.explanation}
                   </div>
@@ -430,7 +476,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       );
     }
 
-    // Multi-part fill-in items (Ý a / Ý b: đổi đơn vị đo, sắp xếp & làm tròn)
+    // Multi-part fill-in items (Ý a / Ý b: đổi đơn vị đo, sắp xếp & làm tròn, hoặc Tiếng Anh tự luận điền từ / gạch chân lỗi sai)
     const updateStep = (stepId: string, val: string) => {
       onChangeAnswer({
         kind: 'convenient_calc',
@@ -439,15 +485,62 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       });
     };
 
+    const isEnglishFill = question.subjectId === 'tieng_anh';
     const hasExpression = question.expression.trim().length > 0;
     const expressionLines = hasExpression ? splitSubPartLines(question.expression) : [];
+    const underlineTokens = question.underlineSentence
+      ? question.underlineSentence.trim().split(/\s+/)
+      : [];
+    const mistakeStepId = question.steps[0]?.id;
+    const currentMistakeVal = (mistakeStepId ? current.stepValues[mistakeStepId] : '') ?? '';
+    const cleanTokenWord = (tok: string) => tok.replace(/^[.,!?;:"'()]+|[.,!?;:"'()]+$/g, '');
 
     return (
       <div className="space-y-4">
-        {hasExpression && (
+        {question.underlineSentence && underlineTokens.length > 0 && (
+          <div className="rounded-2xl bg-rose-50/70 border-2 border-rose-200 p-4 sm:p-5 space-y-3">
+            <p className="text-sm font-bold text-rose-900">
+              Bấm trực tiếp vào từ bị sai trong câu dưới đây để gạch chân (Underline the mistake):
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {underlineTokens.map((tok, idx) => {
+                const bare = cleanTokenWord(tok);
+                const isSelectedWord =
+                  currentMistakeVal.trim().length > 0 &&
+                  cleanTokenWord(currentMistakeVal.trim()).toLowerCase() === bare.toLowerCase();
+                return (
+                  <button
+                    key={`${tok}_${idx}`}
+                    type="button"
+                    disabled={isChecked}
+                    onClick={() => {
+                      if (!mistakeStepId || isChecked) return;
+                      updateStep(mistakeStepId, bare);
+                    }}
+                    className={`px-3 py-2 rounded-xl border-2 text-lg sm:text-xl font-bold transition-all cursor-pointer disabled:cursor-default ${
+                      isSelectedWord
+                        ? 'bg-rose-100 border-rose-500 text-rose-800 underline decoration-rose-600 decoration-wavy decoration-2 underline-offset-4 shadow-xs'
+                        : 'bg-white border-slate-300 text-slate-900 hover:border-rose-400 hover:bg-rose-50/60'
+                    }`}
+                  >
+                    {tok}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {hasExpression && !question.underlineSentence && (
           <div className="rounded-2xl bg-sky-50 border-2 border-sky-300 px-5 py-4">
             {expressionLines.length > 1 ? (
-              <div className="flex flex-col items-start gap-2.5 w-fit mx-auto text-left font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums leading-relaxed">
+              <div
+                className={`flex flex-col items-start gap-2.5 w-fit mx-auto text-left text-lg sm:text-xl font-bold text-slate-900 leading-relaxed ${
+                  isEnglishFill && !question.expression.includes('__')
+                    ? 'font-sans'
+                    : 'font-mono tabular-nums tracking-wider'
+                }`}
+              >
                 {expressionLines.map((line, idx) => (
                   <p key={idx} className="m-0">
                     {line}
@@ -455,7 +548,13 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 ))}
               </div>
             ) : (
-              <p className="text-center font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums leading-relaxed">
+              <p
+                className={`text-center text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed ${
+                  isEnglishFill && !question.expression.includes('__')
+                    ? 'font-sans'
+                    : 'font-mono tabular-nums tracking-wider'
+                }`}
+              >
                 {question.expression}
               </p>
             )}
@@ -490,12 +589,18 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   value={val}
                   onChange={(e) => updateStep(step.id, e.target.value)}
                   placeholder={step.placeholder}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-slate-400 bg-white font-mono text-base sm:text-lg font-semibold text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100"
+                  className={`w-full px-4 py-3 rounded-xl border-2 border-slate-400 bg-white text-base sm:text-lg font-semibold text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 ${
+                    isEnglishFill ? 'font-sans' : 'font-mono'
+                  }`}
                 />
                 {isChecked && gradedItem && (
                   <p className="mt-2.5 text-sm sm:text-base font-medium text-slate-800">
                     Đáp án chuẩn:{' '}
-                    <span className="font-mono font-bold text-emerald-800">
+                    <span
+                      className={`font-bold text-emerald-800 ${
+                        isEnglishFill ? 'font-sans' : 'font-mono'
+                      }`}
+                    >
                       {step.displayAnswer}
                     </span>
                   </p>
@@ -1026,14 +1131,36 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     >
                       {idx + 1}
                     </span>
-                    <div className="flex-1 space-y-2">
+                    <div className="flex-1 space-y-2.5">
                       {pair.leftImageUrl && (
-                        <img
-                          src={pair.leftImageUrl}
-                          alt={pair.leftText}
-                          referrerPolicy="no-referrer"
-                          className="h-20 w-auto rounded-lg object-contain border border-slate-200 bg-white"
-                        />
+                        <div className="relative inline-block">
+                          <img
+                            src={pair.leftImageUrl}
+                            alt={pair.leftText}
+                            referrerPolicy="no-referrer"
+                            className="h-32 sm:h-40 w-auto max-w-full rounded-xl object-contain border border-slate-200 bg-white p-1"
+                          />
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openZoom(pair.leftImageUrl!, pair.leftText);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                openZoom(pair.leftImageUrl!, pair.leftText);
+                              }
+                            }}
+                            title="Bấm để phóng to hình"
+                            className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900/80 hover:bg-sky-700 text-white text-xs font-bold cursor-zoom-in transition-colors shadow-xs"
+                          >
+                            <ZoomIn className="w-3.5 h-3.5" />
+                            <span>Phóng to</span>
+                          </span>
+                        </div>
                       )}
                       <span className="block text-base sm:text-lg font-bold leading-snug">
                         {pair.leftText}
@@ -1110,14 +1237,36 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     </span>
                   )}
 
-                  <div className="flex-1 space-y-2">
+                  <div className="flex-1 space-y-2.5">
                     {pair.rightImageUrl && (
-                      <img
-                        src={pair.rightImageUrl}
-                        alt={pair.rightText}
-                        referrerPolicy="no-referrer"
-                        className="h-20 w-auto rounded-lg object-contain border border-slate-200 bg-white"
-                      />
+                      <div className="relative inline-block">
+                        <img
+                          src={pair.rightImageUrl}
+                          alt={pair.rightText}
+                          referrerPolicy="no-referrer"
+                          className="h-32 sm:h-40 w-auto max-w-full rounded-xl object-contain border border-slate-200 bg-white p-1"
+                        />
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openZoom(pair.rightImageUrl!, pair.rightText);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              openZoom(pair.rightImageUrl!, pair.rightText);
+                            }
+                          }}
+                          title="Bấm để phóng to hình"
+                          className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900/80 hover:bg-sky-700 text-white text-xs font-bold cursor-zoom-in transition-colors shadow-xs"
+                        >
+                          <ZoomIn className="w-3.5 h-3.5" />
+                          <span>Phóng to</span>
+                        </span>
+                      </div>
                     )}
                     <span className="block text-base sm:text-lg font-semibold leading-snug">
                       {pair.rightText}
@@ -1195,6 +1344,14 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             {question.modelAnswer}
           </p>
         </div>
+      )}
+
+      {!onZoomImage && (
+        <ImageZoomModal
+          imageUrl={localZoom?.url ?? null}
+          caption={localZoom?.caption}
+          onClose={() => setLocalZoom(null)}
+        />
       )}
     </div>
   );

@@ -1,0 +1,504 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  Unsubscribe,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import { auth, db, handleFirestoreError, OperationType } from '../../firebase/config';
+import { writeAdminLogDoc } from '../../firebase/sharedDbService';
+import {
+  AchievementDefinitionRecord,
+  LevelDefinitionRecord,
+  PlayerAchievementRecord,
+  PlayerProfileRecord,
+  RewardEventRecord,
+  RewardSettingsRecord,
+  XpTransactionRecord,
+} from './gamificationTypes';
+import { sanitizeRewardEventId } from './gamificationEngine';
+
+export const GAMIFICATION_COLLECTIONS = {
+  playerProfiles: 'playerProfiles',
+  xpTransactions: 'xpTransactions',
+  levelDefinitions: 'levelDefinitions',
+  achievementDefinitions: 'achievementDefinitions',
+  playerAchievements: 'playerAchievements',
+  rewardEvents: 'rewardEvents',
+  rewardSettings: 'rewardSettings',
+} as const;
+
+function tsToIso(val: unknown): string {
+  if (val instanceof Timestamp) return val.toDate().toISOString();
+  if (typeof val === 'string' && val.length > 0) return val;
+  return new Date().toISOString();
+}
+
+/**
+ * Subscribe to published global RewardSettings so every student device
+ * automatically uses the Owner's live XP amounts, caps, and toggles.
+ */
+export function subscribePublishedRewardSettings(
+  onUpdate: (settings: RewardSettingsRecord | null) => void,
+): Unsubscribe {
+  const ref = doc(db, GAMIFICATION_COLLECTIONS.rewardSettings, 'global');
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (!snap.exists()) {
+        onUpdate(null);
+        return;
+      }
+      const d = snap.data();
+      if (d.status !== 'published') {
+        onUpdate(null);
+        return;
+      }
+      onUpdate({
+        id: String(d.id ?? 'global'),
+        enabled: Boolean(d.enabled),
+        xpRewards: d.xpRewards,
+        enabledRules: d.enabledRules,
+        starRewards: d.starRewards,
+        maxRepeatRewardsPerDay: Number(d.maxRepeatRewardsPerDay ?? 3),
+        dailyXpCap: Number(d.dailyXpCap ?? 1500),
+        status: d.status,
+        updatedAtIso: tsToIso(d.updatedAt),
+      });
+    },
+    (err) => {
+      console.warn('RewardSettings snapshot fallback to defaults:', err.message);
+      onUpdate(null);
+    },
+  );
+}
+
+/**
+ * Subscribe to published 8-level definitions.
+ */
+export function subscribePublishedLevelDefinitions(
+  onUpdate: (levels: LevelDefinitionRecord[]) => void,
+): Unsubscribe {
+  const q = query(
+    collection(db, GAMIFICATION_COLLECTIONS.levelDefinitions),
+    where('status', '==', 'published'),
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: LevelDefinitionRecord[] = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: String(data.id ?? d.id),
+          level: Number(data.level ?? 1),
+          title: String(data.title ?? ''),
+          minXp: Number(data.minXp ?? 0),
+          badgeTier: data.badgeTier ?? 'sky',
+          congratsMessage: String(data.congratsMessage ?? ''),
+          unlockCosmeticId:
+            typeof data.unlockCosmeticId === 'string' && data.unlockCosmeticId.length > 0
+              ? data.unlockCosmeticId
+              : undefined,
+          status: data.status ?? 'published',
+          updatedAtIso: tsToIso(data.updatedAt),
+        };
+      });
+      onUpdate(list);
+    },
+    (err) => {
+      console.warn('LevelDefinitions snapshot fallback to defaults:', err.message);
+      onUpdate([]);
+    },
+  );
+}
+
+/**
+ * Subscribe to published achievement definitions.
+ */
+export function subscribePublishedAchievementDefinitions(
+  onUpdate: (achievements: AchievementDefinitionRecord[]) => void,
+): Unsubscribe {
+  const q = query(
+    collection(db, GAMIFICATION_COLLECTIONS.achievementDefinitions),
+    where('status', '==', 'published'),
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: AchievementDefinitionRecord[] = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: String(data.id ?? d.id),
+          code: String(data.code ?? d.id),
+          title: String(data.title ?? ''),
+          description: String(data.description ?? ''),
+          group: data.group ?? 'study',
+          tier: data.tier ?? 'sky',
+          conditionType: data.conditionType ?? 'total_completed_sessions',
+          conditionSubjectId:
+            typeof data.conditionSubjectId === 'string' &&
+            data.conditionSubjectId.length > 0
+              ? (data.conditionSubjectId as AchievementDefinitionRecord['conditionSubjectId'])
+              : undefined,
+          targetValue: Number(data.targetValue ?? 1),
+          xpReward: Number(data.xpReward ?? 30),
+          starReward: Number(data.starReward ?? 2),
+          isActive: Boolean(data.isActive ?? true),
+          order: Number(data.order ?? 1),
+          status: data.status ?? 'published',
+          updatedAtIso: tsToIso(data.updatedAt),
+        };
+      });
+      list.sort((a, b) => a.order - b.order);
+      onUpdate(list);
+    },
+    (err) => {
+      console.warn('AchievementDefinitions snapshot fallback to defaults:', err.message);
+      onUpdate([]);
+    },
+  );
+}
+
+/**
+ * Owner-only save global RewardSettings to Cloud Firestore.
+ */
+export async function saveRewardSettingsToCloud(
+  settings: RewardSettingsRecord,
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+  const ref = doc(db, GAMIFICATION_COLLECTIONS.rewardSettings, 'global');
+  try {
+    const snap = await getDoc(ref);
+    const payload = {
+      id: 'global',
+      enabled: settings.enabled,
+      xpRewards: settings.xpRewards,
+      enabledRules: settings.enabledRules,
+      starRewards: settings.starRewards,
+      maxRepeatRewardsPerDay: Math.max(1, Math.min(50, Math.round(settings.maxRepeatRewardsPerDay))),
+      dailyXpCap: Math.max(50, Math.min(10000, Math.round(settings.dailyXpCap))),
+      status: settings.status,
+      updatedAt: serverTimestamp(),
+    };
+    if (snap.exists()) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, {
+        ...payload,
+        createdAt: serverTimestamp(),
+      });
+    }
+    await writeAdminLogDoc({
+      section: 'Cài đặt Gamification',
+      action: 'Cập nhật cấu hình XP & Phần thưởng',
+      targetCollection: GAMIFICATION_COLLECTIONS.rewardSettings,
+      targetId: 'global',
+      detail: `Trạng thái: ${settings.enabled ? 'Đang bật' : 'Tạm tắt'}, giới hạn lặp/ngày: ${settings.maxRepeatRewardsPerDay}, trần XP/ngày: ${settings.dailyXpCap}.`,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'rewardSettings/global');
+  }
+}
+
+/**
+ * Owner-only upsert single LevelDefinition to Cloud Firestore.
+ */
+export async function saveLevelDefinitionToCloud(
+  levelDef: LevelDefinitionRecord,
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+  const safeId = sanitizeRewardEventId(levelDef.id || `level_${levelDef.level}`);
+  const ref = doc(db, GAMIFICATION_COLLECTIONS.levelDefinitions, safeId);
+  try {
+    const snap = await getDoc(ref);
+    const payload: Record<string, unknown> = {
+      id: safeId,
+      level: Math.max(1, Math.min(20, Math.round(levelDef.level))),
+      title: levelDef.title.trim().slice(0, 100),
+      minXp: Math.max(0, Math.min(100000, Math.round(levelDef.minXp))),
+      badgeTier: levelDef.badgeTier,
+      congratsMessage: levelDef.congratsMessage.trim().slice(0, 300),
+      status: levelDef.status,
+      updatedAt: serverTimestamp(),
+    };
+    if (levelDef.unlockCosmeticId) {
+      payload.unlockCosmeticId = sanitizeRewardEventId(levelDef.unlockCosmeticId);
+    }
+    if (snap.exists()) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `levelDefinitions/${safeId}`);
+  }
+}
+
+/**
+ * Owner-only upsert single AchievementDefinition to Cloud Firestore.
+ */
+export async function saveAchievementDefinitionToCloud(
+  ach: AchievementDefinitionRecord,
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+  const safeId = sanitizeRewardEventId(ach.id);
+  const ref = doc(db, GAMIFICATION_COLLECTIONS.achievementDefinitions, safeId);
+  try {
+    const snap = await getDoc(ref);
+    const payload: Record<string, unknown> = {
+      id: safeId,
+      code: sanitizeRewardEventId(ach.code).slice(0, 64),
+      title: ach.title.trim().slice(0, 120),
+      description: ach.description.trim().slice(0, 400),
+      group: ach.group,
+      tier: ach.tier,
+      conditionType: ach.conditionType,
+      targetValue: Math.max(1, Math.min(1000, Math.round(ach.targetValue))),
+      xpReward: Math.max(0, Math.min(1000, Math.round(ach.xpReward))),
+      starReward: Math.max(0, Math.min(50, Math.round(ach.starReward))),
+      isActive: Boolean(ach.isActive),
+      order: Math.max(1, Math.min(500, Math.round(ach.order))),
+      status: ach.status,
+      updatedAt: serverTimestamp(),
+    };
+    if (ach.conditionSubjectId) {
+      payload.conditionSubjectId = ach.conditionSubjectId;
+    }
+    if (snap.exists()) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `achievementDefinitions/${safeId}`);
+  }
+}
+
+/**
+ * Authenticated sync: append-only create for XpTransaction & RewardEvent (doc ID = eventId)
+ */
+export async function syncGamificationTransactionToCloud(
+  tx: XpTransactionRecord,
+  event: RewardEventRecord,
+  profile: PlayerProfileRecord,
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+
+  const safeEventId = sanitizeRewardEventId(`${user.uid}_${tx.eventId}`);
+  const txRef = doc(db, GAMIFICATION_COLLECTIONS.xpTransactions, safeEventId);
+  const evtRef = doc(db, GAMIFICATION_COLLECTIONS.rewardEvents, safeEventId);
+  const profRef = doc(db, GAMIFICATION_COLLECTIONS.playerProfiles, user.uid);
+
+  try {
+    const existingTx = await getDoc(txRef);
+    if (!existingTx.exists()) {
+      const txDoc: Record<string, unknown> = {
+        id: safeEventId,
+        eventId: sanitizeRewardEventId(tx.eventId),
+        userId: user.uid,
+        type: tx.type,
+        xpDelta: tx.xpDelta,
+        starDelta: tx.starDelta,
+        reason: tx.reason.slice(0, 220),
+        createdAt: serverTimestamp(),
+      };
+      if (tx.sourceId) txDoc.sourceId = tx.sourceId.slice(0, 128);
+      if (tx.subjectId) txDoc.subjectId = tx.subjectId.slice(0, 64);
+      if (tx.adminNote) txDoc.adminNote = tx.adminNote.slice(0, 400);
+      if (tx.actorEmail) txDoc.actorEmail = tx.actorEmail.slice(0, 160);
+      await setDoc(txRef, txDoc);
+    }
+
+    const existingEvt = await getDoc(evtRef);
+    if (!existingEvt.exists()) {
+      await setDoc(evtRef, {
+        id: safeEventId,
+        eventId: sanitizeRewardEventId(event.eventId),
+        userId: user.uid,
+        type: event.type,
+        status: event.status,
+        xpDelta: event.xpDelta,
+        starDelta: event.starDelta,
+        duplicateAttempts: event.duplicateAttempts,
+        createdAt: serverTimestamp(),
+      });
+    }
+
+    // Upsert private playerProfile
+    const profSnap = await getDoc(profRef);
+    const profPayload = {
+      id: user.uid,
+      userId: user.uid,
+      displayName: profile.displayName.slice(0, 80),
+      equippedOutfit: profile.equippedOutfit,
+      equippedAccessory: profile.equippedAccessory,
+      equippedPet: profile.equippedPet,
+      unlockedCosmeticIds: profile.unlockedCosmeticIds.slice(0, 30),
+      totalXp: profile.totalXp,
+      totalStarsEarned: profile.totalStarsEarned,
+      starsSpent: profile.starsSpent,
+      currentLevel: profile.currentLevel,
+      highestCelebratedLevel: profile.highestCelebratedLevel,
+      unlockedAchievementCount: profile.unlockedAchievementCount,
+      mathLabInteractions: profile.mathLabInteractions,
+      simulationInteractions: profile.simulationInteractions,
+      exploredKingdomIds: profile.exploredKingdomIds.slice(0, 20),
+      activeStudyDates: profile.activeStudyDates.slice(-60),
+      retriedWrongCount: profile.retriedWrongCount,
+      updatedAt: serverTimestamp(),
+    };
+    if (profSnap.exists()) {
+      await updateDoc(profRef, profPayload);
+    } else {
+      await setDoc(profRef, { ...profPayload, createdAt: serverTimestamp() });
+    }
+  } catch (err) {
+    console.warn('Gamification cloud sync skipped:', err);
+  }
+}
+
+export async function syncPlayerAchievementToCloud(
+  pa: PlayerAchievementRecord,
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+  const safeId = sanitizeRewardEventId(`${user.uid}_${pa.achievementId}`);
+  const ref = doc(db, GAMIFICATION_COLLECTIONS.playerAchievements, safeId);
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        id: safeId,
+        userId: user.uid,
+        achievementId: sanitizeRewardEventId(pa.achievementId),
+        code: sanitizeRewardEventId(pa.code),
+        title: pa.title.slice(0, 120),
+        group: pa.group,
+        rewardEventId: sanitizeRewardEventId(pa.rewardEventId),
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    console.warn('PlayerAchievement cloud sync skipped:', err);
+  }
+}
+
+/**
+ * Owner-only audited manual XP/Star adjustment — writes BOTH xpTransactions and adminLogs.
+ */
+export async function writeAuditedAdminAdjustmentToCloud(params: {
+  targetUserId: string;
+  eventId: string;
+  xpDelta: number;
+  starDelta: number;
+  reason: string;
+}): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+  const safeId = sanitizeRewardEventId(params.eventId);
+  const txRef = doc(db, GAMIFICATION_COLLECTIONS.xpTransactions, safeId);
+  try {
+    await setDoc(txRef, {
+      id: safeId,
+      eventId: safeId,
+      userId: sanitizeRewardEventId(params.targetUserId),
+      type: 'admin_adjustment',
+      xpDelta: Math.round(params.xpDelta),
+      starDelta: Math.round(params.starDelta),
+      reason: `Điều chỉnh thủ công bởi Chủ sở hữu`,
+      adminNote: params.reason.trim().slice(0, 400),
+      actorEmail: (user.email ?? 'owner').slice(0, 160),
+      createdAt: serverTimestamp(),
+    });
+
+    await writeAdminLogDoc({
+      section: 'Cài đặt Gamification',
+      action: 'Điều chỉnh XP/Sao thủ công',
+      targetCollection: GAMIFICATION_COLLECTIONS.xpTransactions,
+      targetId: safeId,
+      detail: `Tài khoản ${params.targetUserId}: XP ${params.xpDelta >= 0 ? '+' : ''}${params.xpDelta}, Sao ${params.starDelta >= 0 ? '+' : ''}${params.starDelta}. Lý do: ${params.reason}`,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `xpTransactions/${safeId}`);
+  }
+}
+
+/**
+ * Owner-only fetch recent cloud xpTransactions & rewardEvents for inspection.
+ */
+export async function fetchCloudGamificationAuditLogs(): Promise<{
+  transactions: XpTransactionRecord[];
+  events: RewardEventRecord[];
+}> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return { transactions: [], events: [] };
+  try {
+    const [txSnap, evtSnap] = await Promise.all([
+      getDocs(
+        query(
+          collection(db, GAMIFICATION_COLLECTIONS.xpTransactions),
+          orderBy('createdAt', 'desc'),
+          limit(100),
+        ),
+      ),
+      getDocs(
+        query(
+          collection(db, GAMIFICATION_COLLECTIONS.rewardEvents),
+          orderBy('createdAt', 'desc'),
+          limit(100),
+        ),
+      ),
+    ]);
+
+    const transactions: XpTransactionRecord[] = txSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        eventId: String(data.eventId ?? d.id),
+        userId: String(data.userId ?? ''),
+        type: data.type ?? 'first_time_correct',
+        xpDelta: Number(data.xpDelta ?? 0),
+        starDelta: Number(data.starDelta ?? 0),
+        reason: String(data.reason ?? ''),
+        sourceId: typeof data.sourceId === 'string' ? data.sourceId : undefined,
+        subjectId: typeof data.subjectId === 'string' ? data.subjectId : undefined,
+        adminNote: typeof data.adminNote === 'string' ? data.adminNote : undefined,
+        actorEmail: typeof data.actorEmail === 'string' ? data.actorEmail : undefined,
+        createdAtIso: tsToIso(data.createdAt),
+      };
+    });
+
+    const events: RewardEventRecord[] = evtSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        eventId: String(data.eventId ?? d.id),
+        userId: String(data.userId ?? ''),
+        type: data.type ?? 'first_time_correct',
+        status: data.status ?? 'granted',
+        xpDelta: Number(data.xpDelta ?? 0),
+        starDelta: Number(data.starDelta ?? 0),
+        duplicateAttempts: Number(data.duplicateAttempts ?? 0),
+        createdAtIso: tsToIso(data.createdAt),
+        lastAttemptAtIso: tsToIso(data.createdAt),
+      };
+    });
+
+    return { transactions, events };
+  } catch {
+    return { transactions: [], events: [] };
+  }
+}

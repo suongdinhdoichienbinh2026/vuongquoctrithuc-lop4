@@ -534,6 +534,310 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidGamificationTxType(t) {
+      return t in [
+        'first_time_correct',
+        'self_fix_wrong',
+        'lesson_complete',
+        'topic_complete',
+        'exam_complete',
+        'perfect_self_score',
+        'boss_battle_complete',
+        'daily_mission_complete',
+        'weekly_mission_complete',
+        'quest_reward',
+        'mini_game_complete',
+        'achievement_unlock',
+        'level_up_bonus',
+        'admin_adjustment'
+      ];
+    }
+
+    function isValidPlayerProfileRecord(data, userId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'displayName', 'equippedOutfit', 'equippedAccessory', 'equippedPet',
+          'unlockedCosmeticIds', 'totalXp', 'totalStarsEarned', 'starsSpent', 'currentLevel',
+          'highestCelebratedLevel', 'unlockedAchievementCount', 'mathLabInteractions',
+          'simulationInteractions', 'exploredKingdomIds', 'activeStudyDates', 'retriedWrongCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'displayName', 'equippedOutfit', 'equippedAccessory', 'equippedPet',
+          'unlockedCosmeticIds', 'totalXp', 'totalStarsEarned', 'starsSpent', 'currentLevel',
+          'highestCelebratedLevel', 'unlockedAchievementCount', 'mathLabInteractions',
+          'simulationInteractions', 'exploredKingdomIds', 'activeStudyDates', 'retriedWrongCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == userId
+        && data.userId == userId
+        && isValidId(data.id)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.equippedOutfit in ['default', 'royal', 'explorer_gold']
+        && data.equippedAccessory in ['none', 'star_crown', 'halo_crystal', 'sci_fi_visor']
+        && data.equippedPet in ['none', 'mini_spark', 'mini_owl']
+        && isValidStringList(data.unlockedCosmeticIds, 30)
+        && data.totalXp is number && data.totalXp >= 0 && data.totalXp <= 1000000
+        && data.totalStarsEarned is number && data.totalStarsEarned >= 0 && data.totalStarsEarned <= 100000
+        && data.starsSpent is number && data.starsSpent >= 0 && data.starsSpent <= data.totalStarsEarned
+        && data.currentLevel is number && data.currentLevel >= 1 && data.currentLevel <= 20
+        && data.highestCelebratedLevel is number && data.highestCelebratedLevel >= 1 && data.highestCelebratedLevel <= 20
+        && data.unlockedAchievementCount is number && data.unlockedAchievementCount >= 0 && data.unlockedAchievementCount <= 200
+        && data.mathLabInteractions is number && data.mathLabInteractions >= 0 && data.mathLabInteractions <= 100000
+        && data.simulationInteractions is number && data.simulationInteractions >= 0 && data.simulationInteractions <= 100000
+        && isValidStringList(data.exploredKingdomIds, 20)
+        && isValidStringList(data.activeStudyDates, 120)
+        && data.retriedWrongCount is number && data.retriedWrongCount >= 0 && data.retriedWrongCount <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidXpTransactionRecord(data, txId) {
+      return data.keys().hasAll(['id', 'eventId', 'userId', 'type', 'xpDelta', 'starDelta', 'reason', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'eventId', 'userId', 'type', 'xpDelta', 'starDelta', 'reason',
+          'sourceId', 'subjectId', 'adminNote', 'actorEmail', 'createdAt'
+        ])
+        && data.id == txId
+        && isValidId(data.id)
+        && isValidId(data.eventId)
+        && isValidId(data.userId)
+        && isValidGamificationTxType(data.type)
+        && data.xpDelta is number && data.xpDelta >= -5000 && data.xpDelta <= 5000
+        && data.starDelta is number && data.starDelta >= -500 && data.starDelta <= 500
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 220
+        && isValidOptString(data, 'sourceId', 128)
+        && isValidOptString(data, 'subjectId', 64)
+        && isValidOptString(data, 'adminNote', 400)
+        && isValidOptString(data, 'actorEmail', 160)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLevelDefinitionRecord(data, levelId) {
+      return data.keys().hasAll(['id', 'level', 'title', 'minXp', 'badgeTier', 'congratsMessage', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'level', 'title', 'minXp', 'badgeTier', 'congratsMessage', 'unlockCosmeticId', 'status', 'createdAt', 'updatedAt'])
+        && data.id == levelId
+        && isValidId(data.id) && data.id.size() <= 64
+        && data.level is number && data.level >= 1 && data.level <= 20
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.minXp is number && data.minXp >= 0 && data.minXp <= 100000
+        && data.badgeTier in ['gold', 'sky', 'emerald', 'violet']
+        && data.congratsMessage is string && data.congratsMessage.size() >= 1 && data.congratsMessage.size() <= 300
+        && isValidOptString(data, 'unlockCosmeticId', 128)
+        && data.status in ['published', 'draft']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAchievementDefinitionRecord(data, achId) {
+      return data.keys().hasAll([
+          'id', 'code', 'title', 'description', 'group', 'tier', 'conditionType',
+          'targetValue', 'xpReward', 'starReward', 'isActive', 'order', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'code', 'title', 'description', 'group', 'tier', 'conditionType',
+          'conditionSubjectId', 'targetValue', 'xpReward', 'starReward', 'isActive', 'order', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id == achId
+        && isValidId(data.id)
+        && isValidId(data.code) && data.code.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 400
+        && data.group in ['knowledge', 'study', 'progress', 'exploration']
+        && data.tier in ['gold', 'sky', 'emerald', 'violet']
+        && data.conditionType in [
+          'subject_completed_count', 'total_completed_sessions', 'unique_exams_completed',
+          'perfect_self_sessions', 'unique_topics_completed', 'retried_wrong_count',
+          'mastered_wrong_count', 'active_study_days', 'unique_subjects_studied',
+          'math_lab_interactions', 'simulation_interactions', 'explored_kingdoms'
+        ]
+        && isValidOptString(data, 'conditionSubjectId', 64)
+        && data.targetValue is number && data.targetValue >= 1 && data.targetValue <= 1000
+        && data.xpReward is number && data.xpReward >= 0 && data.xpReward <= 1000
+        && data.starReward is number && data.starReward >= 0 && data.starReward <= 50
+        && data.isActive is bool
+        && data.order is number && data.order >= 1 && data.order <= 500
+        && data.status in ['published', 'draft']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerAchievementRecord(data, paId) {
+      return data.keys().hasAll(['id', 'userId', 'achievementId', 'code', 'title', 'group', 'rewardEventId', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'achievementId', 'code', 'title', 'group', 'rewardEventId', 'createdAt'])
+        && data.id == paId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && isValidId(data.achievementId)
+        && isValidId(data.code) && data.code.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.group in ['knowledge', 'study', 'progress', 'exploration']
+        && isValidId(data.rewardEventId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRewardEventRecord(data, eventDocId) {
+      return data.keys().hasAll(['id', 'eventId', 'userId', 'type', 'status', 'xpDelta', 'starDelta', 'duplicateAttempts', 'createdAt'])
+        && data.keys().hasOnly(['id', 'eventId', 'userId', 'type', 'status', 'xpDelta', 'starDelta', 'duplicateAttempts', 'createdAt'])
+        && data.id == eventDocId
+        && isValidId(data.id)
+        && isValidId(data.eventId)
+        && isValidId(data.userId)
+        && isValidGamificationTxType(data.type)
+        && data.status in ['granted', 'blocked_duplicate', 'blocked_cap', 'blocked_preview', 'blocked_disabled', 'blocked_unverified']
+        && data.xpDelta is number && data.xpDelta >= -5000 && data.xpDelta <= 5000
+        && data.starDelta is number && data.starDelta >= -500 && data.starDelta <= 500
+        && data.duplicateAttempts is number && data.duplicateAttempts >= 0 && data.duplicateAttempts <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRewardSettingsRecord(data, settingId) {
+      return data.keys().hasAll(['id', 'enabled', 'xpRewards', 'enabledRules', 'starRewards', 'maxRepeatRewardsPerDay', 'dailyXpCap', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'enabled', 'xpRewards', 'enabledRules', 'starRewards', 'maxRepeatRewardsPerDay', 'dailyXpCap', 'status', 'createdAt', 'updatedAt'])
+        && data.id == settingId
+        && isValidId(data.id) && data.id.size() <= 64
+        && data.enabled is bool
+        && data.xpRewards is map && data.xpRewards.size() <= 16
+        && data.enabledRules is map && data.enabledRules.size() <= 16
+        && data.starRewards is map && data.starRewards.size() <= 12
+        && data.maxRepeatRewardsPerDay is number && data.maxRepeatRewardsPerDay >= 1 && data.maxRepeatRewardsPerDay <= 50
+        && data.dailyXpCap is number && data.dailyXpCap >= 50 && data.dailyXpCap <= 10000
+        && data.status in ['published', 'draft']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuestDefinitionRecord(data, missionId) {
+      return data.keys().hasAll([
+          'missionId', 'title', 'description', 'type', 'subjectId', 'conditionType',
+          'targetValue', 'startAtIso', 'xpReward', 'starReward', 'enabled', 'status',
+          'order', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'missionId', 'title', 'description', 'type', 'subjectId', 'targetMode', 'targetId',
+          'conditionType', 'targetValue', 'startAtIso', 'endAtIso', 'xpReward', 'starReward',
+          'badgeLabel', 'cosmeticRewardId', 'enabled', 'status', 'order', 'createdAt', 'updatedAt'
+        ])
+        && data.missionId == missionId
+        && isValidId(data.missionId) && data.missionId.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 400
+        && data.type in ['daily', 'weekly', 'subject', 'lesson', 'topic', 'wrong_answer', 'simulation', 'achievement', 'special_event']
+        && data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 64
+        && (!('targetMode' in data) || data.targetMode in ['exam', 'topic', 'lesson'])
+        && isValidOptString(data, 'targetId', 128)
+        && data.conditionType in [
+          'questions_answered_today', 'lesson_completed_today', 'wrong_fixed_today',
+          'simulation_explored', 'activity_completed_today', 'weekly_unique_exams',
+          'weekly_total_sessions', 'subject_sessions_completed', 'specific_lesson_completed',
+          'specific_topic_completed', 'specific_exam_completed', 'wrong_fixed_total',
+          'achievements_unlocked', 'perfect_sessions'
+        ]
+        && data.targetValue is number && data.targetValue >= 1 && data.targetValue <= 500
+        && data.startAtIso is string && data.startAtIso.size() >= 1 && data.startAtIso.size() <= 64
+        && isValidOptString(data, 'endAtIso', 64)
+        && data.xpReward is number && data.xpReward >= 0 && data.xpReward <= 500
+        && data.starReward is number && data.starReward >= 0 && data.starReward <= 25
+        && isValidOptString(data, 'badgeLabel', 120)
+        && isValidOptString(data, 'cosmeticRewardId', 128)
+        && data.enabled is bool
+        && data.status in ['published', 'draft', 'archived']
+        && data.order is number && data.order >= 1 && data.order <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerQuestClaimRecord(data, claimId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'missionId', 'periodKey', 'rewardEventId',
+          'xpAwarded', 'starsAwarded', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'missionId', 'periodKey', 'rewardEventId',
+          'xpAwarded', 'starsAwarded', 'createdAt'
+        ])
+        && data.id == claimId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && isValidId(data.missionId) && data.missionId.size() <= 120
+        && data.periodKey is string && data.periodKey.size() >= 1 && data.periodKey.size() <= 40
+        && isValidId(data.rewardEventId)
+        && data.xpAwarded is number && data.xpAwarded >= 0 && data.xpAwarded <= 500
+        && data.starsAwarded is number && data.starsAwarded >= 0 && data.starsAwarded <= 25
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMiniGameConfigRecord(data, configId) {
+      return data.keys().hasAll([
+          'configId', 'gameTemplateId', 'title', 'description', 'subjectId', 'sourceScope',
+          'difficulty', 'questionCount', 'timerMode', 'secondsPerQuestion', 'winAccuracyPercent',
+          'xpReward', 'victoryBonusXp', 'starReward', 'victoryBonusStars', 'enabled', 'status',
+          'order', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'configId', 'gameTemplateId', 'title', 'description', 'subjectId', 'sourceScope',
+          'targetId', 'difficulty', 'questionCount', 'timerMode', 'secondsPerQuestion',
+          'winAccuracyPercent', 'botSpeed', 'strictNoLifelines', 'xpReward', 'victoryBonusXp',
+          'starReward', 'victoryBonusStars', 'badgeLabel', 'enabled', 'status',
+          'order', 'createdAt', 'updatedAt'
+        ])
+        && data.configId == configId
+        && isValidId(data.configId) && data.configId.size() <= 120
+        && data.gameTemplateId in ['racing_knowledge', 'golden_bell', 'junior_millionaire', 'carrot_rabbit']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 400
+        && data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 64
+        && data.sourceScope in ['subject', 'exam', 'topic', 'lesson']
+        && isValidOptString(data, 'targetId', 128)
+        && data.difficulty in ['all', 'co_ban', 'van_dung', 'nang_cao']
+        && data.questionCount is number && data.questionCount >= 3 && data.questionCount <= 30
+        && data.timerMode in ['off', 'relaxed', 'challenge']
+        && data.secondsPerQuestion is number && data.secondsPerQuestion >= 0 && data.secondsPerQuestion <= 180
+        && data.winAccuracyPercent is number && data.winAccuracyPercent >= 30 && data.winAccuracyPercent <= 100
+        && (!('botSpeed' in data) || data.botSpeed in ['slow', 'normal', 'fast'])
+        && (!('strictNoLifelines' in data) || data.strictNoLifelines is bool)
+        && data.xpReward is number && data.xpReward >= 0 && data.xpReward <= 300
+        && data.victoryBonusXp is number && data.victoryBonusXp >= 0 && data.victoryBonusXp <= 300
+        && data.starReward is number && data.starReward >= 0 && data.starReward <= 15
+        && data.victoryBonusStars is number && data.victoryBonusStars >= 0 && data.victoryBonusStars <= 15
+        && isValidOptString(data, 'badgeLabel', 120)
+        && data.enabled is bool
+        && data.status in ['published', 'draft', 'archived']
+        && data.order is number && data.order >= 1 && data.order <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMiniGameRunRecord(data, runDocId) {
+      return data.keys().hasAll([
+          'id', 'runId', 'userId', 'gameTemplateId', 'subjectId', 'title',
+          'gameScore', 'correctCount', 'wrongCount', 'totalCount', 'knowledgeAccuracyPercent',
+          'achievedVictory', 'xpAwarded', 'starsAwarded', 'elapsedSeconds', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'runId', 'userId', 'gameTemplateId', 'configId', 'subjectId', 'title',
+          'gameScore', 'correctCount', 'wrongCount', 'totalCount', 'knowledgeAccuracyPercent',
+          'achievedVictory', 'xpAwarded', 'starsAwarded', 'elapsedSeconds', 'createdAt'
+        ])
+        && data.id == runDocId
+        && isValidId(data.id)
+        && isValidId(data.runId)
+        && isValidId(data.userId)
+        && data.gameTemplateId in ['racing_knowledge', 'golden_bell', 'junior_millionaire', 'carrot_rabbit']
+        && isValidOptString(data, 'configId', 120)
+        && data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.gameScore is number && data.gameScore >= 0 && data.gameScore <= 100000
+        && data.correctCount is number && data.correctCount >= 0 && data.correctCount <= 200
+        && data.wrongCount is number && data.wrongCount >= 0 && data.wrongCount <= 200
+        && data.totalCount is number && data.totalCount >= 1 && data.totalCount <= 200
+        && data.knowledgeAccuracyPercent is number && data.knowledgeAccuracyPercent >= 0 && data.knowledgeAccuracyPercent <= 100
+        && data.achievedVictory is bool
+        && data.xpAwarded is number && data.xpAwarded >= 0 && data.xpAwarded <= 500
+        && data.starsAwarded is number && data.starsAwarded >= 0 && data.starsAwarded <= 25
+        && data.elapsedSeconds is number && data.elapsedSeconds >= 0 && data.elapsedSeconds <= 86400
+        && data.createdAt is timestamp;
+    }
+
     // =========================================================================
     // 1. /users/{userId} (+ legacy subcollections /progress, /mastery)
     // =========================================================================
@@ -1334,6 +1638,313 @@ service cloud.firestore {
         ]);
 
       allow delete: if isBootstrappedOwner() && isValidId(settingId);
+    }
+
+    // =========================================================================
+    // 23. /playerProfiles/{userId} (Private by Default — No Public Profiles)
+    // =========================================================================
+    match /playerProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidPlayerProfileRecord(incoming(), userId)
+        && (isOwner(userId) || isAdmin())
+        && (isAdmin() || (incoming().totalXp == 0 && incoming().totalStarsEarned == 0 && incoming().starsSpent == 0 && incoming().currentLevel == 1))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidPlayerProfileRecord(incoming(), userId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            // Students cannot arbitrarily edit totalXp or totalStarsEarned directly
+            && incoming().totalXp == existing().totalXp
+            && incoming().totalStarsEarned == existing().totalStarsEarned
+            && incoming().currentLevel == existing().currentLevel
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'equippedOutfit', 'equippedAccessory', 'equippedPet',
+              'unlockedCosmeticIds', 'starsSpent', 'highestCelebratedLevel',
+              'unlockedAchievementCount', 'mathLabInteractions', 'simulationInteractions',
+              'exploredKingdomIds', 'activeStudyDates', 'retriedWrongCount', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // =========================================================================
+    // 24. /xpTransactions/{txId} (Append-Only Ledger — Anti-Duplicate Key)
+    // =========================================================================
+    match /xpTransactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId)
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(txId)
+        && isValidXpTransactionRecord(incoming(), txId)
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().userId == request.auth.uid
+            && incoming().type != 'admin_adjustment'
+            && !('adminNote' in incoming())
+            && !('actorEmail' in incoming())
+            && incoming().xpDelta >= 0 && incoming().xpDelta <= 500
+            && incoming().starDelta >= 0 && incoming().starDelta <= 25
+          )
+        );
+
+      // Immutable ledger: never editable by students or admins
+      allow update: if false;
+      allow delete: if isBootstrappedOwner() && isValidId(txId);
+    }
+
+    // =========================================================================
+    // 25. /levelDefinitions/{levelId} (Published Read, Owner/Admin Write)
+    // =========================================================================
+    match /levelDefinitions/{levelId} {
+      allow get: if isValidId(levelId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(levelId)
+        && isValidLevelDefinitionRecord(incoming(), levelId)
+        && isAdmin()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(levelId)
+        && isValidLevelDefinitionRecord(incoming(), levelId)
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'level', 'title', 'minXp', 'badgeTier', 'congratsMessage',
+          'unlockCosmeticId', 'status', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(levelId);
+    }
+
+    // =========================================================================
+    // 26. /achievementDefinitions/{achievementId} (Published Read, Owner Write)
+    // =========================================================================
+    match /achievementDefinitions/{achievementId} {
+      allow get: if isValidId(achievementId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(achievementId)
+        && isValidAchievementDefinitionRecord(incoming(), achievementId)
+        && isAdmin()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(achievementId)
+        && isValidAchievementDefinitionRecord(incoming(), achievementId)
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'title', 'description', 'group', 'tier', 'conditionType',
+          'conditionSubjectId', 'targetValue', 'xpReward', 'starReward',
+          'isActive', 'order', 'status', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(achievementId);
+    }
+
+    // =========================================================================
+    // 27. /playerAchievements/{paId} (Private Unlocked Badges)
+    // =========================================================================
+    match /playerAchievements/{paId} {
+      allow get: if isSignedIn() && isValidId(paId)
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(paId)
+        && isValidPlayerAchievementRecord(incoming(), paId)
+        && (incoming().userId == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(paId);
+    }
+
+    // =========================================================================
+    // 28. /rewardEvents/{eventDocId} (Append-Only Anti-Duplicate Registry)
+    // =========================================================================
+    match /rewardEvents/{eventDocId} {
+      allow get: if isSignedIn() && isValidId(eventDocId)
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(eventDocId)
+        && isValidRewardEventRecord(incoming(), eventDocId)
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().userId == request.auth.uid
+            && incoming().type != 'admin_adjustment'
+          )
+        );
+
+      allow update: if false;
+      allow delete: if isBootstrappedOwner() && isValidId(eventDocId);
+    }
+
+    // =========================================================================
+    // 29. /rewardSettings/{settingId} (Published Read, Owner/Admin Write)
+    // =========================================================================
+    match /rewardSettings/{settingId} {
+      allow get: if isValidId(settingId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(settingId)
+        && isValidRewardSettingsRecord(incoming(), settingId)
+        && isAdmin()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(settingId)
+        && isValidRewardSettingsRecord(incoming(), settingId)
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'enabled', 'xpRewards', 'enabledRules', 'starRewards',
+          'maxRepeatRewardsPerDay', 'dailyXpCap', 'status', 'updatedAt'
+        ]);
+
+      allow delete: if isBootstrappedOwner() && isValidId(settingId);
+    }
+
+    // =========================================================================
+    // 30. /questDefinitions/{missionId} (Published Read, Owner/Admin Write)
+    // =========================================================================
+    match /questDefinitions/{missionId} {
+      allow get: if isValidId(missionId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(missionId)
+        && isValidQuestDefinitionRecord(incoming(), missionId)
+        && isAdmin()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(missionId)
+        && isValidQuestDefinitionRecord(incoming(), missionId)
+        && isAdmin()
+        && incoming().missionId == existing().missionId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'type', 'subjectId', 'targetMode', 'targetId',
+          'conditionType', 'targetValue', 'startAtIso', 'endAtIso', 'xpReward',
+          'starReward', 'badgeLabel', 'cosmeticRewardId', 'enabled', 'status',
+          'order', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(missionId);
+    }
+
+    // =========================================================================
+    // 31. /playerQuestClaims/{claimId} (Append-Only Single-Claim Registry)
+    // =========================================================================
+    match /playerQuestClaims/{claimId} {
+      allow get: if isSignedIn() && isValidId(claimId)
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(claimId)
+        && isValidPlayerQuestClaimRecord(incoming(), claimId)
+        && (incoming().userId == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time;
+
+      // Single-claim guarantee: claims can never be edited or replayed
+      allow update: if false;
+      allow delete: if isBootstrappedOwner() && isValidId(claimId);
+    }
+
+    // =========================================================================
+    // 32. /miniGameConfigs/{configId} (Published Read, Owner/Admin Write)
+    // =========================================================================
+    match /miniGameConfigs/{configId} {
+      allow get: if isValidId(configId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(configId)
+        && isValidMiniGameConfigRecord(incoming(), configId)
+        && isAdmin()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(configId)
+        && isValidMiniGameConfigRecord(incoming(), configId)
+        && isAdmin()
+        && incoming().configId == existing().configId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'gameTemplateId', 'title', 'description', 'subjectId', 'sourceScope',
+          'targetId', 'difficulty', 'questionCount', 'timerMode', 'secondsPerQuestion',
+          'winAccuracyPercent', 'botSpeed', 'strictNoLifelines', 'xpReward',
+          'victoryBonusXp', 'starReward', 'victoryBonusStars', 'badgeLabel',
+          'enabled', 'status', 'order', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // =========================================================================
+    // 33. /miniGameRuns/{runDocId} (Append-Only Student Run Ledger)
+    // =========================================================================
+    match /miniGameRuns/{runDocId} {
+      allow get: if isSignedIn() && isValidId(runDocId)
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(runDocId)
+        && isValidMiniGameRunRecord(incoming(), runDocId)
+        && (incoming().userId == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time;
+
+      // Append-only integrity: completed game runs cannot be tampered with
+      allow update: if false;
+      allow delete: if isBootstrappedOwner() && isValidId(runDocId);
     }
   }
 }

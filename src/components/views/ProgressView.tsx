@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   Cloud,
   HardDrive,
   Play,
@@ -7,21 +8,59 @@ import {
   Eye,
   RefreshCw,
   RotateCcw,
+  Star,
+  Award,
+  Sparkles,
+  Check,
+  Lock,
+  Edit3,
+  History,
+  BookOpen,
+  ShieldCheck,
+  Target,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/authContext';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { fetchCloudSessions } from '../../firebase/progressService';
 import { SavedSession } from '../../types/curriculum';
+import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
+import { useGameSettings } from '../../game/gameSettingsContext';
+import { useGamification } from '../../game/gamification/gamificationContext';
+import {
+  ACHIEVEMENT_GROUP_LABELS,
+  COSMETIC_CATALOG,
+} from '../../game/gamification/gamificationDefaults';
+import { getAchievementProgressValue } from '../../game/gamification/gamificationEngine';
+import {
+  AccessorySlot,
+  AchievementGroup,
+  OutfitVariant,
+  PetSlot,
+} from '../../game/gamification/gamificationTypes';
+import { getKingdomTheme } from '../../game/kingdomThemes';
+import { CharacterAvatar } from '../../game/svg/CharacterAvatar';
+import { AchievementBadgeSvg, Trophy3DSvg } from '../../game/svg/GameArtAssets';
+import { GameProgressBar } from '../../game/ui/GameDesignSystem';
 
 interface ProgressViewProps {
   sessions: SavedSession[];
+  wrongBank: WrongQuestionBankMap;
   pendingWrongCount: number;
   onResumeSession: (session: SavedSession) => void;
   onViewCompletedSummary: (session: SavedSession) => void;
   onDeleteDraft: (sessionId: string) => Promise<void>;
   onOpenCatalog: () => void;
   onOpenValley: () => void;
+  onBackToMap?: () => void;
 }
+
+type ProfileTabId =
+  | 'badges'
+  | 'wardrobe'
+  | 'missions_levels'
+  | 'subjects_exams'
+  | 'xp_history'
+  | 'sessions';
 
 function formatDateTime(iso: string): string {
   try {
@@ -39,20 +78,110 @@ function formatDateTime(iso: string): string {
 
 export const ProgressView: React.FC<ProgressViewProps> = ({
   sessions,
+  wrongBank,
   pendingWrongCount,
   onResumeSession,
   onViewCompletedSummary,
   onDeleteDraft,
   onOpenCatalog,
   onOpenValley,
+  onBackToMap,
 }) => {
   const { user, isOwner } = useAuth();
-  const { subjects: SUBJECTS, getSubjectMetaById: getSubjectMeta } = useSharedCurriculum();
+  const { settings } = useGameSettings();
+  const {
+    state: gState,
+    levelDefinitions,
+    achievementDefinitions,
+    levelProgress,
+    availableStars,
+    storageMode,
+    updateNickname,
+    computeMetrics,
+    getMissions,
+    unlockCosmetic,
+    equipCosmetic,
+  } = useGamification();
+  const {
+    subjects: SUBJECTS,
+    exams: EXAMS,
+    getSubjectMetaById: getSubjectMeta,
+  } = useSharedCurriculum();
+
+  const [activeTab, setActiveTab] = useState<ProfileTabId>('badges');
+  const [editingName, setEditingName] = useState(false);
+  const [nameInput, setNameInput] = useState(gState.profile.displayName);
+  const [shopFeedback, setShopFeedback] = useState<string | null>(null);
   const [cloudCount, setCloudCount] = useState<number | null>(null);
   const [isRefreshingCloud, setIsRefreshingCloud] = useState(false);
 
-  const drafts = sessions.filter((s) => s.status === 'in_progress');
-  const completed = sessions.filter((s) => s.status === 'completed');
+  useEffect(() => {
+    setNameInput(gState.profile.displayName);
+  }, [gState.profile.displayName]);
+
+  const drafts = useMemo(
+    () => sessions.filter((s) => s.status === 'in_progress'),
+    [sessions],
+  );
+  const completed = useMemo(
+    () => sessions.filter((s) => s.status === 'completed'),
+    [sessions],
+  );
+  const perfectCount = useMemo(
+    () => completed.filter((s) => s.accuracyPercent === 100).length,
+    [completed],
+  );
+
+  const metrics = useMemo(
+    () => computeMetrics(sessions, wrongBank),
+    [computeMetrics, sessions, wrongBank],
+  );
+  const missions = useMemo(
+    () => getMissions(sessions, wrongBank),
+    [getMissions, sessions, wrongBank],
+  );
+
+  const activeAchievements = useMemo(
+    () =>
+      achievementDefinitions.filter(
+        (a) => a.isActive && a.status === 'published',
+      ),
+    [achievementDefinitions],
+  );
+  const unlockedBadgeCount = useMemo(
+    () =>
+      activeAchievements.filter((a) => Boolean(gState.playerAchievements[a.id]))
+        .length,
+    [activeAchievements, gState.playerAchievements],
+  );
+
+  const conqueredExams = useMemo(() => {
+    const examSessions = completed.filter((s) => s.mode === 'exam');
+    const byTarget = new Map<
+      string,
+      { bestPercent: number; attempts: number; lastIso: string; title: string; subjectId: string }
+    >();
+    for (const s of examSessions) {
+      const prev = byTarget.get(s.targetId);
+      if (!prev) {
+        byTarget.set(s.targetId, {
+          bestPercent: s.accuracyPercent,
+          attempts: 1,
+          lastIso: s.updatedAtIso,
+          title: s.targetTitle,
+          subjectId: s.subjectId,
+        });
+      } else {
+        byTarget.set(s.targetId, {
+          ...prev,
+          bestPercent: Math.max(prev.bestPercent, s.accuracyPercent),
+          attempts: prev.attempts + 1,
+          lastIso: s.updatedAtIso > prev.lastIso ? s.updatedAtIso : prev.lastIso,
+        });
+      }
+    }
+    return Array.from(byTarget.entries()).map(([id, info]) => ({ id, ...info }));
+  }, [completed]);
 
   const refreshCloud = async () => {
     if (!user || !isOwner) return;
@@ -76,276 +205,974 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, isOwner]);
 
+  const handleSaveNickname = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateNickname(nameInput);
+    setEditingName(false);
+  };
+
+  const handleUnlockCosmetic = (id: string, title: string) => {
+    const res = unlockCosmetic(id);
+    if (res.ok) {
+      setShopFeedback(`Đã mở khóa thành công "${title}"! Con có thể trang bị ngay bên dưới.`);
+    } else if (res.error) {
+      setShopFeedback(res.error);
+    }
+  };
+
+  const tabs: { id: ProfileTabId; label: string; count?: string }[] = [
+    {
+      id: 'badges',
+      label: 'Huy hiệu',
+      count: `${unlockedBadgeCount}/${activeAchievements.length}`,
+    },
+    { id: 'wardrobe', label: 'Kho Sao & Trang trí', count: `${availableStars} ★` },
+    { id: 'missions_levels', label: 'Nhiệm vụ & 8 Cấp bậc' },
+    { id: 'subjects_exams', label: 'Môn học & Bộ đề', count: `${conqueredExams.length}` },
+    { id: 'xp_history', label: 'Nhật ký XP', count: `${gState.transactions.length}` },
+    { id: 'sessions', label: 'Bài dở & Lịch sử', count: `${drafts.length + completed.length}` },
+  ];
+
+  const groupOrder: AchievementGroup[] = [
+    'knowledge',
+    'study',
+    'progress',
+    'exploration',
+  ];
+
   return (
-    <div className="space-y-8">
-      {/* Header & Progress Storage Banner */}
-      <section className="game-surface rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <p className="text-sm font-bold text-sky-800">
-            Lưu và khôi phục tiến độ học tập
+    <div className="space-y-7 animate-page-reveal">
+      {/* Unified Top Return Breadcrumb */}
+      {onBackToMap && (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={onBackToMap}
+            className="inline-flex items-center gap-2 text-base font-bold text-slate-700 hover:text-slate-950 cursor-pointer"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            <span>Quay lại Bản đồ Vương quốc</span>
+          </button>
+
+          <p className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
+            Hồ sơ Chiến binh · Cấp {levelProgress.currentLevelDef.level} · {levelProgress.totalXp.toLocaleString('vi-VN')} XP
           </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
-            Nhật ký chinh phục tri thức
-          </h1>
-          <p className="text-base text-slate-700 leading-relaxed">
-            Mọi bài đang làm dở và kết quả hoàn thành được lưu tự động ngay trên thiết bị của học sinh mà không cần đăng nhập tài khoản.
-          </p>
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={onOpenValley}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-bold game-btn-emerald cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>
-                {pendingWrongCount > 0
-                  ? `Mở Thung lũng Rèn luyện (${pendingWrongCount} câu sai cần ôn)`
-                  : 'Mở Thung lũng Rèn luyện'}
+        </div>
+      )}
+
+      {/* 1. Warrior Player Profile Hero Header */}
+      <section className="game-surface rounded-3xl p-6 sm:p-8 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+        <div className="flex flex-col sm:flex-row items-start gap-5 flex-1 min-w-0">
+          <div className="flex flex-col items-center shrink-0">
+            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-gradient-to-br from-sky-50 to-indigo-50 border-2 border-sky-200 flex items-center justify-center overflow-hidden shadow-inner">
+              <CharacterAvatar
+                character={settings.heroAvatar}
+                mood={perfectCount > 0 ? 'victory' : 'happy'}
+                size="lg"
+                outfitVariant={gState.profile.equippedOutfit}
+                accessorySlot={gState.profile.equippedAccessory}
+                petSlot={gState.profile.equippedPet}
+                animated={!settings.reduceMotion}
+                className="w-28 h-28 sm:w-32 sm:h-32"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3 flex-1 min-w-0">
+            {/* Warrior Name / Editable Nickname */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {editingName ? (
+                <form
+                  onSubmit={handleSaveNickname}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    value={nameInput}
+                    maxLength={40}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    aria-label="Biệt danh Chiến binh"
+                    className="px-3.5 py-2 rounded-xl border-2 border-sky-400 bg-white text-slate-950 font-bold text-base focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold cursor-pointer"
+                  >
+                    Lưu tên
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNameInput(gState.profile.displayName);
+                      setEditingName(false);
+                    }}
+                    className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950 truncate">
+                    {gState.profile.displayName}
+                  </h1>
+                  <button
+                    type="button"
+                    onClick={() => setEditingName(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Đổi biệt danh</span>
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Level Title & XP Progress Bar */}
+            <div className="space-y-2 max-w-xl">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold">
+                <span className="text-sky-900">
+                  Cấp {levelProgress.currentLevelDef.level} · {levelProgress.currentLevelDef.title}
+                </span>
+                <span className="font-mono text-slate-900 tabular-nums">
+                  {levelProgress.totalXp.toLocaleString('vi-VN')} XP
+                  {!levelProgress.isMaxLevel && levelProgress.nextLevelDef
+                    ? ` / ${levelProgress.nextLevelDef.minXp.toLocaleString('vi-VN')} XP`
+                    : ' (Đỉnh cao)'}
+                </span>
+              </div>
+              <GameProgressBar
+                percent={levelProgress.progressPercent}
+                barClassName="bg-gradient-to-r from-sky-500 to-indigo-600"
+              />
+              <p className="text-xs sm:text-sm font-medium text-slate-600">
+                {levelProgress.isMaxLevel
+                  ? 'Chúc mừng! Con đã đạt cấp bậc cao nhất Chiến binh Điểm 10.'
+                  : `Cần thêm ${levelProgress.xpRemainingToNext.toLocaleString('vi-VN')} XP để lên Cấp ${levelProgress.nextLevelDef?.level} – ${levelProgress.nextLevelDef?.title}. XP hoàn toàn độc lập với điểm kiểm tra.`}
+              </p>
+            </div>
+
+            {/* Clean Unboxed KPI Strip + Single Tactile Action */}
+            <div className="flex flex-wrap items-center gap-4 pt-1 text-sm font-extrabold tabular-nums">
+              <span className="inline-flex items-center gap-1.5 text-amber-800">
+                <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
+                <span>{availableStars} Sao thưởng</span>
               </span>
-            </button>
+              <span className="h-4 w-px bg-slate-300" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 text-violet-800">
+                <Award className="w-4 h-4 text-violet-600" />
+                <span>
+                  {unlockedBadgeCount}/{activeAchievements.length} Huy hiệu
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={onOpenValley}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold game-btn-emerald cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>
+                  {pendingWrongCount > 0
+                    ? `Thung lũng (${pendingWrongCount} câu sai)`
+                    : 'Thung lũng Rèn luyện'}
+                </span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border-2 border-slate-200 bg-slate-50 p-5 min-w-[270px] space-y-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            {user && isOwner ? (
-              <>
-                <Cloud className="w-5 h-5 text-emerald-600" />
-                <span>Phiên Chủ sở hữu đang đồng bộ</span>
-              </>
-            ) : (
-              <>
-                <HardDrive className="w-5 h-5 text-sky-600" />
-                <span>Lưu tự động trên thiết bị này</span>
-              </>
-            )}
+        {/* Honest Storage & Privacy Status Panel */}
+        <div className="rounded-2xl border-2 border-slate-200 bg-slate-50 p-5 xl:w-[310px] shrink-0 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+              {storageMode === 'cloud_sync' && user && isOwner ? (
+                <>
+                  <Cloud className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <span>Đồng bộ đám mây (Đã đăng nhập)</span>
+                </>
+              ) : (
+                <>
+                  <HardDrive className="w-5 h-5 text-sky-600 shrink-0" />
+                  <span>Chế độ Khách · Lưu trên thiết bị này</span>
+                </>
+              )}
+            </div>
+            {perfectCount > 0 && <Trophy3DSvg className="w-9 h-9 shrink-0" />}
           </div>
 
-          {user && isOwner ? (
-            <div className="space-y-2">
-              <p className="text-sm text-slate-700">
-                Chủ sở hữu: <strong className="text-slate-950">{user.displayName}</strong>
-                {cloudCount !== null ? ` · ${cloudCount} bản ghi` : ''}
+          <div className="flex items-start gap-2 text-xs font-semibold text-slate-700 leading-relaxed">
+            <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+            <span>
+              Hồ sơ thành tích mặc định <strong>riêng tư</strong> (không công khai hồ sơ học sinh và không có bảng xếp hạng công khai).
+            </span>
+          </div>
+
+          {storageMode === 'cloud_sync' && user && isOwner ? (
+            <div className="space-y-2 pt-1 border-t border-slate-200">
+              <p className="text-xs text-slate-700">
+                Tài khoản: <strong className="text-slate-950">{user.displayName}</strong>
+                {cloudCount !== null ? ` · ${cloudCount} bản ghi bài làm` : ''}
               </p>
               <button
                 type="button"
                 disabled={isRefreshingCloud}
                 onClick={() => void refreshCloud()}
-                className="inline-flex items-center gap-1.5 text-sm font-bold text-sky-800 hover:text-sky-950 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-800 hover:text-sky-950 cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className={`w-4 h-4 ${isRefreshingCloud ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingCloud ? 'animate-spin' : ''}`} />
                 <span>Kiểm tra đồng bộ đám mây</span>
               </button>
             </div>
           ) : (
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Học sinh làm bài trực tiếp không cần đăng nhập. Hệ thống tự động lưu bài dở và điểm số ngay trên trình duyệt này.
+            <p className="text-xs text-slate-600 leading-relaxed pt-1 border-t border-slate-200">
+              Học sinh học ngay không cần đăng nhập. XP, Sao, Huy hiệu và lịch sử bài làm được lưu tự động ngay trên trình duyệt của thiết bị này (chưa đồng bộ sang thiết bị khác).
             </p>
           )}
         </div>
       </section>
 
-      {/* 1. In-Progress Saved Sessions */}
-      <section className="space-y-4">
-        <h2 className="font-display text-2xl font-extrabold text-slate-950">
-          Bài đang làm dở ({drafts.length})
-        </h2>
-
-        {drafts.length === 0 ? (
-          <div className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-base text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <span>Hiện chưa có bài luyện tập nào đang tạm dừng.</span>
+      {/* 2. Section Tabs */}
+      <nav
+        aria-label="Các mục trong Hồ sơ Thành tích"
+        className="flex flex-wrap items-center gap-2 border-b-2 border-slate-200 pb-3"
+      >
+        {tabs.map((t) => {
+          const active = activeTab === t.id;
+          return (
             <button
+              key={t.id}
               type="button"
-              onClick={onOpenCatalog}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 text-white text-sm sm:text-base font-bold game-btn-primary w-fit cursor-pointer"
+              onClick={() => setActiveTab(t.id)}
+              className={`inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl text-sm font-extrabold transition-colors cursor-pointer ${
+                active
+                  ? 'bg-sky-700 text-white shadow-xs'
+                  : 'bg-white border border-slate-300 text-slate-800 hover:bg-slate-50'
+              }`}
             >
-              <Play className="w-4 h-4" />
-              <span>Chọn bài mới để luyện</span>
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {drafts.map((draft) => {
-              const subj = getSubjectMeta(draft.subjectId);
-              const isMock = draft.studyMode === 'mock_exam';
-              const remSecs =
-                isMock && draft.timeLimitSeconds
-                  ? Math.max(0, draft.timeLimitSeconds - draft.elapsedSeconds)
-                  : null;
-              const remText =
-                remSecs !== null
-                  ? ` · Còn ${String(Math.floor(remSecs / 60)).padStart(2, '0')}:${String(remSecs % 60).padStart(2, '0')}`
-                  : '';
-              const flagCount = draft.flaggedQuestionIds?.length ?? 0;
-
-              return (
-                <div
-                  key={draft.sessionId}
-                  className={`game-surface rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4 ${
-                    isMock ? 'border-amber-300' : ''
+              <span>{t.label}</span>
+              {t.count !== undefined && (
+                <span
+                  className={`font-mono text-xs px-1.5 py-0.5 rounded-md tabular-nums ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                   }`}
                 >
-                  <div className="space-y-1.5">
-                    <p className="text-sm font-bold text-slate-600">
-                      <span className={isMock ? 'text-amber-800' : 'text-sky-800'}>
-                        {isMock ? 'Đấu trường thi thử' : 'Chế độ luyện tập'}
-                      </span>{' '}
-                      · {subj.name} · Lưu lúc {formatDateTime(draft.updatedAtIso)}
-                    </p>
-                    <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                      {draft.targetTitle}
-                    </h3>
-                    <p className="text-sm font-medium text-slate-700 tabular-nums">
-                      Đang ở câu {draft.currentIndex + 1}/{draft.questionIds.length} · Đã trả lời{' '}
-                      {Object.keys(draft.answers).length} câu
-                      {remText}
-                      {isMock && flagCount > 0 ? ` · ${flagCount} câu xem lại` : ''}
-                    </p>
-                  </div>
+                  {t.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
 
-                  <div className="flex items-center justify-between pt-3.5 border-t border-slate-200 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void onDeleteDraft(draft.sessionId)}
-                      className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-rose-700 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span>Xóa bản nháp</span>
-                    </button>
+      {/* TAB 1: ACHIEVEMENT COLLECTION (4 CATEGORIES, 18+ BADGES) */}
+      {activeTab === 'badges' && (
+        <div className="space-y-8">
+          {groupOrder.map((grp) => {
+            const groupMeta = ACHIEVEMENT_GROUP_LABELS[grp];
+            const items = activeAchievements.filter((a) => a.group === grp);
+            const unlockedInGroup = items.filter(
+              (a) => Boolean(gState.playerAchievements[a.id]),
+            ).length;
 
-                    <button
-                      type="button"
-                      onClick={() => onResumeSession(draft)}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-bold game-btn-amber cursor-pointer"
-                    >
-                      <Play className="w-4 h-4" />
-                      <span>Tiếp tục ngay</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* 2. Per-Subject Mastery Breakdown */}
-      <section className="space-y-4">
-        <h2 className="font-display text-2xl font-extrabold text-slate-950">
-          Thành tích theo {SUBJECTS.length} hòn đảo môn học
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {SUBJECTS.map((subj) => {
-            const subjDone = completed.filter((c) => c.subjectId === subj.id);
-            const avg =
-              subjDone.length > 0
-                ? Math.round(
-                    subjDone.reduce((s, c) => s + c.accuracyPercent, 0) /
-                      subjDone.length,
-                  )
-                : 0;
             return (
-              <div key={subj.id} className="game-surface rounded-2xl p-5 space-y-2">
-                <p className={`text-sm font-bold ${subj.accentTextClass}`}>
-                  {subj.name}
-                </p>
-                <p className="font-mono text-3xl font-extrabold text-slate-950 tabular-nums">
-                  {avg}%
-                </p>
-                <p className="text-sm font-medium text-slate-600 tabular-nums">
-                  {subjDone.length} lượt hoàn thành
-                </p>
-              </div>
+              <section key={grp} className="space-y-4">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h2 className={`font-display text-xl sm:text-2xl font-extrabold ${groupMeta.accentClass}`}>
+                      {groupMeta.title}
+                    </h2>
+                    <p className="text-sm text-slate-600 font-medium">{groupMeta.subtitle}</p>
+                  </div>
+                  <span className="text-sm font-extrabold text-slate-700 tabular-nums">
+                    {unlockedInGroup}/{items.length} đã mở khóa
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {items.map((ach) => {
+                    const unlockedRec = gState.playerAchievements[ach.id];
+                    const isUnlocked = Boolean(unlockedRec);
+                    const currentVal = Math.min(
+                      ach.targetValue,
+                      getAchievementProgressValue(ach, metrics),
+                    );
+                    const pct = Math.min(
+                      100,
+                      Math.round((currentVal / Math.max(1, ach.targetValue)) * 100),
+                    );
+
+                    return (
+                      <article
+                        key={ach.id}
+                        className={`game-surface rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all ${
+                          isUnlocked
+                            ? 'border-amber-300 bg-gradient-to-br from-amber-50/40 via-white to-white'
+                            : 'opacity-85'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3.5">
+                          <AchievementBadgeSvg
+                            tier={ach.tier}
+                            unlocked={isUnlocked}
+                            className="w-14 h-16 shrink-0"
+                          />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-950 leading-snug">
+                              {ach.title}
+                            </h3>
+                            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                              {ach.description}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2 pt-2 border-t border-slate-100">
+                          <GameProgressBar
+                            percent={isUnlocked ? 100 : pct}
+                            barClassName={isUnlocked ? 'bg-emerald-600' : 'bg-sky-600'}
+                            label={isUnlocked ? 'Đã hoàn thành' : 'Tiến độ'}
+                            valueText={`${isUnlocked ? ach.targetValue : currentVal}/${ach.targetValue}`}
+                          />
+                          <div className="flex items-center justify-between text-xs font-bold tabular-nums">
+                            <span className="text-sky-800">
+                              +{ach.xpReward} XP · +{ach.starReward} Sao
+                            </span>
+                            {isUnlocked && unlockedRec ? (
+                              <span className="text-emerald-700">
+                                Đạt ngày {formatDateTime(unlockedRec.unlockedAtIso)}
+                              </span>
+                            ) : (
+                              <span className="text-slate-500">Chưa mở khóa</span>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
             );
           })}
         </div>
-      </section>
+      )}
 
-      {/* 3. Completed History Table */}
-      <section className="space-y-4">
-        <h2 className="font-display text-2xl font-extrabold text-slate-950">
-          Lịch sử bài đã hoàn thành ({completed.length})
-        </h2>
-
-        {completed.length === 0 ? (
-          <div className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-base text-slate-700">
-            Chưa có bài hoàn thành nào. Hoàn tất một bộ đề hoặc bài học để xem bảng tổng kết và lịch sử tại đây.
+      {/* TAB 2: STAR SHOP & DECORATIVE WARDROBE (ZERO MONEY, ZERO GACHA) */}
+      {activeTab === 'wardrobe' && (
+        <section className="space-y-6">
+          <div className="game-surface rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-amber-50/50 border-amber-200">
+            <div className="space-y-1">
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-amber-600" />
+                <span>Kho Sao thưởng &amp; Trang trí Nhân vật</span>
+              </h2>
+              <p className="text-sm text-slate-700 leading-relaxed">
+                Dùng Sao thưởng tích lũy từ học tập (hoặc đạt mốc Cấp bậc) để mở khóa trang phục, phụ kiện và bạn đồng hành. Hoàn toàn miễn phí — không dùng tiền thật, không mở hộp ngẫu nhiên, không ảnh hưởng điểm thi.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white border-2 border-amber-300 px-5 py-3 text-center shrink-0">
+              <p className="text-xs font-bold text-amber-800">Sao hiện có</p>
+              <p className="font-mono text-2xl font-extrabold text-amber-600 tabular-nums">
+                {availableStars} ★
+              </p>
+            </div>
           </div>
-        ) : (
-          <div className="game-surface rounded-2xl overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm sm:text-base">
-                <thead>
-                  <tr className="border-b-2 border-slate-200 bg-slate-50 text-sm font-bold text-slate-700">
-                    <th className="py-4 px-4">Bài làm</th>
-                    <th className="py-4 px-4">Chế độ</th>
-                    <th className="py-4 px-4">Môn học</th>
-                    <th className="py-4 px-4">Điểm số</th>
-                    <th className="py-4 px-4">Chính xác</th>
-                    <th className="py-4 px-4">Thời điểm</th>
-                    <th className="py-4 px-4 text-right">Xem lại</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {completed.map((item) => {
-                    const subj = getSubjectMeta(item.subjectId);
-                    const isMock = item.studyMode === 'mock_exam';
+
+          {shopFeedback && (
+            <div className="rounded-xl bg-sky-50 border-2 border-sky-300 px-4 py-3 text-sm font-bold text-sky-950 flex items-center justify-between gap-3">
+              <span>{shopFeedback}</span>
+              <button
+                type="button"
+                onClick={() => setShopFeedback(null)}
+                className="text-xs font-extrabold underline cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+          )}
+
+          {(['outfit', 'accessory', 'pet'] as const).map((slot) => {
+            const slotLabel =
+              slot === 'outfit'
+                ? 'Trang phục Chiến binh'
+                : slot === 'accessory'
+                  ? 'Phụ kiện Tri thức'
+                  : 'Thú cưng đồng hành';
+            const items = COSMETIC_CATALOG.filter((c) => c.slot === slot);
+            const equippedVal =
+              slot === 'outfit'
+                ? gState.profile.equippedOutfit
+                : slot === 'accessory'
+                  ? gState.profile.equippedAccessory
+                  : gState.profile.equippedPet;
+
+            return (
+              <div key={slot} className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
+                    {slotLabel}
+                  </h3>
+                  {slot !== 'outfit' && equippedVal !== 'none' && (
+                    <button
+                      type="button"
+                      onClick={() => equipCosmetic(slot, 'none')}
+                      className="text-xs font-bold text-slate-600 hover:text-slate-950 underline cursor-pointer"
+                    >
+                      Tháo phụ kiện/thú cưng này
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {items.map((item) => {
+                    const isUnlocked = gState.profile.unlockedCosmeticIds.includes(item.id);
+                    const isEquipped = equippedVal === item.value;
+                    const canAfford = availableStars >= item.starCost;
+
                     return (
-                      <tr key={item.sessionId} className="hover:bg-slate-50/80">
-                        <td className="py-4 px-4 font-bold text-slate-950">
-                          {item.targetTitle}
-                        </td>
-                        <td className="py-4 px-4 text-sm font-bold whitespace-nowrap">
-                          <span className={isMock ? 'text-amber-800' : 'text-sky-800'}>
-                            {isMock ? 'Đấu trường thi thử' : 'Luyện tập'}
+                      <div
+                        key={item.id}
+                        className={`game-surface rounded-2xl p-5 flex flex-col justify-between gap-4 ${
+                          isEquipped ? 'border-sky-500 bg-sky-50/40' : ''
+                        }`}
+                      >
+                        <div className="flex items-start gap-3.5">
+                          <div className="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+                            <CharacterAvatar
+                              character={settings.heroAvatar}
+                              mood="happy"
+                              size="xs"
+                              outfitVariant={
+                                item.slot === 'outfit'
+                                  ? (item.value as OutfitVariant)
+                                  : gState.profile.equippedOutfit
+                              }
+                              accessorySlot={
+                                item.slot === 'accessory'
+                                  ? (item.value as AccessorySlot)
+                                  : gState.profile.equippedAccessory
+                              }
+                              petSlot={
+                                item.slot === 'pet'
+                                  ? (item.value as PetSlot)
+                                  : gState.profile.equippedPet
+                              }
+                              animated={false}
+                              className="w-15 h-15"
+                            />
+                          </div>
+                          <div className="min-w-0 space-y-1">
+                            <h4 className="font-display text-base font-extrabold text-slate-950">
+                              {item.title}
+                            </h4>
+                            <p className="text-xs text-slate-600 leading-relaxed">
+                              {item.description}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-3 border-t border-slate-100 gap-2">
+                          <span className="font-mono text-sm font-extrabold text-amber-700 tabular-nums">
+                            {isUnlocked
+                              ? 'Đã sở hữu'
+                              : `${item.starCost} Sao thưởng`}
                           </span>
-                          {item.submittedByTimeout && (
-                            <span className="text-xs font-semibold text-rose-700 ml-1">
-                              (Hết giờ)
+
+                          {isUnlocked ? (
+                            <button
+                              type="button"
+                              disabled={isEquipped}
+                              onClick={() => equipCosmetic(item.slot, item.value)}
+                              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${
+                                isEquipped
+                                  ? 'bg-emerald-100 text-emerald-800 cursor-default'
+                                  : 'bg-sky-600 hover:bg-sky-700 text-white'
+                              }`}
+                            >
+                              {isEquipped ? (
+                                <>
+                                  <Check className="w-4 h-4" />
+                                  <span>Đang trang bị</span>
+                                </>
+                              ) : (
+                                <span>Trang bị ngay</span>
+                              )}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={!canAfford}
+                              onClick={() => handleUnlockCosmetic(item.id, item.title)}
+                              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${
+                                canAfford
+                                  ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                                  : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                              }`}
+                            >
+                              {!canAfford && <Lock className="w-3.5 h-3.5" />}
+                              <span>Đổi {item.starCost} ★</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {/* TAB 3: DAILY & WEEKLY MISSIONS + 8-LEVEL ROADMAP */}
+      {activeTab === 'missions_levels' && (
+        <div className="space-y-8">
+          <section className="space-y-4">
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 flex items-center gap-2">
+              <Target className="w-5 h-5 text-emerald-700" />
+              <span>Nhiệm vụ Ngày &amp; Tuần</span>
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {[missions.daily, missions.weekly].map((m) => (
+                <div
+                  key={m.id}
+                  className={`game-surface rounded-2xl p-6 space-y-4 ${
+                    m.claimed ? 'border-emerald-400 bg-emerald-50/40' : ''
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <p className="text-xs font-extrabold uppercase tracking-wide text-sky-800">
+                        {m.period === 'daily' ? `Nhiệm vụ ngày · ${m.periodKey}` : `Nhiệm vụ tuần · ${m.periodKey}`}
+                      </p>
+                      <h3 className="font-display text-lg font-extrabold text-slate-950">
+                        {m.title}
+                      </h3>
+                      <p className="text-sm text-slate-700">{m.description}</p>
+                    </div>
+                    <span className="font-mono text-xs sm:text-sm font-extrabold text-amber-800 whitespace-nowrap shrink-0">
+                      +{m.xpReward} XP · +{m.starReward} ★
+                    </span>
+                  </div>
+
+                  <GameProgressBar
+                    percent={m.progressPercent}
+                    barClassName={m.claimed ? 'bg-emerald-600' : 'bg-sky-600'}
+                    label={m.claimed ? 'Đã nhận thưởng tự động ✓' : 'Tiến độ hiện tại'}
+                    valueText={`${Math.min(m.currentValue, m.targetValue)}/${m.targetValue}`}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="space-y-4">
+            <div className="space-y-1">
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
+                Lộ trình 8 Cấp bậc Chiến binh Tri thức
+              </h2>
+              <p className="text-sm text-slate-600">
+                Mọi bài học và bộ đề đều mở tự do cho học sinh — cấp bậc ghi nhận sự kiên trì và mở khóa thêm vật phẩm trang trí.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {levelDefinitions.map((lvl) => {
+                const reached = levelProgress.totalXp >= lvl.minXp;
+                const isCurrent = levelProgress.currentLevelDef.level === lvl.level;
+                const unlockItem = lvl.unlockCosmeticId
+                  ? COSMETIC_CATALOG.find((c) => c.id === lvl.unlockCosmeticId)
+                  : null;
+                return (
+                  <div
+                    key={lvl.id}
+                    className={`game-surface rounded-2xl p-4 space-y-2.5 ${
+                      isCurrent
+                        ? 'border-sky-500 ring-2 ring-sky-200 bg-sky-50/40'
+                        : reached
+                          ? 'border-emerald-300 bg-white'
+                          : 'opacity-75'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <AchievementBadgeSvg
+                        tier={lvl.badgeTier}
+                        unlocked={reached}
+                        className="w-11 h-13 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-sky-800">
+                          Cấp {lvl.level} {isCurrent ? '· Hiện tại' : ''}
+                        </p>
+                        <h3 className="font-display text-base font-extrabold text-slate-950 truncate">
+                          {lvl.title}
+                        </h3>
+                        <p className="font-mono text-xs font-bold text-slate-600 tabular-nums">
+                          Từ {lvl.minXp.toLocaleString('vi-VN')} XP
+                        </p>
+                      </div>
+                    </div>
+                    {unlockItem && (
+                      <p className="text-xs font-semibold text-violet-800 pt-1 border-t border-slate-100">
+                        Quà mở khóa: {unlockItem.title}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* TAB 4: PER-SUBJECT MASTERY & CONQUERED EXAM SETS */}
+      {activeTab === 'subjects_exams' && (
+        <div className="space-y-8">
+          <section className="space-y-4">
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
+              Thành tích theo {SUBJECTS.length} Vương quốc Kiến thức
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {SUBJECTS.map((subj) => {
+                const theme = getKingdomTheme(subj.id);
+                const subjDone = completed.filter((c) => c.subjectId === subj.id);
+                const avg =
+                  subjDone.length > 0
+                    ? Math.round(
+                        subjDone.reduce((s, c) => s + c.accuracyPercent, 0) /
+                          subjDone.length,
+                      )
+                    : 0;
+                return (
+                  <div key={subj.id} className="game-surface rounded-2xl p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className={`text-sm font-bold ${subj.accentTextClass} truncate`}>
+                          {subj.name}
+                        </p>
+                        <p className="text-xs font-semibold text-slate-500 truncate">
+                          {theme.kingdomEnglish}
+                        </p>
+                      </div>
+                      <CharacterAvatar
+                        character={theme.guideCharacter}
+                        mood={avg >= 80 ? 'happy' : 'idle'}
+                        size="xs"
+                        animated={false}
+                        className="w-10 h-10 shrink-0"
+                      />
+                    </div>
+                    <p className="font-mono text-3xl font-extrabold text-slate-950 tabular-nums">
+                      {avg}%
+                    </p>
+                    <GameProgressBar percent={avg} barClassName={subj.accentBgClass} />
+                    <p className="text-xs font-semibold text-slate-600 tabular-nums">
+                      {subjDone.length} lượt hoàn thành
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-sky-700" />
+                <span>Bộ đề đã chinh phục ({conqueredExams.length}/{EXAMS.length})</span>
+              </h2>
+            </div>
+
+            {conqueredExams.length === 0 ? (
+              <div className="game-surface rounded-2xl p-6 text-sm sm:text-base text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <span>Con chưa hoàn thành bộ đề nào. Hãy chọn một bộ đề trong Mục lục để bắt đầu chinh phục!</span>
+                <button
+                  type="button"
+                  onClick={onOpenCatalog}
+                  className="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold w-fit cursor-pointer"
+                >
+                  Mở Mục lục bộ đề
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {conqueredExams.map((ex) => {
+                  const subj = getSubjectMeta(ex.subjectId as SavedSession['subjectId']);
+                  return (
+                    <div key={ex.id} className="game-surface rounded-2xl p-5 space-y-2.5">
+                      <p className={`text-xs font-extrabold ${subj.accentTextClass}`}>
+                        {subj.name} · {ex.attempts} lượt làm
+                      </p>
+                      <h3 className="font-display text-base font-extrabold text-slate-950">
+                        {ex.title}
+                      </h3>
+                      <GameProgressBar
+                        percent={ex.bestPercent}
+                        barClassName={ex.bestPercent === 100 ? 'bg-emerald-600' : 'bg-sky-600'}
+                        label="Điểm cao nhất"
+                        valueText={`${ex.bestPercent}%`}
+                      />
+                      <p className="text-xs text-slate-500">
+                        Lần gần nhất: {formatDateTime(ex.lastIso)}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB 5: XP & REWARD TRANSACTION HISTORY */}
+      {activeTab === 'xp_history' && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 flex items-center gap-2">
+                <History className="w-5 h-5 text-sky-700" />
+                <span>Lịch sử nhận XP &amp; Phần thưởng ({gState.transactions.length})</span>
+              </h2>
+              <p className="text-sm text-slate-600">
+                Mỗi giao dịch có mã sự kiện duy nhất chống cộng trùng khi tải lại trang hoặc bấm lặp.
+              </p>
+            </div>
+          </div>
+
+          {gState.transactions.length === 0 ? (
+            <div className="game-surface rounded-2xl p-6 text-sm sm:text-base text-slate-700">
+              Chưa có giao dịch XP nào. Hãy trả lời đúng câu hỏi hoặc hoàn thành bài luyện tập để bắt đầu tích lũy XP và Sao thưởng!
+            </div>
+          ) : (
+            <div className="game-surface rounded-2xl overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b-2 border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-700">
+                      <th className="py-3.5 px-4">Thời điểm</th>
+                      <th className="py-3.5 px-4">Hoạt động</th>
+                      <th className="py-3.5 px-4 text-right">XP</th>
+                      <th className="py-3.5 px-4 text-right">Sao</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {gState.transactions.slice(0, 80).map((tx) => (
+                      <tr key={tx.eventId} className="hover:bg-slate-50/70">
+                        <td className="py-3 px-4 text-slate-600 whitespace-nowrap tabular-nums">
+                          {formatDateTime(tx.createdAtIso)}
+                        </td>
+                        <td className="py-3 px-4 font-bold text-slate-900">
+                          <span>{tx.reason}</span>
+                          {tx.adminNote && (
+                            <span className="block text-xs font-medium text-slate-500 mt-0.5">
+                              Ghi chú: {tx.adminNote}
                             </span>
                           )}
                         </td>
-                        <td className="py-4 px-4 text-sm font-bold text-slate-700 whitespace-nowrap">
-                          {subj.name}
+                        <td
+                          className={`py-3 px-4 text-right font-mono font-extrabold tabular-nums whitespace-nowrap ${
+                            tx.xpDelta > 0
+                              ? 'text-sky-800'
+                              : tx.xpDelta < 0
+                                ? 'text-rose-700'
+                                : 'text-slate-400'
+                          }`}
+                        >
+                          {tx.xpDelta > 0 ? `+${tx.xpDelta}` : tx.xpDelta} XP
                         </td>
-                        <td className="py-4 px-4 font-mono font-bold text-slate-950 tabular-nums whitespace-nowrap">
-                          {item.score}/{item.maxScore}
-                        </td>
-                        <td className="py-4 px-4 font-mono font-bold tabular-nums whitespace-nowrap">
-                          <span
-                            className={
-                              item.accuracyPercent === 100
-                                ? 'text-emerald-700'
-                                : item.accuracyPercent >= 70
-                                  ? 'text-sky-800'
-                                  : 'text-rose-700'
-                            }
-                          >
-                            {item.accuracyPercent}%
-                          </span>
-                        </td>
-                        <td className="py-4 px-4 text-sm text-slate-600 whitespace-nowrap">
-                          {formatDateTime(item.updatedAtIso)}
-                        </td>
-                        <td className="py-4 px-4 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => onViewCompletedSummary(item)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-white hover:bg-sky-50 hover:border-sky-400 text-sm font-bold text-sky-800 cursor-pointer"
-                          >
-                            <Eye className="w-4 h-4" />
-                            <span>Xem tổng kết</span>
-                          </button>
+                        <td
+                          className={`py-3 px-4 text-right font-mono font-extrabold tabular-nums whitespace-nowrap ${
+                            tx.starDelta > 0
+                              ? 'text-amber-700'
+                              : tx.starDelta < 0
+                                ? 'text-rose-700'
+                                : 'text-slate-400'
+                          }`}
+                        >
+                          {tx.starDelta !== 0
+                            ? `${tx.starDelta > 0 ? `+${tx.starDelta}` : tx.starDelta} ★`
+                            : '—'}
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      )}
+
+      {/* TAB 6: SAVED DRAFTS & COMPLETED SESSIONS (100% PRESERVED) */}
+      {activeTab === 'sessions' && (
+        <div className="space-y-8">
+          <section className="space-y-4">
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
+              Bài đang làm dở ({drafts.length})
+            </h2>
+
+            {drafts.length === 0 ? (
+              <div className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-base text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <span>Hiện chưa có bài luyện tập nào đang tạm dừng.</span>
+                <button
+                  type="button"
+                  onClick={onOpenCatalog}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 text-white text-sm sm:text-base font-bold game-btn-primary w-fit cursor-pointer"
+                >
+                  <Play className="w-4 h-4" />
+                  <span>Chọn bài mới để luyện</span>
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {drafts.map((draft) => {
+                  const subj = getSubjectMeta(draft.subjectId);
+                  const isMock = draft.studyMode === 'mock_exam';
+                  const remSecs =
+                    isMock && draft.timeLimitSeconds
+                      ? Math.max(0, draft.timeLimitSeconds - draft.elapsedSeconds)
+                      : null;
+                  const remText =
+                    remSecs !== null
+                      ? ` · Còn ${String(Math.floor(remSecs / 60)).padStart(2, '0')}:${String(remSecs % 60).padStart(2, '0')}`
+                      : '';
+                  const flagCount = draft.flaggedQuestionIds?.length ?? 0;
+
+                  return (
+                    <div
+                      key={draft.sessionId}
+                      className={`game-surface rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4 ${
+                        isMock ? 'border-amber-300' : ''
+                      }`}
+                    >
+                      <div className="space-y-1.5">
+                        <p className="text-sm font-bold text-slate-600">
+                          <span className={isMock ? 'text-amber-800' : 'text-sky-800'}>
+                            {isMock ? 'Đấu trường thi thử' : 'Chế độ luyện tập'}
+                          </span>{' '}
+                          · {subj.name} · Lưu lúc {formatDateTime(draft.updatedAtIso)}
+                        </p>
+                        <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
+                          {draft.targetTitle}
+                        </h3>
+                        <p className="text-sm font-medium text-slate-700 tabular-nums">
+                          Đang ở câu {draft.currentIndex + 1}/{draft.questionIds.length} · Đã trả lời{' '}
+                          {Object.keys(draft.answers).length} câu
+                          {remText}
+                          {isMock && flagCount > 0 ? ` · ${flagCount} câu xem lại` : ''}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-3.5 border-t border-slate-200 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void onDeleteDraft(draft.sessionId)}
+                          className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-rose-700 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span>Xóa bản nháp</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => onResumeSession(draft)}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-bold game-btn-amber cursor-pointer"
+                        >
+                          <Play className="w-4 h-4" />
+                          <span>Tiếp tục ngay</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="space-y-4">
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
+              Lịch sử bài đã hoàn thành ({completed.length})
+            </h2>
+
+            {completed.length === 0 ? (
+              <div className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-base text-slate-700">
+                Chưa có bài hoàn thành nào. Hoàn tất một bộ đề hoặc bài học để xem bảng tổng kết và lịch sử tại đây.
+              </div>
+            ) : (
+              <div className="game-surface rounded-2xl overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-sm sm:text-base">
+                    <thead>
+                      <tr className="border-b-2 border-slate-200 bg-slate-50 text-sm font-bold text-slate-700">
+                        <th className="py-4 px-4">Bài làm</th>
+                        <th className="py-4 px-4">Chế độ</th>
+                        <th className="py-4 px-4">Môn học</th>
+                        <th className="py-4 px-4">Điểm số</th>
+                        <th className="py-4 px-4">Chính xác</th>
+                        <th className="py-4 px-4">Thời điểm</th>
+                        <th className="py-4 px-4 text-right">Xem lại</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {completed.map((item) => {
+                        const subj = getSubjectMeta(item.subjectId);
+                        const isMock = item.studyMode === 'mock_exam';
+                        return (
+                          <tr key={item.sessionId} className="hover:bg-slate-50/80">
+                            <td className="py-4 px-4 font-bold text-slate-950">
+                              {item.targetTitle}
+                            </td>
+                            <td className="py-4 px-4 text-sm font-bold whitespace-nowrap">
+                              <span className={isMock ? 'text-amber-800' : 'text-sky-800'}>
+                                {isMock ? 'Đấu trường thi thử' : 'Luyện tập'}
+                              </span>
+                              {item.submittedByTimeout && (
+                                <span className="text-xs font-semibold text-rose-700 ml-1">
+                                  (Hết giờ)
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-4 px-4 text-sm font-bold text-slate-700 whitespace-nowrap">
+                              {subj.name}
+                            </td>
+                            <td className="py-4 px-4 font-mono font-bold text-slate-950 tabular-nums whitespace-nowrap">
+                              {item.score}/{item.maxScore}
+                            </td>
+                            <td className="py-4 px-4 font-mono font-bold tabular-nums whitespace-nowrap">
+                              <span
+                                className={
+                                  item.accuracyPercent === 100
+                                    ? 'text-emerald-700'
+                                    : item.accuracyPercent >= 70
+                                      ? 'text-sky-800'
+                                      : 'text-rose-700'
+                                }
+                              >
+                                {item.accuracyPercent}%
+                              </span>
+                            </td>
+                            <td className="py-4 px-4 text-sm text-slate-600 whitespace-nowrap">
+                              {formatDateTime(item.updatedAtIso)}
+                            </td>
+                            <td className="py-4 px-4 text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => onViewCompletedSummary(item)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-white hover:bg-sky-50 hover:border-sky-400 text-sm font-bold text-sky-800 cursor-pointer"
+                              >
+                                <Eye className="w-4 h-4" />
+                                <span>Xem tổng kết</span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 };

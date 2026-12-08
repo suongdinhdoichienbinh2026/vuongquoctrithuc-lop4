@@ -20,6 +20,8 @@ import {
   Sparkles,
   Calculator,
   Compass,
+  SlidersHorizontal,
+  Map as MapIcon,
 } from 'lucide-react';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { MockExamTimerConfig } from '../../firebase/progressService';
@@ -29,6 +31,20 @@ import {
   StudyMode,
   SubjectId,
 } from '../../types/curriculum';
+import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
+import { audioManager } from '../../game/audioManager';
+import { useGameSettings } from '../../game/gameSettingsContext';
+import { getKingdomTheme } from '../../game/kingdomThemes';
+import { CharacterAvatar } from '../../game/svg/CharacterAvatar';
+import {
+  GameControlPanelDialog,
+  GameProgressBar,
+} from '../../game/ui/GameDesignSystem';
+import { useQuests } from '../../game/quests/questContext';
+import { buildKingdomAdventureMap } from '../../game/quests/questEngine';
+import { KingdomAdventureMap } from './KingdomAdventureMap';
+
+type CatalogTabMode = 'adventure' | PracticeMode;
 
 interface CatalogViewProps {
   selectedSubjectId: SubjectId;
@@ -37,6 +53,8 @@ interface CatalogViewProps {
   onChangeStudyMode: (mode: StudyMode) => void;
   mockTimerConfig: MockExamTimerConfig;
   sessions: SavedSession[];
+  wrongBank: WrongQuestionBankMap;
+  initialCatalogMode?: CatalogTabMode;
   shuffleOptions: boolean;
   onToggleShuffle: () => void;
   soundEnabled: boolean;
@@ -49,8 +67,11 @@ interface CatalogViewProps {
     targetId: string;
     targetTitle: string;
     questionIds: string[];
+    shuffleQuestions?: boolean;
+    forceShuffleOptions?: boolean;
   }) => void;
   onResumeSession: (session: SavedSession) => void;
+  onOpenQuests: () => void;
   onBackToMap: () => void;
 }
 
@@ -61,31 +82,79 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   onChangeStudyMode,
   mockTimerConfig,
   sessions,
+  wrongBank,
+  initialCatalogMode,
   shuffleOptions,
   onToggleShuffle,
   soundEnabled,
   onToggleSound,
   onStartPractice,
   onResumeSession,
+  onOpenQuests,
   onBackToMap,
 }) => {
   const {
     subjects: SUBJECTS,
+    questions: ALL_QUESTIONS,
     getSubjectMetaById: getSubjectMeta,
     getExamsBySubject,
     getLessonsByTopic,
+    getLessonsBySubject,
     getQuestionsByExam,
     getQuestionsByLesson,
     getQuestionsByTopic,
     getTopicsBySubject,
   } = useSharedCurriculum();
-  const [activeMode, setActiveMode] = useState<PracticeMode>('exam');
+  const { settings } = useGameSettings();
+  const { evaluateQuests } = useQuests();
+  const [activeMode, setActiveMode] = useState<CatalogTabMode>(
+    initialCatalogMode ?? 'adventure',
+  );
+  React.useEffect(() => {
+    if (initialCatalogMode) setActiveMode(initialCatalogMode);
+  }, [initialCatalogMode]);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const subject = getSubjectMeta(selectedSubjectId);
+  const kingdomTheme = getKingdomTheme(subject.id);
 
   const exams = getExamsBySubject(subject.id);
   const topics = getTopicsBySubject(subject.id);
+  const subjectLessons = getLessonsBySubject(subject.id);
   const adminDurationOverride = mockTimerConfig[subject.id];
   const isMockMode = studyMode === 'mock_exam';
+
+  const adventureMapData = React.useMemo(() => {
+    const { allQuests } = evaluateQuests(sessions, wrongBank);
+    return buildKingdomAdventureMap({
+      subjectId: subject.id,
+      topics,
+      lessons: subjectLessons,
+      exams,
+      questions: ALL_QUESTIONS,
+      sessions,
+      activeQuests: allQuests,
+    });
+  }, [
+    ALL_QUESTIONS,
+    evaluateQuests,
+    exams,
+    sessions,
+    subject.id,
+    subjectLessons,
+    topics,
+    wrongBank,
+  ]);
+
+  // Real subject completion progress
+  const subjCompleted = sessions.filter(
+    (s) => s.status === 'completed' && s.subjectId === subject.id,
+  );
+  const uniqueCompletedTargets = new Set(subjCompleted.map((s) => s.targetId)).size;
+  const totalSubjectTargets = exams.length + topics.length + subjectLessons.length;
+  const subjectProgressPercent =
+    totalSubjectTargets > 0
+      ? Math.min(100, Math.round((uniqueCompletedTargets / totalSubjectTargets) * 100))
+      : 0;
 
   const findDraftForTarget = (mode: PracticeMode, targetId: string) =>
     sessions.find(
@@ -167,7 +236,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
             <p className={`text-sm font-extrabold uppercase tracking-wider ${subject.accentTextClass}`}>
-              {subject.islandName} · Đã sẵn sàng
+              {kingdomTheme.kingdomEnglish} · {subject.islandName} · Đã sẵn sàng
             </p>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
               Chưa có {scopeLabel} nào cho môn {subject.name}
@@ -221,22 +290,28 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-page-reveal">
       {/* Top Breadcrumb & Practice Preferences */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <button
           type="button"
-          onClick={onBackToMap}
+          onClick={() => {
+            audioManager.play('click');
+            onBackToMap();
+          }}
           className="inline-flex items-center gap-2 text-base font-bold text-slate-700 hover:text-slate-950 cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5" />
-          <span>Quay lại Bản đồ {SUBJECTS.length} môn</span>
+          <span>Quay lại Bản đồ {SUBJECTS.length} vương quốc</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={onToggleShuffle}
+            onClick={() => {
+              audioManager.play('click');
+              onToggleShuffle();
+            }}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
               shuffleOptions
                 ? 'bg-sky-50 border-sky-400 text-sky-900'
@@ -263,8 +338,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             )}
             <span>Âm thanh: {soundEnabled ? 'Bật' : 'Tắt'}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              audioManager.play('click');
+              setSettingsOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold whitespace-nowrap cursor-pointer"
+          >
+            <SlidersHorizontal className="w-4 h-4 text-sky-700" />
+            <span>Tùy chỉnh</span>
+          </button>
         </div>
       </div>
+
+      <GameControlPanelDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {/* Subject Switcher Tabs */}
       <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
@@ -274,7 +363,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             <button
               key={s.id}
               type="button"
-              onClick={() => onChangeSubject(s.id)}
+              onClick={() => {
+                audioManager.play('click');
+                onChangeSubject(s.id);
+              }}
               className={`px-5 py-3 rounded-2xl text-base font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer border-2 ${
                 isSelected
                   ? `${s.accentBgClass} text-white border-transparent shadow-sm`
@@ -287,67 +379,120 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         })}
       </div>
 
-      {/* Selected Subject Header Card */}
+      {/* Selected Kingdom Header Card with Guide Character & Real Progress */}
       <section className="game-surface rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-4 relative min-h-[210px] bg-sky-100">
+        <div className="lg:col-span-4 relative min-h-[220px] bg-sky-100">
           <img
             src={subject.imageUrl}
-            alt={subject.islandName}
+            alt={kingdomTheme.kingdomVietnamese}
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
           />
-        </div>
-        <div className="lg:col-span-8 p-6 sm:p-8 flex flex-col justify-between gap-6">
-          <div className="space-y-2.5">
-            <p className={`text-sm font-bold ${subject.accentTextClass}`}>
-              {subject.islandName} · {subject.tagline}
-            </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
-              Mục lục môn {subject.name}
-            </h1>
-            <p className="text-base text-slate-700 leading-relaxed max-w-2xl">
-              {subject.description}
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/75 to-transparent" />
+          <div className="absolute bottom-3 left-4 right-4 text-white">
+            <p className="text-xs font-bold text-amber-200">{kingdomTheme.kingdomEnglish}</p>
+            <p className="font-display text-lg font-extrabold leading-tight">
+              {kingdomTheme.kingdomVietnamese}
             </p>
           </div>
+        </div>
 
-          {/* Segmented Content Scope: Bộ đề | Chuyên đề | Bài học */}
-          <div className="inline-flex flex-wrap items-center gap-2 p-1.5 bg-slate-200/80 rounded-2xl w-fit">
-            <button
-              type="button"
-              onClick={() => setActiveMode('exam')}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                activeMode === 'exam'
-                  ? 'bg-white text-slate-950 shadow-sm'
-                  : 'text-slate-700 hover:text-slate-950'
-              }`}
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Theo Bộ đề</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveMode('topic')}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                activeMode === 'topic'
-                  ? 'bg-white text-slate-950 shadow-sm'
-                  : 'text-slate-700 hover:text-slate-950'
-              }`}
-            >
-              <Layers className="w-4 h-4" />
-              <span>Theo Chuyên đề</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveMode('lesson')}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                activeMode === 'lesson'
-                  ? 'bg-white text-slate-950 shadow-sm'
-                  : 'text-slate-700 hover:text-slate-950'
-              }`}
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>Theo Bài học</span>
-            </button>
+        <div className="lg:col-span-8 p-6 sm:p-8 flex flex-col justify-between gap-5">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div className="space-y-2 max-w-2xl">
+              <p className={`text-sm font-bold ${subject.accentTextClass}`}>
+                {kingdomTheme.landmarkLabel}
+              </p>
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
+                Mục lục môn {subject.name}
+              </h1>
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+                {kingdomTheme.guideGreeting}
+              </p>
+            </div>
+
+            {/* Layered Kingdom Guide Character */}
+            <div className="hidden sm:flex flex-col items-center shrink-0 bg-sky-50/80 border-2 border-sky-100 rounded-2xl p-2">
+              <CharacterAvatar
+                character={kingdomTheme.guideCharacter}
+                mood="greeting"
+                size="sm"
+                animated={!settings.reduceMotion}
+              />
+            </div>
+          </div>
+
+          {/* Subject Mastery Progress + Segmented Scope */}
+          <div className="space-y-4">
+            <GameProgressBar
+              percent={subjectProgressPercent}
+              barClassName={subject.accentBgClass}
+              label={`Tiến độ ${kingdomTheme.kingdomVietnamese}`}
+              valueText={`${subjectProgressPercent}% (${subjCompleted.length} lượt hoàn thành)`}
+            />
+
+            <div className="inline-flex flex-wrap items-center gap-2 p-1.5 bg-slate-200/80 rounded-2xl w-fit">
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  setActiveMode('adventure');
+                }}
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                  activeMode === 'adventure'
+                    ? 'bg-white text-slate-950 shadow-sm'
+                    : 'text-slate-700 hover:text-slate-950'
+                }`}
+              >
+                <MapIcon className="w-4 h-4" />
+                <span>Bản đồ Hành trình</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  setActiveMode('exam');
+                }}
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                  activeMode === 'exam'
+                    ? 'bg-white text-slate-950 shadow-sm'
+                    : 'text-slate-700 hover:text-slate-950'
+                }`}
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Theo Bộ đề</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  setActiveMode('topic');
+                }}
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                  activeMode === 'topic'
+                    ? 'bg-white text-slate-950 shadow-sm'
+                    : 'text-slate-700 hover:text-slate-950'
+                }`}
+              >
+                <Layers className="w-4 h-4" />
+                <span>Theo Chuyên đề</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  setActiveMode('lesson');
+                }}
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                  activeMode === 'lesson'
+                    ? 'bg-white text-slate-950 shadow-sm'
+                    : 'text-slate-700 hover:text-slate-950'
+                }`}
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>Theo Bài học</span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -440,6 +585,40 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         </div>
       </section>
 
+      {/* Mode 0: Learning Adventure Map (Bản đồ Hành trình từng chặng trong Vương quốc) */}
+      {activeMode === 'adventure' &&
+        (adventureMapData.nodes.length === 0 ? (
+          renderEmptyIslandState('chặng hành trình')
+        ) : (
+          <KingdomAdventureMap
+            subject={subject}
+            mapData={adventureMapData}
+            studyMode={studyMode}
+            adminDurationOverride={adminDurationOverride}
+            onLaunchNode={(node, mode, durationMinutes) => {
+              const isRetry =
+                node.status === 'completed' ||
+                Boolean(findDraftForTarget(node.nodeType, node.id));
+              onStartPractice({
+                mode,
+                studyMode,
+                durationMinutes,
+                subjectId: subject.id,
+                targetId: node.id,
+                targetTitle: `${subject.name} — ${node.title}`,
+                questionIds: node.questionIds,
+                shuffleQuestions: isRetry,
+                forceShuffleOptions: isRetry,
+              });
+            }}
+            onResumeNodeDraft={(node) => {
+              const draft = findDraftForTarget(node.nodeType, node.id);
+              if (draft) onResumeSession(draft);
+            }}
+            onOpenQuestCenter={onOpenQuests}
+          />
+        ))}
+
       {/* Mode 1: Exam Sets (Bộ đề — chỉ hiển thị tên đánh số gọn rõ, không tóm tắt đề) */}
       {activeMode === 'exam' &&
         (exams.length === 0 ? (
@@ -511,6 +690,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         targetId: exam.id,
                         targetTitle: `${subject.name} — ${exam.title}`,
                         questionIds: qs.map((q) => q.id),
+                        shuffleQuestions: Boolean(draft || best),
+                        forceShuffleOptions: Boolean(draft || best),
                       })
                     }
                     className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm sm:text-base font-bold whitespace-nowrap cursor-pointer ${
@@ -597,6 +778,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         targetId: topic.id,
                         targetTitle: `${subject.name} — ${topic.title}`,
                         questionIds: qs.map((q) => q.id),
+                        shuffleQuestions: Boolean(draft || best),
+                        forceShuffleOptions: Boolean(draft || best),
                       })
                     }
                     className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white text-sm sm:text-base font-bold whitespace-nowrap cursor-pointer ${
@@ -694,6 +877,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                 targetId: lesson.id,
                                 targetTitle: `${subject.name} — ${lesson.title}`,
                                 questionIds: qs.map((q) => q.id),
+                                shuffleQuestions: Boolean(draft || best),
+                                forceShuffleOptions: Boolean(draft || best),
                               })
                             }
                             className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm sm:text-base font-bold whitespace-nowrap cursor-pointer ${
