@@ -2,18 +2,25 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowRight,
+  Award,
+  BookOpen,
+  CheckCircle2,
   Play,
   Compass,
   RotateCcw,
   Mountain,
+  SlidersHorizontal,
   Sparkles,
   Target,
   Gamepad2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   MINI_GAME_WORLD_ISLAND_URL,
   ROBOT_HELPER_AVATAR_URL,
   TRAINING_VALLEY_HERO_URL,
+  WARRIOR_HERO_AVATAR_URL,
   WORLD_MAP_BACKDROP_URL,
 } from '../../data/subjects';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
@@ -29,7 +36,7 @@ import { CharacterAvatar } from '../../game/svg/CharacterAvatar';
 import { KnowledgeCrystalSvg } from '../../game/svg/GameArtAssets';
 import {
   GameButton,
-  GameHUD,
+  GameControlPanelDialog,
   GameProgressBar,
 } from '../../game/ui/GameDesignSystem';
 import { useQuests } from '../../game/quests/questContext';
@@ -150,9 +157,17 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
 }) => {
   const [valleyImgFailed, setValleyImgFailed] = useState(false);
   const [miniGameImgFailed, setMiniGameImgFailed] = useState(false);
+  const [warriorAvatarFailed, setWarriorAvatarFailed] = useState(false);
   const [robotAvatarFailed, setRobotAvatarFailed] = useState(false);
-  const { settings } = useGameSettings();
-  const { state: gState, getMissions } = useGamification();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { settings, isSoundEffectivelyOn, toggleMuteAll } = useGameSettings();
+  const {
+    state: gState,
+    levelProgress,
+    availableStars,
+    achievementDefinitions,
+    getMissions,
+  } = useGamification();
   const { evaluateQuests } = useQuests();
   const { recentRuns, templateEnabledMap } = useMiniGames();
   const missions = getMissions(sessions, wrongBank);
@@ -174,7 +189,14 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   const latestDraft = sessions.find((s) => s.status === 'in_progress');
   const draftCount = sessions.filter((s) => s.status === 'in_progress').length;
   const completedSessions = sessions.filter((s) => s.status === 'completed');
-  const perfectCount = completedSessions.filter((s) => s.accuracyPercent === 100).length;
+
+  const unlockedBadgesCount = Object.keys(gState.playerAchievements).length;
+  const totalBadgesCount = achievementDefinitions.filter(
+    (a) => a.isActive && a.status === 'published',
+  ).length;
+  const cleanDailyMissionLabel = missions.daily.title
+    .replace(/^Nhiệm vụ hôm nay:\s*/i, '')
+    .trim();
 
   const liveMiniGameCount = LIVE_MINI_GAME_TEMPLATES.filter(
     (t) => templateEnabledMap[t.gameTemplateId] !== false,
@@ -336,173 +358,365 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
       : 100;
 
   return (
-    <div className="space-y-8 animate-page-reveal">
-      {/* 0. Streamlined Warrior HUD Bar */}
-      <GameHUD
-        completedCount={completedSessions.length}
-        perfectCount={perfectCount}
-        pendingWrongCount={wrongBankStats.pendingCount}
-        dailyMissionLabel={missions.daily.title}
-        dailyMissionPercent={missions.daily.progressPercent}
-        onOpenQuests={onOpenQuests}
-        onOpenValley={() => onOpenValley()}
-        onOpenProgress={onOpenProgress}
-      />
-
-      {/* 1. Focused Hero World Banner (Single Dominant Primary CTA + 1 Quiet Secondary CTA) */}
-      <section className="relative rounded-3xl overflow-hidden game-hero-frame bg-slate-900">
-        <div className="relative min-h-[250px] sm:min-h-[295px] flex items-end">
+    <div className="space-y-7 animate-page-reveal">
+      {/* 1. Unified 2-Column Top Command Deck (Hero Panorama + Warrior Profile, Daily Mission & Checkpoint) */}
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        {/* Left (7 cols): Unobstructed 3D Archipelago Hero Banner */}
+        <div className="xl:col-span-7 relative rounded-3xl overflow-hidden game-hero-frame bg-slate-900 flex flex-col justify-end min-h-[240px] sm:min-h-[275px]">
           <img
             src={WORLD_MAP_BACKDROP_URL}
             alt="Bản đồ Vương Quốc Tri Thức — Đội Chiến Binh Chinh Phục Điểm 10"
             referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/65 to-sky-950/35" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-900/78 to-slate-900/25" />
 
-          <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-2xl space-y-3">
-              <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amber-200">
-                <Sparkles className="w-4 h-4 shrink-0" />
-                <span>Đội Chiến Binh – Chinh Phục Điểm 10 · Ôn tập Lớp 4</span>
-              </p>
-              <h1
-                className="font-display text-3xl sm:text-4xl font-extrabold text-white leading-tight tracking-tight"
-                style={{ textWrap: 'balance' }}
+          <div className="relative z-10 p-6 sm:p-7 space-y-3 max-w-2xl">
+            <h1
+              className="font-display text-xl sm:text-[1.65rem] lg:text-[1.85rem] font-extrabold text-white leading-snug tracking-tight drop-shadow-xs"
+              style={{ textWrap: 'balance' }}
+            >
+              ĐỘI CHIẾN BINH – ĐẠI CHIẾN TRI THỨC, CHINH PHỤC ĐIỂM 10!
+            </h1>
+            <p className="text-[15px] sm:text-base text-slate-100 leading-relaxed max-w-2xl">
+              Cánh cổng Vương Quốc Tri Thức đã mở. Hãy chọn vùng đất của mình, vượt qua các nhiệm vụ, phá đảo thử thách và viết nên hành trình chiến thắng của riêng em!
+            </p>
+            <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold tracking-wide text-amber-300 drop-shadow-xs">
+              <Sparkles className="w-4 h-4 shrink-0" />
+              <span>HỌC HẾT MÌNH – CHƠI HẾT SỨC – CHINH PHỤC ĐỈNH CAO!</span>
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <GameButton
+                variant="primary"
+                size="md"
+                onClick={onOpenCatalog}
               >
-                Khám phá Vương Quốc Tri Thức và chinh phục điểm 10
-              </h1>
-              <p className="text-sm sm:text-base text-slate-100 leading-relaxed max-w-xl">
-                Chọn một vương quốc bên dưới để ôn luyện theo bài học, bộ đề, đấu trường Mini Game hoặc rèn lại câu sai cùng Robot Trợ Lý.
-              </p>
+                <Compass className="w-5 h-5" />
+                <span>Bắt đầu hành trình</span>
+              </GameButton>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <GameButton
-                  variant="primary"
-                  size="lg"
-                  onClick={onOpenCatalog}
-                >
-                  <Compass className="w-5 h-5" />
-                  <span>Bắt đầu hành trình</span>
-                </GameButton>
-
-                <GameButton
-                  variant="secondary"
-                  size="lg"
-                  onClick={onOpenQuests}
-                >
-                  <Target className="w-5 h-5 text-sky-700" />
-                  <span>
-                    {claimableCount > 0
-                      ? `Nhiệm vụ (${claimableCount} thưởng)`
-                      : 'Trung tâm Nhiệm vụ'}
-                  </span>
-                </GameButton>
-              </div>
-            </div>
-
-            {/* Layered 3D Hero Warrior + Robot Assistant Showcase */}
-            <div className="hidden lg:flex items-end gap-2 shrink-0 pr-2">
-              <CharacterAvatar
-                character={settings.heroAvatar}
-                mood="greeting"
-                size="lg"
-                outfitVariant={gState.profile.equippedOutfit}
-                accessorySlot={gState.profile.equippedAccessory}
-                petSlot={gState.profile.equippedPet}
-                animated={!settings.reduceMotion}
-              />
-              <div className="-ml-4 mb-1">
-                <CharacterAvatar
-                  character="robot_helper"
-                  mood="happy"
-                  size="md"
-                  animated={!settings.reduceMotion}
-                />
-              </div>
+              <GameButton
+                variant="secondary"
+                size="md"
+                onClick={onOpenQuests}
+              >
+                <Target className="w-5 h-5 text-sky-700" />
+                <span>
+                  {claimableCount > 0
+                    ? `Nhiệm vụ (${claimableCount} thưởng)`
+                    : 'Trung tâm Nhiệm vụ'}
+                </span>
+              </GameButton>
             </div>
           </div>
         </div>
-      </section>
 
-      {/* Cohesive 3D Adventure Checkpoint Strip (Paused Session — Zero Duplicate CTA) */}
-      {latestDraft && (() => {
-        const isMock = latestDraft.studyMode === 'mock_exam';
-        const remSecs =
-          isMock && latestDraft.timeLimitSeconds
-            ? Math.max(0, latestDraft.timeLimitSeconds - latestDraft.elapsedSeconds)
-            : null;
-        const remText =
-          remSecs !== null
-            ? ` · Còn ${String(Math.floor(remSecs / 60)).padStart(2, '0')}:${String(remSecs % 60).padStart(2, '0')}`
-            : '';
-
-        return (
-          <section
-            className={`rounded-3xl border-2 px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-              isMock
-                ? 'bg-gradient-to-r from-amber-50/95 via-white to-orange-50/75 border-amber-300 shadow-[0_5px_0_0_#fcd34d,0_12px_24px_-12px_rgba(180,83,9,0.16)]'
-                : 'bg-gradient-to-r from-sky-50/95 via-white to-amber-50/70 border-sky-300/90 shadow-[0_5px_0_0_#bae6fd,0_12px_24px_-12px_rgba(2,132,199,0.16)]'
-            }`}
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-sky-100 border-2 border-white ring-2 ring-sky-200 overflow-hidden shrink-0 shadow-sm flex items-center justify-center">
-                {!robotAvatarFailed ? (
+        {/* Right (5 cols): Cohesive Warrior Status, Daily Mission & Paused Checkpoint Card */}
+        <aside className="xl:col-span-5 game-surface rounded-3xl p-5 flex flex-col justify-between gap-4 border-sky-200/90 bg-gradient-to-b from-sky-50/75 via-white to-white">
+          {/* Row A: 3D Warrior Identity + XP Bar + Audio/Settings Controls */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  setSettingsOpen(true);
+                }}
+                title="Đổi nhân vật Chiến binh & Cài đặt game"
+                className="relative w-14 h-14 rounded-2xl bg-sky-100 border-2 border-white ring-2 ring-sky-300/80 hover:ring-sky-500 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer shadow-sm transition-all"
+              >
+                {!warriorAvatarFailed ? (
                   <img
-                    src={ROBOT_HELPER_AVATAR_URL}
-                    alt="Robot Trợ Lý nhắc bài đang làm dở"
+                    src={WARRIOR_HERO_AVATAR_URL}
+                    alt={gState.profile.displayName}
                     referrerPolicy="no-referrer"
-                    onError={() => setRobotAvatarFailed(true)}
+                    onError={() => setWarriorAvatarFailed(true)}
                     className="w-full h-full object-cover"
                   />
                 ) : (
                   <CharacterAvatar
-                    character="robot_helper"
-                    mood="encouraging"
+                    character={settings.heroAvatar}
+                    mood="happy"
                     size="xs"
+                    outfitVariant={gState.profile.equippedOutfit}
+                    accessorySlot={gState.profile.equippedAccessory}
+                    petSlot={gState.profile.equippedPet}
                     animated={false}
+                    className="w-12 h-12"
                   />
                 )}
-              </div>
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-bold">
-                  <span className={isMock ? 'text-amber-900' : 'text-sky-900'}>
-                    {isMock ? 'Bài thi thử đang tạm dừng' : 'Bài luyện tập đang lưu dở'} · Câu {latestDraft.currentIndex + 1}/{latestDraft.questionIds.length}
-                    {remText}
+                <span className="absolute bottom-0 inset-x-0 bg-slate-950/75 text-[10px] font-mono font-extrabold text-amber-200 text-center leading-4 tabular-nums">
+                  Cấp {levelProgress.currentLevelDef.level}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  onOpenProgress();
+                }}
+                className="text-left min-w-0 flex-1 cursor-pointer group"
+              >
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-display text-lg font-extrabold text-slate-900 truncate group-hover:text-sky-800 transition-colors">
+                    {gState.profile.displayName}
                   </span>
-                  {draftCount > 1 && (
+                  <span className="text-xs sm:text-sm font-bold text-sky-800 whitespace-nowrap">
+                    {levelProgress.currentLevelDef.title}
+                  </span>
+                </div>
+                <div className="mt-1.5">
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold tabular-nums mb-1">
+                    <span className="font-mono text-sky-900 font-extrabold">
+                      {levelProgress.totalXp.toLocaleString('vi-VN')} XP
+                    </span>
+                    <span className="text-slate-700 truncate">
+                      {levelProgress.isMaxLevel
+                        ? 'Cấp tối đa'
+                        : `Còn ${levelProgress.xpRemainingToNext.toLocaleString('vi-VN')} XP`}
+                    </span>
+                  </div>
+                  <div className="h-2.5 rounded-full bg-sky-100 border border-sky-200 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-600 transition-all duration-500"
+                      style={{
+                        width: `${Math.max(levelProgress.progressPercent > 0 ? 6 : 0, levelProgress.progressPercent)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={toggleMuteAll}
+                title={isSoundEffectivelyOn ? 'Tắt âm thanh' : 'Bật âm thanh'}
+                aria-label={isSoundEffectivelyOn ? 'Tắt toàn bộ âm thanh' : 'Bật âm thanh'}
+                className="w-10 h-10 rounded-xl border-2 border-slate-200 bg-white hover:bg-sky-50 text-slate-800 flex items-center justify-center cursor-pointer transition-colors"
+              >
+                {isSoundEffectivelyOn ? (
+                  <Volume2 className="w-4 h-4 text-emerald-700" />
+                ) : (
+                  <VolumeX className="w-4 h-4 text-slate-600" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  setSettingsOpen(true);
+                }}
+                title="Cài đặt nhân vật, âm thanh và đồ họa"
+                aria-label="Tùy chỉnh game"
+                className="w-10 h-10 rounded-xl border-2 border-slate-200 bg-white hover:bg-sky-50 text-sky-800 flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Row B: Clean Achievement Stats + Daily Mission */}
+          <div className="space-y-2.5 pt-3 border-t border-slate-200/80">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold tabular-nums">
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  onOpenProgress();
+                }}
+                className="inline-flex items-center gap-1.5 text-amber-800 hover:text-amber-700 cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>{availableStars} Sao</span>
+              </button>
+              <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  onOpenProgress();
+                }}
+                className="inline-flex items-center gap-1.5 text-violet-900 hover:text-violet-700 cursor-pointer"
+              >
+                <Award className="w-4 h-4 text-violet-700 shrink-0" />
+                <span>
+                  {unlockedBadgesCount}/{totalBadgesCount} Huy hiệu
+                </span>
+              </button>
+              <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  onOpenProgress();
+                }}
+                className="inline-flex items-center gap-1.5 text-sky-900 hover:text-sky-700 cursor-pointer"
+              >
+                <BookOpen className="w-4 h-4 text-sky-700 shrink-0" />
+                <span>{completedSessions.length} bài xong</span>
+              </button>
+            </div>
+
+            {cleanDailyMissionLabel && (
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioManager.play('click');
+                    onOpenQuests();
+                  }}
+                  className="inline-flex items-center gap-1.5 font-bold text-slate-800 hover:text-sky-800 cursor-pointer text-left min-w-0"
+                >
+                  <Target className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span className="truncate">
+                    <span className="text-emerald-800 font-extrabold">Hôm nay:</span>{' '}
+                    {cleanDailyMissionLabel}
+                  </span>
+                </button>
+                <span
+                  className={`inline-flex items-center gap-1 font-extrabold whitespace-nowrap shrink-0 ${
+                    missions.daily.progressPercent >= 100
+                      ? 'text-emerald-800'
+                      : 'font-mono text-sky-800 tabular-nums'
+                  }`}
+                >
+                  {missions.daily.progressPercent >= 100 ? (
                     <>
-                      <span aria-hidden="true" className="text-slate-400">·</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          audioManager.play('click');
-                          onOpenProgress();
-                        }}
-                        className="text-slate-700 hover:text-sky-800 underline decoration-slate-400 underline-offset-2 cursor-pointer"
-                      >
-                        +{draftCount - 1} bài dở khác
-                      </button>
+                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <span>Xong</span>
                     </>
+                  ) : (
+                    `${missions.daily.progressPercent}%`
+                  )}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Row C: Smart Dock — Paused Session Checkpoint OR Ready Companion Prompt */}
+          {latestDraft ? (() => {
+            const isMock = latestDraft.studyMode === 'mock_exam';
+            const remSecs =
+              isMock && latestDraft.timeLimitSeconds
+                ? Math.max(0, latestDraft.timeLimitSeconds - latestDraft.elapsedSeconds)
+                : null;
+            const remText =
+              remSecs !== null
+                ? ` · ${String(Math.floor(remSecs / 60)).padStart(2, '0')}:${String(remSecs % 60).padStart(2, '0')}`
+                : '';
+
+            return (
+              <div
+                className={`rounded-2xl border-2 px-3.5 py-3 flex items-center justify-between gap-3 ${
+                  isMock
+                    ? 'bg-amber-50/85 border-amber-300'
+                    : 'bg-sky-50/80 border-sky-200'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-xl bg-white border border-sky-200 overflow-hidden shrink-0 shadow-xs flex items-center justify-center">
+                    {!robotAvatarFailed ? (
+                      <img
+                        src={ROBOT_HELPER_AVATAR_URL}
+                        alt="Robot Trợ Lý nhắc bài đang làm dở"
+                        referrerPolicy="no-referrer"
+                        onError={() => setRobotAvatarFailed(true)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <CharacterAvatar
+                        character="robot_helper"
+                        mood="encouraging"
+                        size="xs"
+                        animated={false}
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-1.5 text-xs font-bold">
+                      <span className={isMock ? 'text-amber-900' : 'text-sky-900'}>
+                        {isMock ? 'Thi thử dở' : 'Đang lưu dở'} · Câu {latestDraft.currentIndex + 1}/{latestDraft.questionIds.length}
+                        {remText}
+                      </span>
+                      {draftCount > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            audioManager.play('click');
+                            onOpenProgress();
+                          }}
+                          className="text-slate-700 hover:text-sky-800 underline cursor-pointer"
+                        >
+                          +{draftCount - 1} khác
+                        </button>
+                      )}
+                    </div>
+                    <p className="font-display text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                      {latestDraft.targetTitle}
+                    </p>
+                  </div>
+                </div>
+                <GameButton
+                  variant="amber"
+                  size="sm"
+                  onClick={() => onResumeSession(latestDraft)}
+                  className="shrink-0"
+                >
+                  <Play className="w-4 h-4" />
+                  <span>{isMock ? 'Thi tiếp' : 'Làm tiếp'}</span>
+                </GameButton>
+              </div>
+            );
+          })() : (
+            <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 px-3.5 py-3 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-11 h-11 rounded-xl bg-white border border-emerald-200 overflow-hidden shrink-0 shadow-xs flex items-center justify-center">
+                  {!robotAvatarFailed ? (
+                    <img
+                      src={ROBOT_HELPER_AVATAR_URL}
+                      alt="Robot Trợ Lý đồng hành"
+                      referrerPolicy="no-referrer"
+                      onError={() => setRobotAvatarFailed(true)}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <CharacterAvatar
+                      character="robot_helper"
+                      mood="happy"
+                      size="xs"
+                      animated={false}
+                    />
                   )}
                 </div>
-                <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 truncate">
-                  {latestDraft.targetTitle}
-                </h2>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-emerald-800">Robot Trợ Lý đồng hành</p>
+                  <p className="text-sm font-extrabold text-slate-900 truncate">
+                    {wrongBankStats.pendingCount > 0
+                      ? `Có ${wrongBankStats.pendingCount} câu sai đang chờ ôn lại`
+                      : 'Sẵn sàng chinh phục thử thách hôm nay!'}
+                  </p>
+                </div>
               </div>
+              <GameButton
+                variant={wrongBankStats.pendingCount > 0 ? 'emerald' : 'primary'}
+                size="sm"
+                onClick={() =>
+                  wrongBankStats.pendingCount > 0 ? onOpenValley() : onOpenMiniGames()
+                }
+                className="shrink-0"
+              >
+                <span>{wrongBankStats.pendingCount > 0 ? 'Ôn ngay' : 'Chơi game'}</span>
+              </GameButton>
             </div>
-            <GameButton
-              variant="amber"
-              size="sm"
-              onClick={() => onResumeSession(latestDraft)}
-              className="shrink-0"
-            >
-              <Play className="w-4 h-4" />
-              <span>{isMock ? 'Thi tiếp' : 'Làm tiếp'}</span>
-            </GameButton>
-          </section>
-        );
-      })()}
+          )}
+        </aside>
+      </section>
+
+      <GameControlPanelDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {/* Mobile Quick-Jump Strip */}
       <section className="md:hidden space-y-2" aria-label="Điều hướng nhanh các vương quốc">

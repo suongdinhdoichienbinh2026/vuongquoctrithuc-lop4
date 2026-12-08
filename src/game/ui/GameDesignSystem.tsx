@@ -539,8 +539,10 @@ export const GameHUD: React.FC<{
               <span className="truncate text-slate-900">{cleanDailyMissionLabel}</span>
             </button>
             <span
-              className={`inline-flex items-center gap-1.5 font-mono font-extrabold tabular-nums whitespace-nowrap ${
-                dailyMissionPercent >= 100 ? 'text-emerald-800' : 'text-sky-800'
+              className={`inline-flex items-center gap-1.5 font-extrabold whitespace-nowrap ${
+                dailyMissionPercent >= 100
+                  ? 'text-emerald-800'
+                  : 'font-mono text-sky-800 tabular-nums'
               }`}
             >
               {dailyMissionPercent >= 100 ? (
