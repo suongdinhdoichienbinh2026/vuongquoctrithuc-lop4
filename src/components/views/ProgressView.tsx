@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   Target,
 } from 'lucide-react';
+import { PROGRESS_HALL_HERO_URL } from '../../data/subjects';
 import { useAuth } from '../../firebase/authContext';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { fetchCloudSessions } from '../../firebase/progressService';
@@ -114,6 +115,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const [shopFeedback, setShopFeedback] = useState<string | null>(null);
   const [cloudCount, setCloudCount] = useState<number | null>(null);
   const [isRefreshingCloud, setIsRefreshingCloud] = useState(false);
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   useEffect(() => {
     setNameInput(gState.profile.displayName);
@@ -260,181 +262,200 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </div>
       )}
 
-      {/* 1. Warrior Player Profile Hero Header */}
-      <section className="game-surface rounded-3xl p-6 sm:p-8 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-        <div className="flex flex-col sm:flex-row items-start gap-5 flex-1 min-w-0">
-          <div className="flex flex-col items-center shrink-0">
-            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-gradient-to-br from-sky-50 to-indigo-50 border-2 border-sky-200 flex items-center justify-center overflow-hidden shadow-inner">
-              <CharacterAvatar
-                character={settings.heroAvatar}
-                mood={perfectCount > 0 ? 'victory' : 'happy'}
-                size="lg"
-                outfitVariant={gState.profile.equippedOutfit}
-                accessorySlot={gState.profile.equippedAccessory}
-                petSlot={gState.profile.equippedPet}
-                animated={!settings.reduceMotion}
-                className="w-28 h-28 sm:w-32 sm:h-32"
-              />
-            </div>
-          </div>
+      {/* 1. Cohesive 3D Hall of Achievements Profile Hero Header */}
+      <section className="relative rounded-3xl overflow-hidden game-hero-frame bg-slate-900">
+        {!heroImgFailed ? (
+          <img
+            src={PROGRESS_HALL_HERO_URL}
+            alt="Đảo Thành tích & Huy hiệu — Vương Quốc Tri Thức"
+            referrerPolicy="no-referrer"
+            onError={() => setHeroImgFailed(true)}
+            className="absolute inset-0 w-full h-full object-cover object-center"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-sky-900 via-indigo-900 to-slate-900" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-900/76 to-slate-950/55" />
 
-          <div className="space-y-3 flex-1 min-w-0">
-            {/* Warrior Name / Editable Nickname */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              {editingName ? (
-                <form
-                  onSubmit={handleSaveNickname}
-                  className="flex flex-wrap items-center gap-2"
-                >
-                  <input
-                    type="text"
-                    value={nameInput}
-                    maxLength={40}
-                    onChange={(e) => setNameInput(e.target.value)}
-                    aria-label="Biệt danh Chiến binh"
-                    className="px-3.5 py-2 rounded-xl border-2 border-sky-400 bg-white text-slate-950 font-bold text-base focus:outline-none focus:ring-2 focus:ring-sky-500"
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold cursor-pointer"
-                  >
-                    Lưu tên
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNameInput(gState.profile.displayName);
-                      setEditingName(false);
-                    }}
-                    className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold cursor-pointer"
-                  >
-                    Hủy
-                  </button>
-                </form>
-              ) : (
-                <>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950 truncate">
-                    {gState.profile.displayName}
-                  </h1>
-                  <button
-                    type="button"
-                    onClick={() => setEditingName(true)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>Đổi biệt danh</span>
-                  </button>
-                </>
-              )}
-            </div>
-
-            {/* Level Title & XP Progress Bar */}
-            <div className="space-y-2 max-w-xl">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold">
-                <span className="text-sky-900">
-                  Cấp {levelProgress.currentLevelDef.level} · {levelProgress.currentLevelDef.title}
-                </span>
-                <span className="font-mono text-slate-900 tabular-nums">
-                  {levelProgress.totalXp.toLocaleString('vi-VN')} XP
-                  {!levelProgress.isMaxLevel && levelProgress.nextLevelDef
-                    ? ` / ${levelProgress.nextLevelDef.minXp.toLocaleString('vi-VN')} XP`
-                    : ' (Đỉnh cao)'}
-                </span>
+        <div className="relative z-10 p-6 sm:p-8 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+          <div className="flex flex-col sm:flex-row items-start gap-5 flex-1 min-w-0">
+            <div className="flex flex-col items-center shrink-0">
+              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-white/94 backdrop-blur-xs border-2 border-white flex items-center justify-center overflow-hidden shadow-lg">
+                <CharacterAvatar
+                  character={settings.heroAvatar}
+                  mood={perfectCount > 0 ? 'victory' : 'happy'}
+                  size="lg"
+                  outfitVariant={gState.profile.equippedOutfit}
+                  accessorySlot={gState.profile.equippedAccessory}
+                  petSlot={gState.profile.equippedPet}
+                  animated={!settings.reduceMotion}
+                  className="w-28 h-28 sm:w-32 sm:h-32"
+                />
               </div>
-              <GameProgressBar
-                percent={levelProgress.progressPercent}
-                barClassName="bg-gradient-to-r from-sky-500 to-indigo-600"
-              />
-              <p className="text-xs sm:text-sm font-medium text-slate-600">
-                {levelProgress.isMaxLevel
-                  ? 'Chúc mừng! Con đã đạt cấp bậc cao nhất Chiến binh Điểm 10.'
-                  : `Cần thêm ${levelProgress.xpRemainingToNext.toLocaleString('vi-VN')} XP để lên Cấp ${levelProgress.nextLevelDef?.level} – ${levelProgress.nextLevelDef?.title}. XP hoàn toàn độc lập với điểm kiểm tra.`}
-              </p>
             </div>
 
-            {/* Clean Unboxed KPI Strip + Single Tactile Action */}
-            <div className="flex flex-wrap items-center gap-4 pt-1 text-sm font-extrabold tabular-nums">
-              <span className="inline-flex items-center gap-1.5 text-amber-800">
-                <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
-                <span>{availableStars} Sao thưởng</span>
-              </span>
-              <span className="h-4 w-px bg-slate-300" aria-hidden="true" />
-              <span className="inline-flex items-center gap-1.5 text-violet-800">
-                <Award className="w-4 h-4 text-violet-600" />
-                <span>
-                  {unlockedBadgeCount}/{activeAchievements.length} Huy hiệu
+            <div className="space-y-3 flex-1 min-w-0 text-white">
+              {/* Warrior Name / Editable Nickname */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                {editingName ? (
+                  <form
+                    onSubmit={handleSaveNickname}
+                    className="flex flex-wrap items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={nameInput}
+                      maxLength={40}
+                      onChange={(e) => setNameInput(e.target.value)}
+                      aria-label="Biệt danh Chiến binh"
+                      className="px-3.5 py-2 rounded-xl border-2 border-sky-400 bg-white text-slate-950 font-bold text-base focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    />
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold cursor-pointer"
+                    >
+                      Lưu tên
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNameInput(gState.profile.displayName);
+                        setEditingName(false);
+                      }}
+                      className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-bold cursor-pointer"
+                    >
+                      Hủy
+                    </button>
+                  </form>
+                ) : (
+                  <>
+                    <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white truncate">
+                      {gState.profile.displayName}
+                    </h1>
+                    <button
+                      type="button"
+                      onClick={() => setEditingName(true)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/30 bg-white/15 hover:bg-white/25 text-xs font-bold text-white cursor-pointer transition-colors"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Đổi biệt danh</span>
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Level Title & XP Progress Bar */}
+              <div className="space-y-2 max-w-xl">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold">
+                  <span className="text-amber-200">
+                    Cấp {levelProgress.currentLevelDef.level} · {levelProgress.currentLevelDef.title}
+                  </span>
+                  <span className="font-mono text-sky-100 tabular-nums">
+                    {levelProgress.totalXp.toLocaleString('vi-VN')} XP
+                    {!levelProgress.isMaxLevel && levelProgress.nextLevelDef
+                      ? ` / ${levelProgress.nextLevelDef.minXp.toLocaleString('vi-VN')} XP`
+                      : ' (Đỉnh cao)'}
+                  </span>
+                </div>
+                <div className="h-3 rounded-full bg-white/20 border border-white/20 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-300 via-sky-400 to-emerald-400 transition-all duration-500"
+                    style={{
+                      width: `${Math.max(levelProgress.progressPercent > 0 ? 5 : 0, levelProgress.progressPercent)}%`,
+                    }}
+                  />
+                </div>
+                <p className="text-xs sm:text-sm font-medium text-slate-200">
+                  {levelProgress.isMaxLevel
+                    ? 'Chúc mừng! Con đã đạt cấp bậc cao nhất Chiến binh Điểm 10.'
+                    : `Cần thêm ${levelProgress.xpRemainingToNext.toLocaleString('vi-VN')} XP để lên Cấp ${levelProgress.nextLevelDef?.level} – ${levelProgress.nextLevelDef?.title}. XP hoàn toàn độc lập với điểm kiểm tra.`}
+                </p>
+              </div>
+
+              {/* Clean Unboxed KPI Strip + Single Tactile Action */}
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-sm font-extrabold tabular-nums">
+                <span className="inline-flex items-center gap-1.5 text-amber-200">
+                  <Star className="w-4 h-4 text-amber-300 fill-amber-300" />
+                  <span>{availableStars} Sao thưởng</span>
                 </span>
-              </span>
-              <button
-                type="button"
-                onClick={onOpenValley}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold game-btn-emerald cursor-pointer whitespace-nowrap"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>
-                  {pendingWrongCount > 0
-                    ? `Thung lũng (${pendingWrongCount} câu sai)`
-                    : 'Thung lũng Rèn luyện'}
+                <span className="h-4 w-px bg-white/25" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-sky-100">
+                  <Award className="w-4 h-4 text-sky-300" />
+                  <span>
+                    {unlockedBadgeCount}/{activeAchievements.length} Huy hiệu
+                  </span>
                 </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={onOpenValley}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold game-btn-emerald cursor-pointer whitespace-nowrap"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>
+                    {pendingWrongCount > 0
+                      ? `Thung lũng (${pendingWrongCount} câu sai)`
+                      : 'Thung lũng Rèn luyện'}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Honest Storage & Privacy Status Panel */}
-        <div className="rounded-2xl border-2 border-slate-200 bg-slate-50 p-5 xl:w-[310px] shrink-0 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-              {storageMode === 'cloud_sync' && user && isOwner ? (
-                <>
-                  <Cloud className="w-5 h-5 text-emerald-600 shrink-0" />
-                  <span>Đồng bộ đám mây (Đã đăng nhập)</span>
-                </>
-              ) : (
-                <>
-                  <HardDrive className="w-5 h-5 text-sky-600 shrink-0" />
-                  <span>Chế độ Khách · Lưu trên thiết bị này</span>
-                </>
-              )}
+          {/* Honest Storage & Privacy Status Panel */}
+          <div className="rounded-2xl border-2 border-white/85 bg-white/95 backdrop-blur-xs p-5 xl:w-[330px] shrink-0 space-y-3 shadow-lg">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm sm:text-[15px] font-extrabold text-slate-900">
+                {storageMode === 'cloud_sync' && user && isOwner ? (
+                  <>
+                    <Cloud className="w-5 h-5 text-emerald-600 shrink-0" />
+                    <span>Đồng bộ đám mây (Đã đăng nhập)</span>
+                  </>
+                ) : (
+                  <>
+                    <HardDrive className="w-5 h-5 text-sky-600 shrink-0" />
+                    <span>Chế độ Khách · Lưu trên thiết bị này</span>
+                  </>
+                )}
+              </div>
+              {perfectCount > 0 && <Trophy3DSvg className="w-9 h-9 shrink-0" />}
             </div>
-            {perfectCount > 0 && <Trophy3DSvg className="w-9 h-9 shrink-0" />}
-          </div>
 
-          <div className="flex items-start gap-2 text-xs font-semibold text-slate-700 leading-relaxed">
-            <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-            <span>
-              Hồ sơ thành tích mặc định <strong>riêng tư</strong> (không công khai hồ sơ học sinh và không có bảng xếp hạng công khai).
-            </span>
-          </div>
+            <div className="flex items-start gap-2 text-sm font-semibold text-slate-800 leading-relaxed">
+              <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-1" />
+              <span>
+                Hồ sơ thành tích mặc định <strong>riêng tư</strong> (không công khai hồ sơ học sinh và không có bảng xếp hạng công khai).
+              </span>
+            </div>
 
-          {storageMode === 'cloud_sync' && user && isOwner ? (
-            <div className="space-y-2 pt-1 border-t border-slate-200">
-              <p className="text-xs text-slate-700">
-                Tài khoản: <strong className="text-slate-950">{user.displayName}</strong>
-                {cloudCount !== null ? ` · ${cloudCount} bản ghi bài làm` : ''}
+            {storageMode === 'cloud_sync' && user && isOwner ? (
+              <div className="space-y-2 pt-2 border-t border-slate-200">
+                <p className="text-sm text-slate-800">
+                  Tài khoản: <strong className="text-slate-950">{user.displayName}</strong>
+                  {cloudCount !== null ? ` · ${cloudCount} bản ghi bài làm` : ''}
+                </p>
+                <button
+                  type="button"
+                  disabled={isRefreshingCloud}
+                  onClick={() => void refreshCloud()}
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-sky-800 hover:text-sky-950 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-4 h-4 ${isRefreshingCloud ? 'animate-spin' : ''}`} />
+                  <span>Kiểm tra đồng bộ đám mây</span>
+                </button>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-700 leading-relaxed pt-2 border-t border-slate-200">
+                Học sinh học ngay không cần đăng nhập. XP, Sao, Huy hiệu và lịch sử bài làm được lưu tự động ngay trên trình duyệt của thiết bị này.
               </p>
-              <button
-                type="button"
-                disabled={isRefreshingCloud}
-                onClick={() => void refreshCloud()}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-800 hover:text-sky-950 cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingCloud ? 'animate-spin' : ''}`} />
-                <span>Kiểm tra đồng bộ đám mây</span>
-              </button>
-            </div>
-          ) : (
-            <p className="text-xs text-slate-600 leading-relaxed pt-1 border-t border-slate-200">
-              Học sinh học ngay không cần đăng nhập. XP, Sao, Huy hiệu và lịch sử bài làm được lưu tự động ngay trên trình duyệt của thiết bị này (chưa đồng bộ sang thiết bị khác).
-            </p>
-          )}
+            )}
+          </div>
         </div>
       </section>
 
       {/* 2. Section Tabs */}
       <nav
         aria-label="Các mục trong Hồ sơ Thành tích"
-        className="flex flex-wrap items-center gap-2 border-b-2 border-slate-200 pb-3"
+        className="flex flex-wrap items-center gap-2.5 border-b-2 border-slate-200 pb-3.5"
       >
         {tabs.map((t) => {
           const active = activeTab === t.id;
@@ -443,17 +464,17 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl text-sm font-extrabold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl text-sm sm:text-[15px] font-extrabold transition-colors cursor-pointer ${
                 active
                   ? 'bg-sky-700 text-white shadow-xs'
-                  : 'bg-white border border-slate-300 text-slate-800 hover:bg-slate-50'
+                  : 'bg-white border-2 border-slate-300 text-slate-800 hover:bg-slate-50'
               }`}
             >
               <span>{t.label}</span>
               {t.count !== undefined && (
                 <span
-                  className={`font-mono text-xs px-1.5 py-0.5 rounded-md tabular-nums ${
-                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                  className={`font-mono text-xs sm:text-sm px-2 py-0.5 rounded-md tabular-nums ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-800'
                   }`}
                 >
                   {t.count}

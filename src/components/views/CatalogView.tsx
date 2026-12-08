@@ -497,92 +497,60 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         </div>
       </section>
 
-      {/* Study Mode Switcher: Chế độ luyện tập vs Chế độ đấu trường thi thử */}
-      <section className="space-y-3" aria-label="Chọn chế độ học tập">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-            Chọn chế độ làm bài
-          </h2>
-          {isMockMode && adminDurationOverride && (
-            <span className="text-sm font-bold text-amber-800">
-              Quản trị viên đang cấu hình thời gian thi thử môn {subject.name}: {adminDurationOverride} phút
-            </span>
+      {/* Compact Scientific Study Mode Bar (Keeps lessons & exams visible immediately above the fold) */}
+      <section
+        aria-label="Chọn chế độ học tập"
+        className={`game-surface rounded-2xl p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors ${
+          isMockMode ? 'border-amber-300 bg-amber-50/40' : 'border-sky-200'
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <span className="text-sm sm:text-base font-extrabold text-slate-900 mr-1">
+            Chế độ làm bài:
+          </span>
+          <div className="inline-flex items-center gap-1.5 p-1 bg-slate-200/80 rounded-xl">
+            <button
+              type="button"
+              onClick={() => onChangeStudyMode('practice')}
+              className={`inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-lg text-sm sm:text-base font-bold transition-all whitespace-nowrap cursor-pointer ${
+                !isMockMode
+                  ? 'bg-sky-600 text-white shadow-xs'
+                  : 'text-slate-800 hover:text-slate-950'
+              }`}
+            >
+              <GraduationCap className="w-4 h-4 shrink-0" />
+              <span>Luyện tập tự do</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeStudyMode('mock_exam')}
+              className={`inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-lg text-sm sm:text-base font-bold transition-all whitespace-nowrap cursor-pointer ${
+                isMockMode
+                  ? 'bg-amber-600 text-white shadow-xs'
+                  : 'text-slate-800 hover:text-slate-950'
+              }`}
+            >
+              <Trophy className="w-4 h-4 shrink-0" />
+              <span>Đấu trường thi thử</span>
+            </button>
+          </div>
+        </div>
+
+        <p className="text-sm sm:text-[15px] font-semibold text-slate-800 leading-relaxed flex-1 lg:text-right">
+          {!isMockMode ? (
+            <>
+              <span className="text-sky-800 font-extrabold">Không giới hạn giờ:</span>{' '}
+              Phản hồi ngay từng câu, mở hướng dẫn giải 3 bước và ôn riêng câu sai.
+            </>
+          ) : (
+            <>
+              <span className="text-amber-900 font-extrabold">
+                Tính giờ đếm ngược{adminDurationOverride ? ` (${adminDurationOverride} phút)` : ''}:
+              </span>{' '}
+              Ẩn đáp án khi làm bài, đánh dấu câu xem lại và chấm điểm sau khi nộp.
+            </>
           )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <button
-            type="button"
-            onClick={() => onChangeStudyMode('practice')}
-            className={`text-left rounded-2xl p-5 border-2 transition-all cursor-pointer ${
-              !isMockMode
-                ? 'bg-sky-50 border-sky-600 shadow-sm'
-                : 'bg-white border-slate-300 hover:border-sky-400'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                    !isMockMode ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  <GraduationCap className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                    Chế độ luyện tập
-                  </h3>
-                  <p className="text-sm font-semibold text-sky-800">
-                    Không giới hạn thời gian · Học thoải mái từng câu
-                  </p>
-                </div>
-              </div>
-              {!isMockMode && (
-                <CheckCircle2 className="w-6 h-6 text-sky-600 shrink-0" />
-              )}
-            </div>
-            <p className="mt-3 text-sm sm:text-base text-slate-700 leading-relaxed">
-              Phản hồi ngay sau mỗi câu, có âm thanh đúng/sai, hướng dẫn giải 3 bước sau khi làm bài, trả lời sai vẫn chuyển tiếp được và có thể ôn riêng các câu sai.
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onChangeStudyMode('mock_exam')}
-            className={`text-left rounded-2xl p-5 border-2 transition-all cursor-pointer ${
-              isMockMode
-                ? 'bg-amber-50 border-amber-600 shadow-sm'
-                : 'bg-white border-slate-300 hover:border-amber-400'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                    isMockMode ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  <Trophy className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                    Đấu trường thi thử
-                  </h3>
-                  <p className="text-sm font-semibold text-amber-800">
-                    Tính giờ đếm ngược · Công bố điểm khi nộp bài hoặc hết giờ
-                  </p>
-                </div>
-              </div>
-              {isMockMode && (
-                <CheckCircle2 className="w-6 h-6 text-amber-600 shrink-0" />
-              )}
-            </div>
-            <p className="mt-3 text-sm sm:text-base text-slate-700 leading-relaxed">
-              Ẩn đáp án và gợi ý trong khi làm bài, cho phép đánh dấu câu cần xem lại, quay lại nhanh câu chưa làm và cảnh báo khi sắp hết thời gian.
-            </p>
-          </button>
-        </div>
+        </p>
       </section>
 
       {/* Mode 0: Learning Adventure Map (Bản đồ Hành trình từng chặng trong Vương quốc) */}

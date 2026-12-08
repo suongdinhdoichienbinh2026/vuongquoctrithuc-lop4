@@ -546,7 +546,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               className={`w-full rounded-2xl border-2 text-left transition-all cursor-pointer disabled:cursor-default ${
                 hasOptionImages
                   ? 'p-4 flex flex-col gap-3'
-                  : 'min-h-[60px] px-4 sm:px-5 py-4 flex items-center gap-4'
+                  : 'min-h-[64px] px-4 sm:px-5 py-4 flex items-center gap-4'
               } ${containerStyle}`}
             >
               {opt.imageUrl && (
@@ -578,7 +578,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                       }
                     }}
                     title="Phóng to hình"
-                    className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900/75 hover:bg-sky-700 text-white text-xs font-bold cursor-zoom-in transition-colors"
+                    className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold cursor-zoom-in transition-colors"
                   >
                     <ZoomIn className="w-3.5 h-3.5" />
                     <span>Phóng to</span>
@@ -587,29 +587,29 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               )}
               <div className="w-full flex items-center gap-3.5">
                 <span
-                  className={`w-10 h-10 rounded-xl font-mono text-base font-bold flex items-center justify-center shrink-0 ${
+                  className={`w-11 h-11 rounded-xl font-mono text-base sm:text-lg font-extrabold flex items-center justify-center shrink-0 ${
                     isChecked && isCorrectOption
                       ? 'bg-emerald-600 text-white'
                       : isChecked && isSelected && !isCorrectOption
                         ? 'bg-rose-600 text-white'
                         : isSelected
                           ? 'bg-sky-600 text-white'
-                          : 'bg-slate-100 text-slate-800 border border-slate-200'
+                          : 'bg-slate-100 text-slate-900 border border-slate-300'
                   }`}
                 >
                   {OPTION_LETTERS[idx] ?? idx + 1}
                 </span>
-                <span className="flex-1 text-base sm:text-lg font-medium leading-relaxed">
+                <span className="flex-1 text-base sm:text-[19px] font-semibold leading-relaxed">
                   {opt.text}
                 </span>
                 {isChecked && isCorrectOption && (
-                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 shrink-0">
+                  <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-emerald-800 shrink-0">
                     <CheckCircle2 className="w-5 h-5" />
                     <span>Đúng</span>
                   </span>
                 )}
                 {isChecked && isSelected && !isCorrectOption && (
-                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-rose-700 shrink-0">
+                  <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-rose-800 shrink-0">
                     <XCircle className="w-5 h-5" />
                     <span>Chưa đúng</span>
                   </span>
@@ -670,8 +670,8 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <p className="text-base sm:text-lg text-slate-900 leading-relaxed flex-1 font-medium">
-                  <span className="font-mono font-bold text-sky-800 mr-2">
+                <p className="text-base sm:text-[19px] text-slate-900 leading-relaxed flex-1 font-semibold">
+                  <span className="font-mono font-extrabold text-sky-800 mr-2">
                     {displayLabel})
                   </span>
                   {stmt.text}
@@ -682,10 +682,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     type="button"
                     disabled={isChecked}
                     onClick={() => handlePick(stmt.id, true)}
-                    className={`min-w-[88px] min-h-[44px] px-4 py-2.5 rounded-xl border-2 text-sm sm:text-base font-bold transition-colors cursor-pointer disabled:cursor-default ${
+                    className={`min-w-[96px] min-h-[46px] px-4 py-2.5 rounded-xl border-2 text-base font-bold transition-colors cursor-pointer disabled:cursor-default ${
                       picked === true
                         ? 'bg-sky-600 border-sky-700 text-white'
-                        : 'bg-slate-50 border-slate-300 text-slate-800 hover:border-sky-500'
+                        : 'bg-slate-50 border-slate-300 text-slate-900 hover:border-sky-500'
                     }`}
                   >
                     {trueLabel}
@@ -694,10 +694,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     type="button"
                     disabled={isChecked}
                     onClick={() => handlePick(stmt.id, false)}
-                    className={`min-w-[88px] min-h-[44px] px-4 py-2.5 rounded-xl border-2 text-sm sm:text-base font-bold transition-colors cursor-pointer disabled:cursor-default ${
+                    className={`min-w-[96px] min-h-[46px] px-4 py-2.5 rounded-xl border-2 text-base font-bold transition-colors cursor-pointer disabled:cursor-default ${
                       picked === false
                         ? 'bg-sky-600 border-sky-700 text-white'
-                        : 'bg-slate-50 border-slate-300 text-slate-800 hover:border-sky-500'
+                        : 'bg-slate-50 border-slate-300 text-slate-900 hover:border-sky-500'
                     }`}
                   >
                     {falseLabel}
@@ -991,7 +991,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   value={val}
                   onChange={(e) => updateStep(step.id, e.target.value)}
                   placeholder={step.placeholder}
-                  className={`w-full px-4 py-3 rounded-xl border-2 border-slate-400 bg-white text-base sm:text-lg font-semibold text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 ${
+                  className={`w-full px-4 py-3.5 rounded-xl border-2 border-slate-400 bg-white text-base sm:text-lg font-semibold text-slate-900 placeholder:text-slate-500 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 ${
                     isEnglishFill ? 'font-sans' : 'font-mono'
                   }`}
                 />

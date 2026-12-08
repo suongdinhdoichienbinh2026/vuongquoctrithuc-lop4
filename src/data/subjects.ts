@@ -12,6 +12,18 @@ export const MINI_GAME_WORLD_ISLAND_URL =
 export const MINI_GAME_WORLD_HERO_URL =
   '/src/assets/images/mini_game_world_hero_banner_1796719879294.jpg';
 
+export const WARRIOR_HERO_AVATAR_URL =
+  '/src/assets/images/avatar_warrior_hero_3d_1796720625653.jpg';
+
+export const ROBOT_HELPER_AVATAR_URL =
+  '/src/assets/images/avatar_robot_helper_3d_1796720628620.jpg';
+
+export const QUEST_CENTER_HERO_URL =
+  '/src/assets/images/banner_quest_center_3d_1796720629052.jpg';
+
+export const PROGRESS_HALL_HERO_URL =
+  '/src/assets/images/banner_progress_hall_3d_1796720631233.jpg';
+
 export const SUBJECTS: SubjectMeta[] = [
   {
     id: 'toan',

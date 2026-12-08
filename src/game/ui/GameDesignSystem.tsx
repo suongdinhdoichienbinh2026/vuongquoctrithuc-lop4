@@ -1,14 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Award,
+  BookOpen,
+  CheckCircle2,
   Volume2,
   VolumeX,
   Music,
   Sparkles,
   SlidersHorizontal,
+  Target,
   X,
   Eye,
   User,
 } from 'lucide-react';
+import { WARRIOR_HERO_AVATAR_URL } from '../../data/subjects';
 import { audioManager } from '../audioManager';
 import { GraphicsQuality, HeroAvatarId, useGameSettings } from '../gameSettingsContext';
 import { useGamification } from '../gamification/gamificationContext';
@@ -326,18 +331,17 @@ export const NavigationPortal: React.FC<{
 export const GameHUD: React.FC<{
   completedCount?: number;
   perfectCount?: number;
-  pendingWrongCount: number;
+  pendingWrongCount?: number;
   dailyMissionLabel?: string;
   dailyMissionPercent?: number;
   onOpenQuests?: () => void;
-  onOpenValley: () => void;
+  onOpenValley?: () => void;
   onOpenProgress: () => void;
 }> = ({
-  pendingWrongCount,
+  completedCount = 0,
   dailyMissionLabel,
   dailyMissionPercent = 0,
   onOpenQuests,
-  onOpenValley,
   onOpenProgress,
 }) => {
   const { settings, isSoundEffectivelyOn, toggleMuteAll } = useGameSettings();
@@ -348,17 +352,22 @@ export const GameHUD: React.FC<{
     achievementDefinitions,
   } = useGamification();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [avatarImgFailed, setAvatarImgFailed] = useState(false);
 
   const unlockedBadgesCount = Object.keys(gState.playerAchievements).length;
   const totalBadgesCount = achievementDefinitions.filter(
     (a) => a.isActive && a.status === 'published',
   ).length;
 
+  const cleanDailyMissionLabel = dailyMissionLabel
+    ? dailyMissionLabel.replace(/^Nhiệm vụ hôm nay:\s*/i, '').trim()
+    : '';
+
   return (
     <>
-      <div className="game-hud-bar rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 space-y-2.5">
+      <div className="rounded-3xl bg-gradient-to-r from-sky-50/95 via-white to-amber-50/70 border-2 border-sky-200/90 shadow-[0_5px_0_0_#bae6fd,0_12px_24px_-12px_rgba(14,116,144,0.16)] px-4 py-3.5 sm:px-5 sm:py-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* Left: Warrior Avatar + Nickname + Compact Level & XP Progress */}
+          {/* Left: 3D Warrior Portrait Medallion + Nickname + Level & XP Progress */}
           <div className="flex items-center gap-3.5 min-w-0 flex-1">
             <button
               type="button"
@@ -367,18 +376,31 @@ export const GameHUD: React.FC<{
                 setSettingsOpen(true);
               }}
               title="Chọn nhân vật Chiến binh & Cài đặt game"
-              className="w-12 h-12 sm:w-13 sm:h-13 rounded-2xl bg-sky-50 border-2 border-sky-200 hover:border-sky-400 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer transition-colors"
+              className="relative w-14 h-14 rounded-2xl bg-sky-100 border-2 border-white ring-2 ring-sky-300/80 hover:ring-sky-500 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer shadow-sm transition-all"
             >
-              <CharacterAvatar
-                character={settings.heroAvatar}
-                mood="happy"
-                size="xs"
-                outfitVariant={gState.profile.equippedOutfit}
-                accessorySlot={gState.profile.equippedAccessory}
-                petSlot={gState.profile.equippedPet}
-                animated={false}
-                className="w-12 h-12"
-              />
+              {!avatarImgFailed ? (
+                <img
+                  src={WARRIOR_HERO_AVATAR_URL}
+                  alt={gState.profile.displayName}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarImgFailed(true)}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <CharacterAvatar
+                  character={settings.heroAvatar}
+                  mood="happy"
+                  size="xs"
+                  outfitVariant={gState.profile.equippedOutfit}
+                  accessorySlot={gState.profile.equippedAccessory}
+                  petSlot={gState.profile.equippedPet}
+                  animated={false}
+                  className="w-12 h-12"
+                />
+              )}
+              <span className="absolute bottom-0 inset-x-0 bg-slate-950/75 text-[10px] font-mono font-extrabold text-amber-200 text-center leading-4 tabular-nums">
+                Cấp {levelProgress.currentLevelDef.level}
+              </span>
             </button>
 
             <button
@@ -389,30 +411,30 @@ export const GameHUD: React.FC<{
               }}
               className="text-left min-w-0 flex-1 max-w-md cursor-pointer group"
             >
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <span className="font-display text-base font-extrabold text-slate-950 truncate group-hover:text-sky-800 transition-colors">
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                <span className="font-display text-lg sm:text-xl font-extrabold text-slate-900 truncate group-hover:text-sky-800 transition-colors">
                   {gState.profile.displayName}
                 </span>
-                <span className="text-xs font-bold text-sky-800 tabular-nums whitespace-nowrap">
-                  Cấp {levelProgress.currentLevelDef.level} · {levelProgress.currentLevelDef.title}
+                <span className="text-sm font-bold text-sky-800 whitespace-nowrap">
+                  {levelProgress.currentLevelDef.title}
                 </span>
               </div>
-              <div className="mt-1 max-w-xs">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-600 tabular-nums mb-1">
-                  <span className="font-mono text-sky-900">
+              <div className="mt-1.5 max-w-sm">
+                <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-700 tabular-nums mb-1">
+                  <span className="font-mono text-sky-900 font-extrabold">
                     {levelProgress.totalXp.toLocaleString('vi-VN')} XP
                   </span>
-                  <span className="truncate ml-2">
+                  <span className="truncate ml-2 text-slate-700 font-semibold">
                     {levelProgress.isMaxLevel
                       ? 'Cấp tối đa'
                       : `Còn ${levelProgress.xpRemainingToNext.toLocaleString('vi-VN')} XP lên Cấp ${levelProgress.nextLevelDef?.level}`}
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-slate-200 overflow-hidden">
+                <div className="h-3 rounded-full bg-sky-100 border border-sky-200 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-sky-500 to-indigo-600 transition-all duration-500"
+                    className="h-full rounded-full bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-600 transition-all duration-500"
                     style={{
-                      width: `${Math.max(levelProgress.progressPercent > 0 ? 5 : 0, levelProgress.progressPercent)}%`,
+                      width: `${Math.max(levelProgress.progressPercent > 0 ? 6 : 0, levelProgress.progressPercent)}%`,
                     }}
                   />
                 </div>
@@ -420,9 +442,9 @@ export const GameHUD: React.FC<{
             </button>
           </div>
 
-          {/* Right: Clean Inline Metrics + Audio & Settings Controls */}
+          {/* Right: Consolidated Non-Duplicate Achievement Metrics + Audio & Customize */}
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-            <div className="flex items-center gap-3 text-xs sm:text-sm font-extrabold tabular-nums">
+            <div className="flex items-center gap-3 sm:gap-4 text-sm sm:text-[15px] font-extrabold tabular-nums">
               <button
                 type="button"
                 onClick={() => {
@@ -430,13 +452,13 @@ export const GameHUD: React.FC<{
                   onOpenProgress();
                 }}
                 title="Kho Sao thưởng & Vật phẩm trang trí"
-                className="inline-flex items-center gap-1 text-amber-800 hover:text-amber-600 cursor-pointer whitespace-nowrap transition-colors"
+                className="inline-flex items-center gap-1.5 text-amber-800 hover:text-amber-700 cursor-pointer whitespace-nowrap transition-colors"
               >
-                <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+                <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>{availableStars} Sao</span>
               </button>
 
-              <span className="h-4 w-px bg-slate-300" aria-hidden="true" />
+              <span className="h-4 w-px bg-sky-200" aria-hidden="true" />
 
               <button
                 type="button"
@@ -445,26 +467,27 @@ export const GameHUD: React.FC<{
                   onOpenProgress();
                 }}
                 title="Bộ sưu tập Huy hiệu thành tích"
-                className="text-violet-800 hover:text-violet-600 cursor-pointer whitespace-nowrap transition-colors"
+                className="inline-flex items-center gap-1.5 text-violet-900 hover:text-violet-700 cursor-pointer whitespace-nowrap transition-colors"
               >
-                {unlockedBadgesCount}/{totalBadgesCount} Huy hiệu
+                <Award className="w-4 h-4 text-violet-700 shrink-0" />
+                <span>
+                  {unlockedBadgesCount}/{totalBadgesCount} Huy hiệu
+                </span>
               </button>
 
-              <span className="h-4 w-px bg-slate-300" aria-hidden="true" />
+              <span className="h-4 w-px bg-sky-200 hidden sm:inline-block" aria-hidden="true" />
 
               <button
                 type="button"
                 onClick={() => {
                   audioManager.play('click');
-                  onOpenValley();
+                  onOpenProgress();
                 }}
-                className={`cursor-pointer whitespace-nowrap transition-colors ${
-                  pendingWrongCount > 0
-                    ? 'text-rose-700 hover:text-rose-900'
-                    : 'text-emerald-700 hover:text-emerald-900'
-                }`}
+                title="Tổng số bài đã hoàn thành"
+                className="hidden sm:inline-flex items-center gap-1.5 text-sky-900 hover:text-sky-700 cursor-pointer whitespace-nowrap transition-colors"
               >
-                {pendingWrongCount > 0 ? `${pendingWrongCount} câu cần ôn` : '0 câu sai'}
+                <BookOpen className="w-4 h-4 text-sky-700 shrink-0" />
+                <span>{completedCount} bài xong</span>
               </button>
             </div>
 
@@ -474,12 +497,12 @@ export const GameHUD: React.FC<{
                   type="button"
                   onClick={toggleMuteAll}
                   aria-label={isSoundEffectivelyOn ? 'Tắt toàn bộ âm thanh' : 'Bật âm thanh'}
-                  className="w-10 h-10 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 flex items-center justify-center cursor-pointer"
+                  className="w-11 h-11 rounded-xl border-2 border-sky-200 bg-white hover:bg-sky-50 text-slate-800 flex items-center justify-center cursor-pointer transition-colors"
                 >
                   {isSoundEffectivelyOn ? (
-                    <Volume2 className="w-4 h-4 text-emerald-700" />
+                    <Volume2 className="w-5 h-5 text-emerald-700" />
                   ) : (
-                    <VolumeX className="w-4 h-4 text-slate-500" />
+                    <VolumeX className="w-5 h-5 text-slate-600" />
                   )}
                 </button>
               </GameTooltip>
@@ -497,9 +520,9 @@ export const GameHUD: React.FC<{
           </div>
         </div>
 
-        {/* Compact Active Daily Mission Strip */}
-        {dailyMissionLabel && (
-          <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        {/* Compact Active Daily Mission Strip (Zero Duplicate Prefix) */}
+        {cleanDailyMissionLabel && (
+          <div className="pt-3 border-t border-sky-200/80 flex flex-wrap items-center justify-between gap-2 text-sm sm:text-[15px]">
             <button
               type="button"
               onClick={() => {
@@ -507,13 +530,27 @@ export const GameHUD: React.FC<{
                 if (onOpenQuests) onOpenQuests();
                 else onOpenProgress();
               }}
-              className="inline-flex items-center gap-2 font-bold text-slate-700 hover:text-sky-800 cursor-pointer text-left"
+              className="inline-flex items-center gap-2 font-bold text-slate-800 hover:text-sky-800 cursor-pointer text-left min-w-0"
             >
-              <span className="font-extrabold text-emerald-700 whitespace-nowrap">Nhiệm vụ hôm nay:</span>
-              <span className="truncate">{dailyMissionLabel}</span>
+              <Target className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span className="font-extrabold text-emerald-800 whitespace-nowrap">
+                Nhiệm vụ hôm nay:
+              </span>
+              <span className="truncate text-slate-900">{cleanDailyMissionLabel}</span>
             </button>
-            <span className="font-mono font-extrabold text-sky-800 tabular-nums whitespace-nowrap">
-              {dailyMissionPercent >= 100 ? 'Đã hoàn thành ✓' : `${dailyMissionPercent}%`}
+            <span
+              className={`inline-flex items-center gap-1.5 font-mono font-extrabold tabular-nums whitespace-nowrap ${
+                dailyMissionPercent >= 100 ? 'text-emerald-800' : 'text-sky-800'
+              }`}
+            >
+              {dailyMissionPercent >= 100 ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span>Đã hoàn thành</span>
+                </>
+              ) : (
+                `${dailyMissionPercent}%`
+              )}
             </span>
           </div>
         )}

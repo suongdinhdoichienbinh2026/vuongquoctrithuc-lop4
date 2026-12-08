@@ -950,9 +950,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               </div>
             </div>
 
-            {/* Optional Reading Passage */}
+            {/* Optional Reading Passage (Warm Eye-Comfort Paper Surface) */}
             {currentQuestion.contextPassage && (
-              <div className="rounded-2xl bg-amber-50/70 border-2 border-amber-200 p-5 sm:p-6 text-base sm:text-lg text-slate-900 leading-relaxed whitespace-pre-line">
+              <div className="reading-paper-surface rounded-2xl p-5 sm:p-6 text-base sm:text-[19px] leading-loose whitespace-pre-line">
                 {currentQuestion.contextPassage}
               </div>
             )}
@@ -1015,7 +1015,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             )}
 
             {/* Prompt */}
-            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 leading-snug whitespace-pre-line">
+            <h2 className="font-display text-xl sm:text-[26px] font-extrabold text-slate-900 leading-relaxed whitespace-pre-line">
               {currentQuestion.prompt}
             </h2>
 
@@ -1139,10 +1139,10 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               />
             </div>
             <div className="min-w-0 flex-1 space-y-1.5">
-              <p className="text-xs font-extrabold text-sky-900">
+              <p className="text-sm font-extrabold text-sky-900">
                 {isMockExam ? 'Robot Trợ Lý · Đồng hành thi thử' : `${kingdomTheme.kingdomVietnamese} · Trợ lý`}
               </p>
-              <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-snug">
+              <p className="text-sm font-semibold text-slate-800 leading-relaxed">
                 {companionMessage}
               </p>
               <GameProgressBar
@@ -1230,7 +1230,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
 
               {/* Numbered Question Grid */}
               <div className="space-y-2.5 pt-2 border-t border-slate-200">
-                <p className="text-xs font-bold text-slate-600">
+                <p className="text-sm font-bold text-slate-700">
                   Chọn nhanh câu hỏi ({questions.length} câu)
                 </p>
                 <div className="grid grid-cols-5 gap-2">
@@ -1254,7 +1254,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                         key={q.id}
                         type="button"
                         onClick={() => goToIndex(idx)}
-                        className={`relative h-10 rounded-xl border-2 font-mono text-sm font-bold tabular-nums cursor-pointer ${cellClass} ${
+                        className={`relative h-11 rounded-xl border-2 font-mono text-sm sm:text-base font-bold tabular-nums cursor-pointer ${cellClass} ${
                           isCurrent ? 'ring-2 ring-offset-1 ring-slate-900' : ''
                         }`}
                       >
@@ -1268,7 +1268,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 </div>
 
                 {/* Clear Legend */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 text-xs font-semibold text-slate-600">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 text-sm font-semibold text-slate-700">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-3.5 h-3.5 rounded bg-sky-100 border border-sky-500 inline-block" />
                     Đã làm
@@ -1284,10 +1284,10 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-200 text-xs font-medium text-slate-600 leading-relaxed">
-                Phím tắt: <strong className="text-slate-800">← / →</strong> chuyển câu ·{' '}
-                <strong className="text-slate-800">A–D / 1–4</strong> chọn đáp án ·{' '}
-                <strong className="text-slate-800">F</strong> đánh dấu xem lại.
+              <div className="pt-2 border-t border-slate-200 text-sm font-medium text-slate-700 leading-relaxed">
+                Phím tắt: <strong className="text-slate-900">← / →</strong> chuyển câu ·{' '}
+                <strong className="text-slate-900">A–D / 1–4</strong> chọn đáp án ·{' '}
+                <strong className="text-slate-900">F</strong> đánh dấu xem lại.
               </div>
             </div>
           )}

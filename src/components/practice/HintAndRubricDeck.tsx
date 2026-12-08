@@ -53,7 +53,7 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
         </div>
 
         {!canUnlockHint ? (
-          <div className="rounded-xl bg-slate-50 border border-slate-300 p-4 text-sm sm:text-base text-slate-700 leading-relaxed">
+          <div className="rounded-xl bg-slate-50 border-2 border-slate-200 p-4 text-sm sm:text-base text-slate-800 leading-relaxed">
             <p className="font-bold text-slate-900 mb-1">
               Gợi ý đang tạm khóa
             </p>
@@ -69,10 +69,10 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
               return (
                 <div
                   key={h.level}
-                  className="rounded-xl bg-amber-50 border border-amber-300 p-4 text-sm sm:text-base text-slate-900 leading-relaxed"
+                  className="reading-paper-surface rounded-xl p-4 text-base leading-relaxed"
                 >
                   <p className="font-bold text-amber-950 mb-1">{h.title}</p>
-                  <p>{h.text}</p>
+                  <p className="text-slate-800">{h.text}</p>
                 </div>
               );
             })}
@@ -81,7 +81,7 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
               <button
                 type="button"
                 onClick={onUnlockNextHint}
-                className="w-full min-h-[46px] py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-bold game-btn-amber cursor-pointer"
+                className="w-full min-h-[48px] py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-base font-bold game-btn-amber cursor-pointer"
               >
                 {unlockedHintLevel === 0
                   ? 'Mở gợi ý Bước 1 (Định hướng)'
@@ -90,7 +90,7 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
                     : 'Mở gợi ý Bước 3 (Lời giải chi tiết)'}
               </button>
             ) : (
-              <p className="text-sm font-medium text-slate-600 text-center">
+              <p className="text-sm font-semibold text-slate-700 text-center">
                 Đã hiển thị đầy đủ cả 3 bước hướng dẫn giải.
               </p>
             )}
@@ -108,12 +108,12 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
                 Hướng dẫn chấm điểm
               </h3>
             </div>
-            <span className="font-mono text-sm font-bold text-sky-800 tabular-nums">
+            <span className="font-mono text-sm sm:text-base font-bold text-sky-800 tabular-nums">
               {gradeResult.earnedPoints}/{gradeResult.maxPoints} đ
             </span>
           </div>
 
-          <p className="text-sm sm:text-base text-slate-800 leading-relaxed mb-3.5">
+          <p className="text-base text-slate-800 leading-relaxed mb-3.5">
             {question.rubricGuide}
           </p>
 
@@ -121,7 +121,7 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
             {gradeResult.items.map((item) => (
               <div
                 key={item.id}
-                className={`rounded-xl p-3.5 border-2 text-sm ${
+                className={`rounded-xl p-3.5 border-2 text-sm sm:text-base ${
                   item.isCorrect
                     ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
                     : 'bg-rose-50/80 border-rose-300 text-rose-950'

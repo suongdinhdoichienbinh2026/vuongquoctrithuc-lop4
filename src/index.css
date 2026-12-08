@@ -11,26 +11,27 @@
    Concept: Warriors of Knowledge — Vương Quốc Tri Thức
    ============================================================================ */
 :root {
-  /* Palette & Atmospheric Canvas */
-  --game-canvas-top: #e6f2ff;
-  --game-canvas-mid: #eef5fc;
-  --game-canvas-bottom: #f6f8fe;
-  --game-ink: #0f172a;
-  --game-ink-muted: #475569;
+  /* Eye-Comfort Daylight Palette (Reduced Blue-Light Glare & High-Contrast Soft Ink) */
+  --game-canvas-top: #ebf3fb;
+  --game-canvas-mid: #f3f7fc;
+  --game-canvas-bottom: #f9f8f4;
+  --game-ink: #1e293b;
+  --game-ink-heading: #0f172a;
+  --game-ink-muted: #334155;
 
   /* Kingdom Accent Tokens */
   --kingdom-math-a: #0284c7;
-  --kingdom-math-b: #6366f1;
+  --kingdom-math-b: #4f46e5;
   --kingdom-language-a: #9333ea;
-  --kingdom-language-b: #ec4899;
+  --kingdom-language-b: #db2777;
   --kingdom-science-a: #059669;
   --kingdom-science-b: #0284c7;
-  --kingdom-discovery-a: #d97706;
-  --kingdom-discovery-b: #16a34a;
-  --kingdom-tech-a: #ea580c;
+  --kingdom-discovery-a: #b45309;
+  --kingdom-discovery-b: #15803d;
+  --kingdom-tech-a: #c2410c;
   --kingdom-tech-b: #0284c7;
-  --kingdom-valley-a: #059669;
-  --kingdom-valley-b: #0d9488;
+  --kingdom-valley-a: #047857;
+  --kingdom-valley-b: #0f766e;
 
   /* Radii & Spacing Scale */
   --game-radius-sm: 0.75rem;
@@ -40,8 +41,8 @@
 
   /* Tactile 3D Elevation & Rim Lighting (Balanced & Cohesive) */
   --game-border-color: #cbd5e1;
-  --game-shadow-surface: 0 5px 0 0 #cbd5e1, 0 12px 26px -12px rgba(15, 23, 42, 0.13);
-  --game-shadow-card-hover: 0 8px 0 0 #94a3b8, 0 18px 32px -14px rgba(15, 23, 42, 0.18);
+  --game-shadow-surface: 0 4px 0 0 #cbd5e1, 0 10px 24px -12px rgba(15, 23, 42, 0.11);
+  --game-shadow-card-hover: 0 7px 0 0 #94a3b8, 0 16px 30px -14px rgba(15, 23, 42, 0.16);
   --game-inner-rim: inset 0 1.5px 0 0 rgba(255, 255, 255, 0.94);
 
   /* Animation Durations */
@@ -54,21 +55,30 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    font-size: 16px;
+    font-size: 16.5px;
     color: var(--game-ink);
     scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 17px;
+    }
   }
 
   body {
     background: linear-gradient(
       180deg,
       var(--game-canvas-top) 0%,
-      var(--game-canvas-mid) 42%,
+      var(--game-canvas-mid) 45%,
       var(--game-canvas-bottom) 100%
     );
     background-attachment: fixed;
     color: var(--game-ink);
-    line-height: 1.6;
+    line-height: 1.65;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -78,16 +88,22 @@
 }
 
 /* ============================================================================
-   TACTILE 3D CARTOON GAME SURFACES & BUTTONS
+   TACTILE 3D CARTOON GAME SURFACES & EYE-COMFORT READING PAPER
    ============================================================================ */
 .game-surface {
-  background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #fdfefd 100%);
   border: 2px solid var(--game-border-color);
   box-shadow: var(--game-shadow-surface), var(--game-inner-rim);
 }
 
+.reading-paper-surface {
+  background: linear-gradient(180deg, #fffdf7 0%, #fdf9ee 100%);
+  border: 2px solid #ebd7ac;
+  color: #1e293b;
+}
+
 .game-surface-interactive {
-  background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #fdfefd 100%);
   border: 2px solid var(--game-border-color);
   box-shadow: var(--game-shadow-surface), var(--game-inner-rim);
   transition:

@@ -2,10 +2,8 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowRight,
-  BookOpen,
   Play,
   Compass,
-  Award,
   RotateCcw,
   Mountain,
   Sparkles,
@@ -14,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   MINI_GAME_WORLD_ISLAND_URL,
+  ROBOT_HELPER_AVATAR_URL,
   TRAINING_VALLEY_HERO_URL,
   WORLD_MAP_BACKDROP_URL,
 } from '../../data/subjects';
@@ -151,6 +150,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
 }) => {
   const [valleyImgFailed, setValleyImgFailed] = useState(false);
   const [miniGameImgFailed, setMiniGameImgFailed] = useState(false);
+  const [robotAvatarFailed, setRobotAvatarFailed] = useState(false);
   const { settings } = useGameSettings();
   const { state: gState, getMissions } = useGamification();
   const { evaluateQuests } = useQuests();
@@ -245,7 +245,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             className="w-full h-full object-cover animate-island-float group-hover:scale-[1.04] transition-transform duration-300"
             style={{ animationDelay: `${idx * 0.45}s` }}
           />
-          <div className="absolute inset-x-0 bottom-0 h-26 bg-gradient-to-t from-slate-950/90 via-slate-900/45 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-950/92 via-slate-950/55 to-transparent" />
 
           {/* Floating Kingdom Guide Character Badge */}
           <div
@@ -262,14 +262,14 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
 
           <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-white">
             <div className="min-w-0">
-              <p className="text-xs font-bold text-amber-200 tracking-wide truncate">
+              <p className="text-xs sm:text-sm font-bold text-amber-200 tracking-wide truncate drop-shadow-xs">
                 {theme.kingdomVietnamese}
               </p>
-              <h3 className="font-display text-xl sm:text-2xl font-extrabold leading-tight">
+              <h3 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow-xs">
                 {subject.name}
               </h3>
             </div>
-            <span className="font-mono text-xs sm:text-sm font-bold text-sky-100 tabular-nums shrink-0">
+            <span className="font-mono text-xs sm:text-sm font-bold text-sky-100 tabular-nums shrink-0 drop-shadow-xs">
               {questionCount > 0 ? `${questionCount} câu` : 'Sẵn sàng'}
             </span>
           </div>
@@ -277,19 +277,19 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
 
         {/* Clean Content Body */}
         <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-          <div className="space-y-1.5">
-            <p className="text-xs font-bold text-slate-600 tabular-nums">
+          <div className="space-y-2">
+            <p className="text-sm font-bold text-slate-700 tabular-nums">
               {questionCount > 0 || examCount > 0 || topicCount > 0
                 ? `${examCount} bộ đề · ${topicCount} chuyên đề · ${lessonCount} bài học`
                 : 'Đã sẵn sàng · Chờ nạp ngân hàng câu hỏi'}
             </p>
-            <p className="text-sm text-slate-700 leading-relaxed line-clamp-2">
+            <p className="text-[15px] text-slate-800 leading-relaxed line-clamp-2">
               {subject.description}
             </p>
           </div>
 
           {/* Real-Data Mastery Bar & Action Row */}
-          <div className="space-y-2.5 pt-3 border-t border-slate-200">
+          <div className="space-y-3 pt-3 border-t border-slate-200">
             <GameProgressBar
               percent={mastery.progressPercent}
               barClassName={subject.accentBgClass}
@@ -306,19 +306,19 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                     audioManager.play('click');
                     onOpenValley(subject.id);
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-rose-700 hover:text-rose-900 underline decoration-rose-300 underline-offset-2 whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-sm font-extrabold text-rose-800 hover:text-rose-950 underline decoration-rose-300 underline-offset-2 whitespace-nowrap cursor-pointer"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-4 h-4" />
                   <span>Ôn {pendingWrong} câu sai</span>
                 </button>
               ) : (
-                <span className="text-xs sm:text-sm text-slate-500 font-semibold truncate">
+                <span className="text-sm text-slate-700 font-semibold truncate">
                   {theme.landmarkLabel}
                 </span>
               )}
 
               <span
-                className={`inline-flex items-center gap-1 text-sm font-extrabold ${subject.accentTextClass} group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0`}
+                className={`inline-flex items-center gap-1 text-[15px] font-extrabold ${subject.accentTextClass} group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0`}
               >
                 <span>Mở cổng</span>
                 <ArrowRight className="w-4 h-4" />
@@ -377,25 +377,14 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                {latestDraft ? (
-                  <GameButton
-                    variant="amber"
-                    size="lg"
-                    onClick={() => onResumeSession(latestDraft)}
-                  >
-                    <RotateCcw className="w-5 h-5" />
-                    <span>Tiếp tục bài đang dở</span>
-                  </GameButton>
-                ) : (
-                  <GameButton
-                    variant="primary"
-                    size="lg"
-                    onClick={onOpenCatalog}
-                  >
-                    <Compass className="w-5 h-5" />
-                    <span>Bắt đầu hành trình</span>
-                  </GameButton>
-                )}
+                <GameButton
+                  variant="primary"
+                  size="lg"
+                  onClick={onOpenCatalog}
+                >
+                  <Compass className="w-5 h-5" />
+                  <span>Bắt đầu hành trình</span>
+                </GameButton>
 
                 <GameButton
                   variant="secondary"
@@ -436,7 +425,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
         </div>
       </section>
 
-      {/* Optional Resume Paused Session Banner (Compact & High-Clarity) */}
+      {/* Cohesive 3D Adventure Checkpoint Strip (Paused Session — Zero Duplicate CTA) */}
       {latestDraft && (() => {
         const isMock = latestDraft.studyMode === 'mock_exam';
         const remSecs =
@@ -450,24 +439,54 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
 
         return (
           <section
-            className={`game-surface rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-              isMock ? 'bg-amber-50/90 border-amber-300' : 'bg-sky-50/90 border-sky-300'
+            className={`rounded-3xl border-2 px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+              isMock
+                ? 'bg-gradient-to-r from-amber-50/95 via-white to-orange-50/75 border-amber-300 shadow-[0_5px_0_0_#fcd34d,0_12px_24px_-12px_rgba(180,83,9,0.16)]'
+                : 'bg-gradient-to-r from-sky-50/95 via-white to-amber-50/70 border-sky-300/90 shadow-[0_5px_0_0_#bae6fd,0_12px_24px_-12px_rgba(2,132,199,0.16)]'
             }`}
           >
             <div className="flex items-center gap-3.5 min-w-0">
-              <CharacterAvatar
-                character="robot_helper"
-                mood="encouraging"
-                size="xs"
-                animated={false}
-                className="hidden sm:block shrink-0"
-              />
-              <div className="min-w-0">
-                <p className={`text-xs font-bold ${isMock ? 'text-amber-900' : 'text-sky-800'}`}>
-                  {isMock ? 'Bài thi thử đang tạm dừng' : 'Bài luyện tập đang lưu dở'} · Câu {latestDraft.currentIndex + 1}/{latestDraft.questionIds.length}
-                  {remText}
-                </p>
-                <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-950 truncate">
+              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-sky-100 border-2 border-white ring-2 ring-sky-200 overflow-hidden shrink-0 shadow-sm flex items-center justify-center">
+                {!robotAvatarFailed ? (
+                  <img
+                    src={ROBOT_HELPER_AVATAR_URL}
+                    alt="Robot Trợ Lý nhắc bài đang làm dở"
+                    referrerPolicy="no-referrer"
+                    onError={() => setRobotAvatarFailed(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <CharacterAvatar
+                    character="robot_helper"
+                    mood="encouraging"
+                    size="xs"
+                    animated={false}
+                  />
+                )}
+              </div>
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-bold">
+                  <span className={isMock ? 'text-amber-900' : 'text-sky-900'}>
+                    {isMock ? 'Bài thi thử đang tạm dừng' : 'Bài luyện tập đang lưu dở'} · Câu {latestDraft.currentIndex + 1}/{latestDraft.questionIds.length}
+                    {remText}
+                  </span>
+                  {draftCount > 1 && (
+                    <>
+                      <span aria-hidden="true" className="text-slate-400">·</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          audioManager.play('click');
+                          onOpenProgress();
+                        }}
+                        className="text-slate-700 hover:text-sky-800 underline decoration-slate-400 underline-offset-2 cursor-pointer"
+                      >
+                        +{draftCount - 1} bài dở khác
+                      </button>
+                    </>
+                  )}
+                </div>
+                <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 truncate">
                   {latestDraft.targetTitle}
                 </h2>
               </div>
@@ -476,6 +495,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
               variant="amber"
               size="sm"
               onClick={() => onResumeSession(latestDraft)}
+              className="shrink-0"
             >
               <Play className="w-4 h-4" />
               <span>{isMock ? 'Thi tiếp' : 'Làm tiếp'}</span>
@@ -552,7 +572,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             </div>
           </div>
           <p className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
-            {liveMiniGameCount} Mini Game mở · {wrongBankStats.pendingCount} câu cần ôn
+            {liveMiniGameCount} Mini Game mở · Đấu trường &amp; Luyện lại câu sai
           </p>
         </div>
 
@@ -590,7 +610,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                   <MiniGameWorldDioramaSvg />
                 </div>
               )}
-              <div className="absolute inset-x-0 bottom-0 h-26 bg-gradient-to-t from-slate-950/90 via-slate-900/45 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-950/92 via-slate-950/55 to-transparent" />
 
               <div
                 className="absolute top-3 right-3 w-12 h-12 sm:w-13 sm:h-13 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
@@ -601,30 +621,30 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
 
               <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-white">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-amber-200 tracking-wide truncate">
+                  <p className="text-xs sm:text-sm font-bold text-amber-200 tracking-wide truncate drop-shadow-xs">
                     Thế giới trò chơi kiến thức
                   </p>
-                  <h3 className="font-display text-xl sm:text-2xl font-extrabold leading-tight">
+                  <h3 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow-xs">
                     Mini Game World
                   </h3>
                 </div>
-                <span className="font-mono text-xs sm:text-sm font-bold text-sky-100 tabular-nums shrink-0">
+                <span className="font-mono text-xs sm:text-sm font-bold text-sky-100 tabular-nums shrink-0 drop-shadow-xs">
                   {liveMiniGameCount} game
                 </span>
               </div>
             </div>
 
             <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-              <div className="space-y-1.5">
-                <p className="text-xs font-bold text-indigo-800 tabular-nums">
+              <div className="space-y-2">
+                <p className="text-sm font-bold text-indigo-900 tabular-nums">
                   Đua xe · Chuông vàng · Triệu phú nhí · Thỏ đào cà rốt
                 </p>
-                <p className="text-sm text-slate-700 leading-relaxed line-clamp-2">
+                <p className="text-[15px] text-slate-800 leading-relaxed line-clamp-2">
                   Chơi trò chơi ôn tập trực tiếp từ ngân hàng đề chuẩn 7 môn học, nhận XP và Sao thưởng vui nhộn.
                 </p>
               </div>
 
-              <div className="space-y-2.5 pt-3 border-t border-slate-200">
+              <div className="space-y-3 pt-3 border-t border-slate-200">
                 <GameProgressBar
                   percent={Math.min(100, recentRuns.length * 20)}
                   barClassName="bg-indigo-600"
@@ -633,10 +653,10 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                 />
 
                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-xs sm:text-sm text-slate-500 font-semibold truncate">
+                  <span className="text-sm text-slate-700 font-semibold truncate">
                     Tách biệt điểm kiểm tra
                   </span>
-                  <span className="inline-flex items-center gap-1 text-sm font-extrabold text-indigo-700 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
+                  <span className="inline-flex items-center gap-1 text-[15px] font-extrabold text-indigo-800 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
                     <span>Vào chơi</span>
                     <ArrowRight className="w-4 h-4" />
                   </span>
@@ -667,7 +687,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                   <Mountain className="w-14 h-14 opacity-80" />
                 </div>
               )}
-              <div className="absolute inset-x-0 bottom-0 h-26 bg-gradient-to-t from-slate-950/90 via-slate-900/45 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-950/92 via-slate-950/55 to-transparent" />
 
               <div
                 className="absolute top-3 right-3 w-12 h-12 sm:w-13 sm:h-13 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
@@ -683,32 +703,32 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
 
               <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-white">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-emerald-200 tracking-wide truncate">
+                  <p className="text-xs sm:text-sm font-bold text-emerald-200 tracking-wide truncate drop-shadow-xs">
                     Ngân hàng câu sai riêng
                   </p>
-                  <h3 className="font-display text-xl sm:text-2xl font-extrabold leading-tight">
+                  <h3 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow-xs">
                     Thung lũng Rèn luyện
                   </h3>
                 </div>
-                <span className="font-mono text-xs sm:text-sm font-bold text-amber-200 tabular-nums shrink-0">
+                <span className="font-mono text-xs sm:text-sm font-bold text-amber-200 tabular-nums shrink-0 drop-shadow-xs">
                   {wrongBankStats.pendingCount} câu
                 </span>
               </div>
             </div>
 
             <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-              <div className="space-y-1.5">
-                <p className="text-xs font-bold text-emerald-800 tabular-nums">
+              <div className="space-y-2">
+                <p className="text-sm font-bold text-emerald-900 tabular-nums">
                   {wrongBankStats.pendingCount} cần ôn · {wrongBankStats.masteredCount} đã vững · Lọc theo môn &amp; bài
                 </p>
-                <p className="text-sm text-slate-700 leading-relaxed line-clamp-2">
+                <p className="text-[15px] text-slate-800 leading-relaxed line-clamp-2">
                   {wrongBankStats.pendingCount > 0
                     ? `Có ${wrongBankStats.pendingCount} câu chưa đúng đang chờ con ôn lại theo đúng bài học để chuyển sang Đã chinh phục.`
                     : 'Mọi câu trả lời chưa đúng sẽ tự động lưu tại đây để con luyện lại cho tới khi vững hoàn toàn.'}
                 </p>
               </div>
 
-              <div className="space-y-2.5 pt-3 border-t border-slate-200">
+              <div className="space-y-3 pt-3 border-t border-slate-200">
                 <GameProgressBar
                   percent={valleyMasteryRate}
                   barClassName="bg-emerald-600"
@@ -717,10 +737,10 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                 />
 
                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-xs sm:text-sm text-slate-500 font-semibold truncate">
+                  <span className="text-sm text-slate-700 font-semibold truncate">
                     Luyện riêng câu sai
                   </span>
-                  <span className="inline-flex items-center gap-1 text-sm font-extrabold text-emerald-700 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
+                  <span className="inline-flex items-center gap-1 text-[15px] font-extrabold text-emerald-800 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
                     <span>Mở thung lũng</span>
                     <ArrowRight className="w-4 h-4" />
                   </span>
@@ -729,86 +749,6 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             </div>
           </motion.article>
         </div>
-      </section>
-
-      {/* 4. Unified Compact 4-Metric Learning Summary Bar (Clean Hairline Dividers, Zero Clutter) */}
-      <section
-        aria-label="Tổng quan tiến độ học tập"
-        className="game-surface rounded-3xl overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200"
-      >
-        <button
-          type="button"
-          onClick={() => {
-            audioManager.play('click');
-            onOpenProgress();
-          }}
-          className="p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-sky-50/50 transition-colors cursor-pointer"
-        >
-          <div>
-            <p className="text-xs font-bold text-slate-500">Bài đã hoàn thành</p>
-            <p className="font-display text-2xl font-extrabold text-slate-950 tabular-nums mt-0.5">
-              {completedSessions.length}
-            </p>
-          </div>
-          <BookOpen className="w-5 h-5 text-sky-700 shrink-0" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            audioManager.play('click');
-            onOpenProgress();
-          }}
-          className="p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-amber-50/50 transition-colors cursor-pointer"
-        >
-          <div>
-            <p className="text-xs font-bold text-slate-500">Chinh phục 100%</p>
-            <p className="font-display text-2xl font-extrabold text-slate-950 tabular-nums mt-0.5">
-              {perfectCount}
-            </p>
-          </div>
-          <Award className="w-5 h-5 text-amber-600 shrink-0" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onOpenValley()}
-          className="p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-rose-50/50 transition-colors cursor-pointer"
-        >
-          <div>
-            <p className="text-xs font-bold text-slate-500">Câu sai cần ôn</p>
-            <p
-              className={`font-display text-2xl font-extrabold tabular-nums mt-0.5 ${
-                wrongBankStats.pendingCount > 0 ? 'text-rose-700' : 'text-emerald-700'
-              }`}
-            >
-              {wrongBankStats.pendingCount}
-            </p>
-          </div>
-          <RotateCcw
-            className={`w-5 h-5 shrink-0 ${
-              wrongBankStats.pendingCount > 0 ? 'text-rose-600' : 'text-emerald-600'
-            }`}
-          />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            audioManager.play('click');
-            if (latestDraft) onResumeSession(latestDraft);
-            else onOpenProgress();
-          }}
-          className="p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-emerald-50/50 transition-colors cursor-pointer"
-        >
-          <div>
-            <p className="text-xs font-bold text-slate-500">Bài đang lưu dở</p>
-            <p className="font-display text-2xl font-extrabold text-slate-950 tabular-nums mt-0.5">
-              {draftCount}
-            </p>
-          </div>
-          <Play className="w-5 h-5 text-emerald-700 shrink-0" />
-        </button>
       </section>
     </div>
   );

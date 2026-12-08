@@ -596,41 +596,41 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                       imageUrl={tpl.visualTheme.imageUrl}
                       title={tpl.name}
                     />
-                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/90 via-slate-900/40 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/92 via-slate-950/55 to-transparent" />
                     <div className="absolute top-3 right-3 w-10 h-10 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center group-hover:scale-105 transition-transform">
                       {renderGameEmblem(tpl.visualTheme.emblemKind, 'colored')}
                     </div>
                     <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-white">
-                      <h3 className="font-display text-lg sm:text-xl font-extrabold leading-tight">
+                      <h3 className="font-display text-lg sm:text-xl font-extrabold text-white leading-tight drop-shadow-xs">
                         {tpl.name}
                       </h3>
-                      <span className="font-mono text-xs sm:text-sm font-bold text-amber-200 tabular-nums shrink-0">
+                      <span className="font-mono text-xs sm:text-sm font-bold text-amber-200 tabular-nums shrink-0 drop-shadow-xs">
                         0{tpl.orderNumber}
                       </span>
                     </div>
                   </div>
 
                   {/* Body */}
-                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
-                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
+                    <p className="text-sm sm:text-[15px] text-slate-800 leading-relaxed">
                       {tpl.tagline}
                     </p>
 
-                    <div className="pt-3 border-t border-slate-200 space-y-1 text-xs text-slate-600">
+                    <div className="pt-3 border-t border-slate-200 space-y-1.5 text-sm text-slate-700">
                       <p className="truncate">
-                        <span className="font-bold text-slate-800">Dạng câu:</span>{' '}
+                        <span className="font-bold text-slate-900">Dạng câu:</span>{' '}
                         {tpl.supportedQuestionTypes
                           .map((qt) => QUESTION_TYPE_LABELS[qt] ?? qt)
                           .join(' · ')}
                       </p>
-                      <p className="flex items-center gap-2 font-bold text-amber-800 tabular-nums">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <p className="flex items-center gap-2 font-bold text-amber-900 tabular-nums">
+                        <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
                         <span>
                           +{tpl.rewardConfig.completionXp}–
                           {tpl.rewardConfig.completionXp + tpl.rewardConfig.victoryBonusXp} XP
                         </span>
                         <span aria-hidden="true">·</span>
-                        <Star className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                        <Star className="w-4 h-4 text-amber-500 shrink-0" />
                         <span>
                           +{tpl.rewardConfig.completionStars}–
                           {tpl.rewardConfig.completionStars + tpl.rewardConfig.victoryBonusStars} Sao
@@ -645,21 +645,21 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
         </div>
 
         {/* Right: Custom Run Setup Panel */}
-        <div className="lg:col-span-5 game-surface rounded-3xl p-5 sm:p-6 space-y-4">
-          <div className="space-y-1 pb-3 border-b border-slate-200">
-            <p className="text-xs font-bold text-sky-800">Bước 2 · Thiết lập lượt chơi</p>
-            <h3 className="font-display text-xl font-extrabold text-slate-950">
+        <div className="lg:col-span-5 game-surface rounded-3xl p-5 sm:p-6 space-y-5">
+          <div className="space-y-1.5 pb-3.5 border-b border-slate-200">
+            <p className="text-sm font-bold text-sky-800">Bước 2 · Thiết lập lượt chơi</p>
+            <h3 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900">
               {selectedTemplate.name}
             </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm sm:text-[15px] text-slate-700 leading-relaxed">
               {selectedTemplate.howToPlay}
             </p>
           </div>
 
-          <div className="space-y-3.5 text-sm">
+          <div className="space-y-4 text-sm sm:text-[15px]">
             {/* Subject Select */}
-            <label className="block space-y-1">
-              <span className="font-bold text-slate-800">1. Chọn môn học</span>
+            <label className="block space-y-1.5">
+              <span className="font-bold text-slate-900">1. Chọn môn học</span>
               <select
                 value={selectedSubjectId}
                 onChange={(e) => {
@@ -668,7 +668,7 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                   setTargetId('');
                   setLaunchError(null);
                 }}
-                className="w-full min-h-[44px] rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2 font-semibold text-slate-900 focus:bg-white focus:border-sky-600 focus:outline-none"
+                className="w-full min-h-[46px] rounded-xl border-2 border-slate-300 bg-slate-50 px-3.5 py-2 font-semibold text-slate-900 focus:bg-white focus:border-sky-600 focus:outline-none"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -680,10 +680,10 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
 
             {/* Source Scope Tabs */}
             <div className="space-y-1.5">
-              <span className="block font-bold text-slate-800">
+              <span className="block font-bold text-slate-900">
                 2. Nguồn câu hỏi từ ngân hàng thực tế
               </span>
-              <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-100">
+              <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-200/75">
                 {(
                   [
                     { id: 'subject', label: 'Toàn môn' },
@@ -703,10 +703,10 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                       else setTargetId('');
                       setLaunchError(null);
                     }}
-                    className={`min-h-[36px] rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
                       sourceScope === tab.id
-                        ? 'bg-white text-sky-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-950'
+                        ? 'bg-white text-sky-800 shadow-xs'
+                        : 'text-slate-700 hover:text-slate-950'
                     }`}
                   >
                     {tab.label}
@@ -845,11 +845,11 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
 
             {/* Timer Mode */}
             <div className="space-y-1.5">
-              <span className="flex items-center gap-1.5 font-bold text-slate-800 text-xs sm:text-sm">
-                <Clock className="w-4 h-4 text-sky-600" />
+              <span className="flex items-center gap-1.5 font-bold text-slate-900 text-sm">
+                <Clock className="w-4 h-4 text-sky-700" />
                 <span>5. Chế độ thời gian</span>
               </span>
-              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100">
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-200/75">
                 {(
                   [
                     { id: 'off', label: 'Không giới hạn' },
@@ -861,10 +861,10 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                     key={t.id}
                     type="button"
                     onClick={() => setTimerMode(t.id)}
-                    className={`min-h-[36px] rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
                       timerMode === t.id
-                        ? 'bg-white text-sky-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-950'
+                        ? 'bg-white text-sky-800 shadow-xs'
+                        : 'text-slate-700 hover:text-slate-950'
                     }`}
                   >
                     {t.label}
@@ -872,21 +872,21 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                 ))}
               </div>
               {compatiblePool.hasLongPassage && timerMode !== 'off' && (
-                <p className="text-xs text-sky-800 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2">
+                <p className="text-sm text-sky-900 bg-sky-50 border border-sky-200 rounded-xl px-3.5 py-2.5 leading-relaxed">
                   Nguồn câu này có bài đọc dài — hệ thống sẽ tự tắt đếm ngược ngắn khi gặp bài đọc để con đọc kỹ.
                 </p>
               )}
             </div>
 
             {selectedTemplateId === 'racing_knowledge' && (
-              <label className="block space-y-1">
-                <span className="font-bold text-slate-800 text-xs sm:text-sm">
+              <label className="block space-y-1.5">
+                <span className="font-bold text-slate-900 text-sm">
                   Tốc độ đối thủ Robot máy (AI)
                 </span>
                 <select
                   value={botSpeed}
                   onChange={(e) => setBotSpeed(e.target.value as MiniGameBotSpeed)}
-                  className="w-full min-h-[42px] rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-900"
+                  className="w-full min-h-[44px] rounded-xl border-2 border-slate-300 bg-slate-50 px-3.5 py-2 text-sm sm:text-[15px] font-semibold text-slate-900"
                 >
                   <option value="slow">Chậm rãi (dễ vượt qua)</option>
                   <option value="normal">Cân bằng (tiêu chuẩn)</option>
@@ -896,32 +896,32 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
             )}
 
             {selectedTemplateId === 'junior_millionaire' && (
-              <label className="flex items-start gap-2.5 rounded-xl bg-slate-50 border border-slate-200 p-3 cursor-pointer">
+              <label className="flex items-start gap-2.5 rounded-xl bg-slate-50 border-2 border-slate-200 p-3.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={strictNoLifelines}
                   onChange={(e) => setStrictNoLifelines(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 accent-indigo-600"
+                  className="mt-1 w-4 h-4 accent-indigo-600"
                 />
-                <span className="text-xs text-slate-700 leading-relaxed">
-                  <strong className="text-slate-900">Chế độ tự lực (khóa quyền hỗ trợ):</strong>{' '}
+                <span className="text-sm text-slate-800 leading-relaxed">
+                  <strong className="text-slate-950">Chế độ tự lực (khóa quyền hỗ trợ):</strong>{' '}
                   Tắt 50:50, Gợi ý và Khảo sát Robot để rèn luyện như kiểm tra thực thụ.
                 </span>
               </label>
             )}
 
-            <div className="rounded-2xl bg-sky-50/70 border border-sky-200 px-4 py-3 text-xs text-slate-700 space-y-1 tabular-nums">
-              <p className="font-bold text-slate-900">
+            <div className="rounded-2xl bg-sky-50/80 border-2 border-sky-200 px-4 py-3.5 text-sm text-slate-800 space-y-1.5 tabular-nums">
+              <p className="font-bold text-slate-950">
                 Ngân hàng câu phù hợp: {compatiblePool.questions.length} câu
               </p>
               {compatiblePool.questions.length === 0 &&
                 selectedTemplateId === 'junior_millionaire' && (
-                  <p className="text-amber-800 font-semibold">
+                  <p className="text-amber-900 font-semibold leading-relaxed">
                     “Ai là triệu phú nhí” chỉ dùng câu trắc nghiệm 4–6 lựa chọn. Với bài điền từ / sắp xếp câu / nối cặp, con hãy chọn Đua xe Tri thức, Rung chuông vàng hoặc Thỏ đào cà rốt nhé!
                   </p>
                 )}
               {compatiblePool.excludedEssayCount > 0 && (
-                <p className="text-slate-600">
+                <p className="text-slate-700 leading-relaxed">
                   Giữ riêng {compatiblePool.excludedEssayCount} câu tự luận / toán nhiều bước cho Phòng luyện tập đầy đủ.
                 </p>
               )}
@@ -930,7 +930,7 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
             {launchError && (
               <div
                 role="alert"
-                className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-800"
+                className="rounded-xl bg-rose-50 border-2 border-rose-200 px-4 py-3 text-sm font-bold text-rose-900"
               >
                 {launchError}
               </div>
@@ -952,27 +952,30 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
         </div>
       </section>
 
-      {/* 4. Transparent Roadmap Note for Games 05–12 (NO fake play buttons!) */}
-      <section className="game-surface rounded-3xl p-5 sm:p-6 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900">
-            Lộ trình mở rộng trên cùng Game Template Engine (8 trò chơi đợt tiếp theo)
-          </h2>
-          <span className="text-xs font-semibold text-slate-500">
-            Đang hoàn thiện — chưa mở nút chơi
+      {/* 4. Compact Collapsible Roadmap Note (Keeps lobby uncluttered and focused on playable games) */}
+      <details className="game-surface rounded-2xl px-5 py-4 group">
+        <summary className="flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none select-none">
+          <span className="font-display text-base font-extrabold text-slate-900">
+            Các trò chơi sắp ra mắt trong thời gian tới ({PLANNED_MINI_GAME_TEMPLATES.length} trò chơi)
           </span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs sm:text-sm text-slate-700">
+          <span className="text-sm font-bold text-sky-800 group-open:hidden">
+            Xem danh sách
+          </span>
+          <span className="text-sm font-bold text-slate-700 hidden group-open:inline">
+            Thu gọn
+          </span>
+        </summary>
+        <div className="mt-4 pt-3.5 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-sm text-slate-800">
           {PLANNED_MINI_GAME_TEMPLATES.map((tpl) => (
-            <div key={tpl.gameTemplateId} className="py-1.5 border-b border-slate-200/70">
+            <div key={tpl.gameTemplateId} className="py-1.5 border-b border-slate-200/80">
               <p className="font-bold text-slate-900">
                 {String(tpl.orderNumber).padStart(2, '0')}. {tpl.name}
               </p>
-              <p className="text-xs text-slate-600 mt-0.5 leading-snug">{tpl.tagline}</p>
+              <p className="text-sm text-slate-700 mt-0.5 leading-snug">{tpl.tagline}</p>
             </div>
           ))}
         </div>
-      </section>
+      </details>
     </div>
   );
 };

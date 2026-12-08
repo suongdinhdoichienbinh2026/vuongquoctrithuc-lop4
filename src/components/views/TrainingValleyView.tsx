@@ -417,9 +417,9 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
         </p>
       </div>
 
-      {/* 1. Hero Diorama Banner with Robot Assistant Companion */}
+      {/* 1. Hero Diorama Banner with Robot Assistant Companion (Matched height to other hubs) */}
       <section className="relative rounded-3xl overflow-hidden game-hero-frame border-emerald-300 bg-emerald-950">
-        <div className="relative min-h-[280px] sm:min-h-[320px] flex items-end">
+        <div className="relative min-h-[220px] sm:min-h-[250px] flex items-end">
           {!heroImgFailed ? (
             <img
               src={TRAINING_VALLEY_HERO_URL}
@@ -431,21 +431,21 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
           ) : (
             <div className="absolute inset-0 bg-gradient-to-br from-emerald-800 via-teal-800 to-sky-900" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/55 to-slate-900/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/60 to-slate-900/20" />
 
-          <div className="relative z-10 w-full p-6 sm:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-2.5">
               <p className="text-sm sm:text-base font-bold text-emerald-200">
-                Training Valley · Thung lũng Rèn luyện · Ngân hàng câu sai riêng của con
+                Thung lũng Rèn luyện · Ngân hàng câu sai riêng của con
               </p>
               <h1
-                className="font-display text-3xl sm:text-4xl font-extrabold text-white leading-tight tracking-tight"
+                className="font-display text-2xl sm:text-4xl font-extrabold text-white leading-tight tracking-tight"
                 style={{ textWrap: 'balance' }}
               >
                 Luyện lại câu sai theo từng môn học và bài học
               </h1>
-              <p className="text-base text-slate-100 leading-relaxed max-w-xl">
-                Mọi câu trả lời chưa đúng hoặc thiếu ý trong các bài luyện tập và thi thử đều được lưu tự động tại đây. Khi con làm đúng lại, câu đó sẽ chuyển sang trạng thái đã chinh phục.
+              <p className="text-sm sm:text-base text-slate-100 leading-relaxed max-w-xl">
+                Mọi câu chưa đúng trong luyện tập và thi thử đều được lưu tự động tại đây. Khi con làm đúng lại, câu đó sẽ chuyển sang Đã chinh phục.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -453,7 +453,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                   <button
                     type="button"
                     onClick={launchSubjectRetry}
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-base font-extrabold game-btn-amber whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-base font-extrabold game-btn-amber whitespace-nowrap cursor-pointer"
                   >
                     <RotateCcw className="w-5 h-5" />
                     <span>
@@ -464,7 +464,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenCatalog(activeSubjectId)}
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white text-base font-bold game-btn-primary whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white text-base font-bold game-btn-primary whitespace-nowrap cursor-pointer"
                   >
                     <Compass className="w-5 h-5" />
                     <span>Chọn bài mới để luyện</span>
@@ -474,7 +474,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                 <button
                   type="button"
                   onClick={onBackToMap}
-                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white/95 hover:bg-white text-slate-950 text-base font-bold game-btn-secondary whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/95 hover:bg-white text-slate-900 text-base font-bold game-btn-secondary whitespace-nowrap cursor-pointer"
                 >
                   <span>Về bản đồ</span>
                 </button>
@@ -485,7 +485,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
               <CharacterAvatar
                 character="robot_helper"
                 mood={stats.pendingCount > 0 ? 'encouraging' : 'victory'}
-                size="lg"
+                size="md"
                 animated={!settings.reduceMotion}
               />
             </div>
@@ -493,44 +493,39 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
         </div>
       </section>
 
-      {/* 2. 4-Column Quantitative KPI Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="game-surface rounded-2xl p-5 space-y-1">
-          <p className="text-sm font-bold text-slate-600">Câu sai cần ôn lại</p>
-          <p className="font-mono text-3xl font-extrabold text-rose-700 tabular-nums">
-            {stats.pendingCount}
-          </p>
-          <p className="text-xs font-medium text-slate-600">
-            Ưu tiên luyện lại để vững kiến thức
-          </p>
-        </div>
+      {/* 2. Compact Unified Quantitative Summary Strip (Brings Subject & Wrong Questions higher on screen) */}
+      <section className="game-surface rounded-3xl px-5 py-4 sm:px-6 sm:py-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-0 lg:divide-x lg:divide-slate-200">
+          <div className="lg:pr-6 space-y-0.5">
+            <p className="text-sm font-bold text-slate-700">Câu sai cần ôn lại</p>
+            <p className="font-mono text-2xl sm:text-3xl font-extrabold text-rose-700 tabular-nums">
+              {stats.pendingCount}
+            </p>
+          </div>
 
-        <div className="game-surface rounded-2xl p-5 space-y-1">
-          <p className="text-sm font-bold text-slate-600">Câu đã chinh phục</p>
-          <p className="font-mono text-3xl font-extrabold text-emerald-700 tabular-nums">
-            {stats.masteredCount}
-          </p>
-          <p className="text-xs font-medium text-slate-600">
-            Đã làm đúng lại sau khi rèn luyện
-          </p>
-        </div>
+          <div className="lg:px-6 space-y-0.5">
+            <p className="text-sm font-bold text-slate-700">Câu đã chinh phục</p>
+            <p className="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums">
+              {stats.masteredCount}
+            </p>
+          </div>
 
-        <div className="game-surface rounded-2xl p-5 space-y-1">
-          <p className="text-sm font-bold text-slate-600">Môn cần rèn luyện</p>
-          <p className="font-mono text-3xl font-extrabold text-slate-950 tabular-nums">
-            {subjectsWithPending.length} / {subjects.length}
-          </p>
-          <p className="text-xs font-medium text-slate-600">
-            Phân loại tự động theo chuyên đề & bài học
-          </p>
-        </div>
+          <div className="lg:px-6 space-y-0.5">
+            <p className="text-sm font-bold text-slate-700">Môn cần rèn luyện</p>
+            <p className="font-mono text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">
+              {subjectsWithPending.length} / {subjects.length}
+            </p>
+          </div>
 
-        <div className="game-surface rounded-2xl p-5 space-y-2">
-          <p className="text-sm font-bold text-slate-600">Tỉ lệ khắc phục lỗi</p>
-          <p className="font-mono text-3xl font-extrabold text-sky-800 tabular-nums">
-            {masteryRate}%
-          </p>
-          <GameProgressBar percent={masteryRate} barClassName="bg-emerald-600" />
+          <div className="lg:pl-6 space-y-1.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-sm font-bold text-slate-700">Tỉ lệ khắc phục</p>
+              <p className="font-mono text-xl sm:text-2xl font-extrabold text-sky-800 tabular-nums">
+                {masteryRate}%
+              </p>
+            </div>
+            <GameProgressBar percent={masteryRate} barClassName="bg-emerald-600" />
+          </div>
         </div>
       </section>
 
@@ -541,10 +536,10 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
             <Trophy className="w-8 h-8" />
           </div>
           <div className="max-w-xl mx-auto space-y-2">
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
               Ngân hàng câu sai của con đang hoàn toàn trống!
             </h2>
-            <p className="text-base text-slate-700 leading-relaxed">
+            <p className="text-base text-slate-800 leading-relaxed">
               Chưa có câu hỏi nào bị làm sai. Hãy chọn một hòn đảo môn học để làm bài luyện tập hoặc thử sức Đấu trường thi thử — nếu có câu nào chưa chính xác, hệ thống sẽ tự động gom về Thung lũng Rèn luyện theo đúng môn học và bài học để con ôn lại dễ dàng.
             </p>
           </div>
@@ -555,7 +550,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-base font-bold game-btn-primary cursor-pointer"
             >
               <BookOpen className="w-5 h-5" />
-              <span>Mở mục lục bài học</span>
+              <span>Chọn bài học để ôn</span>
             </button>
             <button
               type="button"
@@ -792,13 +787,13 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                         ? `Môn ${activeSubject.name} chưa có câu nào được đánh dấu đã chinh phục.`
                         : `Môn ${activeSubject.name} hiện chưa có câu sai nào được lưu.`}
                 </h3>
-                <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+                <p className="text-sm sm:text-base text-slate-800 leading-relaxed">
                   {searchQuery.trim()
                     ? 'Thử xóa từ khóa tìm kiếm hoặc chọn "Tất cả bài học" để xem lại toàn bộ danh sách.'
                     : subjectsWithPending.length > 0 &&
                         !subjectsWithPending.some((s) => s.id === activeSubjectId)
                       ? 'Con có thể chuyển sang các môn khác đang có câu sai cần ôn hoặc luyện thêm bài mới.'
-                      : 'Con có thể mở mục lục môn này để chinh phục thêm bài học và bộ đề mới.'}
+                      : 'Con có thể mở môn này để chinh phục thêm bài học và bộ đề mới.'}
                 </p>
               </div>
 
@@ -810,7 +805,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                       setSearchQuery('');
                       setSelectedLessonFilterId('all');
                     }}
-                    className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm sm:text-base font-bold cursor-pointer"
                   >
                     Xóa bộ lọc tìm kiếm
                   </button>
@@ -820,7 +815,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setStatusTab('mastered')}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-900 text-sm font-bold cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-900 text-sm sm:text-base font-bold cursor-pointer"
                   >
                     Xem {activeSubjectStats.mastered} câu đã chinh phục
                   </button>
@@ -837,7 +832,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                         setActiveSubjectId(s.id);
                         setStatusTab('needs_review');
                       }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-50 border-2 border-amber-300 hover:bg-amber-100 text-amber-950 text-sm font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-50 border-2 border-amber-300 hover:bg-amber-100 text-amber-950 text-sm sm:text-base font-bold cursor-pointer"
                     >
                       <span>
                         Ôn {s.name} ({stats.bySubject[s.id]?.pending ?? 0} câu)
@@ -849,10 +844,10 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenCatalog(activeSubjectId)}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-900 text-sm font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-900 text-sm sm:text-base font-bold cursor-pointer"
                 >
                   <BookOpen className="w-4 h-4" />
-                  <span>Mở mục lục {activeSubject.name}</span>
+                  <span>Mở môn {activeSubject.name}</span>
                 </button>
               </div>
             </section>

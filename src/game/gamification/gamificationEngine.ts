@@ -713,7 +713,7 @@ export function buildMissionsProgress(
       id: dailyEventId,
       period: 'daily',
       periodKey: todayKey,
-      title: 'Nhiệm vụ hôm nay: Hoàn thành 1 bài luyện tập',
+      title: 'Hoàn thành 1 bài luyện tập',
       description: 'Hoàn thành ít nhất 1 bài học, chuyên đề hoặc bộ đề trong ngày hôm nay.',
       currentValue: metrics.todayCompletedCount,
       targetValue: dailyTarget,

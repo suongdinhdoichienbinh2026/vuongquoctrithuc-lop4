@@ -242,10 +242,10 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
   return (
     <div className={`rounded-3xl p-5 sm:p-6 shadow-sm space-y-5 ${panelClass}`}>
       {/* Question Header Metadata (unboxed clean typography) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <div
           className={`flex items-center gap-2 font-bold ${
-            isDark ? 'text-sky-200' : 'text-slate-600'
+            isDark ? 'text-sky-200' : 'text-slate-700'
           }`}
         >
           <span>
@@ -255,7 +255,7 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
           <span>{headerInstruction}</span>
         </div>
         <span
-          className={`font-semibold ${isDark ? 'text-amber-200' : 'text-slate-500'}`}
+          className={`font-bold ${isDark ? 'text-amber-200' : 'text-slate-700'}`}
         >
           {question.difficulty === 'co_ban'
             ? 'Mức cơ bản'
@@ -268,10 +268,10 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
       {/* Optional Reading Passage / Word Bank */}
       {question.contextPassage && (
         <div
-          className={`rounded-2xl p-4 text-sm sm:text-base leading-relaxed whitespace-pre-line ${
+          className={`rounded-2xl p-4 sm:p-5 text-base sm:text-lg leading-loose whitespace-pre-line ${
             isDark
-              ? 'bg-slate-800/80 border border-slate-700 text-slate-100'
-              : 'bg-amber-50/70 border border-amber-200 text-slate-800'
+              ? 'bg-slate-800/85 border border-slate-700 text-slate-100'
+              : 'reading-paper-surface'
           }`}
         >
           {question.contextPassage}
@@ -281,8 +281,8 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
       {/* Main Prompt & Zoomable Illustration */}
       <div className="space-y-3">
         <h3
-          className={`font-display text-lg sm:text-xl font-extrabold leading-snug whitespace-pre-line ${
-            isDark ? 'text-white' : 'text-slate-950'
+          className={`font-display text-xl sm:text-2xl font-extrabold leading-relaxed whitespace-pre-line ${
+            isDark ? 'text-white' : 'text-slate-900'
           }`}
         >
           {question.prompt}
@@ -429,19 +429,19 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
 
                 <div className="flex items-start gap-3 w-full">
                   <span
-                    className={`w-7 h-7 rounded-lg font-mono text-sm font-extrabold flex items-center justify-center shrink-0 ${
+                    className={`w-8 h-8 rounded-lg font-mono text-sm sm:text-base font-extrabold flex items-center justify-center shrink-0 ${
                       isAnswered && isCorrectOpt
                         ? 'bg-emerald-600 text-white'
                         : isAnswered && isPicked
                           ? 'bg-rose-600 text-white'
                           : isDark
                             ? 'bg-indigo-500/40 text-sky-100'
-                            : 'bg-white border border-slate-300 text-slate-800'
+                            : 'bg-white border border-slate-300 text-slate-900'
                     }`}
                   >
                     {letter}
                   </span>
-                  <span className="font-semibold text-sm sm:text-base leading-snug flex-1">
+                  <span className="font-semibold text-base sm:text-lg leading-relaxed flex-1">
                     {opt.text}
                   </span>
                   {isAnswered && isCorrectOpt && (
@@ -497,14 +497,14 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
                 className={`rounded-2xl border-2 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${rowStyle}`}
               >
                 <div className="space-y-1 flex-1">
-                  <p className="text-sm sm:text-base font-medium leading-snug">
+                  <p className="text-base sm:text-lg font-semibold leading-relaxed">
                     <span className="font-extrabold mr-1.5">{displayLabel})</span>
                     {stmt.text}
                   </p>
                   {isAnswered && (
                     <p
-                      className={`text-xs font-bold ${
-                        isStmtCorrect ? 'text-emerald-700' : 'text-rose-700'
+                      className={`text-sm font-bold ${
+                        isStmtCorrect ? 'text-emerald-800' : 'text-rose-800'
                       }`}
                     >
                       {isStmtCorrect
@@ -659,13 +659,13 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
                     : 'Chưa đúng lần này — cùng xem giải thích rồi đi tiếp nhé!'}
                 </p>
                 {grade.items.map((item) => (
-                  <p key={item.id} className="text-sm mt-1 leading-relaxed">
+                  <p key={item.id} className="text-sm sm:text-base mt-1 leading-relaxed">
                     <span className="font-bold">Đáp án chuẩn:</span> {item.expectedDisplay}
                     {item.note ? ` — ${item.note}` : ''}
                   </p>
                 ))}
                 {question.hints?.step3 && (
-                  <p className="text-xs sm:text-sm text-slate-700 mt-1.5 leading-relaxed">
+                  <p className="text-sm sm:text-base text-slate-800 mt-1.5 leading-relaxed">
                     <span className="font-bold">Giải thích:</span> {question.hints.step3}
                   </p>
                 )}

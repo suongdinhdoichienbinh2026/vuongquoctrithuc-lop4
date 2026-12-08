@@ -69,7 +69,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Zone 2: Clean Single-Line Nav Links */}
         <nav
           aria-label="Điều hướng chính"
-          className="hidden md:flex items-center gap-6 lg:gap-7 text-sm lg:text-[15px] font-bold text-slate-700"
+          className="hidden md:flex items-center gap-6 lg:gap-7 text-[15px] lg:text-base font-bold text-slate-800"
         >
           {navItems.map((item) => {
             const isActive =
@@ -82,13 +82,13 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => handleNavClick(item.id)}
                 className={`relative py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 rounded ${
                   isActive
-                    ? 'text-sky-700'
-                    : 'text-slate-700 hover:text-slate-950'
+                    ? 'text-sky-800 font-extrabold'
+                    : 'text-slate-800 hover:text-sky-700'
                 }`}
               >
                 {item.label}
                 {isActive && (
-                  <span className="absolute left-0 right-0 -bottom-[21px] sm:-bottom-[23px] h-1 bg-sky-600 rounded-full" />
+                  <span className="absolute left-0 right-0 -bottom-[20px] sm:-bottom-[22px] h-1 bg-sky-600 rounded-full" />
                 )}
               </button>
             );
@@ -100,7 +100,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => handleNavClick('progress')}
-            className={`hidden md:inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 ${
+            className={`hidden md:inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl text-[15px] font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 ${
               isProfileActive
                 ? 'bg-sky-700 text-white game-btn-primary'
                 : 'bg-sky-600 hover:bg-sky-500 text-white game-btn-primary'

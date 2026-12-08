@@ -406,7 +406,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-900 text-base font-bold cursor-pointer"
           >
             <BookOpen className="w-5 h-5" />
-            <span>Về mục lục {subject.name}</span>
+            <span>Về môn {subject.name}</span>
           </button>
           <button
             type="button"
@@ -559,16 +559,16 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                   </button>
 
                   {isExpanded && (
-                    <div className="mt-3.5 grid grid-cols-1 md:grid-cols-3 gap-3.5 text-sm sm:text-base text-slate-800">
-                      <div className="rounded-xl bg-amber-50 border border-amber-300 p-4">
+                    <div className="mt-3.5 grid grid-cols-1 md:grid-cols-3 gap-3.5 text-base text-slate-800">
+                      <div className="reading-paper-surface rounded-xl p-4">
                         <p className="font-bold text-amber-950 mb-1.5">Bước 1: Định hướng</p>
                         <p className="leading-relaxed">{question.hints.step1}</p>
                       </div>
-                      <div className="rounded-xl bg-amber-50 border border-amber-300 p-4">
+                      <div className="reading-paper-surface rounded-xl p-4">
                         <p className="font-bold text-amber-950 mb-1.5">Bước 2: Phương pháp</p>
                         <p className="leading-relaxed">{question.hints.step2}</p>
                       </div>
-                      <div className="rounded-xl bg-emerald-50 border border-emerald-300 p-4">
+                      <div className="rounded-xl bg-emerald-50 border-2 border-emerald-300 p-4">
                         <p className="font-bold text-emerald-950 mb-1.5">Bước 3: Lời giải chi tiết</p>
                         <p className="leading-relaxed">{question.hints.step3}</p>
                       </div>

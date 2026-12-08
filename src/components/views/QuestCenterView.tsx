@@ -16,6 +16,7 @@ import {
   Trophy,
   Zap,
 } from 'lucide-react';
+import { QUEST_CENTER_HERO_URL } from '../../data/subjects';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { SavedSession, SubjectId } from '../../types/curriculum';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
@@ -52,6 +53,7 @@ export const QuestCenterView: React.FC<QuestCenterViewProps> = ({
   const [activeTab, setActiveTab] = useState<QuestCenterTab>('today');
   const [subjectFilter, setSubjectFilter] = useState<SubjectId | 'all'>('all');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const { allQuests, personalizedQuests, claimableCount } = useMemo(
     () => evaluateQuests(sessions, wrongBank),
@@ -139,7 +141,7 @@ export const QuestCenterView: React.FC<QuestCenterViewProps> = ({
       >
         <div className="space-y-3">
           {/* Clean Unboxed Metadata Line */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-slate-700">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className={typeMeta.accentClass}>{typeMeta.shortLabel}</span>
               <span aria-hidden="true">·</span>
@@ -147,7 +149,7 @@ export const QuestCenterView: React.FC<QuestCenterViewProps> = ({
               {quest.windowLabel && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="text-slate-500">{quest.windowLabel}</span>
+                  <span className="text-slate-700">{quest.windowLabel}</span>
                 </>
               )}
             </div>
@@ -157,21 +159,21 @@ export const QuestCenterView: React.FC<QuestCenterViewProps> = ({
           </div>
 
           {quest.personalizedReason && (
-            <p className="text-xs font-bold text-indigo-700 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <p className="text-sm font-bold text-indigo-800 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 shrink-0" />
               <span>{quest.personalizedReason}</span>
             </p>
           )}
 
-          <div className="space-y-1">
-            <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950 leading-snug">
+          <div className="space-y-1.5">
+            <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
               {def.title}
             </h3>
-            <p className="text-sm text-slate-700 leading-relaxed">{def.description}</p>
+            <p className="text-[15px] text-slate-800 leading-relaxed">{def.description}</p>
           </div>
 
           {quest.secondaryNote && (
-            <p className="text-xs sm:text-sm font-semibold text-indigo-900 bg-indigo-50/80 border border-indigo-200 rounded-xl px-3.5 py-2 tabular-nums">
+            <p className="text-sm font-semibold text-indigo-950 bg-indigo-50/85 border border-indigo-200 rounded-xl px-3.5 py-2.5 tabular-nums">
               {quest.secondaryNote}
             </p>
           )}
@@ -279,51 +281,66 @@ export const QuestCenterView: React.FC<QuestCenterViewProps> = ({
         </div>
       </div>
 
-      {/* Hero Banner: Quest Center Overview */}
-      <section className="game-surface rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-sky-50 via-white to-indigo-50/70">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2.5 max-w-2xl">
-            <p className="text-sm font-extrabold text-sky-800 flex items-center gap-1.5">
-              <Target className="w-4 h-4" />
-              <span>Trung tâm Nhiệm vụ học tập · Vương Quốc Tri Thức</span>
-            </p>
-            <h1
-              className="font-display text-2xl sm:text-4xl font-extrabold text-slate-950 leading-tight"
-              style={{ textWrap: 'balance' }}
-            >
-              Chinh phục mục tiêu mỗi ngày, gom XP và Sao thưởng
-            </h1>
-            <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-              Mọi nhiệm vụ đều gắn trực tiếp với bài học, chuyên đề, bộ đề, Math Lab và Thung lũng Rèn luyện thực tế. Nhiệm vụ giúp con có động lực ôn đều mà không ảnh hưởng thang điểm kiểm tra.
-            </p>
-          </div>
+      {/* Hero Banner: Cohesive 3D Quest Island Overview */}
+      <section className="relative rounded-3xl overflow-hidden game-hero-frame bg-slate-900 text-white">
+        <div className="relative min-h-[220px] sm:min-h-[250px] flex items-end">
+          {!heroImgFailed ? (
+            <img
+              src={QUEST_CENTER_HERO_URL}
+              alt="Đảo Trung tâm Nhiệm vụ học tập — Vương Quốc Tri Thức"
+              referrerPolicy="no-referrer"
+              onError={() => setHeroImgFailed(true)}
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-sky-900 via-indigo-900 to-emerald-800" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/62 to-sky-950/20" />
 
-          <div className="flex items-center gap-4 shrink-0">
-            <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="rounded-2xl bg-white border-2 border-amber-200 px-4 py-3">
-                <p className="text-xs font-bold text-slate-600">Chờ nhận thưởng</p>
-                <p className="font-display text-2xl sm:text-3xl font-extrabold text-amber-700 tabular-nums">
-                  {claimableCount}
-                </p>
-              </div>
-              <div className="rounded-2xl bg-white border-2 border-emerald-200 px-4 py-3">
-                <p className="text-xs font-bold text-slate-600">Đã hoàn thành</p>
-                <p className="font-display text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums">
-                  {tabBuckets.completed.length}
-                </p>
-              </div>
+          <div className="relative z-10 w-full p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="space-y-2.5 max-w-2xl">
+              <p className="text-xs sm:text-sm font-bold text-amber-200 flex items-center gap-1.5">
+                <Target className="w-4 h-4 shrink-0" />
+                <span>Trung tâm Nhiệm vụ học tập · Vương Quốc Tri Thức</span>
+              </p>
+              <h1
+                className="font-display text-2xl sm:text-4xl font-extrabold text-white leading-tight"
+                style={{ textWrap: 'balance' }}
+              >
+                Chinh phục mục tiêu mỗi ngày, gom XP và Sao thưởng
+              </h1>
+              <p className="text-sm sm:text-base text-slate-100 leading-relaxed max-w-xl">
+                Mọi nhiệm vụ đều gắn trực tiếp với bài học, chuyên đề, bộ đề, Math Lab và Thung lũng Rèn luyện thực tế, giúp con ôn đều mà không ảnh hưởng thang điểm kiểm tra.
+              </p>
             </div>
 
-            <div className="hidden sm:flex items-center justify-center rounded-2xl bg-white border-2 border-sky-200 p-2">
-              <CharacterAvatar
-                character={settings.heroAvatar}
-                mood={claimableCount > 0 ? 'celebration' : 'greeting'}
-                size="sm"
-                outfitVariant={gState.profile.equippedOutfit}
-                accessorySlot={gState.profile.equippedAccessory}
-                petSlot={gState.profile.equippedPet}
-                animated={!settings.reduceMotion}
-              />
+            <div className="flex items-center gap-3.5 shrink-0">
+              <div className="grid grid-cols-2 gap-3 text-center">
+                <div className="rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white px-4 py-3 shadow-md">
+                  <p className="text-xs font-bold text-slate-600">Chờ nhận thưởng</p>
+                  <p className="font-display text-2xl sm:text-3xl font-extrabold text-amber-700 tabular-nums">
+                    {claimableCount}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white px-4 py-3 shadow-md">
+                  <p className="text-xs font-bold text-slate-600">Đã hoàn thành</p>
+                  <p className="font-display text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums">
+                    {tabBuckets.completed.length}
+                  </p>
+                </div>
+              </div>
+
+              <div className="hidden sm:flex items-center justify-center rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white p-2 shadow-md">
+                <CharacterAvatar
+                  character={settings.heroAvatar}
+                  mood={claimableCount > 0 ? 'celebration' : 'greeting'}
+                  size="sm"
+                  outfitVariant={gState.profile.equippedOutfit}
+                  accessorySlot={gState.profile.equippedAccessory}
+                  petSlot={gState.profile.equippedPet}
+                  animated={!settings.reduceMotion}
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -470,22 +487,22 @@ export const QuestCenterView: React.FC<QuestCenterViewProps> = ({
 
           <div className="flex flex-wrap items-center gap-4 text-sm font-bold tabular-nums shrink-0">
             <div className="text-left sm:text-right">
-              <p className="text-xs text-slate-500">Tuần này</p>
-              <p className="text-lg font-extrabold text-sky-800">
+              <p className="text-sm text-slate-700">Tuần này</p>
+              <p className="text-xl font-extrabold text-sky-800">
                 {studyRhythm.activeDaysThisWeek}/7 ngày
               </p>
             </div>
-            <div className="h-8 w-px bg-slate-200" aria-hidden="true" />
+            <div className="h-9 w-px bg-slate-200" aria-hidden="true" />
             <div className="text-left sm:text-right">
-              <p className="text-xs text-slate-500">Tổng ngày học</p>
-              <p className="text-lg font-extrabold text-emerald-800">
+              <p className="text-sm text-slate-700">Tổng ngày học</p>
+              <p className="text-xl font-extrabold text-emerald-800">
                 {studyRhythm.totalStudyDays} ngày
               </p>
             </div>
-            <div className="h-8 w-px bg-slate-200" aria-hidden="true" />
+            <div className="h-9 w-px bg-slate-200" aria-hidden="true" />
             <div className="text-left sm:text-right">
-              <p className="text-xs text-slate-500">Chuỗi đều đặn</p>
-              <p className="text-lg font-extrabold text-amber-700">
+              <p className="text-sm text-slate-700">Chuỗi đều đặn</p>
+              <p className="text-xl font-extrabold text-amber-800">
                 {studyRhythm.currentGentleStreak} ngày
               </p>
             </div>
@@ -498,23 +515,23 @@ export const QuestCenterView: React.FC<QuestCenterViewProps> = ({
             <div
               key={day.dateKey}
               title={`Ngày ${day.dayNumber}/${day.monthNumber}: ${day.studied ? 'Đã học tập' : 'Ngày nghỉ ngơi'}`}
-              className={`rounded-xl p-2 text-center border transition-colors ${
+              className={`rounded-xl p-2 text-center border-2 transition-colors ${
                 day.studied
                   ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
                   : day.isToday
                     ? 'bg-sky-50 border-sky-400 text-sky-950'
-                    : 'bg-slate-50 border-slate-200 text-slate-600'
+                    : 'bg-slate-50 border-slate-200 text-slate-700'
               }`}
             >
-              <p className="text-[11px] font-bold">{day.dayOfWeekLabel}</p>
-              <p className="font-mono text-sm font-extrabold tabular-nums mt-0.5">
+              <p className="text-xs font-extrabold">{day.dayOfWeekLabel}</p>
+              <p className="font-mono text-sm sm:text-base font-extrabold tabular-nums mt-0.5">
                 {day.dayNumber}
               </p>
               <div className="mt-1 flex justify-center">
                 {day.studied ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-label="Đã học" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700" aria-label="Đã học" />
                 ) : (
-                  <Sun className="w-3.5 h-3.5 text-slate-400" aria-label="Nghỉ ngơi" />
+                  <Sun className="w-4 h-4 text-slate-500" aria-label="Nghỉ ngơi" />
                 )}
               </div>
             </div>
