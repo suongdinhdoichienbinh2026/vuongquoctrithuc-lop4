@@ -13,7 +13,7 @@ import {
   Eye,
   User,
 } from 'lucide-react';
-import { WARRIOR_HERO_AVATAR_URL } from '../../data/subjects';
+import { getWarriorAvatarUrl } from '../../data/subjects';
 import { audioManager } from '../audioManager';
 import { GraphicsQuality, HeroAvatarId, useGameSettings } from '../gameSettingsContext';
 import { useGamification } from '../gamification/gamificationContext';
@@ -380,11 +380,11 @@ export const GameHUD: React.FC<{
             >
               {!avatarImgFailed ? (
                 <img
-                  src={WARRIOR_HERO_AVATAR_URL}
+                  src={getWarriorAvatarUrl(settings.heroAvatar)}
                   alt={gState.profile.displayName}
                   referrerPolicy="no-referrer"
                   onError={() => setAvatarImgFailed(true)}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-top"
                 />
               ) : (
                 <CharacterAvatar
@@ -600,9 +600,10 @@ export const GameControlPanelDialog: React.FC<{
             <User className="w-4 h-4 text-sky-700" />
             <span>Nhân vật đại diện</span>
           </p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3.5">
             {heroChoices.map((choice) => {
               const active = settings.heroAvatar === choice.id;
+              const isGirl = choice.id === 'warrior_girl';
               return (
                 <button
                   key={choice.id}
@@ -611,19 +612,31 @@ export const GameControlPanelDialog: React.FC<{
                     audioManager.play('star');
                     setHeroAvatar(choice.id);
                   }}
-                  className={`rounded-2xl p-3 border-2 flex flex-col items-center gap-1.5 cursor-pointer transition-colors ${
+                  className={`relative rounded-2xl p-3.5 border-2 flex flex-col items-center gap-2.5 cursor-pointer transition-all ${
                     active
-                      ? 'bg-sky-50 border-sky-600 text-sky-950'
+                      ? isGirl
+                        ? 'bg-violet-50/90 border-violet-600 text-violet-950 shadow-sm'
+                        : 'bg-sky-50/90 border-sky-600 text-sky-950 shadow-sm'
                       : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
                   }`}
                 >
+                  {active && (
+                    <span
+                      className={`absolute top-2.5 right-2.5 w-6 h-6 rounded-full text-white flex items-center justify-center shadow-xs ${
+                        isGirl ? 'bg-violet-600' : 'bg-sky-600'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                    </span>
+                  )}
                   <CharacterAvatar
                     character={choice.character}
                     mood={active ? 'happy' : 'idle'}
-                    size="sm"
+                    size="md"
                     animated={false}
+                    className="w-24 h-24 sm:w-28 sm:h-28"
                   />
-                  <span className="text-sm font-bold">{choice.label}</span>
+                  <span className="text-sm sm:text-base font-extrabold">{choice.label}</span>
                 </button>
               );
             })}

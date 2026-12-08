@@ -12,8 +12,20 @@ export const MINI_GAME_WORLD_ISLAND_URL =
 export const MINI_GAME_WORLD_HERO_URL =
   '/src/assets/images/mini_game_world_hero_banner_1796719879294.jpg';
 
-export const WARRIOR_HERO_AVATAR_URL =
-  '/src/assets/images/avatar_warrior_hero_3d_1796720625653.jpg';
+export const WARRIOR_BOY_AVATAR_URL =
+  '/src/assets/images/warrior_boy_avatar_1796725631792.jpg';
+
+export const WARRIOR_GIRL_AVATAR_URL =
+  '/src/assets/images/warrior_girl_avatar_1796725634687.jpg';
+
+export const WARRIOR_HERO_AVATAR_URL = WARRIOR_BOY_AVATAR_URL;
+
+export const getWarriorAvatarUrl = (
+  heroAvatar: 'warrior_boy' | 'warrior_girl',
+): string =>
+  heroAvatar === 'warrior_girl'
+    ? WARRIOR_GIRL_AVATAR_URL
+    : WARRIOR_BOY_AVATAR_URL;
 
 export const ROBOT_HELPER_AVATAR_URL =
   '/src/assets/images/avatar_robot_helper_3d_1796720628620.jpg';

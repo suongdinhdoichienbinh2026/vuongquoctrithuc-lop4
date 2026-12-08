@@ -1,4 +1,8 @@
-import React, { useId } from 'react';
+import React, { useId, useState, useEffect } from 'react';
+import {
+  WARRIOR_BOY_AVATAR_URL,
+  WARRIOR_GIRL_AVATAR_URL,
+} from '../../data/subjects';
 
 export type CharacterId =
   | 'warrior_boy'
@@ -119,6 +123,12 @@ export const CharacterAvatar: React.FC<CharacterAvatarProps> = ({
   animated = true,
 }) => {
   const uid = useId().replace(/:/g, '');
+  const [portraitFailed, setPortraitFailed] = useState(false);
+
+  useEffect(() => {
+    setPortraitFailed(false);
+  }, [character]);
+
   const meta = CHARACTER_META[character];
   const outfitPrimary =
     outfitVariant === 'royal'
@@ -134,6 +144,9 @@ export const CharacterAvatar: React.FC<CharacterAvatarProps> = ({
         : meta.secondaryHex;
 
   const isRobot = character === 'robot_helper';
+  const isWarrior3D =
+    (character === 'warrior_boy' || character === 'warrior_girl') &&
+    !portraitFailed;
   const isCelebrating = mood === 'celebration' || mood === 'victory';
   const isPositive =
     mood === 'happy' || mood === 'correct' || mood === 'victory' || mood === 'celebration';
@@ -145,6 +158,130 @@ export const CharacterAvatar: React.FC<CharacterAvatarProps> = ({
     : isCelebrating
       ? 'animate-character-celebrate'
       : 'animate-character-idle';
+
+  if (isWarrior3D) {
+    const portraitUrl =
+      character === 'warrior_girl'
+        ? WARRIOR_GIRL_AVATAR_URL
+        : WARRIOR_BOY_AVATAR_URL;
+
+    const ringClass =
+      outfitVariant === 'royal'
+        ? 'ring-2 ring-violet-500 shadow-[0_4px_14px_-2px_rgba(124,58,237,0.45)]'
+        : outfitVariant === 'explorer_gold'
+          ? 'ring-2 ring-amber-400 shadow-[0_4px_14px_-2px_rgba(217,119,6,0.45)]'
+          : character === 'warrior_girl'
+            ? 'ring-2 ring-violet-300/90 shadow-sm'
+            : 'ring-2 ring-sky-300/90 shadow-sm';
+
+    const showBadges = size !== 'xs';
+
+    return (
+      <div
+        className={`relative inline-flex items-center justify-center rounded-2xl overflow-hidden bg-sky-100 border-2 border-white ${ringClass} ${SIZE_CLASS[size]} ${animClass} ${className} select-none`}
+        role="img"
+        aria-label={meta.name}
+      >
+        <img
+          src={portraitUrl}
+          alt={meta.name}
+          referrerPolicy="no-referrer"
+          onError={() => setPortraitFailed(true)}
+          className="w-full h-full object-cover object-top"
+        />
+
+        {/* Subtle Outfit Shimmer Tint */}
+        {outfitVariant === 'royal' && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-violet-600/20 via-transparent to-amber-300/20"
+          />
+        )}
+        {outfitVariant === 'explorer_gold' && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-amber-500/20 via-transparent to-yellow-200/25"
+          />
+        )}
+
+        {/* Equipped Accessory Micro-Emblem */}
+        {showBadges && accessorySlot !== 'none' && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-950/75 border border-amber-300/90 flex items-center justify-center shadow-xs"
+          >
+            {accessorySlot === 'star_crown' && (
+              <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none">
+                <path
+                  d="M2.5 11.5L4 5.5L8 8.2L12 5.5L13.5 11.5H2.5Z"
+                  fill="#FACC15"
+                  stroke="#FEF08A"
+                  strokeWidth="1"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+            {accessorySlot === 'halo_crystal' && (
+              <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none">
+                <polygon
+                  points="8,2 12,8 8,14 4,8"
+                  fill="#38BDF8"
+                  stroke="#E0F2FE"
+                  strokeWidth="1.2"
+                />
+              </svg>
+            )}
+            {accessorySlot === 'sci_fi_visor' && (
+              <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none">
+                <rect
+                  x="2"
+                  y="5.5"
+                  width="12"
+                  height="5"
+                  rx="2.5"
+                  fill="#38BDF8"
+                  stroke="#FFFFFF"
+                  strokeWidth="1.2"
+                />
+              </svg>
+            )}
+          </span>
+        )}
+
+        {/* Equipped Pet Micro-Emblem */}
+        {showBadges && petSlot !== 'none' && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-1 left-1 w-5 h-5 rounded-full bg-slate-950/75 border border-emerald-300/90 flex items-center justify-center shadow-xs"
+          >
+            {petSlot === 'mini_spark' ? (
+              <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none">
+                <circle cx="8" cy="8" r="4.5" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="1.2" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none">
+                <ellipse cx="8" cy="8.5" rx="4.5" ry="5" fill="#10B981" stroke="#D1FAE5" strokeWidth="1" />
+                <circle cx="6.5" cy="7.5" r="1.1" fill="#FFFFFF" />
+                <circle cx="9.5" cy="7.5" r="1.1" fill="#FFFFFF" />
+              </svg>
+            )}
+          </span>
+        )}
+
+        {/* Celebratory Star Sparkle */}
+        {showBadges && (isCelebrating || mood === 'correct') && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1 left-1 w-4 h-4 flex items-center justify-center animate-star-twinkle"
+          >
+            <svg viewBox="0 0 16 16" className="w-4 h-4" fill="#FACC15">
+              <path d="M8 1L9.8 6.2L15 8L9.8 9.8L8 15L6.2 9.8L1 8L6.2 6.2L8 1Z" />
+            </svg>
+          </span>
+        )}
+      </div>
+    );
+  }
 
   // Skin tone & hair palette per human character
   const hairPalette: Record<Exclude<CharacterId, 'robot_helper'>, [string, string]> = {

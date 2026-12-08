@@ -20,7 +20,7 @@ import {
   MINI_GAME_WORLD_ISLAND_URL,
   ROBOT_HELPER_AVATAR_URL,
   TRAINING_VALLEY_HERO_URL,
-  WARRIOR_HERO_AVATAR_URL,
+  getWarriorAvatarUrl,
   WORLD_MAP_BACKDROP_URL,
 } from '../../data/subjects';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
@@ -428,11 +428,11 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
               >
                 {!warriorAvatarFailed ? (
                   <img
-                    src={WARRIOR_HERO_AVATAR_URL}
+                    src={getWarriorAvatarUrl(settings.heroAvatar)}
                     alt={gState.profile.displayName}
                     referrerPolicy="no-referrer"
                     onError={() => setWarriorAvatarFailed(true)}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
                 ) : (
                   <CharacterAvatar
