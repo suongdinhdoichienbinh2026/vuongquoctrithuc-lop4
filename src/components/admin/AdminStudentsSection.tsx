@@ -48,16 +48,27 @@ import {
 } from '../../firebase/studentAccessService';
 
 interface ApprovalModalState {
-  mode: 'approve_and_email' | 'resend_email';
+  mode: 'approve_and_email' | 'whitelist_add_and_email' | 'resend_email';
   uid?: string;
   email: string;
   studentName: string;
   className: string;
+  parentPhone?: string;
   registeredAtIso?: string;
   expiresAtIso: string;
   maxDevices: number;
   enforceSingleSession: boolean;
   isReactivate?: boolean;
+}
+
+interface BulkEmailTarget {
+  email: string;
+  studentName: string;
+  className: string;
+  registeredAtIso: string;
+  expiresAtIso: string;
+  maxDevices: number;
+  enforceSingleSession: boolean;
 }
 
 type StudentSubTab = 'enrollments' | 'whitelist' | 'guide';
@@ -100,21 +111,36 @@ export const AdminStudentsSection: React.FC = () => {
   const [isConnectingGmail, setIsConnectingGmail] = useState(false);
   const [emailedAtByEmail, setEmailedAtByEmail] = useState<Record<string, string>>({});
 
-  // Single whitelist form (defaults to 1-year validity from today)
+  // Single whitelist form (auto-computes 1-year validity from registration date)
   const [wlEmail, setWlEmail] = useState('');
   const [wlName, setWlName] = useState('');
   const [wlClass, setWlClass] = useState('');
   const [wlPhone, setWlPhone] = useState('');
   const [wlMaxDevices, setWlMaxDevices] = useState<number>(2);
   const [wlSingleSession, setWlSingleSession] = useState<boolean>(true);
-  const [wlExpires, setWlExpires] = useState(() => computeOneYearExpiryDate());
+  const [wlRegisteredDate, setWlRegisteredDate] = useState(() => toVietnamDateInput());
+  const [wlExpires, setWlExpires] = useState(() =>
+    computeOneYearExpiryDate(toVietnamDateInput()),
+  );
+  const [wlSendEmailOnAdd, setWlSendEmailOnAdd] = useState<boolean>(true);
   const [isSavingWl, setIsSavingWl] = useState(false);
 
-  // Bulk paste whitelist form (defaults to 1-year validity from today)
+  // Bulk paste whitelist form (auto-computes 1-year validity from registration date)
   const [bulkText, setBulkText] = useState('');
   const [bulkMaxDevices, setBulkMaxDevices] = useState<number>(2);
-  const [bulkExpires, setBulkExpires] = useState(() => computeOneYearExpiryDate());
+  const [bulkRegisteredDate, setBulkRegisteredDate] = useState(() => toVietnamDateInput());
+  const [bulkExpires, setBulkExpires] = useState(() =>
+    computeOneYearExpiryDate(toVietnamDateInput()),
+  );
   const [isBulkSaving, setIsBulkSaving] = useState(false);
+  const [lastBulkTargets, setLastBulkTargets] = useState<BulkEmailTarget[]>([]);
+  const [bulkEmailModalOpen, setBulkEmailModalOpen] = useState(false);
+  const [bulkSendingProgress, setBulkSendingProgress] = useState<{
+    sent: number;
+    total: number;
+    failed: string[];
+  } | null>(null);
+  const [bulkModalError, setBulkModalError] = useState<string | null>(null);
 
   useEffect(() => {
     const unsubEnroll = subscribeAllStudentEnrollments(setEnrollments);
@@ -297,6 +323,16 @@ export const AdminStudentsSection: React.FC = () => {
     }
   };
 
+  const resetSingleWhitelistForm = () => {
+    const today = toVietnamDateInput();
+    setWlEmail('');
+    setWlName('');
+    setWlClass('');
+    setWlPhone('');
+    setWlRegisteredDate(today);
+    setWlExpires(computeOneYearExpiryDate(today));
+  };
+
   const handleConfirmApproveAndSendEmail = async () => {
     if (!approvalModal) return;
     setIsConfirmingModal(true);
@@ -304,55 +340,85 @@ export const AdminStudentsSection: React.FC = () => {
     setBannerMsg(null);
 
     const target = approvalModal;
-    let approvedInFirestore = false;
+    const effectiveExpiry =
+      target.expiresAtIso.trim() || computeOneYearExpiryDate(target.registeredAtIso);
+    const targetWithExpiry: ApprovalModalState = {
+      ...target,
+      expiresAtIso: effectiveExpiry,
+    };
+
+    let savedInFirestore = false;
 
     try {
-      if (target.mode === 'approve_and_email' && target.uid) {
+      if (targetWithExpiry.mode === 'approve_and_email' && targetWithExpiry.uid) {
         await adminUpdateStudentEnrollment(
-          target.uid,
+          targetWithExpiry.uid,
           {
             status: 'approved',
-            expiresAtIso: target.expiresAtIso,
-            maxDevices: target.maxDevices,
+            expiresAtIso: effectiveExpiry,
+            maxDevices: targetWithExpiry.maxDevices,
           },
-          `Duyệt học sinh ${target.studentName} (${target.email}) — hạn đến ${formatDateVi(target.expiresAtIso)}`,
+          `Duyệt học sinh ${targetWithExpiry.studentName} (${targetWithExpiry.email}) — hạn đến ${formatDateVi(effectiveExpiry)}`,
         );
-        approvedInFirestore = true;
+        savedInFirestore = true;
+      } else if (targetWithExpiry.mode === 'whitelist_add_and_email') {
+        await adminUpsertWhitelistEntry({
+          email: targetWithExpiry.email,
+          studentName: targetWithExpiry.studentName,
+          className: targetWithExpiry.className,
+          parentPhone: targetWithExpiry.parentPhone || '',
+          maxDevices: targetWithExpiry.maxDevices,
+          enforceSingleSession: targetWithExpiry.enforceSingleSession,
+          expiresAtIso: effectiveExpiry,
+          active: true,
+        });
+        savedInFirestore = true;
+        resetSingleWhitelistForm();
       }
 
-      await sendApprovalEmailWithToken(target);
+      await sendApprovalEmailWithToken(targetWithExpiry);
 
       void writeAdminLogDoc({
         section: 'Email thông báo',
         action:
-          target.mode === 'approve_and_email'
+          targetWithExpiry.mode === 'approve_and_email'
             ? 'Duyệt & gửi email tự động'
-            : 'Gửi email thông báo hạn dùng',
-        targetCollection: 'studentEnrollments',
-        targetId: target.uid || target.email,
-        detail: `Đã gửi email thông báo duyệt tài khoản tới ${target.email} (Học sinh: ${target.studentName}, hạn đến ${formatDateVi(target.expiresAtIso)})`,
+            : targetWithExpiry.mode === 'whitelist_add_and_email'
+              ? 'Thêm Gmail duyệt sẵn & gửi email'
+              : 'Gửi email thông báo hạn dùng',
+        targetCollection:
+          targetWithExpiry.mode === 'whitelist_add_and_email'
+            ? 'studentWhitelist'
+            : 'studentEnrollments',
+        targetId: targetWithExpiry.uid || targetWithExpiry.email,
+        detail: `Đã gửi email thông báo duyệt tài khoản tới ${targetWithExpiry.email} (Học sinh: ${targetWithExpiry.studentName}, hạn đến ${formatDateVi(effectiveExpiry)})`,
       });
 
       setEmailedAtByEmail((prev) => ({
         ...prev,
-        [target.email.toLowerCase()]: new Date().toISOString(),
+        [targetWithExpiry.email.toLowerCase()]: new Date().toISOString(),
       }));
       setApprovalModal(null);
       setBannerMsg({
         type: 'ok',
         text:
-          target.mode === 'approve_and_email'
-            ? `Đã duyệt tài khoản ${target.studentName} (hạn đến ${formatDateVi(target.expiresAtIso)}) và gửi email thông báo tới ${target.email}.`
-            : `Đã gửi email thông báo duyệt & hạn dùng (đến ${formatDateVi(target.expiresAtIso)}) tới ${target.email}.`,
+          targetWithExpiry.mode === 'approve_and_email'
+            ? `Đã duyệt tài khoản ${targetWithExpiry.studentName} (hạn 1 năm đến ${formatDateVi(effectiveExpiry)}) và gửi email thông báo tới ${targetWithExpiry.email}.`
+            : targetWithExpiry.mode === 'whitelist_add_and_email'
+              ? `Đã thêm ${targetWithExpiry.email} vào danh sách duyệt sẵn (hạn 1 năm đến ${formatDateVi(effectiveExpiry)}) và gửi email thông báo thành công.`
+              : `Đã gửi email thông báo duyệt & hạn dùng (đến ${formatDateVi(effectiveExpiry)}) tới ${targetWithExpiry.email}.`,
       });
     } catch (err) {
       const errMsg =
         err instanceof Error ? err.message : 'Không thể gửi email thông báo.';
-      if (approvedInFirestore) {
+      if (savedInFirestore) {
         setApprovalModal(null);
         setBannerMsg({
           type: 'err',
-          text: `Tài khoản ${target.studentName} ĐÃ ĐƯỢC DUYỆT (hạn đến ${formatDateVi(target.expiresAtIso)}), nhưng chưa gửi được email: ${errMsg} Cô có thể bấm "Gửi email báo hạn" trên thẻ học sinh để thử lại.`,
+          text:
+            targetWithExpiry.mode === 'whitelist_add_and_email'
+              ? `Đã thêm ${targetWithExpiry.email} vào danh sách duyệt sẵn (hạn đến ${formatDateVi(effectiveExpiry)}), nhưng chưa gửi được email: ${errMsg} Cô có thể bấm nút "Gửi email" ở dòng học sinh bên dưới để thử lại.`
+              : `Tài khoản ${targetWithExpiry.studentName} ĐÃ ĐƯỢC DUYỆT (hạn đến ${formatDateVi(effectiveExpiry)}), nhưng chưa gửi được email: ${errMsg} Cô có thể bấm "Gửi email báo hạn" trên thẻ học sinh để thử lại.`,
         });
       } else {
         setModalError(errMsg);
@@ -362,33 +428,51 @@ export const AdminStudentsSection: React.FC = () => {
     }
   };
 
-  const handleApproveOnlyWithoutEmail = async () => {
-    if (!approvalModal || approvalModal.mode !== 'approve_and_email' || !approvalModal.uid) {
-      return;
-    }
+  const handleSaveOnlyWithoutEmail = async () => {
+    if (!approvalModal) return;
     const target = approvalModal;
-    const targetUid = approvalModal.uid;
+    const effectiveExpiry =
+      target.expiresAtIso.trim() || computeOneYearExpiryDate(target.registeredAtIso);
     setIsConfirmingModal(true);
     setModalError(null);
     setBannerMsg(null);
     try {
-      await adminUpdateStudentEnrollment(
-        targetUid,
-        {
-          status: 'approved',
-          expiresAtIso: target.expiresAtIso,
+      if (target.mode === 'approve_and_email' && target.uid) {
+        await adminUpdateStudentEnrollment(
+          target.uid,
+          {
+            status: 'approved',
+            expiresAtIso: effectiveExpiry,
+            maxDevices: target.maxDevices,
+          },
+          `Duyệt học sinh ${target.studentName} (${target.email}) — hạn đến ${formatDateVi(effectiveExpiry)} (không gửi email)`,
+        );
+        setApprovalModal(null);
+        setBannerMsg({
+          type: 'ok',
+          text: `Đã duyệt tài khoản ${target.studentName} với hạn sử dụng đến ${formatDateVi(effectiveExpiry)} (chưa gửi email).`,
+        });
+      } else if (target.mode === 'whitelist_add_and_email') {
+        await adminUpsertWhitelistEntry({
+          email: target.email,
+          studentName: target.studentName,
+          className: target.className,
+          parentPhone: target.parentPhone || '',
           maxDevices: target.maxDevices,
-        },
-        `Duyệt học sinh ${target.studentName} (${target.email}) — hạn đến ${formatDateVi(target.expiresAtIso)} (không gửi email)`,
-      );
-      setApprovalModal(null);
-      setBannerMsg({
-        type: 'ok',
-        text: `Đã duyệt tài khoản ${target.studentName} với hạn sử dụng đến ${formatDateVi(target.expiresAtIso)} (chưa gửi email).`,
-      });
+          enforceSingleSession: target.enforceSingleSession,
+          expiresAtIso: effectiveExpiry,
+          active: true,
+        });
+        resetSingleWhitelistForm();
+        setApprovalModal(null);
+        setBannerMsg({
+          type: 'ok',
+          text: `Đã thêm ${target.email} vào danh sách duyệt sẵn với hạn sử dụng đến ${formatDateVi(effectiveExpiry)} (chưa gửi email).`,
+        });
+      }
     } catch (err) {
       setModalError(
-        err instanceof Error ? err.message : 'Không thể duyệt tài khoản. Vui lòng thử lại.',
+        err instanceof Error ? err.message : 'Không thể lưu thay đổi. Vui lòng thử lại.',
       );
     } finally {
       setIsConfirmingModal(false);
@@ -410,28 +494,51 @@ export const AdminStudentsSection: React.FC = () => {
 
   const handleAddWhitelistSingle = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!wlEmail.trim()) return;
+    const cleanEmail = wlEmail.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setBannerMsg({ type: 'err', text: 'Vui lòng nhập đúng địa chỉ Gmail của học sinh / phụ huynh.' });
+      return;
+    }
+
+    const regDate = wlRegisteredDate.trim() || toVietnamDateInput();
+    const effectiveExpiry = wlExpires.trim() || computeOneYearExpiryDate(regDate);
+    const displayName = wlName.trim() || cleanEmail.split('@')[0] || 'Học sinh';
+
+    if (wlSendEmailOnAdd) {
+      setModalError(null);
+      setBannerMsg(null);
+      setApprovalModal({
+        mode: 'whitelist_add_and_email',
+        email: cleanEmail,
+        studentName: displayName,
+        className: wlClass.trim(),
+        parentPhone: wlPhone.trim(),
+        registeredAtIso: regDate,
+        expiresAtIso: effectiveExpiry,
+        maxDevices: wlMaxDevices,
+        enforceSingleSession: wlSingleSession,
+      });
+      return;
+    }
+
     setIsSavingWl(true);
     setBannerMsg(null);
     try {
       await adminUpsertWhitelistEntry({
-        email: wlEmail.trim(),
+        email: cleanEmail,
         studentName: wlName.trim(),
         className: wlClass.trim(),
         parentPhone: wlPhone.trim(),
         maxDevices: wlMaxDevices,
         enforceSingleSession: wlSingleSession,
-        expiresAtIso: wlExpires.trim(),
+        expiresAtIso: effectiveExpiry,
         active: true,
       });
       setBannerMsg({
         type: 'ok',
-        text: `Đã thêm ${wlEmail.trim().toLowerCase()} vào danh sách Gmail duyệt sẵn.`,
+        text: `Đã thêm ${cleanEmail} vào danh sách Gmail duyệt sẵn (hạn 1 năm đến ${formatDateVi(effectiveExpiry)}).`,
       });
-      setWlEmail('');
-      setWlName('');
-      setWlClass('');
-      setWlPhone('');
+      resetSingleWhitelistForm();
     } catch (err) {
       setBannerMsg({
         type: 'err',
@@ -449,21 +556,39 @@ export const AdminStudentsSection: React.FC = () => {
       .filter(Boolean);
     if (lines.length === 0) return;
 
+    const regDate = bulkRegisteredDate.trim() || toVietnamDateInput();
+    const effectiveExpiry = bulkExpires.trim() || computeOneYearExpiryDate(regDate);
+
     const entries: WhitelistUpsertInput[] = [];
+    const emailTargets: BulkEmailTarget[] = [];
+    const seen = new Set<string>();
+
     for (const line of lines) {
       const parts = line.split(/[,\t;]+/).map((p) => p.trim());
-      const email = parts[0] || '';
-      if (!email) continue;
+      const rawEmail = (parts[0] || '').toLowerCase();
+      if (!rawEmail || !rawEmail.includes('@')) continue;
       entries.push({
-        email,
+        email: rawEmail,
         studentName: parts[1] || '',
         className: parts[2] || '',
         parentPhone: parts[3] || '',
         maxDevices: bulkMaxDevices,
         enforceSingleSession: true,
-        expiresAtIso: bulkExpires.trim(),
+        expiresAtIso: effectiveExpiry,
         active: true,
       });
+      if (!seen.has(rawEmail)) {
+        seen.add(rawEmail);
+        emailTargets.push({
+          email: rawEmail,
+          studentName: parts[1] || rawEmail.split('@')[0] || 'Học sinh',
+          className: parts[2] || '',
+          registeredAtIso: regDate,
+          expiresAtIso: effectiveExpiry,
+          maxDevices: bulkMaxDevices,
+          enforceSingleSession: true,
+        });
+      }
     }
 
     setIsBulkSaving(true);
@@ -472,10 +597,11 @@ export const AdminStudentsSection: React.FC = () => {
       const res = await adminBulkUpsertWhitelist(entries);
       setBannerMsg({
         type: 'ok',
-        text: `Nhập xong danh sách Gmail: thêm mới ${res.added}, cập nhật ${res.updated}${
+        text: `Nhập xong danh sách Gmail (hạn 1 năm đến ${formatDateVi(effectiveExpiry)}): thêm mới ${res.added}, cập nhật ${res.updated}${
           res.skipped > 0 ? `, bỏ qua ${res.skipped} dòng sai định dạng` : ''
         }.`,
       });
+      setLastBulkTargets(emailTargets);
       setBulkText('');
     } catch (err) {
       setBannerMsg({
@@ -484,6 +610,105 @@ export const AdminStudentsSection: React.FC = () => {
       });
     } finally {
       setIsBulkSaving(false);
+    }
+  };
+
+  const handleConfirmSendBulkEmails = async () => {
+    if (lastBulkTargets.length === 0) return;
+    setBulkModalError(null);
+    setBulkSendingProgress({ sent: 0, total: lastBulkTargets.length, failed: [] });
+
+    let token = getGmailAccessToken();
+    if (!token) {
+      try {
+        token = await connectGmailForSending();
+      } catch (err) {
+        setBulkSendingProgress(null);
+        setBulkModalError(
+          err instanceof Error ? err.message : 'Không thể kết nối Gmail để gửi email.',
+        );
+        return;
+      }
+    }
+    if (!token) {
+      setBulkSendingProgress(null);
+      setBulkModalError('Chưa cấp quyền gửi email qua Gmail (cửa sổ xác thực đã đóng).');
+      return;
+    }
+
+    let sentCount = 0;
+    const failedEmails: string[] = [];
+
+    for (const item of lastBulkTargets) {
+      const emailParams = {
+        toEmail: item.email,
+        studentName: item.studentName,
+        className: item.className || undefined,
+        registeredAtIso: item.registeredAtIso,
+        expiresAtIso: item.expiresAtIso,
+        maxDevices: item.maxDevices,
+        enforceSingleSession: item.enforceSingleSession,
+      };
+      try {
+        await sendStudentApprovalEmail(token, emailParams);
+        sentCount += 1;
+        setEmailedAtByEmail((prev) => ({
+          ...prev,
+          [item.email.toLowerCase()]: new Date().toISOString(),
+        }));
+      } catch (err) {
+        const code = err instanceof Error ? err.message : '';
+        if (code === 'GMAIL_TOKEN_EXPIRED' || code === 'GMAIL_TOKEN_MISSING') {
+          clearGmailAccessToken();
+          try {
+            const refreshed = await connectGmailForSending();
+            if (!refreshed) {
+              failedEmails.push(item.email);
+              break;
+            }
+            token = refreshed;
+            await sendStudentApprovalEmail(token, emailParams);
+            sentCount += 1;
+            setEmailedAtByEmail((prev) => ({
+              ...prev,
+              [item.email.toLowerCase()]: new Date().toISOString(),
+            }));
+          } catch {
+            failedEmails.push(item.email);
+          }
+        } else {
+          failedEmails.push(item.email);
+        }
+      }
+      setBulkSendingProgress({
+        sent: sentCount,
+        total: lastBulkTargets.length,
+        failed: [...failedEmails],
+      });
+    }
+
+    void writeAdminLogDoc({
+      section: 'Email thông báo',
+      action: 'Gửi email hàng loạt (danh sách duyệt sẵn)',
+      targetCollection: 'studentWhitelist',
+      detail: `Đã gửi email thông báo hạn 1 năm tới ${sentCount}/${lastBulkTargets.length} học sinh${
+        failedEmails.length > 0 ? ` (lỗi: ${failedEmails.slice(0, 5).join(', ')})` : ''
+      }`,
+    });
+
+    setBulkSendingProgress(null);
+    setBulkEmailModalOpen(false);
+    if (failedEmails.length === 0) {
+      setLastBulkTargets([]);
+      setBannerMsg({
+        type: 'ok',
+        text: `Đã gửi thành công email thông báo duyệt & hạn 1 năm tới toàn bộ ${sentCount} học sinh vừa nhập.`,
+      });
+    } else {
+      setBannerMsg({
+        type: 'err',
+        text: `Đã gửi thành công ${sentCount}/${lastBulkTargets.length} email. Chưa gửi được tới: ${failedEmails.join(', ')}. Cô có thể bấm "Gửi email" từng dòng để gửi lại.`,
+      });
     }
   };
 
@@ -1186,7 +1411,7 @@ export const AdminStudentsSection: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">SĐT PH</label>
                     <input
@@ -1208,28 +1433,83 @@ export const AdminStudentsSection: React.FC = () => {
                       <option value={2}>Tối đa 2 máy</option>
                     </select>
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Hạn dùng (1 năm)
-                    </label>
-                    <input
-                      type="date"
-                      value={wlExpires}
-                      onChange={(e) => setWlExpires(e.target.value)}
-                      className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs focus:border-sky-600 focus:outline-none"
-                    />
-                  </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={wlSingleSession}
-                    onChange={(e) => setWlSingleSession(e.target.checked)}
-                    className="rounded border-slate-300 text-sky-600"
-                  />
-                  <span>Chỉ cho phép 1 máy học tại cùng một thời điểm (khuyên bật)</span>
-                </label>
+                {/* Registration Date + Auto 1-Year Expiry */}
+                <div className="rounded-xl bg-sky-50/70 border border-sky-200 p-3 space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Ngày đăng ký
+                      </label>
+                      <input
+                        type="date"
+                        value={wlRegisteredDate}
+                        onChange={(e) => {
+                          const nextReg = e.target.value;
+                          setWlRegisteredDate(nextReg);
+                          if (nextReg) {
+                            setWlExpires(computeOneYearExpiryDate(nextReg));
+                          }
+                        }}
+                        className="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:border-sky-600 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <label className="block text-xs font-bold text-sky-900">
+                          Hạn dùng (tự động +1 năm)
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setWlExpires(computeOneYearExpiryDate(wlRegisteredDate))
+                          }
+                          className="text-[11px] font-bold text-sky-700 hover:underline cursor-pointer"
+                        >
+                          Đặt +1 năm
+                        </button>
+                      </div>
+                      <input
+                        type="date"
+                        value={wlExpires}
+                        onChange={(e) => setWlExpires(e.target.value)}
+                        className="w-full px-2.5 py-2 rounded-xl border border-sky-300 bg-white text-xs font-bold text-slate-900 focus:border-sky-600 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] font-semibold text-sky-900 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                    <span>
+                      Thời hạn 1 năm: <strong>{formatDateVi(wlRegisteredDate)}</strong> →{' '}
+                      <strong>
+                        {formatDateVi(wlExpires || computeOneYearExpiryDate(wlRegisteredDate))}
+                      </strong>
+                    </span>
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={wlSingleSession}
+                      onChange={(e) => setWlSingleSession(e.target.checked)}
+                      className="rounded border-slate-300 text-sky-600"
+                    />
+                    <span>Chỉ cho phép 1 máy học tại cùng một thời điểm (khuyên bật)</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={wlSendEmailOnAdd}
+                      onChange={(e) => setWlSendEmailOnAdd(e.target.checked)}
+                      className="rounded border-sky-400 text-sky-600"
+                    />
+                    <span>Gửi email thông báo duyệt tài khoản &amp; hạn 1 năm qua Gmail</span>
+                  </label>
+                </div>
               </div>
 
               <button
@@ -1237,8 +1517,18 @@ export const AdminStudentsSection: React.FC = () => {
                 disabled={isSavingWl}
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
               >
-                <MailPlus className="w-4 h-4" />
-                <span>{isSavingWl ? 'Đang lưu...' : 'Thêm Gmail duyệt sẵn'}</span>
+                {wlSendEmailOnAdd ? (
+                  <Send className="w-4 h-4" />
+                ) : (
+                  <MailPlus className="w-4 h-4" />
+                )}
+                <span>
+                  {isSavingWl
+                    ? 'Đang lưu...'
+                    : wlSendEmailOnAdd
+                      ? 'Thêm Gmail (1 năm) & Gửi email thông báo'
+                      : 'Thêm Gmail duyệt sẵn (hạn 1 năm)'}
+                </span>
               </button>
             </form>
 
@@ -1261,15 +1551,15 @@ export const AdminStudentsSection: React.FC = () => {
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono focus:border-sky-600 focus:outline-none"
               />
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Giới hạn máy mặc định
+                    Giới hạn máy
                   </label>
                   <select
                     value={bulkMaxDevices}
                     onChange={(e) => setBulkMaxDevices(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
                   >
                     <option value={1}>Tối đa 1 máy</option>
                     <option value={2}>Tối đa 2 máy</option>
@@ -1277,16 +1567,43 @@ export const AdminStudentsSection: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Hạn dùng chung (mặc định 1 năm)
+                    Ngày đăng ký
+                  </label>
+                  <input
+                    type="date"
+                    value={bulkRegisteredDate}
+                    onChange={(e) => {
+                      const nextReg = e.target.value;
+                      setBulkRegisteredDate(nextReg);
+                      if (nextReg) {
+                        setBulkExpires(computeOneYearExpiryDate(nextReg));
+                      }
+                    }}
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-sky-900 mb-1">
+                    Hạn dùng (+1 năm)
                   </label>
                   <input
                     type="date"
                     value={bulkExpires}
                     onChange={(e) => setBulkExpires(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                    className="w-full px-2.5 py-2 rounded-xl border border-sky-300 bg-sky-50/40 text-xs font-bold text-slate-900"
                   />
                 </div>
               </div>
+
+              <p className="text-[11px] font-semibold text-slate-600 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                <span>
+                  Tự động áp dụng hạn 1 năm: <strong>{formatDateVi(bulkRegisteredDate)}</strong> →{' '}
+                  <strong>
+                    {formatDateVi(bulkExpires || computeOneYearExpiryDate(bulkRegisteredDate))}
+                  </strong>
+                </span>
+              </p>
 
               <button
                 type="button"
@@ -1295,8 +1612,28 @@ export const AdminStudentsSection: React.FC = () => {
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer disabled:opacity-50"
               >
                 <Upload className="w-4 h-4" />
-                <span>{isBulkSaving ? 'Đang nhập danh sách...' : 'Nhập danh sách Gmail'}</span>
+                <span>{isBulkSaving ? 'Đang nhập danh sách...' : 'Nhập danh sách Gmail (hạn 1 năm)'}</span>
               </button>
+
+              {lastBulkTargets.length > 0 && (
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <p className="text-xs font-semibold text-emerald-900">
+                    Vừa nhập <strong>{lastBulkTargets.length} Gmail</strong> (hạn đến{' '}
+                    <strong>{formatDateVi(lastBulkTargets[0].expiresAtIso)}</strong>). Cô có muốn gửi email thông báo ngay?
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBulkModalError(null);
+                      setBulkEmailModalOpen(true);
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Gửi email ({lastBulkTargets.length})</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1464,7 +1801,9 @@ export const AdminStudentsSection: React.FC = () => {
                   <span>
                     {approvalModal.mode === 'approve_and_email'
                       ? 'Xác nhận duyệt tài khoản & Gửi email thông báo'
-                      : 'Xác nhận gửi email thông báo thời hạn tài khoản'}
+                      : approvalModal.mode === 'whitelist_add_and_email'
+                        ? 'Xác nhận thêm Gmail duyệt sẵn & Gửi email thông báo'
+                        : 'Xác nhận gửi email thông báo thời hạn tài khoản'}
                   </span>
                 </div>
                 <h3
@@ -1543,7 +1882,8 @@ export const AdminStudentsSection: React.FC = () => {
                     }
                     className="w-full px-2.5 py-1.5 rounded-lg border border-sky-300 bg-white text-sm font-bold text-slate-900 focus:border-sky-600 focus:outline-none"
                   />
-                  {approvalModal.mode === 'approve_and_email' && (
+                  {(approvalModal.mode === 'approve_and_email' ||
+                    approvalModal.mode === 'whitelist_add_and_email') && (
                     <div className="flex items-center justify-between pt-0.5">
                       <span className="font-semibold text-slate-700">Giới hạn máy:</span>
                       <div className="inline-flex rounded-lg overflow-hidden border border-slate-300 bg-white">
@@ -1618,14 +1958,17 @@ export const AdminStudentsSection: React.FC = () => {
                 Hủy
               </button>
 
-              {approvalModal.mode === 'approve_and_email' && (
+              {(approvalModal.mode === 'approve_and_email' ||
+                approvalModal.mode === 'whitelist_add_and_email') && (
                 <button
                   type="button"
                   disabled={isConfirmingModal}
-                  onClick={() => void handleApproveOnlyWithoutEmail()}
+                  onClick={() => void handleSaveOnlyWithoutEmail()}
                   className="px-4 py-2.5 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-800 text-sm font-bold cursor-pointer disabled:opacity-50"
                 >
-                  Chỉ duyệt (không gửi email)
+                  {approvalModal.mode === 'whitelist_add_and_email'
+                    ? 'Chỉ thêm (không gửi email)'
+                    : 'Chỉ duyệt (không gửi email)'}
                 </button>
               )}
 
@@ -1643,7 +1986,130 @@ export const AdminStudentsSection: React.FC = () => {
                       ? approvalModal.isReactivate
                         ? 'Xác nhận mở khóa & Gửi email'
                         : 'Xác nhận duyệt & Gửi email'
-                      : 'Xác nhận gửi email'}
+                      : approvalModal.mode === 'whitelist_add_and_email'
+                        ? 'Xác nhận thêm & Gửi email'
+                        : 'Xác nhận gửi email'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* EXPLICIT CONFIRMATION DIALOG: BULK SEND APPROVAL EMAILS           */}
+      {/* ================================================================= */}
+      {bulkEmailModalOpen && lastBulkTargets.length > 0 && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-email-modal-title"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-white border border-slate-200 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4 bg-slate-50/80">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-sky-700">
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Xác nhận gửi email hàng loạt qua Gmail</span>
+                </div>
+                <h3
+                  id="bulk-email-modal-title"
+                  className="font-display text-lg font-extrabold text-slate-950"
+                >
+                  Gửi thông báo duyệt &amp; hạn 1 năm tới {lastBulkTargets.length} học sinh
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={Boolean(bulkSendingProgress)}
+                onClick={() => setBulkEmailModalOpen(false)}
+                className="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer disabled:opacity-50"
+                aria-label="Đóng hộp thoại"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-4">
+              <div className="rounded-xl bg-sky-50/80 border border-sky-200 p-3.5 text-xs space-y-1.5">
+                <p className="font-bold text-sky-900">
+                  Thời hạn áp dụng (1 năm): {formatDateVi(lastBulkTargets[0].registeredAtIso)} →{' '}
+                  {formatDateVi(lastBulkTargets[0].expiresAtIso)}
+                </p>
+                <p className="text-slate-700">
+                  Danh sách người nhận ({lastBulkTargets.length} Gmail):
+                </p>
+                <div className="max-h-28 overflow-y-auto flex flex-wrap gap-1.5 pt-1">
+                  {lastBulkTargets.map((t) => (
+                    <span
+                      key={t.email}
+                      className="px-2 py-0.5 rounded-md bg-white border border-sky-200 font-mono text-[11px] text-slate-800"
+                    >
+                      {t.email}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                  Mẫu email gửi cho từng học sinh (ví dụ người đầu tiên)
+                </p>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden">
+                  <pre className="p-4 text-xs text-slate-800 whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">
+                    {
+                      buildApprovalEmailPreview({
+                        toEmail: lastBulkTargets[0].email,
+                        studentName: lastBulkTargets[0].studentName,
+                        className: lastBulkTargets[0].className || undefined,
+                        registeredAtIso: lastBulkTargets[0].registeredAtIso,
+                        expiresAtIso: lastBulkTargets[0].expiresAtIso,
+                        maxDevices: lastBulkTargets[0].maxDevices,
+                        enforceSingleSession: lastBulkTargets[0].enforceSingleSession,
+                      }).plainPreview
+                    }
+                  </pre>
+                </div>
+              </div>
+
+              {bulkSendingProgress && (
+                <div className="rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 text-xs font-bold text-sky-900">
+                  Đang gửi email: {bulkSendingProgress.sent}/{bulkSendingProgress.total}... Vui lòng giữ nguyên cửa sổ.
+                </div>
+              )}
+
+              {bulkModalError && (
+                <div
+                  role="alert"
+                  className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-900 flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{bulkModalError}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50/80 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={Boolean(bulkSendingProgress)}
+                onClick={() => setBulkEmailModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-bold cursor-pointer disabled:opacity-50"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(bulkSendingProgress)}
+                onClick={() => void handleConfirmSendBulkEmails()}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold shadow-xs cursor-pointer disabled:opacity-60"
+              >
+                <Send className="w-4 h-4" />
+                <span>
+                  {bulkSendingProgress
+                    ? `Đang gửi (${bulkSendingProgress.sent}/${bulkSendingProgress.total})...`
+                    : `Xác nhận gửi ${lastBulkTargets.length} email`}
                 </span>
               </button>
             </div>

@@ -29,6 +29,9 @@ export function formatDateVi(dateStr?: string): string {
  * Extracts a YYYY-MM-DD date string in Asia/Ho_Chi_Minh timezone from an ISO string (or today).
  */
 export function toVietnamDateInput(iso?: string): string {
+  if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso.trim())) {
+    return iso.trim();
+  }
   const base = iso ? new Date(iso) : new Date();
   const safeDate = Number.isNaN(base.getTime()) ? new Date() : base;
   const parts = new Intl.DateTimeFormat('en-CA', {
