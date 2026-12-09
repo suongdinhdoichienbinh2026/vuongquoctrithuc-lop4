@@ -67,7 +67,7 @@ export const MINI_GAME_TEMPLATES: MiniGameTemplateDef[] = [
     name: 'Rung chuông vàng',
     tagline: 'Chinh phục sân khấu ánh sáng và rung vang chiếc Chuông Vàng',
     howToPlay:
-      'Hỗ trợ câu hỏi trắc nghiệm, Đúng/Sai và điền đáp số trực tiếp. Ở chế độ luyện tập, trả lời sai con vẫn được xem giải thích và đi tiếp đến hết chặng; đạt đủ chỉ tiêu kiến thức sẽ chính thức Rung Chuông Vàng!',
+      'Hỗ trợ câu hỏi trắc nghiệm, Đúng/Sai và điền đáp số trực tiếp. Ở chế độ luyện tập, trả lời sai em vẫn được xem giải thích và đi tiếp đến hết chặng; đạt đủ chỉ tiêu kiến thức sẽ chính thức Rung Chuông Vàng!',
     implementationStatus: 'live',
     visualTheme: {
       accentColor: '#D97706',
@@ -111,7 +111,7 @@ export const MINI_GAME_TEMPLATES: MiniGameTemplateDef[] = [
     name: 'Ai là triệu phú nhí',
     tagline: 'Chinh phục các mốc tri thức cùng 3 quyền hỗ trợ chiến binh',
     howToPlay:
-      'Leo qua các mốc thử thách (tối đa 15 mốc, tùy chọn linh hoạt). Con có 3 quyền hỗ trợ học tập (50:50, Gợi ý Chiến binh, Khảo sát Robot) ở chế độ luyện tập — không dùng tiền thật, phần thưởng hoàn toàn là XP, Sao và Huy hiệu.',
+      'Leo qua các mốc thử thách (tối đa 15 mốc, tùy chọn linh hoạt). Em có 3 quyền hỗ trợ học tập (50:50, Gợi ý Chiến binh, Khảo sát Robot) ở chế độ luyện tập — không dùng tiền thật, phần thưởng hoàn toàn là XP, Sao và Huy hiệu.',
     implementationStatus: 'live',
     visualTheme: {
       accentColor: '#4F46E5',
@@ -519,8 +519,8 @@ export const DEFAULT_MINI_GAME_CONFIGS: MiniGameConfigRecord[] = [
   {
     configId: 'mg_preset_bell_tieng_anh',
     gameTemplateId: 'golden_bell',
-    title: 'Rung chuông vàng Tiếng Anh HK1',
-    description: 'Ôn đủ 25 dạng bài Đề cương Tiếng Anh Lớp 4: xem đồng hồ, điền chữ, sắp xếp câu và nhìn tranh.',
+    title: 'Rung chuông vàng Tiếng Anh Lớp 4',
+    description: 'Ôn đủ các dạng bài Tiếng Anh Lớp 4: xem đồng hồ, điền chữ, sắp xếp câu và nhìn tranh.',
     subjectId: 'tieng_anh',
     sourceScope: 'exam',
     targetId: 'ta_dc_hk1_full',

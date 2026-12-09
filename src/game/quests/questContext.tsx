@@ -138,6 +138,24 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [cloudClaims, localClaims],
   );
 
+  const upgradeLegacyQuestCopy = (q: QuestDefinitionRecord): QuestDefinitionRecord => {
+    const title =
+      q.title === 'Sự kiện: Tuần lễ Chinh Phục Điểm 10 Học kỳ I'
+        ? 'Sự kiện: Tuần lễ Chinh Phục Điểm 10'
+        : q.title;
+    const badgeLabel =
+      q.badgeLabel === 'Ngôi sao Học kỳ I' ? 'Ngôi sao Điểm 10' : q.badgeLabel;
+    const description =
+      q.description ===
+      'Mở khóa ít nhất 3 huy hiệu thành tích thật sự từ quá trình học tập của con.'
+        ? 'Mở khóa ít nhất 3 huy hiệu thành tích thật sự từ quá trình học tập của em.'
+        : q.description;
+    if (title === q.title && badgeLabel === q.badgeLabel && description === q.description) {
+      return q;
+    }
+    return { ...q, title, badgeLabel, description };
+  };
+
   // Merge cloud definitions cleanly over defaults (Owner overrides replace matching missionId)
   const questDefinitions = useMemo<QuestDefinitionRecord[]>(() => {
     const map = new Map<string, QuestDefinitionRecord>();
@@ -145,7 +163,7 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       map.set(def.missionId, def);
     }
     for (const c of cloudPublishedQuests) {
-      map.set(c.missionId, c);
+      map.set(c.missionId, upgradeLegacyQuestCopy(c));
     }
     return Array.from(map.values())
       .filter((q) => q.status === 'published' && q.enabled)
@@ -158,7 +176,7 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       map.set(def.missionId, def);
     }
     for (const c of cloudAdminQuests) {
-      map.set(c.missionId, c);
+      map.set(c.missionId, upgradeLegacyQuestCopy(c));
     }
     return Array.from(map.values()).sort((a, b) => a.order - b.order);
   }, [cloudAdminQuests]);

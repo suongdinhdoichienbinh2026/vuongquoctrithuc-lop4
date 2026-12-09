@@ -223,18 +223,18 @@ export function buildPositiveStudyCalendar(
   const totalStudyDays = studiedSet.size;
 
   let encouragementMessage =
-    'Chào mừng con quay lại Vương Quốc Tri Thức! Chỉ cần 10–15 phút ôn nhẹ mỗi lần là kiến thức đã vững hơn rất nhiều.';
+    'Chào mừng em quay lại Vương Quốc Tri Thức! Chỉ cần 10–15 phút ôn nhẹ mỗi lần là kiến thức đã vững hơn rất nhiều.';
   if (studiedToday && activeDaysThisWeek >= 4) {
-    encouragementMessage = `Tuyệt vời quá! Con đã duy trì nhịp học đều đặn ${activeDaysThisWeek} ngày trong tuần này.`;
+    encouragementMessage = `Tuyệt vời quá! Em đã duy trì nhịp học đều đặn ${activeDaysThisWeek} ngày trong tuần này.`;
   } else if (studiedToday) {
     encouragementMessage =
-      'Hôm nay con đã hoàn thành hoạt động học tập rồi! Giữ tinh thần thoải mái và khám phá thêm khi con thích nhé.';
+      'Hôm nay em đã hoàn thành hoạt động học tập rồi! Giữ tinh thần thoải mái và khám phá thêm khi em thích nhé.';
   } else if (totalStudyDays > 0) {
-    encouragementMessage = `Con đã tích lũy được ${totalStudyDays} ngày học đáng nhớ. Mọi thành tích và vật phẩm của con luôn được giữ nguyên vẹn!`;
+    encouragementMessage = `Em đã tích lũy được ${totalStudyDays} ngày học đáng nhớ. Mọi thành tích và vật phẩm của em luôn được giữ nguyên vẹn!`;
   }
 
   const restReminderMessage =
-    'Nghỉ ngơi hợp lý cũng là một phần của việc học giỏi: con không bao giờ bị trừ XP hay mất vật phẩm khi nghỉ học.';
+    'Nghỉ ngơi hợp lý cũng là một phần của việc học giỏi: em không bao giờ bị trừ XP hay mất vật phẩm khi nghỉ học.';
 
   return {
     todayDateKey,

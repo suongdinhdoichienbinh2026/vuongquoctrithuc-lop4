@@ -387,7 +387,7 @@ export const DEFAULT_QUEST_DEFINITIONS: QuestDefinitionRecord[] = [
   {
     missionId: 'q_ach_unlock_3',
     title: 'Bộ sưu tập 3 Huy hiệu đầu tiên',
-    description: 'Mở khóa ít nhất 3 huy hiệu thành tích thật sự từ quá trình học tập của con.',
+    description: 'Mở khóa ít nhất 3 huy hiệu thành tích thật sự từ quá trình học tập của em.',
     type: 'achievement',
     subjectId: 'all',
     conditionType: 'achievements_unlocked',
@@ -405,7 +405,7 @@ export const DEFAULT_QUEST_DEFINITIONS: QuestDefinitionRecord[] = [
   // ================= SPECIAL EVENT QUEST =================
   {
     missionId: 'q_event_hk1_champions',
-    title: 'Sự kiện: Tuần lễ Chinh Phục Điểm 10 Học kỳ I',
+    title: 'Sự kiện: Tuần lễ Chinh Phục Điểm 10',
     description:
       'Đạt ít nhất 2 bài điểm tuyệt đối tự làm (100% không mở gợi ý bước 3) để nhận thưởng sự kiện.',
     type: 'special_event',
@@ -415,7 +415,7 @@ export const DEFAULT_QUEST_DEFINITIONS: QuestDefinitionRecord[] = [
     startAtIso: DEFAULT_START_ISO,
     xpReward: 120,
     starReward: 6,
-    badgeLabel: 'Ngôi sao Học kỳ I',
+    badgeLabel: 'Ngôi sao Điểm 10',
     enabled: true,
     status: 'published',
     order: 60,

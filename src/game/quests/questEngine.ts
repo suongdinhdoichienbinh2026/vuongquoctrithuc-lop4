@@ -560,7 +560,7 @@ export function buildPersonalizedQuests(params: {
     const def: QuestDefinitionRecord = {
       missionId: `q_personal_lesson_${sanitizeRewardEventId(nextLesson.id)}`,
       title: `Khám phá bài mới: ${nextLesson.title}`,
-      description: `Một bài học thú vị thuộc môn ${subjName} đang chờ con khám phá lần đầu.`,
+      description: `Một bài học thú vị thuộc môn ${subjName} đang chờ em khám phá lần đầu.`,
       type: 'lesson',
       subjectId: nextLesson.subjectId,
       targetMode: 'lesson',
@@ -604,7 +604,7 @@ export function buildPersonalizedQuests(params: {
     const def: QuestDefinitionRecord = {
       missionId: `q_personal_topic_${sanitizeRewardEventId(nextTopic.id)}`,
       title: `Thử sức chuyên đề: ${nextTopic.title}`,
-      description: `Chuyên đề mới thuộc môn ${subjName} giúp con hệ thống hóa kiến thức trọn vẹn.`,
+      description: `Chuyên đề mới thuộc môn ${subjName} giúp em hệ thống hóa kiến thức trọn vẹn.`,
       type: 'topic',
       subjectId: nextTopic.subjectId,
       targetMode: 'topic',

@@ -291,7 +291,7 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
   return (
     <section
       aria-label={`Tổng quan môn ${subject.name}`}
-      className="relative rounded-3xl overflow-hidden shadow-md border border-slate-300/80 min-h-[215px] sm:min-h-[236px]"
+      className="relative rounded-3xl overflow-hidden shadow-md border border-slate-300/80 min-h-[156px] sm:min-h-[176px]"
     >
       {/* Full-bleed Panoramic Subject Graphic Backdrop */}
       <div
@@ -321,33 +321,31 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
         className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/20 lg:hidden"
       />
 
-      {/* Foreground Content Layout */}
-      <div className="relative z-10 p-5 sm:p-7 flex flex-col lg:flex-row lg:items-end justify-between gap-5 min-h-[215px] sm:min-h-[236px]">
-        {/* Left Zone: Subject Identity, Stats & Progress */}
-        <div className="min-w-0 max-w-xl space-y-4 lg:self-center">
-          <div className="space-y-1.5">
+      {/* Compact Foreground Content Layout */}
+      <div className="relative z-10 px-5 py-4 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-h-[156px] sm:min-h-[176px]">
+        {/* Left Zone: Subject Identity & Concise Progress (No duplicate card counts) */}
+        <div className="min-w-0 max-w-xl space-y-3">
+          <div className="space-y-1">
             <p
-              className={`text-xs sm:text-sm font-extrabold tracking-wide ${palette.kickerClass} drop-shadow-xs leading-snug`}
+              className={`text-xs font-extrabold tracking-wide ${palette.kickerClass} drop-shadow-xs leading-snug`}
             >
               {subject.tagline}
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white leading-tight tracking-tight drop-shadow-sm">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight drop-shadow-sm">
               Môn {subject.name}
             </h1>
-            <p className="text-sm sm:text-[15px] font-semibold text-white/90 tabular-nums">
-              {examsCount} bộ đề · {topicsCount} chuyên đề · {lessonsCount} bài học · {questionsCount} câu hỏi
+            <p className="text-xs sm:text-sm font-semibold text-white/90 tabular-nums">
+              {questionsCount} câu hỏi · {completedTurns} lượt hoàn thành
             </p>
           </div>
 
           {/* High-Contrast Progress Bar */}
-          <div className="max-w-md space-y-1.5">
-            <div className="flex items-center justify-between gap-3 text-xs sm:text-sm font-bold text-white/95 tabular-nums">
-              <span>Tiến độ hoàn thành</span>
-              <span className="font-mono">
-                {progressPercent}% · {completedTurns} lượt xong
-              </span>
+          <div className="max-w-sm space-y-1">
+            <div className="flex items-center justify-between gap-3 text-xs font-bold text-white/95 tabular-nums">
+              <span>Tiến độ môn học</span>
+              <span className="font-mono">{progressPercent}%</span>
             </div>
-            <div className="h-2.5 rounded-full bg-white/25 overflow-hidden backdrop-blur-xs">
+            <div className="h-2 rounded-full bg-white/25 overflow-hidden backdrop-blur-xs">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${palette.barClass}`}
                 style={{ width: `${Math.max(progressPercent, progressPercent > 0 ? 4 : 0)}%` }}
@@ -358,10 +356,10 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
 
         {/* Right Zone: Subject-Harmonized Smoked Glass Study Mode Panel */}
         <div
-          className={`lg:w-[304px] shrink-0 rounded-2xl backdrop-blur-md border ring-1 ring-white/10 p-4 space-y-2.5 transition-colors duration-200 ${palette.modePanelClass}`}
+          className={`lg:w-[296px] shrink-0 rounded-2xl backdrop-blur-md border ring-1 ring-white/10 p-3.5 space-y-2 transition-colors duration-200 ${palette.modePanelClass}`}
         >
           <div className="flex items-center justify-between gap-2">
-            <p className={`text-xs sm:text-[13px] font-extrabold tracking-wide ${palette.modeLabelClass}`}>
+            <p className={`text-xs font-extrabold tracking-wide ${palette.modeLabelClass}`}>
               Chế độ làm bài
             </p>
             {isMockMode && adminDurationOverride && (
@@ -383,7 +381,7 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
                 audioManager.play('click');
                 onChangeStudyMode('practice');
               }}
-              className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-lg text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
                 !isMockMode
                   ? palette.practiceActiveClass
                   : 'text-white/85 hover:text-white hover:bg-white/10'
@@ -399,7 +397,7 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
                 audioManager.play('click');
                 onChangeStudyMode('mock_exam');
               }}
-              className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-lg text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
                 isMockMode
                   ? palette.mockActiveClass
                   : 'text-white/85 hover:text-white hover:bg-white/10'
@@ -410,12 +408,12 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
             </button>
           </div>
 
-          <p className="text-xs sm:text-[13px] font-medium text-white/90 leading-relaxed">
+          <p className="text-[11px] sm:text-xs font-medium text-white/90 leading-snug">
             {!isMockMode ? (
-              'Không giới hạn giờ · Xem phản hồi và lời giải 3 bước ngay từng câu.'
+              'Không bấm giờ · Xem lời giải 3 bước ngay từng câu.'
             ) : (
               <>
-                Tính giờ đếm ngược{adminDurationOverride ? ` (${adminDurationOverride} phút)` : ''} · Ẩn đáp án cho đến khi nộp bài.
+                Đếm ngược{adminDurationOverride ? ` (${adminDurationOverride} phút)` : ''} · Ẩn đáp án đến khi nộp bài.
               </>
             )}
           </p>
