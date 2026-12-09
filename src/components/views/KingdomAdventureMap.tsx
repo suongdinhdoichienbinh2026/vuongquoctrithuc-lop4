@@ -78,25 +78,42 @@ export const KingdomAdventureMap: React.FC<KingdomAdventureMapProps> = ({
         });
       }
     }
+    // Prioritize Cổng Thử thách Bộ đề (summit_exams) at the very top for exam review
+    zones.sort((a, b) => {
+      if (a.topicId === 'summit_exams' && b.topicId !== 'summit_exams') return -1;
+      if (b.topicId === 'summit_exams' && a.topicId !== 'summit_exams') return 1;
+      return 0;
+    });
+
     return zones;
   }, [mapData.nodes]);
 
-  // Smart next-step node: prioritize in-progress draft, then first uncompleted stage
+  const summitZone = useMemo(
+    () => groupedZones.find((z) => z.topicId === 'summit_exams') ?? null,
+    [groupedZones],
+  );
+
+  // Smart next-step node: prioritize in-progress draft, then first uncompleted exam set, then first uncompleted stage
   const recommendedNode = useMemo<AdventureMapNode | null>(() => {
     if (mapData.nodes.length === 0) return null;
     return (
       mapData.nodes.find((n) => n.status === 'in_progress') ??
+      summitZone?.nodes.find((n) => n.status !== 'completed') ??
       mapData.nodes.find((n) => n.status !== 'completed') ??
+      summitZone?.nodes[0] ??
       mapData.nodes[0]
     );
-  }, [mapData.nodes]);
+  }, [mapData.nodes, summitZone]);
 
   const hasRelatedQuests = useMemo(
     () => mapData.nodes.some((n) => n.relatedQuestCount > 0),
     [mapData.nodes],
   );
 
-  const defaultZoneId = recommendedNode?.topicId ?? groupedZones[0]?.topicId ?? '';
+  const defaultZoneId =
+    recommendedNode?.status === 'in_progress'
+      ? recommendedNode.topicId
+      : summitZone?.topicId ?? recommendedNode?.topicId ?? groupedZones[0]?.topicId ?? '';
   const [selectedZoneId, setSelectedZoneId] = useState<string>(defaultZoneId);
   const [stageFilter, setStageFilter] = useState<StageFilter>('all');
 
@@ -214,11 +231,17 @@ export const KingdomAdventureMap: React.FC<KingdomAdventureMapProps> = ({
                 <Play className="w-4 h-4" />
               )}
               <span>
-                {recommendedNode.hasDraft
-                  ? `Tiếp tục Chặng ${recommendedNode.orderIndex}`
-                  : recommendedNode.status === 'completed'
-                    ? `Ôn lại Chặng ${recommendedNode.orderIndex}`
-                    : `Học Chặng ${recommendedNode.orderIndex} ngay`}
+                {recommendedNode.nodeType === 'exam'
+                  ? recommendedNode.hasDraft
+                    ? 'Tiếp tục Bộ đề đang làm'
+                    : recommendedNode.status === 'completed'
+                      ? 'Ôn lại Bộ đề ngay'
+                      : 'Luyện Bộ đề ngay'
+                  : recommendedNode.hasDraft
+                    ? `Tiếp tục Chặng ${recommendedNode.orderIndex}`
+                    : recommendedNode.status === 'completed'
+                      ? `Ôn lại Chặng ${recommendedNode.orderIndex}`
+                      : `Học Chặng ${recommendedNode.orderIndex} ngay`}
               </span>
             </button>
           )}
@@ -255,9 +278,14 @@ export const KingdomAdventureMap: React.FC<KingdomAdventureMapProps> = ({
             aria-label="Chọn khu vực chặng hành trình"
             className="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0"
           >
-            {groupedZones.map((zone, zoneIdx) => {
+            {groupedZones.map((zone) => {
               const isSelected = zone.topicId === activeZone.topicId;
               const isSummitZone = zone.topicId === 'summit_exams';
+              const regularTopicIndex = isSummitZone
+                ? 0
+                : groupedZones
+                    .filter((z) => z.topicId !== 'summit_exams')
+                    .findIndex((z) => z.topicId === zone.topicId) + 1;
               const isZoneDone = zone.doneCount === zone.nodes.length && zone.nodes.length > 0;
               const containsRecommended =
                 recommendedNode?.topicId === zone.topicId &&
@@ -277,9 +305,11 @@ export const KingdomAdventureMap: React.FC<KingdomAdventureMapProps> = ({
                   className={`min-w-[215px] lg:min-w-0 lg:w-full text-left rounded-2xl border-2 px-3.5 py-3 flex items-center gap-3 transition-all shrink-0 cursor-pointer ${
                     isSelected
                       ? isSummitZone
-                        ? 'border-amber-400 bg-amber-50/80 shadow-xs'
+                        ? 'border-amber-400 bg-amber-50/90 shadow-xs'
                         : 'border-sky-500 bg-sky-50/75 shadow-xs'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                      : isSummitZone
+                        ? 'border-amber-200 bg-amber-50/40 hover:border-amber-300 hover:bg-amber-50/75'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
                   <div
@@ -298,7 +328,7 @@ export const KingdomAdventureMap: React.FC<KingdomAdventureMapProps> = ({
                     ) : isSummitZone ? (
                       <Trophy className="w-4 h-4" />
                     ) : (
-                      zoneIdx + 1
+                      regularTopicIndex
                     )}
                   </div>
 
@@ -307,15 +337,22 @@ export const KingdomAdventureMap: React.FC<KingdomAdventureMapProps> = ({
                       <p className="text-sm font-extrabold text-slate-900 leading-snug line-clamp-1">
                         {zone.topicTitle}
                       </p>
-                      {containsRecommended && (
-                        <span
-                          className="w-2 h-2 rounded-full bg-sky-500 shrink-0"
-                          title="Khu vực chặng tiếp theo"
-                        />
+                      {isSummitZone ? (
+                        <span className="px-1.5 py-0.5 rounded-md bg-amber-200/80 text-amber-950 text-[10px] font-extrabold shrink-0">
+                          Ôn thi
+                        </span>
+                      ) : (
+                        containsRecommended && (
+                          <span
+                            className="w-2 h-2 rounded-full bg-sky-500 shrink-0"
+                            title="Khu vực chặng tiếp theo"
+                          />
+                        )
                       )}
                     </div>
                     <p className="text-xs font-bold text-slate-500 tabular-nums mt-0.5">
-                      {zone.doneCount}/{zone.nodes.length} chặng
+                      {zone.doneCount}/{zone.nodes.length}{' '}
+                      {isSummitZone ? 'bộ đề' : 'chặng'}
                       {zone.starsEarned > 0 ? ` · ${zone.starsEarned}/${zone.maxStars} ★` : ''}
                     </p>
                   </div>
@@ -451,7 +488,10 @@ export const KingdomAdventureMap: React.FC<KingdomAdventureMapProps> = ({
                         </div>
 
                         <p className="text-xs font-semibold text-slate-600 tabular-nums">
-                          Chặng {node.orderIndex} · {node.questionCount} câu · {effectiveDuration} phút
+                          {node.nodeType === 'exam'
+                            ? `Bộ đề ${nodeIdx + 1}`
+                            : `Chặng ${node.orderIndex}`}{' '}
+                          · {node.questionCount} câu · {effectiveDuration} phút
                           {isCompleted && (
                             <span className="text-emerald-700 font-extrabold">
                               {' · '}Cao nhất {node.bestAccuracyPercent}%

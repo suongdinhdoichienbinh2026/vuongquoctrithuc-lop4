@@ -431,17 +431,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     {
       mode: 'exam',
       icon: FileSpreadsheet,
-      title: 'Bộ đề ôn tập',
+      title: 'Bộ đề ôn tập HK1',
       countLabel: exams.length > 0 ? `${exams.length} bộ đề` : 'Đang cập nhật',
-      description: 'Làm trọn vẹn một bộ đề ôn tập hoặc đề kiểm tra chuẩn lớp 4.',
-      ctaLabel: 'Chọn bộ đề',
+      description: 'Làm trọn vẹn bộ đề ôn tập và kiểm tra học kì 1 chuẩn lớp 4.',
+      ctaLabel: 'Chọn bộ đề HK1',
       disabled: exams.length === 0,
     },
   ];
 
   const pickerTitle =
     pickerMode === 'exam'
-      ? `Chọn Bộ đề — ${subject.name}`
+      ? `Chọn Bộ đề ôn tập HK1 — ${subject.name}`
       : pickerMode === 'topic'
         ? `Chọn Chuyên đề — ${subject.name}`
         : `Chọn Bài học — ${subject.name}`;
@@ -670,45 +670,62 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             </button>
           </div>
 
-          {/* 3 Compact Primary Entry Cards (Natural order: Bài học -> Chuyên đề -> Bộ đề) */}
+          {/* 3 Compact Primary Entry Cards (Highlighted HK1 Exam Card) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {entryCards.map((card) => {
               const Icon = card.icon;
+              const isHighlightedExam = card.mode === 'exam' && !card.disabled;
+
               return (
                 <button
                   key={card.mode}
                   type="button"
                   onClick={() => openPicker(card.mode)}
-                  className={`group text-left game-surface rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                    card.disabled
-                      ? 'opacity-80 hover:border-slate-300'
-                      : isMockMode
-                        ? 'hover:border-amber-400 hover:-translate-y-0.5'
-                        : 'hover:border-sky-400 hover:-translate-y-0.5'
+                  className={`group text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                    isHighlightedExam
+                      ? 'bg-gradient-to-b from-amber-50/80 via-white to-white border-2 border-amber-300 shadow-[0_4px_0_0_#fcd34d,0_10px_24px_-12px_rgba(180,83,9,0.16)] hover:border-amber-400 hover:-translate-y-0.5'
+                      : `game-surface ${
+                          card.disabled
+                            ? 'opacity-80 hover:border-slate-300'
+                            : isMockMode
+                              ? 'hover:border-amber-400 hover:-translate-y-0.5'
+                              : 'hover:border-sky-400 hover:-translate-y-0.5'
+                        }`
                   }`}
                 >
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-between gap-2">
                       <div
-                        className={`w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-xs ${
+                        className={`w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-xs shrink-0 ${
                           card.disabled
                             ? 'bg-slate-400'
-                            : isMockMode
-                              ? 'bg-amber-600'
-                              : subject.accentBgClass
+                            : isHighlightedExam
+                              ? 'bg-amber-500'
+                              : isMockMode
+                                ? 'bg-amber-600'
+                                : subject.accentBgClass
                         }`}
                       >
                         <Icon className="w-5 h-5" />
                       </div>
-                      <span
-                        className={`text-xs sm:text-sm font-extrabold tabular-nums ${
-                          card.disabled
-                            ? 'px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-500'
-                            : 'text-slate-700'
-                        }`}
-                      >
-                        {card.countLabel}
-                      </span>
+                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                        {isHighlightedExam && (
+                          <span className="px-2 py-0.5 rounded-md bg-amber-200/85 text-amber-950 text-[11px] font-extrabold whitespace-nowrap">
+                            Ưu tiên ôn thi
+                          </span>
+                        )}
+                        <span
+                          className={`text-xs sm:text-sm font-extrabold tabular-nums ${
+                            card.disabled
+                              ? 'px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-500'
+                              : isHighlightedExam
+                                ? 'text-amber-900'
+                                : 'text-slate-700'
+                          }`}
+                        >
+                          {card.countLabel}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="space-y-1">
@@ -721,13 +738,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
+                  <div
+                    className={`pt-3 border-t flex items-center justify-between gap-2 ${
+                      isHighlightedExam ? 'border-amber-200' : 'border-slate-200'
+                    }`}
+                  >
                     <span
                       className={`text-sm font-extrabold ${
                         card.disabled
                           ? 'text-slate-500'
-                          : isMockMode
-                            ? 'text-amber-700'
+                          : isHighlightedExam || isMockMode
+                            ? 'text-amber-800'
                             : 'text-sky-700'
                       }`}
                     >
@@ -737,7 +758,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       className={`w-8 h-8 rounded-xl flex items-center justify-center transition-transform duration-200 ${
                         card.disabled
                           ? 'bg-slate-100 text-slate-400'
-                          : isMockMode
+                          : isHighlightedExam || isMockMode
                             ? 'bg-amber-100 text-amber-800 group-hover:translate-x-0.5'
                             : 'bg-sky-100 text-sky-800 group-hover:translate-x-0.5'
                       }`}
@@ -839,7 +860,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     [
                       { id: 'lesson' as const, label: `Bài học (${subjectLessons.length})` },
                       { id: 'topic' as const, label: `Chuyên đề (${topics.length})` },
-                      { id: 'exam' as const, label: `Bộ đề (${exams.length})` },
+                      { id: 'exam' as const, label: `Bộ đề HK1 (${exams.length})` },
                     ]
                   ).map((tab) => (
                     <button
