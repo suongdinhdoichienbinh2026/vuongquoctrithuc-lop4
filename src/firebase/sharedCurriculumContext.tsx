@@ -15,6 +15,7 @@ import {
   TopicMeta,
 } from '../types/curriculum';
 import { MockExamTimerConfig } from './progressService';
+import { useAuth } from './authContext';
 import {
   PublishedCloudSnapshot,
   questionRecordToQuestion,
@@ -88,10 +89,17 @@ const EMPTY_SNAPSHOT: PublishedCloudSnapshot = {
 export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  const { canAccessApp } = useAuth();
   const [cloud, setCloud] = useState<PublishedCloudSnapshot>(EMPTY_SNAPSHOT);
-  const [isCloudLoading, setIsCloudLoading] = useState(true);
+  const [isCloudLoading, setIsCloudLoading] = useState(false);
 
   useEffect(() => {
+    if (!canAccessApp) {
+      setCloud(EMPTY_SNAPSHOT);
+      setIsCloudLoading(false);
+      return;
+    }
+    setIsCloudLoading(true);
     const unsub = subscribePublishedCurriculum(
       (partial) => {
         setCloud((prev) => ({ ...prev, ...partial }));
@@ -99,7 +107,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
       () => setIsCloudLoading(false),
     );
     return unsub;
-  }, []);
+  }, [canAccessApp]);
 
   const value = useMemo<SharedCurriculumContextValue>(() => {
     // Once the baseline has been seeded into Cloud Firestore, published Firestore docs act as sole truth.

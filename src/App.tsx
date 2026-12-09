@@ -72,6 +72,7 @@ import { SummaryView } from './components/views/SummaryView';
 import { ProgressView } from './components/views/ProgressView';
 import { AdminDashboardShell } from './components/admin/AdminDashboardShell';
 import { AdminLoginGate } from './components/admin/AdminLoginGate';
+import { StudentAccessGate } from './components/auth/StudentAccessGate';
 
 function createSessionId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -88,6 +89,7 @@ const AppShell: React.FC = () => {
   const {
     user,
     isOwner,
+    canAccessApp,
     isSigningIn,
     updateLearnerStats,
     authError,
@@ -554,6 +556,11 @@ const AppShell: React.FC = () => {
         onExitToStudentApp={exitAdminToStudent}
       />
     );
+  }
+
+  // Mandatory Registered-Student Gate (Google + Whitelist/Approval + 1-2 Device Lock + Single Active Session)
+  if (!canAccessApp) {
+    return <StudentAccessGate onOpenAdmin={() => handleNavigate('admin')} />;
   }
 
   // Student Educational Game Shell

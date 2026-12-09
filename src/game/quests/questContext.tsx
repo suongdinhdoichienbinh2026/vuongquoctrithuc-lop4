@@ -90,7 +90,7 @@ interface QuestContextValue {
 const QuestContext = createContext<QuestContextValue | null>(null);
 
 export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isOwner } = useAuth();
+  const { user, isOwner, canAccessApp } = useAuth();
   const { subjects, exams, topics, lessons, questions } = useSharedCurriculum();
   const { state: gState, claimQuestReward } = useGamification();
 
@@ -110,10 +110,11 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // In-flight single-click lock prevents rapid double-click race conditions
   const claimingIdsRef = useRef<Set<string>>(new Set());
 
-  // 1. Live published quest definitions for all student devices
+  // 1. Live published quest definitions for approved student devices & owner
   useEffect(() => {
+    if (!canAccessApp) return;
     return subscribePublishedQuestDefinitions(setCloudPublishedQuests);
-  }, []);
+  }, [canAccessApp]);
 
   // 2. Owner-only live subscription to all quest definitions (including drafts/archived)
   useEffect(() => {
@@ -124,14 +125,14 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return subscribeAdminQuestDefinitions(setCloudAdminQuests);
   }, [isOwner, user]);
 
-  // 3. Authenticated student's own quest claims from Firestore
+  // 3. Authenticated & approved student's own quest claims from Firestore
   useEffect(() => {
-    if (!user || !user.emailVerified) {
+    if (!canAccessApp || !user || !user.emailVerified) {
       setCloudClaims({});
       return;
     }
     return subscribeMyQuestClaims(user.uid, setCloudClaims);
-  }, [user]);
+  }, [canAccessApp, user]);
 
   const claims = useMemo<Record<string, PlayerQuestClaimRecord>>(
     () => ({ ...localClaims, ...cloudClaims }),

@@ -9,6 +9,7 @@ import {
 
 export type AdminSectionId =
   | 'overview'
+  | 'students'
   | 'subjects'
   | 'exams'
   | 'questions'

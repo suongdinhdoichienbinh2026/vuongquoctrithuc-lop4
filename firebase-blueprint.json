@@ -739,6 +739,51 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "runId", "userId", "gameTemplateId", "subjectId", "title", "gameScore", "correctCount", "wrongCount", "totalCount", "knowledgeAccuracyPercent", "achievedVictory", "xpAwarded", "starsAwarded", "elapsedSeconds", "createdAt"]
+    },
+    "StudentWhitelistRecord": {
+      "title": "StudentWhitelistRecord",
+      "description": "Owner-managed pre-approved student Gmail whitelist record (PII isolated to owner or matching verified Gmail).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "className": { "type": "string", "maxLength": 40 },
+        "parentPhone": { "type": "string", "maxLength": 30 },
+        "maxDevices": { "type": "number" },
+        "enforceSingleSession": { "type": "boolean" },
+        "expiresAtIso": { "type": "string", "maxLength": 40 },
+        "active": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "maxDevices", "enforceSingleSession", "active", "createdAt", "updatedAt"]
+    },
+    "StudentEnrollmentRecord": {
+      "title": "StudentEnrollmentRecord",
+      "description": "Registered student enrollment, teacher approval status, bound device slots (1-2 devices), and live single-session lock.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "className": { "type": "string", "maxLength": 40 },
+        "parentPhone": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "suspended"] },
+        "maxDevices": { "type": "number" },
+        "enforceSingleSession": { "type": "boolean" },
+        "registeredDevices": { "type": "array" },
+        "activeSessionId": { "type": "string", "maxLength": 128 },
+        "activeDeviceId": { "type": "string", "maxLength": 128 },
+        "activeSessionLabel": { "type": "string", "maxLength": 120 },
+        "expiresAtIso": { "type": "string", "maxLength": 40 },
+        "note": { "type": "string", "maxLength": 400 },
+        "approvedBy": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "studentName", "className", "status", "maxDevices", "enforceSingleSession", "registeredDevices", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -889,6 +934,14 @@
     "/miniGameRuns/{runId}": {
       "schema": { "$ref": "#/entities/MiniGameRunRecord" },
       "description": "Append-only student Mini Game run summaries scoped strictly to userId or admin."
+    },
+    "/studentWhitelist/{emailKey}": {
+      "schema": { "$ref": "#/entities/StudentWhitelistRecord" },
+      "description": "Owner-managed pre-approved student Gmail whitelist records."
+    },
+    "/studentEnrollments/{userId}": {
+      "schema": { "$ref": "#/entities/StudentEnrollmentRecord" },
+      "description": "Registered student enrollment, approval status, bound devices (1-2 max), and real-time single-session lock."
     }
   }
 }

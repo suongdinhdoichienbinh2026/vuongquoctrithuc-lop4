@@ -153,7 +153,7 @@ const GamificationContext = createContext<GamificationContextValue | null>(null)
 export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { user, isOwner } = useAuth();
+  const { user, isOwner, canAccessApp } = useAuth();
   const [cloudSettings, setCloudSettings] = useState<RewardSettingsRecord | null>(null);
   const [cloudLevels, setCloudLevels] = useState<LevelDefinitionRecord[]>([]);
   const [cloudAchievements, setCloudAchievements] = useState<AchievementDefinitionRecord[]>(
@@ -216,8 +216,9 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
   const storageMode: 'guest_local' | 'cloud_sync' =
     user && user.emailVerified ? 'cloud_sync' : 'guest_local';
 
-  // Live subscriptions to Owner-managed Gamification rules in Firestore
+  // Live subscriptions to Owner-managed Gamification rules in Firestore (approved learners & owner only)
   useEffect(() => {
+    if (!canAccessApp) return;
     const unsubSettings = subscribePublishedRewardSettings(setCloudSettings);
     const unsubLevels = subscribePublishedLevelDefinitions(setCloudLevels);
     const unsubAch = subscribePublishedAchievementDefinitions(setCloudAchievements);
@@ -226,7 +227,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       unsubLevels();
       unsubAch();
     };
-  }, []);
+  }, [canAccessApp]);
 
   // Re-reconcile whenever cloud levels change
   useEffect(() => {

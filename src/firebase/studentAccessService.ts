@@ -1,0 +1,849 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  Unsubscribe,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
+import { auth, db, handleFirestoreError, OperationType } from './config';
+import {
+  detectDeviceInfo,
+  getOrCreateTabSessionId,
+  normalizeEmailKey,
+} from './deviceId';
+import { timestampToIso, writeAdminLogDoc } from './sharedDbService';
+
+export const STUDENT_ACCESS_COLLECTIONS = {
+  whitelist: 'studentWhitelist',
+  enrollments: 'studentEnrollments',
+} as const;
+
+export type StudentEnrollmentStatus =
+  | 'pending'
+  | 'approved'
+  | 'rejected'
+  | 'suspended';
+
+export interface RegisteredDeviceEntry {
+  deviceId: string;
+  label: string;
+  browser?: string;
+  platform?: string;
+  addedAtIso: string;
+  lastSeenAtIso: string;
+}
+
+export interface StudentWhitelistRecord {
+  id: string;
+  email: string;
+  studentName?: string;
+  className?: string;
+  parentPhone?: string;
+  maxDevices: number;
+  enforceSingleSession: boolean;
+  expiresAtIso?: string;
+  active: boolean;
+  note?: string;
+  createdAtIso: string;
+  updatedAtIso: string;
+}
+
+export interface StudentEnrollmentRecord {
+  uid: string;
+  email: string;
+  studentName: string;
+  className: string;
+  parentPhone?: string;
+  status: StudentEnrollmentStatus;
+  maxDevices: number;
+  enforceSingleSession: boolean;
+  registeredDevices: RegisteredDeviceEntry[];
+  activeSessionId?: string;
+  activeDeviceId?: string;
+  activeSessionLabel?: string;
+  expiresAtIso?: string;
+  note?: string;
+  approvedBy?: string;
+  createdAtIso: string;
+  updatedAtIso: string;
+}
+
+function parseRegisteredDevices(raw: unknown): RegisteredDeviceEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const out: RegisteredDeviceEntry[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    if (typeof obj.deviceId !== 'string' || !obj.deviceId) continue;
+    out.push({
+      deviceId: obj.deviceId.slice(0, 128),
+      label: typeof obj.label === 'string' && obj.label ? obj.label.slice(0, 120) : 'Thiết bị web',
+      browser: typeof obj.browser === 'string' ? obj.browser.slice(0, 60) : undefined,
+      platform: typeof obj.platform === 'string' ? obj.platform.slice(0, 60) : undefined,
+      addedAtIso:
+        typeof obj.addedAtIso === 'string' && obj.addedAtIso
+          ? obj.addedAtIso.slice(0, 40)
+          : new Date().toISOString(),
+      lastSeenAtIso:
+        typeof obj.lastSeenAtIso === 'string' && obj.lastSeenAtIso
+          ? obj.lastSeenAtIso.slice(0, 40)
+          : new Date().toISOString(),
+    });
+  }
+  return out.slice(0, 5);
+}
+
+function serializeDeviceEntry(entry: RegisteredDeviceEntry): Record<string, string> {
+  const clean: Record<string, string> = {
+    deviceId: entry.deviceId.slice(0, 128),
+    label: entry.label.slice(0, 120),
+    addedAtIso: entry.addedAtIso.slice(0, 40),
+    lastSeenAtIso: entry.lastSeenAtIso.slice(0, 40),
+  };
+  if (entry.browser) clean.browser = entry.browser.slice(0, 60);
+  if (entry.platform) clean.platform = entry.platform.slice(0, 60);
+  return clean;
+}
+
+function mapEnrollmentDoc(
+  id: string,
+  d: Record<string, unknown>,
+): StudentEnrollmentRecord {
+  const statusRaw = String(d.status || 'pending');
+  const status: StudentEnrollmentStatus =
+    statusRaw === 'approved' ||
+    statusRaw === 'rejected' ||
+    statusRaw === 'suspended'
+      ? statusRaw
+      : 'pending';
+
+  return {
+    uid: String(d.uid || id),
+    email: String(d.email || '').toLowerCase(),
+    studentName: String(d.studentName || 'Học sinh'),
+    className: String(d.className || ''),
+    parentPhone: typeof d.parentPhone === 'string' ? d.parentPhone : undefined,
+    status,
+    maxDevices:
+      typeof d.maxDevices === 'number' && d.maxDevices >= 1 && d.maxDevices <= 5
+        ? Math.round(d.maxDevices)
+        : 2,
+    enforceSingleSession:
+      typeof d.enforceSingleSession === 'boolean' ? d.enforceSingleSession : true,
+    registeredDevices: parseRegisteredDevices(d.registeredDevices),
+    activeSessionId:
+      typeof d.activeSessionId === 'string' ? d.activeSessionId : undefined,
+    activeDeviceId:
+      typeof d.activeDeviceId === 'string' ? d.activeDeviceId : undefined,
+    activeSessionLabel:
+      typeof d.activeSessionLabel === 'string' ? d.activeSessionLabel : undefined,
+    expiresAtIso:
+      typeof d.expiresAtIso === 'string' ? d.expiresAtIso : undefined,
+    note: typeof d.note === 'string' ? d.note : undefined,
+    approvedBy: typeof d.approvedBy === 'string' ? d.approvedBy : undefined,
+    createdAtIso: timestampToIso(d.createdAt),
+    updatedAtIso: timestampToIso(d.updatedAt),
+  };
+}
+
+function mapWhitelistDoc(
+  id: string,
+  d: Record<string, unknown>,
+): StudentWhitelistRecord {
+  return {
+    id: String(d.id || id),
+    email: String(d.email || '').toLowerCase(),
+    studentName: typeof d.studentName === 'string' ? d.studentName : undefined,
+    className: typeof d.className === 'string' ? d.className : undefined,
+    parentPhone: typeof d.parentPhone === 'string' ? d.parentPhone : undefined,
+    maxDevices:
+      typeof d.maxDevices === 'number' && d.maxDevices >= 1 && d.maxDevices <= 5
+        ? Math.round(d.maxDevices)
+        : 2,
+    enforceSingleSession:
+      typeof d.enforceSingleSession === 'boolean' ? d.enforceSingleSession : true,
+    expiresAtIso:
+      typeof d.expiresAtIso === 'string' ? d.expiresAtIso : undefined,
+    active: typeof d.active === 'boolean' ? d.active : true,
+    note: typeof d.note === 'string' ? d.note : undefined,
+    createdAtIso: timestampToIso(d.createdAt),
+    updatedAtIso: timestampToIso(d.updatedAt),
+  };
+}
+
+/**
+ * Checks whether an enrollment's expiry date (YYYY-MM-DD or ISO) has passed.
+ * Empty string or undefined means no expiration.
+ */
+export function isEnrollmentExpired(expiresAtIso?: string): boolean {
+  if (!expiresAtIso || !expiresAtIso.trim()) return false;
+  const trimmed = expiresAtIso.trim();
+  // Treat YYYY-MM-DD as valid through end of that day in Vietnam (+07:00)
+  const targetMs = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+    ? Date.parse(`${trimmed}T23:59:59+07:00`)
+    : Date.parse(trimmed);
+  if (Number.isNaN(targetMs)) return false;
+  return Date.now() > targetMs;
+}
+
+// ============================================================================
+// STUDENT-SIDE OPERATIONS
+// ============================================================================
+
+export async function fetchMyWhitelistEntry(
+  email: string,
+): Promise<StudentWhitelistRecord | null> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) return null;
+  const emailKey = normalizeEmailKey(cleanEmail);
+  const path = `${STUDENT_ACCESS_COLLECTIONS.whitelist}/${emailKey}`;
+  try {
+    const snap = await getDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.whitelist, emailKey));
+    if (!snap.exists()) return null;
+    const rec = mapWhitelistDoc(snap.id, snap.data() as Record<string, unknown>);
+    if (!rec.active || rec.email !== cleanEmail) return null;
+    return rec;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export function subscribeMyEnrollment(
+  uid: string,
+  onUpdate: (record: StudentEnrollmentRecord | null) => void,
+  onError?: (err: Error) => void,
+): Unsubscribe {
+  const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${uid}`;
+  return onSnapshot(
+    doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, uid),
+    (snap) => {
+      if (!snap.exists()) {
+        onUpdate(null);
+        return;
+      }
+      onUpdate(mapEnrollmentDoc(snap.id, snap.data() as Record<string, unknown>));
+    },
+    (error) => {
+      if (onError) onError(error);
+      try {
+        handleFirestoreError(error, OperationType.GET, path);
+      } catch {
+        // Logged by handleFirestoreError
+      }
+    },
+  );
+}
+
+/**
+ * Auto-creates an approved enrollment immediately if the student's verified Gmail
+ * is on the teacher's active whitelist.
+ */
+export async function createWhitelistedEnrollment(params: {
+  uid: string;
+  email: string;
+  fallbackDisplayName: string;
+  whitelist: StudentWhitelistRecord;
+}): Promise<void> {
+  const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${params.uid}`;
+  const device = detectDeviceInfo();
+  const tabSessionId = getOrCreateTabSessionId();
+  const nowIso = new Date().toISOString();
+
+  const studentName = (
+    params.whitelist.studentName?.trim() ||
+    params.fallbackDisplayName.trim() ||
+    'Học sinh lớp 4'
+  ).slice(0, 100);
+  const className = (params.whitelist.className?.trim() || '').slice(0, 40);
+
+  const payload: Record<string, unknown> = {
+    uid: params.uid,
+    email: params.email.trim().toLowerCase().slice(0, 160),
+    studentName,
+    className,
+    status: 'approved',
+    maxDevices: params.whitelist.maxDevices,
+    enforceSingleSession: params.whitelist.enforceSingleSession,
+    registeredDevices: [
+      serializeDeviceEntry({
+        deviceId: device.deviceId,
+        label: device.label,
+        browser: device.browser,
+        platform: device.platform,
+        addedAtIso: nowIso,
+        lastSeenAtIso: nowIso,
+      }),
+    ],
+    activeSessionId: tabSessionId,
+    activeDeviceId: device.deviceId,
+    activeSessionLabel: device.label,
+    approvedBy: 'whitelist',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (params.whitelist.parentPhone?.trim()) {
+    payload.parentPhone = params.whitelist.parentPhone.trim().slice(0, 30);
+  }
+  if (params.whitelist.expiresAtIso !== undefined) {
+    payload.expiresAtIso = params.whitelist.expiresAtIso.slice(0, 40);
+  }
+
+  try {
+    await setDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, params.uid), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+/**
+ * Submits or updates a student's self-registration (pending teacher approval).
+ * If their Gmail is already on the whitelist, auto-approves immediately.
+ */
+export async function submitStudentRegistration(params: {
+  uid: string;
+  email: string;
+  studentName: string;
+  className: string;
+  parentPhone?: string;
+  existingEnrollment: StudentEnrollmentRecord | null;
+}): Promise<void> {
+  const cleanName = params.studentName.trim().slice(0, 100);
+  const cleanClass = params.className.trim().slice(0, 40);
+  const cleanPhone = (params.parentPhone || '').trim().slice(0, 30);
+  const cleanEmail = params.email.trim().toLowerCase().slice(0, 160);
+  const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${params.uid}`;
+
+  if (!cleanName) {
+    throw new Error('Vui lòng nhập họ và tên học sinh.');
+  }
+
+  // Check whitelist first in case teacher pre-approved this Gmail
+  const whitelist = await fetchMyWhitelistEntry(cleanEmail);
+
+  if (!params.existingEnrollment) {
+    if (whitelist) {
+      await createWhitelistedEnrollment({
+        uid: params.uid,
+        email: cleanEmail,
+        fallbackDisplayName: cleanName,
+        whitelist: {
+          ...whitelist,
+          studentName: cleanName,
+          className: cleanClass || whitelist.className,
+          parentPhone: cleanPhone || whitelist.parentPhone,
+        },
+      });
+      return;
+    }
+
+    const payload: Record<string, unknown> = {
+      uid: params.uid,
+      email: cleanEmail,
+      studentName: cleanName,
+      className: cleanClass,
+      status: 'pending',
+      maxDevices: 2,
+      enforceSingleSession: true,
+      registeredDevices: [],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    if (cleanPhone) {
+      payload.parentPhone = cleanPhone;
+    }
+    try {
+      await setDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, params.uid), payload);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
+    }
+    return;
+  }
+
+  // Update existing pending / rejected registration info
+  const updatePayload: Record<string, unknown> = {
+    studentName: cleanName,
+    className: cleanClass,
+    parentPhone: cleanPhone,
+    status: 'pending',
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await updateDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, params.uid), updatePayload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+/**
+ * Transitions a pending/rejected student to approved if the teacher later added
+ * their Gmail to the whitelist.
+ */
+export async function activateEnrollmentFromWhitelist(
+  uid: string,
+  whitelist: StudentWhitelistRecord,
+): Promise<void> {
+  const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${uid}`;
+  const patch: Record<string, unknown> = {
+    status: 'approved',
+    approvedBy: 'whitelist',
+    maxDevices: whitelist.maxDevices,
+    enforceSingleSession: whitelist.enforceSingleSession,
+    updatedAt: serverTimestamp(),
+  };
+  if (whitelist.expiresAtIso !== undefined) {
+    patch.expiresAtIso = whitelist.expiresAtIso.slice(0, 40);
+  }
+  try {
+    await updateDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, uid), patch);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+/**
+ * Binds the current device to an approved student's enrollment (up to maxDevices)
+ * and claims the single live session token for this tab.
+ */
+export async function bindDeviceAndClaimSession(
+  enrollment: StudentEnrollmentRecord,
+): Promise<{ ok: true } | { ok: false; reason: 'device_limit_reached' }> {
+  const device = detectDeviceInfo();
+  const tabSessionId = getOrCreateTabSessionId();
+  const nowIso = new Date().toISOString();
+  const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${enrollment.uid}`;
+
+  const existingIndex = enrollment.registeredDevices.findIndex(
+    (d) => d.deviceId === device.deviceId,
+  );
+
+  let nextDevices: RegisteredDeviceEntry[];
+  if (existingIndex >= 0) {
+    nextDevices = enrollment.registeredDevices.map((d, idx) =>
+      idx === existingIndex
+        ? {
+            ...d,
+            label: device.label,
+            browser: device.browser,
+            platform: device.platform,
+            lastSeenAtIso: nowIso,
+          }
+        : d,
+    );
+  } else {
+    if (enrollment.registeredDevices.length >= enrollment.maxDevices) {
+      return { ok: false, reason: 'device_limit_reached' };
+    }
+    nextDevices = [
+      ...enrollment.registeredDevices,
+      {
+        deviceId: device.deviceId,
+        label: device.label,
+        browser: device.browser,
+        platform: device.platform,
+        addedAtIso: nowIso,
+        lastSeenAtIso: nowIso,
+      },
+    ];
+  }
+
+  try {
+    await updateDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, enrollment.uid), {
+      registeredDevices: nextDevices.map(serializeDeviceEntry),
+      activeSessionId: tabSessionId,
+      activeDeviceId: device.deviceId,
+      activeSessionLabel: device.label,
+      updatedAt: serverTimestamp(),
+    });
+    return { ok: true };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+// ============================================================================
+// OWNER / ADMIN MANAGEMENT OPERATIONS
+// ============================================================================
+
+export function subscribeAllStudentEnrollments(
+  onUpdate: (records: StudentEnrollmentRecord[]) => void,
+): Unsubscribe {
+  const q = query(
+    collection(db, STUDENT_ACCESS_COLLECTIONS.enrollments),
+    limit(500),
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => mapEnrollmentDoc(d.id, d.data() as Record<string, unknown>))
+        .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, STUDENT_ACCESS_COLLECTIONS.enrollments);
+      } catch {
+        // Logged
+      }
+    },
+  );
+}
+
+export function subscribeAllStudentWhitelist(
+  onUpdate: (records: StudentWhitelistRecord[]) => void,
+): Unsubscribe {
+  const q = query(
+    collection(db, STUDENT_ACCESS_COLLECTIONS.whitelist),
+    limit(500),
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => mapWhitelistDoc(d.id, d.data() as Record<string, unknown>))
+        .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, STUDENT_ACCESS_COLLECTIONS.whitelist);
+      } catch {
+        // Logged
+      }
+    },
+  );
+}
+
+export async function adminUpdateStudentEnrollment(
+  uid: string,
+  patch: Partial<{
+    studentName: string;
+    className: string;
+    parentPhone: string;
+    status: StudentEnrollmentStatus;
+    maxDevices: number;
+    enforceSingleSession: boolean;
+    registeredDevices: RegisteredDeviceEntry[];
+    activeSessionId: string;
+    activeDeviceId: string;
+    activeSessionLabel: string;
+    expiresAtIso: string;
+    note: string;
+    approvedBy: string;
+  }>,
+  auditDetail?: string,
+): Promise<void> {
+  const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${uid}`;
+  const cleanPatch: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+
+  if (patch.studentName !== undefined) {
+    cleanPatch.studentName = patch.studentName.trim().slice(0, 100) || 'Học sinh';
+  }
+  if (patch.className !== undefined) {
+    cleanPatch.className = patch.className.trim().slice(0, 40);
+  }
+  if (patch.parentPhone !== undefined) {
+    cleanPatch.parentPhone = patch.parentPhone.trim().slice(0, 30);
+  }
+  if (patch.status !== undefined) {
+    cleanPatch.status = patch.status;
+    if (patch.status === 'approved' && patch.approvedBy === undefined) {
+      cleanPatch.approvedBy = (auth.currentUser?.email || 'owner').slice(0, 160);
+    }
+  }
+  if (patch.maxDevices !== undefined) {
+    cleanPatch.maxDevices = Math.max(1, Math.min(5, Math.round(patch.maxDevices)));
+  }
+  if (patch.enforceSingleSession !== undefined) {
+    cleanPatch.enforceSingleSession = Boolean(patch.enforceSingleSession);
+  }
+  if (patch.registeredDevices !== undefined) {
+    cleanPatch.registeredDevices = patch.registeredDevices
+      .slice(0, 5)
+      .map(serializeDeviceEntry);
+  }
+  if (patch.activeSessionId !== undefined) {
+    cleanPatch.activeSessionId = patch.activeSessionId.slice(0, 128);
+  }
+  if (patch.activeDeviceId !== undefined) {
+    cleanPatch.activeDeviceId = patch.activeDeviceId.slice(0, 128);
+  }
+  if (patch.activeSessionLabel !== undefined) {
+    cleanPatch.activeSessionLabel = patch.activeSessionLabel.slice(0, 120);
+  }
+  if (patch.expiresAtIso !== undefined) {
+    cleanPatch.expiresAtIso = patch.expiresAtIso.trim().slice(0, 40);
+  }
+  if (patch.note !== undefined) {
+    cleanPatch.note = patch.note.trim().slice(0, 400);
+  }
+  if (patch.approvedBy !== undefined) {
+    cleanPatch.approvedBy = patch.approvedBy.trim().slice(0, 160);
+  }
+
+  try {
+    await updateDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, uid), cleanPatch);
+    if (auditDetail) {
+      void writeAdminLogDoc({
+        section: 'Quản lý Học sinh',
+        action: 'Cập nhật học sinh',
+        targetCollection: STUDENT_ACCESS_COLLECTIONS.enrollments,
+        targetId: uid,
+        detail: auditDetail,
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function adminResetStudentDevices(
+  student: StudentEnrollmentRecord,
+): Promise<void> {
+  await adminUpdateStudentEnrollment(
+    student.uid,
+    {
+      registeredDevices: [],
+      activeSessionId: '',
+      activeDeviceId: '',
+      activeSessionLabel: '',
+    },
+    `Đặt lại toàn bộ thiết bị cho ${student.studentName} (${student.email})`,
+  );
+}
+
+export async function adminRemoveSingleDevice(
+  student: StudentEnrollmentRecord,
+  deviceIdToRemove: string,
+): Promise<void> {
+  const nextDevices = student.registeredDevices.filter(
+    (d) => d.deviceId !== deviceIdToRemove,
+  );
+  const clearingActive = student.activeDeviceId === deviceIdToRemove;
+  await adminUpdateStudentEnrollment(
+    student.uid,
+    {
+      registeredDevices: nextDevices,
+      ...(clearingActive
+        ? { activeSessionId: '', activeDeviceId: '', activeSessionLabel: '' }
+        : {}),
+    },
+    `Xóa thiết bị ${deviceIdToRemove} của ${student.studentName} (${student.email})`,
+  );
+}
+
+export async function adminDeleteStudentEnrollment(
+  student: StudentEnrollmentRecord,
+): Promise<void> {
+  const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${student.uid}`;
+  try {
+    await deleteDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, student.uid));
+    void writeAdminLogDoc({
+      section: 'Quản lý Học sinh',
+      action: 'Xóa hồ sơ học sinh',
+      targetCollection: STUDENT_ACCESS_COLLECTIONS.enrollments,
+      targetId: student.uid,
+      detail: `Đã xóa hồ sơ ${student.studentName} (${student.email})`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export interface WhitelistUpsertInput {
+  email: string;
+  studentName?: string;
+  className?: string;
+  parentPhone?: string;
+  maxDevices?: number;
+  enforceSingleSession?: boolean;
+  expiresAtIso?: string;
+  active?: boolean;
+  note?: string;
+}
+
+export async function adminUpsertWhitelistEntry(
+  input: WhitelistUpsertInput,
+): Promise<string> {
+  const cleanEmail = input.email.trim().toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error(`Địa chỉ email không hợp lệ: ${input.email}`);
+  }
+  const emailKey = normalizeEmailKey(cleanEmail);
+  const refDoc = doc(db, STUDENT_ACCESS_COLLECTIONS.whitelist, emailKey);
+  const path = `${STUDENT_ACCESS_COLLECTIONS.whitelist}/${emailKey}`;
+
+  try {
+    const existingSnap = await getDoc(refDoc);
+    const maxDevices = Math.max(1, Math.min(5, Math.round(input.maxDevices ?? 2)));
+    const enforceSingleSession = input.enforceSingleSession ?? true;
+    const active = input.active ?? true;
+
+    if (existingSnap.exists()) {
+      await updateDoc(refDoc, {
+        studentName: (input.studentName ?? '').trim().slice(0, 100),
+        className: (input.className ?? '').trim().slice(0, 40),
+        parentPhone: (input.parentPhone ?? '').trim().slice(0, 30),
+        maxDevices,
+        enforceSingleSession,
+        expiresAtIso: (input.expiresAtIso ?? '').trim().slice(0, 40),
+        active,
+        note: (input.note ?? '').trim().slice(0, 400),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      const payload: Record<string, unknown> = {
+        id: emailKey,
+        email: cleanEmail.slice(0, 160),
+        studentName: (input.studentName ?? '').trim().slice(0, 100),
+        className: (input.className ?? '').trim().slice(0, 40),
+        parentPhone: (input.parentPhone ?? '').trim().slice(0, 30),
+        maxDevices,
+        enforceSingleSession,
+        expiresAtIso: (input.expiresAtIso ?? '').trim().slice(0, 40),
+        active,
+        note: (input.note ?? '').trim().slice(0, 400),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      await setDoc(refDoc, payload);
+    }
+
+    void writeAdminLogDoc({
+      section: 'Danh sách Gmail',
+      action: existingSnap.exists() ? 'Cập nhật Gmail duyệt sẵn' : 'Thêm Gmail duyệt sẵn',
+      targetCollection: STUDENT_ACCESS_COLLECTIONS.whitelist,
+      targetId: emailKey,
+      detail: `${cleanEmail} (${maxDevices} máy)`,
+    });
+
+    return emailKey;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function adminBulkUpsertWhitelist(
+  entries: WhitelistUpsertInput[],
+): Promise<{ added: number; updated: number; skipped: number }> {
+  let added = 0;
+  let updated = 0;
+  let skipped = 0;
+
+  const validEntries: { key: string; email: string; item: WhitelistUpsertInput }[] = [];
+  const seenKeys = new Set<string>();
+  for (const item of entries) {
+    const cleanEmail = item.email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      skipped += 1;
+      continue;
+    }
+    const key = normalizeEmailKey(cleanEmail);
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    validEntries.push({ key, email: cleanEmail, item });
+  }
+
+  // Commit in chunks of 40 (well under Firestore 500-op batch limit)
+  for (let i = 0; i < validEntries.length; i += 40) {
+    const chunk = validEntries.slice(i, i + 40);
+    const batch = writeBatch(db);
+    for (const { key, email, item } of chunk) {
+      const refDoc = doc(db, STUDENT_ACCESS_COLLECTIONS.whitelist, key);
+      const existingSnap = await getDoc(refDoc);
+      const maxDevices = Math.max(1, Math.min(5, Math.round(item.maxDevices ?? 2)));
+      const enforceSingleSession = item.enforceSingleSession ?? true;
+      const active = item.active ?? true;
+
+      if (existingSnap.exists()) {
+        batch.update(refDoc, {
+          studentName: (item.studentName ?? existingSnap.data().studentName ?? '').trim().slice(0, 100),
+          className: (item.className ?? existingSnap.data().className ?? '').trim().slice(0, 40),
+          parentPhone: (item.parentPhone ?? existingSnap.data().parentPhone ?? '').trim().slice(0, 30),
+          maxDevices,
+          enforceSingleSession,
+          expiresAtIso: (item.expiresAtIso ?? existingSnap.data().expiresAtIso ?? '').trim().slice(0, 40),
+          active,
+          note: (item.note ?? existingSnap.data().note ?? '').trim().slice(0, 400),
+          updatedAt: serverTimestamp(),
+        });
+        updated += 1;
+      } else {
+        batch.set(refDoc, {
+          id: key,
+          email: email.slice(0, 160),
+          studentName: (item.studentName ?? '').trim().slice(0, 100),
+          className: (item.className ?? '').trim().slice(0, 40),
+          parentPhone: (item.parentPhone ?? '').trim().slice(0, 30),
+          maxDevices,
+          enforceSingleSession,
+          expiresAtIso: (item.expiresAtIso ?? '').trim().slice(0, 40),
+          active,
+          note: (item.note ?? '').trim().slice(0, 400),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        added += 1;
+      }
+    }
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, STUDENT_ACCESS_COLLECTIONS.whitelist);
+    }
+  }
+
+  if (added > 0 || updated > 0) {
+    void writeAdminLogDoc({
+      section: 'Danh sách Gmail',
+      action: 'Nhập hàng loạt Gmail duyệt sẵn',
+      targetCollection: STUDENT_ACCESS_COLLECTIONS.whitelist,
+      detail: `Thêm mới ${added}, cập nhật ${updated}, bỏ qua ${skipped}`,
+    });
+  }
+
+  return { added, updated, skipped };
+}
+
+export async function adminToggleWhitelistActive(
+  entry: StudentWhitelistRecord,
+  active: boolean,
+): Promise<void> {
+  const path = `${STUDENT_ACCESS_COLLECTIONS.whitelist}/${entry.id}`;
+  try {
+    await updateDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.whitelist, entry.id), {
+      active,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function adminDeleteWhitelistEntry(
+  entry: StudentWhitelistRecord,
+): Promise<void> {
+  const path = `${STUDENT_ACCESS_COLLECTIONS.whitelist}/${entry.id}`;
+  try {
+    await deleteDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.whitelist, entry.id));
+    void writeAdminLogDoc({
+      section: 'Danh sách Gmail',
+      action: 'Xóa Gmail khỏi danh sách duyệt sẵn',
+      targetCollection: STUDENT_ACCESS_COLLECTIONS.whitelist,
+      targetId: entry.id,
+      detail: `Đã xóa ${entry.email}`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}

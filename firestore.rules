@@ -43,6 +43,28 @@ service cloud.firestore {
         (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
+    function normalizedAuthEmailKey() {
+      return request.auth.token.email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function isWhitelistedEmail() {
+      return isVerified()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey()))
+        && get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.email == request.auth.token.email.lower()
+        && get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.active == true;
+    }
+
+    function isApprovedStudent() {
+      return isVerified()
+        && exists(/databases/$(database)/documents/studentEnrollments/$(request.auth.uid))
+        && get(/databases/$(database)/documents/studentEnrollments/$(request.auth.uid)).data.status == 'approved';
+    }
+
+    function canReadPublishedContent() {
+      return isAdmin() || isApprovedStudent();
+    }
+
     function isValidStringList(arr, maxLen) {
       return arr is list
         && arr.size() <= maxLen
@@ -838,6 +860,95 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidDeviceEntry(item) {
+      return item is map
+        && item.keys().hasAll(['deviceId', 'label', 'addedAtIso', 'lastSeenAtIso'])
+        && item.keys().hasOnly(['deviceId', 'label', 'browser', 'platform', 'addedAtIso', 'lastSeenAtIso'])
+        && item.deviceId is string && item.deviceId.size() >= 1 && item.deviceId.size() <= 128
+        && item.deviceId.matches('^[a-zA-Z0-9_\\-]+$')
+        && item.label is string && item.label.size() >= 1 && item.label.size() <= 120
+        && isValidOptString(item, 'browser', 60)
+        && isValidOptString(item, 'platform', 60)
+        && item.addedAtIso is string && item.addedAtIso.size() >= 1 && item.addedAtIso.size() <= 40
+        && item.lastSeenAtIso is string && item.lastSeenAtIso.size() >= 1 && item.lastSeenAtIso.size() <= 40;
+    }
+
+    function isValidDeviceList(arr, maxAllowed) {
+      return arr is list
+        && arr.size() <= 5
+        && arr.size() <= maxAllowed
+        && (arr.size() == 0 || isValidDeviceEntry(arr[0]))
+        && (arr.size() < 2 || isValidDeviceEntry(arr[1]))
+        && (arr.size() < 3 || isValidDeviceEntry(arr[2]))
+        && (arr.size() < 4 || isValidDeviceEntry(arr[3]))
+        && (arr.size() < 5 || isValidDeviceEntry(arr[4]));
+    }
+
+    function preservesBoundDevices(nextList, prevList) {
+      return nextList.size() >= prevList.size()
+        && (prevList.size() < 1 || nextList[0].deviceId == prevList[0].deviceId)
+        && (prevList.size() < 2 || nextList[1].deviceId == prevList[1].deviceId)
+        && (prevList.size() < 3 || nextList[2].deviceId == prevList[2].deviceId)
+        && (prevList.size() < 4 || nextList[3].deviceId == prevList[3].deviceId)
+        && (prevList.size() < 5 || nextList[4].deviceId == prevList[4].deviceId);
+    }
+
+    function isValidStudentWhitelistRecord(data, emailKey) {
+      return data.keys().hasAll([
+          'id', 'email', 'maxDevices', 'enforceSingleSession', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'email', 'studentName', 'className', 'parentPhone',
+          'maxDevices', 'enforceSingleSession', 'expiresAtIso',
+          'active', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.id == emailKey
+        && isValidId(data.id)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && isValidOptString(data, 'studentName', 100)
+        && isValidOptString(data, 'className', 40)
+        && isValidOptString(data, 'parentPhone', 30)
+        && data.maxDevices is number && data.maxDevices >= 1 && data.maxDevices <= 5
+        && data.enforceSingleSession is bool
+        && isValidOptString(data, 'expiresAtIso', 40)
+        && data.active is bool
+        && isValidOptString(data, 'note', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentEnrollmentRecord(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'studentName', 'className', 'status',
+          'maxDevices', 'enforceSingleSession', 'registeredDevices',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'studentName', 'className', 'parentPhone', 'status',
+          'maxDevices', 'enforceSingleSession', 'registeredDevices',
+          'activeSessionId', 'activeDeviceId', 'activeSessionLabel',
+          'expiresAtIso', 'note', 'approvedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && data.className is string && data.className.size() <= 40
+        && isValidOptString(data, 'parentPhone', 30)
+        && data.status in ['pending', 'approved', 'rejected', 'suspended']
+        && data.maxDevices is number && data.maxDevices >= 1 && data.maxDevices <= 5
+        && data.enforceSingleSession is bool
+        && isValidDeviceList(data.registeredDevices, data.maxDevices)
+        && isValidOptString(data, 'activeSessionId', 128)
+        && isValidOptString(data, 'activeDeviceId', 128)
+        && isValidOptString(data, 'activeSessionLabel', 120)
+        && isValidOptString(data, 'expiresAtIso', 40)
+        && isValidOptString(data, 'note', 400)
+        && isValidOptString(data, 'approvedBy', 160)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // =========================================================================
     // 1. /users/{userId} (+ legacy subcollections /progress, /mastery)
     // =========================================================================
@@ -845,11 +956,14 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
 
-      allow create: if isBootstrappedOwner()
+      allow create: if isVerified()
         && isValidId(userId)
         && isValidUserProfile(incoming(), userId)
         && isOwner(userId)
-        && incoming().role == 'owner'
+        && (
+          (isBootstrappedOwner() && incoming().role == 'owner') ||
+          (isApprovedStudent() && incoming().role == 'student' && incoming().totalXp == 0 && incoming().completedSessions == 0 && incoming().perfectSessions == 0)
+        )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -974,8 +1088,8 @@ service cloud.firestore {
     }
 
     match /questionBanks/{bankId} {
-      allow get: if isValidId(bankId) && (resource.data.isPublished == true || isAdmin());
-      allow list: if resource.data.isPublished == true || isAdmin();
+      allow get: if isValidId(bankId) && ((canReadPublishedContent() && resource.data.isPublished == true) || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.isPublished == true) || isAdmin();
 
       allow create: if isVerified()
         && isValidId(bankId)
@@ -1004,8 +1118,8 @@ service cloud.firestore {
     // 2. /subjects/{subjectId}
     // =========================================================================
     match /subjects/{subjectId} {
-      allow get: if isValidId(subjectId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(subjectId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(subjectId)
@@ -1032,8 +1146,8 @@ service cloud.firestore {
     // 3. /chapters/{chapterId}
     // =========================================================================
     match /chapters/{chapterId} {
-      allow get: if isValidId(chapterId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(chapterId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(chapterId)
@@ -1060,8 +1174,8 @@ service cloud.firestore {
     // 4. /topics/{topicId}
     // =========================================================================
     match /topics/{topicId} {
-      allow get: if isValidId(topicId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(topicId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(topicId)
@@ -1088,8 +1202,8 @@ service cloud.firestore {
     // 5. /lessons/{lessonId}
     // =========================================================================
     match /lessons/{lessonId} {
-      allow get: if isValidId(lessonId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(lessonId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(lessonId)
@@ -1116,8 +1230,8 @@ service cloud.firestore {
     // 6. /knowledgeUnits/{unitId}
     // =========================================================================
     match /knowledgeUnits/{unitId} {
-      allow get: if isValidId(unitId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(unitId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(unitId)
@@ -1144,8 +1258,8 @@ service cloud.firestore {
     // 7. /examSets/{examSetId}
     // =========================================================================
     match /examSets/{examSetId} {
-      allow get: if isValidId(examSetId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(examSetId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(examSetId)
@@ -1172,8 +1286,8 @@ service cloud.firestore {
     // 8. /questions/{questionId}
     // =========================================================================
     match /questions/{questionId} {
-      allow get: if isValidId(questionId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(questionId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(questionId)
@@ -1229,8 +1343,8 @@ service cloud.firestore {
     // 10. /answerKeys/{answerKeyId}
     // =========================================================================
     match /answerKeys/{answerKeyId} {
-      allow get: if isValidId(answerKeyId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(answerKeyId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(answerKeyId)
@@ -1258,8 +1372,8 @@ service cloud.firestore {
     // 11. /scoringRubrics/{rubricId}
     // =========================================================================
     match /scoringRubrics/{rubricId} {
-      allow get: if isValidId(rubricId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(rubricId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(rubricId)
@@ -1317,8 +1431,8 @@ service cloud.firestore {
     // 13. /mediaAssets/{assetId}
     // =========================================================================
     match /mediaAssets/{assetId} {
-      allow get: if isValidId(assetId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(assetId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(assetId)
@@ -1614,8 +1728,8 @@ service cloud.firestore {
     // 22. /appSettings/{settingId}
     // =========================================================================
     match /appSettings/{settingId} {
-      allow get: if isValidId(settingId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(settingId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(settingId)
@@ -1716,8 +1830,8 @@ service cloud.firestore {
     // 25. /levelDefinitions/{levelId} (Published Read, Owner/Admin Write)
     // =========================================================================
     match /levelDefinitions/{levelId} {
-      allow get: if isValidId(levelId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(levelId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(levelId)
@@ -1745,8 +1859,8 @@ service cloud.firestore {
     // 26. /achievementDefinitions/{achievementId} (Published Read, Owner Write)
     // =========================================================================
     match /achievementDefinitions/{achievementId} {
-      allow get: if isValidId(achievementId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(achievementId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(achievementId)
@@ -1819,8 +1933,8 @@ service cloud.firestore {
     // 29. /rewardSettings/{settingId} (Published Read, Owner/Admin Write)
     // =========================================================================
     match /rewardSettings/{settingId} {
-      allow get: if isValidId(settingId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(settingId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(settingId)
@@ -1848,8 +1962,8 @@ service cloud.firestore {
     // 30. /questDefinitions/{missionId} (Published Read, Owner/Admin Write)
     // =========================================================================
     match /questDefinitions/{missionId} {
-      allow get: if isValidId(missionId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(missionId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(missionId)
@@ -1899,8 +2013,8 @@ service cloud.firestore {
     // 32. /miniGameConfigs/{configId} (Published Read, Owner/Admin Write)
     // =========================================================================
     match /miniGameConfigs/{configId} {
-      allow get: if isValidId(configId) && (resource.data.status == 'published' || isAdmin());
-      allow list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isValidId(configId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
       allow create: if isVerified()
         && isValidId(configId)
@@ -1945,6 +2059,139 @@ service cloud.firestore {
       // Append-only integrity: completed game runs cannot be tampered with
       allow update: if false;
       allow delete: if isBootstrappedOwner() && isValidId(runDocId);
+    }
+
+    // =========================================================================
+    // 34. /studentWhitelist/{emailKey} (Pre-Approved Gmail List — PII Isolated)
+    // =========================================================================
+    match /studentWhitelist/{emailKey} {
+      allow get: if isVerified() && isValidId(emailKey)
+        && (isAdmin() || emailKey == normalizedAuthEmailKey());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(emailKey)
+        && isValidStudentWhitelistRecord(incoming(), emailKey)
+        && isAdmin()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(emailKey)
+        && isValidStudentWhitelistRecord(incoming(), emailKey)
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName', 'className', 'parentPhone', 'maxDevices',
+          'enforceSingleSession', 'expiresAtIso', 'active', 'note', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(emailKey);
+    }
+
+    // =========================================================================
+    // 35. /studentEnrollments/{userId} (Student Approval, 1-2 Device Lock & Live Session)
+    // =========================================================================
+    match /studentEnrollments/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidStudentEnrollmentRecord(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().email == request.auth.token.email.lower()
+            && !('note' in incoming())
+            && (
+              // Path 1: Self-registration pending teacher approval
+              (
+                incoming().status == 'pending'
+                && incoming().maxDevices == 2
+                && incoming().enforceSingleSession == true
+                && incoming().registeredDevices.size() == 0
+                && !('approvedBy' in incoming())
+                && !('expiresAtIso' in incoming())
+              ) ||
+              // Path 2: Auto-approval strictly verified against active /studentWhitelist doc
+              (
+                incoming().status == 'approved'
+                && isWhitelistedEmail()
+                && incoming().approvedBy == 'whitelist'
+                && incoming().maxDevices == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.maxDevices
+                && incoming().enforceSingleSession == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.enforceSingleSession
+                && (!('expiresAtIso' in get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data)
+                  || incoming().expiresAtIso == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.expiresAtIso)
+                && incoming().registeredDevices.size() <= 1
+              )
+            )
+          )
+        );
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidStudentEnrollmentRecord(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Owner / Admin full management (approve, suspend, set maxDevices, reset devices)
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'studentName', 'className', 'parentPhone', 'status',
+              'maxDevices', 'enforceSingleSession', 'registeredDevices',
+              'activeSessionId', 'activeDeviceId', 'activeSessionLabel',
+              'expiresAtIso', 'note', 'approvedBy', 'updatedAt'
+            ])
+          ) ||
+          // Tier 2a: Student updates registration info while pending or rejected (cannot self-approve)
+          (
+            isOwner(userId)
+            && existing().status in ['pending', 'rejected']
+            && incoming().status == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'studentName', 'className', 'parentPhone', 'status', 'updatedAt'
+            ])
+          ) ||
+          // Tier 2b: Pending/rejected student auto-activates after teacher adds email to whitelist
+          (
+            isOwner(userId)
+            && existing().status in ['pending', 'rejected']
+            && incoming().status == 'approved'
+            && isWhitelistedEmail()
+            && incoming().approvedBy == 'whitelist'
+            && incoming().maxDevices == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.maxDevices
+            && incoming().enforceSingleSession == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.enforceSingleSession
+            && (!('expiresAtIso' in get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data)
+              || incoming().expiresAtIso == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.expiresAtIso)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'approvedBy', 'maxDevices', 'enforceSingleSession', 'expiresAtIso', 'updatedAt'
+            ])
+          ) ||
+          // Tier 2c: Approved student binds current device (up to maxDevices, cannot delete/swap old slots) and claims live session
+          (
+            isOwner(userId)
+            && existing().status == 'approved'
+            && incoming().status == 'approved'
+            && incoming().maxDevices == existing().maxDevices
+            && incoming().enforceSingleSession == existing().enforceSingleSession
+            && preservesBoundDevices(incoming().registeredDevices, existing().registeredDevices)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'registeredDevices', 'activeSessionId', 'activeDeviceId', 'activeSessionLabel', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
     }
   }
 }

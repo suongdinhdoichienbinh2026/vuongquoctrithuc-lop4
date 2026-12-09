@@ -4,17 +4,20 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  Check,
   CheckCircle2,
   Play,
   Compass,
+  Pencil,
   RotateCcw,
   Mountain,
   SlidersHorizontal,
-  Sparkles,
+  Star,
   Target,
   Gamepad2,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import {
   MINI_GAME_WORLD_ISLAND_URL,
@@ -159,6 +162,8 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   const [warriorAvatarFailed, setWarriorAvatarFailed] = useState(false);
   const [robotAvatarFailed, setRobotAvatarFailed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
   const { settings, isSoundEffectivelyOn, toggleMuteAll } = useGameSettings();
   const {
     state: gState,
@@ -166,6 +171,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
     availableStars,
     achievementDefinitions,
     getMissions,
+    updateNickname,
   } = useGamification();
   const { evaluateQuests } = useQuests();
   const { recentRuns, templateEnabledMap } = useMiniGames();
@@ -193,6 +199,23 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   const cleanDailyMissionLabel = missions.daily.title
     .replace(/^Nhiệm vụ hôm nay:\s*/i, '')
     .trim();
+  const cleanRankTitle =
+    levelProgress.currentLevelDef.title.replace(/^Chiến binh\s+/i, '').trim() ||
+    levelProgress.currentLevelDef.title;
+
+  const startEditingName = () => {
+    audioManager.play('click');
+    setNameDraft(gState.profile.displayName);
+    setEditingName(true);
+  };
+
+  const commitEditingName = () => {
+    const trimmed = nameDraft.trim();
+    if (trimmed) {
+      updateNickname(trimmed);
+    }
+    setEditingName(false);
+  };
 
   const liveMiniGameCount = LIVE_MINI_GAME_TEMPLATES.filter(
     (t) => templateEnabledMap[t.gameTemplateId] !== false,
@@ -269,10 +292,10 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
           options?.extraClassName ?? ''
         }`}
       >
-        {/* 3D Diorama Kingdom Artwork + Floating Guide Character Medallion */}
+        {/* 3D Diorama Kingdom Artwork + Unique Guide Character Medallion */}
         <div
           className={`relative overflow-hidden bg-sky-100 shrink-0 ${
-            options?.artworkHeightClass ?? 'h-48 sm:h-52'
+            options?.artworkHeightClass ?? 'h-44 sm:h-48'
           }`}
         >
           <img
@@ -282,11 +305,11 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             className="w-full h-full object-cover animate-island-float group-hover:scale-[1.04] transition-transform duration-300"
             style={{ animationDelay: `${idx * 0.45}s` }}
           />
-          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-22 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
 
           {/* Floating Kingdom Guide Character Badge */}
           <div
-            className="absolute top-3 right-3 w-12 h-12 sm:w-13 sm:h-13 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
+            className="absolute top-3 right-3 w-12 h-12 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
             title={`Nhân vật dẫn đường môn ${subject.name}`}
           >
             <CharacterAvatar
@@ -297,23 +320,23 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             />
           </div>
 
-          <div className="absolute bottom-3.5 left-4 right-4 text-white">
+          <div className="absolute bottom-3 left-4 right-4 text-white">
             <h3 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow-xs">
               {subject.name}
             </h3>
           </div>
         </div>
 
-        {/* Streamlined 3-Block Card Body */}
-        <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-          <div className="space-y-2.5">
-            <p className="text-[15px] text-slate-800 leading-relaxed">
+        {/* Streamlined Uniform 3-Block Card Body */}
+        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
+          <div className="space-y-2">
+            <p className="text-sm sm:text-[15px] text-slate-700 leading-relaxed line-clamp-2">
               {subject.description}
             </p>
             <p className="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums">
               {questionCount > 0 || examCount > 0 || lessonCount > 0
                 ? `${examCount} bộ đề · ${lessonCount} bài học · ${questionCount} câu hỏi`
-                : 'Đã sẵn sàng · Chờ bổ sung câu hỏi'}
+                : 'Đang cập nhật câu hỏi'}
             </p>
           </div>
 
@@ -364,34 +387,33 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
 
   return (
     <div className="space-y-7 animate-page-reveal">
-      {/* 1. Unified 2-Column Top Command Deck (2 columns from lg: 1024px so laptops see Zone 1 immediately) */}
+      {/* 1. Unified 2-Column Top Command Deck */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Left (7 cols): Unobstructed 3D Archipelago Hero Banner */}
-        <div className="lg:col-span-7 relative rounded-3xl overflow-hidden game-hero-frame bg-slate-900 flex flex-col justify-end min-h-[236px] sm:min-h-[264px]">
+        {/* Left (7 cols): Cleaner 3D Archipelago Hero Banner with Lighter Scrim */}
+        <div className="lg:col-span-7 relative rounded-3xl overflow-hidden game-hero-frame bg-slate-900 flex flex-col justify-end min-h-[218px] sm:min-h-[238px]">
           <img
             src={WORLD_MAP_BACKDROP_URL}
             alt="Bản đồ Vương Quốc Tri Thức — Đội Chiến Binh Chinh Phục Điểm 10"
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-900/78 to-slate-900/25" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/88 via-slate-900/65 to-slate-900/18" />
 
-          <div className="relative z-10 p-5 sm:p-7 space-y-3 max-w-2xl">
+          <div className="relative z-10 p-5 sm:p-6 space-y-2.5 max-w-xl">
+            <p className="text-xs font-extrabold tracking-wide text-amber-200 drop-shadow-xs">
+              Vương Quốc Tri Thức Lớp 4 · Học vui mỗi ngày
+            </p>
             <h1
-              className="font-display text-xl sm:text-[1.6rem] lg:text-[1.75rem] font-extrabold text-white leading-snug tracking-tight drop-shadow-xs"
+              className="font-display text-xl sm:text-[1.6rem] lg:text-[1.72rem] font-extrabold text-white leading-snug tracking-tight drop-shadow-xs"
               style={{ textWrap: 'balance' }}
             >
               ĐỘI CHIẾN BINH – ĐẠI CHIẾN TRI THỨC, CHINH PHỤC ĐIỂM 10!
             </h1>
-            <p className="text-[15px] sm:text-base text-slate-100 leading-relaxed max-w-2xl">
-              Cánh cổng Vương Quốc Tri Thức đã mở. Hãy chọn vùng đất của mình, vượt qua các nhiệm vụ, phá đảo thử thách và viết nên hành trình chiến thắng của riêng em!
-            </p>
-            <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold tracking-wide text-amber-300 drop-shadow-xs">
-              <Sparkles className="w-4 h-4 shrink-0" />
-              <span>HỌC HẾT MÌNH – CHƠI HẾT SỨC – CHINH PHỤC ĐỈNH CAO!</span>
+            <p className="text-sm sm:text-[15px] text-slate-100 leading-relaxed max-w-lg">
+              Chọn môn học yêu thích, hoàn thành nhiệm vụ và rèn luyện mỗi ngày để bứt phá điểm số.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-1.5">
               <GameButton
                 variant="primary"
                 size="md"
@@ -402,14 +424,16 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
               </GameButton>
 
               <GameButton
-                variant="secondary"
+                variant={claimableCount > 0 ? 'amber' : 'secondary'}
                 size="md"
                 onClick={onOpenQuests}
               >
-                <Target className="w-5 h-5 text-sky-700" />
+                <Target
+                  className={`w-5 h-5 ${claimableCount > 0 ? 'text-slate-950' : 'text-sky-700'}`}
+                />
                 <span>
                   {claimableCount > 0
-                    ? `Nhiệm vụ (${claimableCount} thưởng)`
+                    ? `Nhận ${claimableCount} thưởng nhiệm vụ`
                     : 'Trung tâm Nhiệm vụ'}
                 </span>
               </GameButton>
@@ -417,115 +441,176 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
           </div>
         </div>
 
-        {/* Right (5 cols): Streamlined 3-Layer Warrior Profile Card */}
-        <aside className="lg:col-span-5 game-surface rounded-3xl p-5 flex flex-col justify-between gap-4 border-sky-200/90 bg-gradient-to-b from-sky-50/75 via-white to-white">
-          {/* Layer 1: 3D Warrior Identity + XP Bar + Audio/Settings Controls */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3.5 min-w-0 flex-1">
-              <button
-                type="button"
-                onClick={() => {
-                  audioManager.play('click');
-                  setSettingsOpen(true);
-                }}
-                title="Đổi nhân vật Chiến binh & Cài đặt game"
-                className="relative w-14 h-14 rounded-2xl bg-sky-100 border-2 border-white ring-2 ring-sky-300/80 hover:ring-sky-500 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer shadow-sm transition-all"
-              >
-                {!warriorAvatarFailed ? (
-                  <img
-                    src={getWarriorAvatarUrl(settings.heroAvatar)}
-                    alt={gState.profile.displayName}
-                    referrerPolicy="no-referrer"
-                    onError={() => setWarriorAvatarFailed(true)}
-                    className="w-full h-full object-cover object-top"
-                  />
-                ) : (
-                  <CharacterAvatar
-                    character={settings.heroAvatar}
-                    mood="happy"
-                    size="xs"
-                    outfitVariant={gState.profile.equippedOutfit}
-                    accessorySlot={gState.profile.equippedAccessory}
-                    petSlot={gState.profile.equippedPet}
-                    animated={false}
-                    className="w-12 h-12"
-                  />
-                )}
-                <span className="absolute bottom-0 inset-x-0 bg-slate-950/75 text-[10px] font-mono font-extrabold text-amber-200 text-center leading-4 tabular-nums">
-                  Cấp {levelProgress.currentLevelDef.level}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  audioManager.play('click');
-                  onOpenProgress();
-                }}
-                className="text-left min-w-0 flex-1 cursor-pointer group"
-              >
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-display text-lg font-extrabold text-slate-900 truncate group-hover:text-sky-800 transition-colors">
-                    {gState.profile.displayName}
-                  </span>
-                  <span className="text-xs sm:text-sm font-bold text-sky-800 whitespace-nowrap">
-                    {levelProgress.currentLevelDef.title}
-                  </span>
-                </div>
-                <div className="mt-1.5">
-                  <div className="flex items-center justify-between gap-2 text-xs font-bold tabular-nums mb-1">
-                    <span className="font-mono text-sky-900 font-extrabold">
-                      {levelProgress.totalXp.toLocaleString('vi-VN')} XP
-                    </span>
-                    <span className="text-slate-700 truncate">
-                      {levelProgress.isMaxLevel
-                        ? 'Cấp tối đa'
-                        : `Còn ${levelProgress.xpRemainingToNext.toLocaleString('vi-VN')} XP`}
-                    </span>
-                  </div>
-                  <div className="h-2.5 rounded-full bg-sky-100 border border-sky-200 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-600 transition-all duration-500"
-                      style={{
-                        width: `${Math.max(levelProgress.progressPercent > 0 ? 6 : 0, levelProgress.progressPercent)}%`,
-                      }}
+        {/* Right (5 cols): Streamlined Warrior Profile Card (Editable Name + Full-Width XP Bar) */}
+        <aside className="lg:col-span-5 game-surface rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 border-sky-200/90 bg-gradient-to-b from-sky-50/75 via-white to-white">
+          {/* Layer 1: Avatar + Editable Student Name + Audio/Settings + Full-Width XP Bar */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioManager.play('click');
+                    setSettingsOpen(true);
+                  }}
+                  title="Đổi nhân vật & Cài đặt game"
+                  className="relative w-13 h-13 rounded-2xl bg-sky-100 border-2 border-white ring-2 ring-sky-300/80 hover:ring-sky-500 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer shadow-sm transition-all"
+                >
+                  {!warriorAvatarFailed ? (
+                    <img
+                      src={getWarriorAvatarUrl(settings.heroAvatar)}
+                      alt={gState.profile.displayName}
+                      referrerPolicy="no-referrer"
+                      onError={() => setWarriorAvatarFailed(true)}
+                      className="w-full h-full object-cover object-top"
                     />
-                  </div>
+                  ) : (
+                    <CharacterAvatar
+                      character={settings.heroAvatar}
+                      mood="happy"
+                      size="xs"
+                      outfitVariant={gState.profile.equippedOutfit}
+                      accessorySlot={gState.profile.equippedAccessory}
+                      petSlot={gState.profile.equippedPet}
+                      animated={false}
+                      className="w-11 h-11"
+                    />
+                  )}
+                  <span className="absolute bottom-0 inset-x-0 bg-slate-950/75 text-[10px] font-mono font-extrabold text-amber-200 text-center leading-4 tabular-nums">
+                    Cấp {levelProgress.currentLevelDef.level}
+                  </span>
+                </button>
+
+                <div className="min-w-0 flex-1">
+                  {editingName ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        commitEditingName();
+                      }}
+                      className="flex items-center gap-1"
+                    >
+                      <input
+                        type="text"
+                        value={nameDraft}
+                        onChange={(e) => setNameDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') setEditingName(false);
+                        }}
+                        maxLength={32}
+                        autoFocus
+                        placeholder="Nhập tên của em..."
+                        aria-label="Nhập tên học sinh"
+                        className="w-full min-w-0 px-2.5 py-1 rounded-lg border-2 border-sky-400 bg-white text-sm font-bold text-slate-900 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        title="Lưu tên"
+                        aria-label="Lưu tên"
+                        className="w-8 h-8 rounded-lg bg-sky-600 hover:bg-sky-700 text-white flex items-center justify-center shrink-0 cursor-pointer"
+                      >
+                        <Check className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingName(false)}
+                        title="Hủy"
+                        aria-label="Hủy đổi tên"
+                        className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          audioManager.play('click');
+                          onOpenProgress();
+                        }}
+                        className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate hover:text-sky-800 transition-colors cursor-pointer text-left"
+                      >
+                        {gState.profile.displayName}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={startEditingName}
+                        title="Đổi tên của em"
+                        aria-label="Đổi tên học sinh"
+                        className="w-7 h-7 rounded-lg text-slate-400 hover:text-sky-700 hover:bg-sky-100/80 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  <p className="text-xs font-bold text-sky-800 truncate">
+                    Danh hiệu: {cleanRankTitle}
+                  </p>
                 </div>
-              </button>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={toggleMuteAll}
+                  title={isSoundEffectivelyOn ? 'Tắt âm thanh' : 'Bật âm thanh'}
+                  aria-label={isSoundEffectivelyOn ? 'Tắt toàn bộ âm thanh' : 'Bật âm thanh'}
+                  className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-sky-50 text-slate-800 flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  {isSoundEffectivelyOn ? (
+                    <Volume2 className="w-4 h-4 text-emerald-700" />
+                  ) : (
+                    <VolumeX className="w-4 h-4 text-slate-600" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioManager.play('click');
+                    setSettingsOpen(true);
+                  }}
+                  title="Cài đặt nhân vật, âm thanh và đồ họa"
+                  aria-label="Tùy chỉnh game"
+                  className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-sky-50 text-sky-800 flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={toggleMuteAll}
-                title={isSoundEffectivelyOn ? 'Tắt âm thanh' : 'Bật âm thanh'}
-                aria-label={isSoundEffectivelyOn ? 'Tắt toàn bộ âm thanh' : 'Bật âm thanh'}
-                className="w-10 h-10 rounded-xl border-2 border-slate-200 bg-white hover:bg-sky-50 text-slate-800 flex items-center justify-center cursor-pointer transition-colors"
-              >
-                {isSoundEffectivelyOn ? (
-                  <Volume2 className="w-4 h-4 text-emerald-700" />
-                ) : (
-                  <VolumeX className="w-4 h-4 text-slate-600" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  audioManager.play('click');
-                  setSettingsOpen(true);
-                }}
-                title="Cài đặt nhân vật, âm thanh và đồ họa"
-                aria-label="Tùy chỉnh game"
-                className="w-10 h-10 rounded-xl border-2 border-slate-200 bg-white hover:bg-sky-50 text-sky-800 flex items-center justify-center cursor-pointer transition-colors"
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-              </button>
-            </div>
+            {/* Full-Width XP Progress Bar (Aligns flush left-to-right with card content) */}
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.play('click');
+                onOpenProgress();
+              }}
+              className="block w-full text-left cursor-pointer group"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs font-bold tabular-nums mb-1">
+                <span className="font-mono text-sky-900 font-extrabold">
+                  {levelProgress.totalXp.toLocaleString('vi-VN')} XP
+                </span>
+                <span className="text-slate-600 group-hover:text-sky-800 transition-colors">
+                  {levelProgress.isMaxLevel
+                    ? 'Cấp tối đa'
+                    : `Còn ${levelProgress.xpRemainingToNext.toLocaleString('vi-VN')} XP lên Cấp ${levelProgress.currentLevelDef.level + 1}`}
+                </span>
+              </div>
+              <div className="h-2.5 rounded-full bg-sky-100 border border-sky-200 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-600 transition-all duration-500"
+                  style={{
+                    width: `${Math.max(levelProgress.progressPercent > 0 ? 6 : 0, levelProgress.progressPercent)}%`,
+                  }}
+                />
+              </div>
+            </button>
           </div>
 
-          {/* Layer 2: Compact Achievement Summary */}
-          <div className="pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold tabular-nums">
+          {/* Layer 2: Compact Achievement Summary (Unified Star Icon) */}
+          <div className="pt-2.5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold tabular-nums">
             <button
               type="button"
               onClick={() => {
@@ -534,7 +619,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
               }}
               className="inline-flex items-center gap-1.5 text-amber-800 hover:text-amber-700 cursor-pointer"
             >
-              <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+              <Star className="w-4 h-4 fill-amber-400 text-amber-500 shrink-0" />
               <span>{availableStars} Sao</span>
             </button>
             <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
@@ -565,7 +650,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             </button>
           </div>
 
-          {/* Layer 3: Resume Paused Session (only when a draft exists) OR Quiet Daily Mission Line */}
+          {/* Layer 3: Warm Amber Resume Strip (Cohesive with Amber CTA & Roomier Title) */}
           {latestDraft ? (() => {
             const isMock = latestDraft.studyMode === 'mock_exam';
             const remSecs =
@@ -578,15 +663,9 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                 : '';
 
             return (
-              <div
-                className={`rounded-2xl border-2 px-3.5 py-3 flex items-center justify-between gap-3 ${
-                  isMock
-                    ? 'bg-amber-50/85 border-amber-300'
-                    : 'bg-sky-50/80 border-sky-200'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-white border border-sky-200 overflow-hidden shrink-0 shadow-xs flex items-center justify-center">
+              <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-amber-50/95 to-orange-50/85 px-3 py-2.5 flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="w-9 h-9 rounded-xl bg-white border border-amber-200 overflow-hidden shrink-0 shadow-xs flex items-center justify-center">
                     {!robotAvatarFailed ? (
                       <img
                         src={ROBOT_HELPER_AVATAR_URL}
@@ -604,9 +683,9 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                       />
                     )}
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-1.5 text-xs font-bold">
-                      <span className={isMock ? 'text-amber-900' : 'text-sky-900'}>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] font-bold">
+                      <span className="text-amber-900">
                         {isMock ? 'Thi thử dở' : 'Đang lưu dở'} · Câu {latestDraft.currentIndex + 1}/{latestDraft.questionIds.length}
                         {remText}
                       </span>
@@ -617,26 +696,31 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                             audioManager.play('click');
                             onOpenProgress();
                           }}
-                          className="text-slate-700 hover:text-sky-800 underline cursor-pointer"
+                          className="text-amber-800 hover:text-amber-950 underline cursor-pointer"
                         >
                           +{draftCount - 1} khác
                         </button>
                       )}
                     </div>
-                    <p className="font-display text-sm sm:text-[15px] font-extrabold text-slate-900 truncate">
+                    <p
+                      className="font-display text-sm font-extrabold text-amber-950 truncate"
+                      title={latestDraft.targetTitle}
+                    >
                       {latestDraft.targetTitle}
                     </p>
                   </div>
                 </div>
-                <GameButton
-                  variant="amber"
-                  size="sm"
-                  onClick={() => onResumeSession(latestDraft)}
-                  className="shrink-0"
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioManager.play('click');
+                    onResumeSession(latestDraft);
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold game-btn-amber whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Play className="w-4 h-4" />
+                  <Play className="w-3.5 h-3.5" />
                   <span>{isMock ? 'Thi tiếp' : 'Làm tiếp'}</span>
-                </GameButton>
+                </button>
               </div>
             );
           })() : (
@@ -696,14 +780,14 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
 
       <GameControlPanelDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
-      {/* 2. Zone 1: 6 Core Knowledge Kingdoms (Balanced 3x2 Desktop Grid) */}
+      {/* 2. 6 Core Knowledge Kingdoms (Balanced 3x2 Desktop Grid with Unique Guides) */}
       <section id="zone-core-subjects" className="space-y-4 scroll-mt-24">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div className="flex items-center gap-3">
             <KnowledgeCrystalSvg color="sky" className="w-8 h-8 shrink-0 hidden sm:block" />
             <div>
               <p className="text-xs sm:text-sm font-bold text-sky-800">
-                Khu vực 1 · Vương quốc Kiến thức Lớp 4
+                Vương quốc Kiến thức Lớp 4
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
                 Chọn môn học để bắt đầu ôn luyện
@@ -715,19 +799,19 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {coreSubjects.map((subject, idx) => renderIslandCard(subject, idx))}
         </div>
       </section>
 
-      {/* 3. Zone 2: Balanced 3-Hub Adventure Row (Violympic Arena · Mini Game World · Thung lũng Rèn luyện) */}
+      {/* 3. Balanced 3-Hub Adventure Row (Toán Violympic · Thế giới Mini Game · Thung lũng Rèn luyện) */}
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div className="flex items-center gap-3">
             <KnowledgeCrystalSvg color="emerald" className="w-8 h-8 shrink-0 hidden sm:block" />
             <div>
               <p className="text-xs sm:text-sm font-bold text-emerald-800">
-                Khu vực 2 · Đấu trường, Trò chơi &amp; Rèn luyện chuyên sâu
+                Đấu trường, Trò chơi &amp; Rèn luyện chuyên sâu
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
                 Thử thách tư duy, chơi Mini Game và sửa câu sai
@@ -735,19 +819,19 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             </div>
           </div>
           <p className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
-            {liveMiniGameCount} Mini Game mở · Đấu trường &amp; Luyện lại câu sai
+            {liveMiniGameCount} trò chơi · Đấu trường &amp; Ôn lại câu sai
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
           {/* Hub 1: Đảo Toán Violympic */}
           {arenaSubject &&
             renderIslandCard(arenaSubject, coreSubjects.length, {
-              artworkHeightClass: 'h-48 sm:h-52',
+              artworkHeightClass: 'h-44 sm:h-48',
               extraClassName: 'border-rose-300',
             })}
 
-          {/* Hub 2: Mini Game World (Identical Streamlined 3-Block Card Anatomy) */}
+          {/* Hub 2: Thế giới Mini Game (Identical Compact 3-Block Card Anatomy) */}
           <motion.article
             initial={settings.reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -758,11 +842,11 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             }}
             className="group game-surface-interactive rounded-3xl overflow-hidden border-indigo-300 bg-white flex flex-col cursor-pointer h-full"
           >
-            <div className="relative h-48 sm:h-52 overflow-hidden bg-sky-100 shrink-0">
+            <div className="relative h-44 sm:h-48 overflow-hidden bg-sky-100 shrink-0">
               {!miniGameImgFailed ? (
                 <img
                   src={MINI_GAME_WORLD_ISLAND_URL}
-                  alt="Thế giới trò chơi kiến thức — Mini Game World"
+                  alt="Thế giới Mini Game — Học vui kiến thức Lớp 4"
                   referrerPolicy="no-referrer"
                   onError={() => setMiniGameImgFailed(true)}
                   className="w-full h-full object-cover animate-island-float group-hover:scale-[1.04] transition-transform duration-300"
@@ -773,26 +857,26 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                   <MiniGameWorldDioramaSvg />
                 </div>
               )}
-              <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 h-22 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
 
               <div
-                className="absolute top-3 right-3 w-12 h-12 sm:w-13 sm:h-13 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
-                title="Thế giới trò chơi kiến thức"
+                className="absolute top-3 right-3 w-12 h-12 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
+                title="Thế giới Mini Game"
               >
                 <Gamepad2 className="w-6 h-6 text-indigo-700" />
               </div>
 
-              <div className="absolute bottom-3.5 left-4 right-4 text-white">
+              <div className="absolute bottom-3 left-4 right-4 text-white">
                 <h3 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow-xs">
-                  Mini Game World
+                  Thế giới Mini Game
                 </h3>
               </div>
             </div>
 
-            <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-              <div className="space-y-2.5">
-                <p className="text-[15px] text-slate-800 leading-relaxed">
-                  Vừa chơi vừa ôn kiến thức 7 môn học qua 4 trò chơi tương tác để nhận XP và Sao thưởng.
+            <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
+              <div className="space-y-2">
+                <p className="text-sm sm:text-[15px] text-slate-700 leading-relaxed line-clamp-2">
+                  Vừa chơi vừa ôn kiến thức qua 4 trò chơi tương tác sinh động để nhận XP và Sao thưởng.
                 </p>
                 <p className="text-xs sm:text-sm font-semibold text-indigo-800 tabular-nums">
                   {liveMiniGameCount} trò chơi · Đua xe · Chuông vàng · Triệu phú nhí · Thỏ đào cà rốt
@@ -808,7 +892,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                 />
 
                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-sm text-slate-700 font-semibold">
+                  <span className="text-xs sm:text-sm text-slate-600 font-semibold">
                     Vừa chơi vừa nhận Sao
                   </span>
                   <span className="inline-flex items-center gap-1 text-[15px] font-extrabold text-indigo-800 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
@@ -820,7 +904,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             </div>
           </motion.article>
 
-          {/* Hub 3: Thung lũng Rèn luyện (Identical Streamlined 3-Block Card Anatomy) */}
+          {/* Hub 3: Thung lũng Rèn luyện (Identical Compact 3-Block Card Anatomy) */}
           <motion.article
             initial={settings.reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -828,7 +912,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             onClick={() => onOpenValley()}
             className="group game-surface-interactive rounded-3xl overflow-hidden border-emerald-300 bg-white flex flex-col cursor-pointer h-full md:col-span-2 lg:col-span-1"
           >
-            <div className="relative h-48 sm:h-52 overflow-hidden bg-emerald-900 shrink-0">
+            <div className="relative h-44 sm:h-48 overflow-hidden bg-emerald-900 shrink-0">
               {!valleyImgFailed ? (
                 <img
                   src={TRAINING_VALLEY_HERO_URL}
@@ -842,10 +926,10 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                   <Mountain className="w-14 h-14 opacity-80" />
                 </div>
               )}
-              <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 h-22 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
 
               <div
-                className="absolute top-3 right-3 w-12 h-12 sm:w-13 sm:h-13 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
+                className="absolute top-3 right-3 w-12 h-12 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
                 title="Robot Trợ Lý đồng hành rèn luyện câu sai"
               >
                 <CharacterAvatar
@@ -856,16 +940,16 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                 />
               </div>
 
-              <div className="absolute bottom-3.5 left-4 right-4 text-white">
+              <div className="absolute bottom-3 left-4 right-4 text-white">
                 <h3 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow-xs">
                   Thung lũng Rèn luyện
                 </h3>
               </div>
             </div>
 
-            <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-              <div className="space-y-2.5">
-                <p className="text-[15px] text-slate-800 leading-relaxed">
+            <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
+              <div className="space-y-2">
+                <p className="text-sm sm:text-[15px] text-slate-700 leading-relaxed line-clamp-2">
                   {wrongBankStats.pendingCount > 0
                     ? `Có ${wrongBankStats.pendingCount} câu chưa đúng đang chờ em ôn lại đúng phần còn yếu để nắm chắc bài.`
                     : 'Tự động lưu các câu làm chưa đúng để em luyện lại riêng cho tới khi vững hoàn toàn.'}
@@ -886,7 +970,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                 />
 
                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-sm text-slate-700 font-semibold">
+                  <span className="text-xs sm:text-sm text-slate-600 font-semibold">
                     Luyện riêng câu sai
                   </span>
                   <span className="inline-flex items-center gap-1 text-[15px] font-extrabold text-emerald-800 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">

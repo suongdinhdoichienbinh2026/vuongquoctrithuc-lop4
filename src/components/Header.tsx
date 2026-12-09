@@ -28,8 +28,11 @@ export const Header: React.FC<HeaderProps> = ({
   claimableQuestCount = 0,
   onNavigate,
 }) => {
-  const { user, isOwner, signOut } = useAuth();
+  const { user, enrollment, isOwner, signOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const accountLabel = isOwner
+    ? user?.displayName || 'Chủ sở hữu'
+    : enrollment?.studentName || user?.displayName || user?.email || 'Học sinh';
 
   // Clean 5-item primary navigation (logical student journey order)
   const navItems: { id: NavRoute; label: string }[] = [
@@ -110,13 +113,13 @@ export const Header: React.FC<HeaderProps> = ({
             <span>Thành tích</span>
           </button>
 
-          {user && isOwner && (
+          {user && (
             <button
               type="button"
               onClick={() => void signOut()}
               className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors shrink-0 cursor-pointer border border-slate-300"
-              title={`Đăng xuất (${user.displayName || 'Chủ sở hữu'})`}
-              aria-label="Đăng xuất Chủ sở hữu"
+              title={`Đăng xuất (${accountLabel})`}
+              aria-label="Đăng xuất tài khoản"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -155,7 +158,7 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             );
           })}
-          {user && isOwner && (
+          {user && (
             <div className="pt-2.5 border-t border-slate-200">
               <button
                 type="button"
@@ -166,7 +169,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-100 text-slate-900 text-base font-bold cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Đăng xuất ({user.displayName || 'Chủ sở hữu'})</span>
+                <span>Đăng xuất ({accountLabel})</span>
               </button>
             </div>
           )}

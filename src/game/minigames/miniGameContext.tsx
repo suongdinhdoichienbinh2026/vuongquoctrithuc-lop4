@@ -92,7 +92,7 @@ const MiniGameContext = createContext<MiniGameContextValue | null>(null);
 export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { user, isOwner } = useAuth();
+  const { user, isOwner, canAccessApp } = useAuth();
   const { awardMiniGameCompleted } = useGamification();
 
   const [cloudPublishedConfigs, setCloudPublishedConfigs] = useState<MiniGameConfigRecord[]>([]);
@@ -107,13 +107,14 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
     loadLocalMiniGameRuns(),
   );
 
-  // Subscribe to published Mini Game configs for all learners
+  // Subscribe to published Mini Game configs for approved learners & owner
   useEffect(() => {
+    if (!canAccessApp) return;
     const unsub = subscribePublishedMiniGameConfigs((list) => {
       setCloudPublishedConfigs(list);
     });
     return unsub;
-  }, []);
+  }, [canAccessApp]);
 
   // Owner-only live subscription to all Mini Game configs (draft/published/archived)
   useEffect(() => {

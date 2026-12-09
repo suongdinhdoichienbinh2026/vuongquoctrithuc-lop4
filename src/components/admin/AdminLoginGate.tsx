@@ -75,8 +75,8 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
             </h1>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
               {user
-                ? `Tài khoản ${user.email} không được phép đăng nhập. Chỉ duy nhất Chủ sở hữu (${OWNER_EMAIL}) mới có quyền đăng nhập vào hệ thống.`
-                : 'Chỉ duy nhất tài khoản Chủ sở hữu mới được phép đăng nhập. Tất cả các tài khoản khác đều bị chặn đăng nhập tự động. Học sinh làm bài trực tiếp mà không cần đăng nhập.'}
+                ? `Tài khoản ${user.email} không có quyền vào khu vực Quản trị. Chỉ duy nhất Chủ sở hữu (${OWNER_EMAIL}) mới có quyền quản trị hệ thống.`
+                : 'Khu vực này dành riêng cho tài khoản Chủ sở hữu quản trị nội dung và duyệt học sinh. Học sinh vui lòng quay về trang chính để đăng nhập học tập.'}
             </p>
           </div>
 

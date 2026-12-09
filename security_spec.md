@@ -29,3 +29,15 @@
 10. **Student Reading Admin Logs / Source Docs**: Authenticated student attempts to `list` `/adminLogs` or `/sourceDocuments` or `/reviewQueue`.
 11. **Role Escalation on User Profile**: Student attempts to update `role: 'owner'` on `/users/{studentUid}`.
 12. **Oversized Array / String Resource Poisoning**: Writing a 200-element `examSetIds` array or >4000 char prompt string on `/questions/{id}`.
+13. **Guest / Unapproved Student Curriculum Read**: Unauthenticated guest or `pending` student tries to `get` or `list` `/examSets`, `/questions`, `/subjects`, `/lessons`, `/topics`, `/questDefinitions`, or `/miniGameConfigs`.
+14. **Student Self-Approval Bypass**: Unwhitelisted student tries to create `/studentEnrollments/{uid}` with `status: 'approved'` or update their own `status` from `'pending'` to `'approved'`.
+15. **Device Limit Bypass (Removing/Swapping Bound Device)**: Approved student tries to shrink `registeredDevices` or overwrite `registeredDevices[0].deviceId` to sneak in a 3rd device.
+16. **Whitelist PII Scraping**: Authenticated student attempts to `list` `/studentWhitelist` or `get` another student's `/studentWhitelist/{otherEmailKey}` document.
+17. **Cross-Student Enrollment Snooping**: Student B attempts to `get` or `list` `/studentEnrollments` belonging to Student A.
+
+## 3. Student Access Control & Device Binding Invariants (`studentWhitelist` & `studentEnrollments`)
+- **Strict Registered-Only Access**: Published curriculum and game collections are readable ONLY by `isAdmin()` or verified users whose `/studentEnrollments/{uid}` has `status == 'approved'`.
+- **Whitelist Auto-Approval**: Students whose verified lowercase Google email matches an active `/studentWhitelist/{normalizedEmailKey}` document (with exact `email` match) can auto-create or transition their own `/studentEnrollments/{uid}` to `status: 'approved'` with `approvedBy: 'whitelist'`.
+- **Immutable Bound Devices (Max 1–2 Slots)**: Students can append their current `deviceId` to `registeredDevices` up to `maxDevices` (default 2, configurable 1–2 by admin), and update `activeSessionId` / `activeDeviceId` for single-session enforcement, but can NEVER remove, shrink, or overwrite previously registered `deviceId` entries. Only `isAdmin()` can reset or delete registered devices.
+- **PII Isolation**: `studentWhitelist` and `studentEnrollments` contain `email` and optional `parentPhone`, strictly isolated to `isOwner(userId) || isAdmin()` (or own normalized email key for whitelist `get`). Zero cross-student listing or reading.
+

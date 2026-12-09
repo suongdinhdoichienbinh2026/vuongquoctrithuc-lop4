@@ -27,6 +27,7 @@ import {
   LogOut,
   Cloud,
   AlertCircle,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/authContext';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
@@ -75,6 +76,8 @@ import {
 import { AdminGamificationSection } from './AdminGamificationSection';
 import { AdminQuestManagerSection } from './AdminQuestManagerSection';
 import { AdminMiniGameManagerSection } from './AdminMiniGameManagerSection';
+import { AdminStudentsSection } from './AdminStudentsSection';
+import { subscribeAllStudentEnrollments } from '../../firebase/studentAccessService';
 
 interface AdminDashboardShellProps {
   sessions: SavedSession[];
@@ -97,6 +100,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     groupTitle: 'Điều hành & Ngân hàng',
     items: [
       { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
+      { id: 'students', label: 'Học sinh & Thiết bị', icon: Users },
       { id: 'subjects', label: 'Quản lý môn học', icon: BookOpen },
       { id: 'exams', label: 'Quản lý bộ đề', icon: FileStack },
       { id: 'questions', label: 'Ngân hàng câu hỏi', icon: Database },
@@ -170,16 +174,23 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
   const [adminCloud, setAdminCloud] = useState<AdminCloudCollections>(EMPTY_ADMIN_CLOUD);
   const [cloudWriteState, setCloudWriteState] = useState<'idle' | 'saving' | 'error'>('idle');
   const [cloudWriteMessage, setCloudWriteMessage] = useState<string | null>(null);
+  const [pendingStudentsCount, setPendingStudentsCount] = useState<number>(0);
 
   const actorEmail = user?.email ?? 'suongdinh1502@gmail.com';
 
   // Live subscribe to ALL shared Cloud Firestore admin collections (no LocalStorage primary DB)
   useEffect(() => {
     if (!user || !user.emailVerified || !isOwner) return;
-    const unsub = subscribeAdminCollections((partial) => {
+    const unsubAdmin = subscribeAdminCollections((partial) => {
       setAdminCloud((prev) => ({ ...prev, ...partial }));
     });
-    return unsub;
+    const unsubStudents = subscribeAllStudentEnrollments((list) => {
+      setPendingStudentsCount(list.filter((s) => s.status === 'pending').length);
+    });
+    return () => {
+      unsubAdmin();
+      unsubStudents();
+    };
   }, [isOwner, user]);
 
   const { cms, data: effectiveData } = useMemo(
@@ -584,7 +595,12 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate flex-1">{item.label}</span>
+                  {item.id === 'students' && pendingStudentsCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[11px] font-extrabold leading-none">
+                      {pendingStudentsCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -734,6 +750,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           )}
 
           {activeSection === 'overview' && <AdminOverviewSection {...commonProps} />}
+          {activeSection === 'students' && <AdminStudentsSection />}
           {activeSection === 'subjects' && <AdminSubjectsSection {...commonProps} />}
           {activeSection === 'exams' && <AdminExamsSection {...commonProps} />}
           {activeSection === 'questions' && <AdminQuestionsSection {...commonProps} />}
