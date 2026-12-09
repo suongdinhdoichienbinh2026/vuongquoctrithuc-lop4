@@ -13,6 +13,14 @@ export const storage = getStorage(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
+export const GMAIL_SCOPES = ['https://www.googleapis.com/auth/gmail.send'] as const;
+
+export const ownerGmailProvider = new GoogleAuthProvider();
+ownerGmailProvider.setCustomParameters({ prompt: 'select_account' });
+for (const scope of GMAIL_SCOPES) {
+  ownerGmailProvider.addScope(scope);
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

@@ -6,18 +6,30 @@ import {
   Clock,
   Laptop,
   Lock,
+  Mail,
   MailPlus,
   MonitorSmartphone,
   RotateCcw,
   Search,
+  Send,
   ShieldCheck,
   Trash2,
   Unlock,
   Upload,
   UserCheck,
   Users,
+  X,
   XCircle,
 } from 'lucide-react';
+import { useAuth } from '../../firebase/authContext';
+import {
+  buildApprovalEmailPreview,
+  computeOneYearExpiryDate,
+  formatDateVi,
+  sendStudentApprovalEmail,
+  toVietnamDateInput,
+} from '../../firebase/gmailService';
+import { writeAdminLogDoc } from '../../firebase/sharedDbService';
 import {
   adminBulkUpsertWhitelist,
   adminDeleteStudentEnrollment,
@@ -34,6 +46,19 @@ import {
   subscribeAllStudentWhitelist,
   WhitelistUpsertInput,
 } from '../../firebase/studentAccessService';
+
+interface ApprovalModalState {
+  mode: 'approve_and_email' | 'resend_email';
+  uid?: string;
+  email: string;
+  studentName: string;
+  className: string;
+  registeredAtIso?: string;
+  expiresAtIso: string;
+  maxDevices: number;
+  enforceSingleSession: boolean;
+  isReactivate?: boolean;
+}
 
 type StudentSubTab = 'enrollments' | 'whitelist' | 'guide';
 type StatusFilter = 'all' | 'pending' | 'approved' | 'blocked';
@@ -52,6 +77,13 @@ function formatDateTimeVi(iso?: string): string {
 }
 
 export const AdminStudentsSection: React.FC = () => {
+  const {
+    hasGmailSendToken,
+    getGmailAccessToken,
+    clearGmailAccessToken,
+    connectGmailForSending,
+  } = useAuth();
+
   const [subTab, setSubTab] = useState<StudentSubTab>('enrollments');
   const [enrollments, setEnrollments] = useState<StudentEnrollmentRecord[]>([]);
   const [whitelist, setWhitelist] = useState<StudentWhitelistRecord[]>([]);
@@ -61,20 +93,27 @@ export const AdminStudentsSection: React.FC = () => {
   const [confirmDeleteUid, setConfirmDeleteUid] = useState<string | null>(null);
   const [bannerMsg, setBannerMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // Single whitelist form
+  // Explicit approval & Gmail confirmation modal state
+  const [approvalModal, setApprovalModal] = useState<ApprovalModalState | null>(null);
+  const [isConfirmingModal, setIsConfirmingModal] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [isConnectingGmail, setIsConnectingGmail] = useState(false);
+  const [emailedAtByEmail, setEmailedAtByEmail] = useState<Record<string, string>>({});
+
+  // Single whitelist form (defaults to 1-year validity from today)
   const [wlEmail, setWlEmail] = useState('');
   const [wlName, setWlName] = useState('');
   const [wlClass, setWlClass] = useState('');
   const [wlPhone, setWlPhone] = useState('');
   const [wlMaxDevices, setWlMaxDevices] = useState<number>(2);
   const [wlSingleSession, setWlSingleSession] = useState<boolean>(true);
-  const [wlExpires, setWlExpires] = useState('');
+  const [wlExpires, setWlExpires] = useState(() => computeOneYearExpiryDate());
   const [isSavingWl, setIsSavingWl] = useState(false);
 
-  // Bulk paste whitelist form
+  // Bulk paste whitelist form (defaults to 1-year validity from today)
   const [bulkText, setBulkText] = useState('');
   const [bulkMaxDevices, setBulkMaxDevices] = useState<number>(2);
-  const [bulkExpires, setBulkExpires] = useState('');
+  const [bulkExpires, setBulkExpires] = useState(() => computeOneYearExpiryDate());
   const [isBulkSaving, setIsBulkSaving] = useState(false);
 
   useEffect(() => {
@@ -157,6 +196,217 @@ export const AdminStudentsSection: React.FC = () => {
       setBusyId(null);
     }
   };
+
+  const handleConnectGmailNow = async () => {
+    setIsConnectingGmail(true);
+    setBannerMsg(null);
+    try {
+      const token = await connectGmailForSending();
+      if (token) {
+        setBannerMsg({
+          type: 'ok',
+          text: 'Đã kết nối Gmail thành công! Cô có thể duyệt học sinh và gửi email thông báo ngay.',
+        });
+      }
+    } catch (err) {
+      setBannerMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Không thể kết nối Gmail. Vui lòng thử lại.',
+      });
+    } finally {
+      setIsConnectingGmail(false);
+    }
+  };
+
+  const openApproveModal = (
+    student: StudentEnrollmentRecord,
+    mode: 'approve_and_email' | 'resend_email',
+  ) => {
+    const oneYearFromReg = computeOneYearExpiryDate(student.createdAtIso);
+    const defaultExpiry =
+      mode === 'approve_and_email'
+        ? student.expiresAtIso && !isEnrollmentExpired(student.expiresAtIso)
+          ? student.expiresAtIso
+          : oneYearFromReg
+        : student.expiresAtIso || oneYearFromReg;
+
+    setModalError(null);
+    setApprovalModal({
+      mode,
+      uid: student.uid,
+      email: student.email,
+      studentName: student.studentName,
+      className: student.className,
+      registeredAtIso: student.createdAtIso,
+      expiresAtIso: defaultExpiry,
+      maxDevices: student.maxDevices,
+      enforceSingleSession: student.enforceSingleSession,
+      isReactivate: student.status === 'suspended',
+    });
+  };
+
+  const openWhitelistEmailModal = (entry: StudentWhitelistRecord) => {
+    const defaultExpiry =
+      entry.expiresAtIso || computeOneYearExpiryDate(entry.createdAtIso);
+    setModalError(null);
+    setApprovalModal({
+      mode: 'resend_email',
+      email: entry.email,
+      studentName: entry.studentName || entry.email.split('@')[0] || 'Học sinh',
+      className: entry.className || '',
+      registeredAtIso: entry.createdAtIso,
+      expiresAtIso: defaultExpiry,
+      maxDevices: entry.maxDevices,
+      enforceSingleSession: entry.enforceSingleSession,
+    });
+  };
+
+  const sendApprovalEmailWithToken = async (modal: ApprovalModalState) => {
+    let token = getGmailAccessToken();
+    if (!token) {
+      token = await connectGmailForSending();
+    }
+    if (!token) {
+      throw new Error('Chưa cấp quyền gửi email qua Gmail (cửa sổ xác thực đã đóng).');
+    }
+
+    const emailParams = {
+      toEmail: modal.email,
+      studentName: modal.studentName,
+      className: modal.className || undefined,
+      registeredAtIso: modal.registeredAtIso,
+      expiresAtIso: modal.expiresAtIso,
+      maxDevices: modal.maxDevices,
+      enforceSingleSession: modal.enforceSingleSession,
+    };
+
+    try {
+      await sendStudentApprovalEmail(token, emailParams);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      if (code === 'GMAIL_TOKEN_EXPIRED' || code === 'GMAIL_TOKEN_MISSING') {
+        clearGmailAccessToken();
+        const refreshedToken = await connectGmailForSending();
+        if (!refreshedToken) {
+          throw new Error('Phiên gửi Gmail đã hết hạn và chưa được kết nối lại.');
+        }
+        await sendStudentApprovalEmail(refreshedToken, emailParams);
+      } else {
+        throw err;
+      }
+    }
+  };
+
+  const handleConfirmApproveAndSendEmail = async () => {
+    if (!approvalModal) return;
+    setIsConfirmingModal(true);
+    setModalError(null);
+    setBannerMsg(null);
+
+    const target = approvalModal;
+    let approvedInFirestore = false;
+
+    try {
+      if (target.mode === 'approve_and_email' && target.uid) {
+        await adminUpdateStudentEnrollment(
+          target.uid,
+          {
+            status: 'approved',
+            expiresAtIso: target.expiresAtIso,
+            maxDevices: target.maxDevices,
+          },
+          `Duyệt học sinh ${target.studentName} (${target.email}) — hạn đến ${formatDateVi(target.expiresAtIso)}`,
+        );
+        approvedInFirestore = true;
+      }
+
+      await sendApprovalEmailWithToken(target);
+
+      void writeAdminLogDoc({
+        section: 'Email thông báo',
+        action:
+          target.mode === 'approve_and_email'
+            ? 'Duyệt & gửi email tự động'
+            : 'Gửi email thông báo hạn dùng',
+        targetCollection: 'studentEnrollments',
+        targetId: target.uid || target.email,
+        detail: `Đã gửi email thông báo duyệt tài khoản tới ${target.email} (Học sinh: ${target.studentName}, hạn đến ${formatDateVi(target.expiresAtIso)})`,
+      });
+
+      setEmailedAtByEmail((prev) => ({
+        ...prev,
+        [target.email.toLowerCase()]: new Date().toISOString(),
+      }));
+      setApprovalModal(null);
+      setBannerMsg({
+        type: 'ok',
+        text:
+          target.mode === 'approve_and_email'
+            ? `Đã duyệt tài khoản ${target.studentName} (hạn đến ${formatDateVi(target.expiresAtIso)}) và gửi email thông báo tới ${target.email}.`
+            : `Đã gửi email thông báo duyệt & hạn dùng (đến ${formatDateVi(target.expiresAtIso)}) tới ${target.email}.`,
+      });
+    } catch (err) {
+      const errMsg =
+        err instanceof Error ? err.message : 'Không thể gửi email thông báo.';
+      if (approvedInFirestore) {
+        setApprovalModal(null);
+        setBannerMsg({
+          type: 'err',
+          text: `Tài khoản ${target.studentName} ĐÃ ĐƯỢC DUYỆT (hạn đến ${formatDateVi(target.expiresAtIso)}), nhưng chưa gửi được email: ${errMsg} Cô có thể bấm "Gửi email báo hạn" trên thẻ học sinh để thử lại.`,
+        });
+      } else {
+        setModalError(errMsg);
+      }
+    } finally {
+      setIsConfirmingModal(false);
+    }
+  };
+
+  const handleApproveOnlyWithoutEmail = async () => {
+    if (!approvalModal || approvalModal.mode !== 'approve_and_email' || !approvalModal.uid) {
+      return;
+    }
+    const target = approvalModal;
+    const targetUid = approvalModal.uid;
+    setIsConfirmingModal(true);
+    setModalError(null);
+    setBannerMsg(null);
+    try {
+      await adminUpdateStudentEnrollment(
+        targetUid,
+        {
+          status: 'approved',
+          expiresAtIso: target.expiresAtIso,
+          maxDevices: target.maxDevices,
+        },
+        `Duyệt học sinh ${target.studentName} (${target.email}) — hạn đến ${formatDateVi(target.expiresAtIso)} (không gửi email)`,
+      );
+      setApprovalModal(null);
+      setBannerMsg({
+        type: 'ok',
+        text: `Đã duyệt tài khoản ${target.studentName} với hạn sử dụng đến ${formatDateVi(target.expiresAtIso)} (chưa gửi email).`,
+      });
+    } catch (err) {
+      setModalError(
+        err instanceof Error ? err.message : 'Không thể duyệt tài khoản. Vui lòng thử lại.',
+      );
+    } finally {
+      setIsConfirmingModal(false);
+    }
+  };
+
+  const modalPreview = useMemo(() => {
+    if (!approvalModal) return null;
+    return buildApprovalEmailPreview({
+      toEmail: approvalModal.email,
+      studentName: approvalModal.studentName,
+      className: approvalModal.className || undefined,
+      registeredAtIso: approvalModal.registeredAtIso,
+      expiresAtIso: approvalModal.expiresAtIso,
+      maxDevices: approvalModal.maxDevices,
+      enforceSingleSession: approvalModal.enforceSingleSession,
+    });
+  }, [approvalModal]);
 
   const handleAddWhitelistSingle = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -321,6 +571,48 @@ export const AdminStudentsSection: React.FC = () => {
           </p>
           <p className="text-xs text-slate-600 mt-0.5">Đang tạm dừng truy cập</p>
         </button>
+      </div>
+
+      {/* Gmail Approval Email Status Strip */}
+      <div
+        className={`rounded-2xl border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          hasGmailSendToken
+            ? 'bg-emerald-50/80 border-emerald-200'
+            : 'bg-sky-50/80 border-sky-200'
+        }`}
+      >
+        <div className="flex items-start sm:items-center gap-3">
+          <div
+            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+              hasGmailSendToken
+                ? 'bg-emerald-100 text-emerald-700'
+                : 'bg-sky-100 text-sky-700'
+            }`}
+          >
+            <Mail className="w-4 h-4" />
+          </div>
+          <div className="space-y-0.5">
+            <p className="text-sm font-bold text-slate-900">
+              {hasGmailSendToken
+                ? 'Gmail gửi thông báo duyệt tài khoản: Đã sẵn sàng'
+                : 'Kết nối Gmail để tự động gửi email khi duyệt học sinh'}
+            </p>
+            <p className="text-xs text-slate-600">
+              Mỗi tài khoản duyệt mới tự động tính thời hạn <strong>1 năm kể từ ngày đăng ký</strong> và hiển thị khung xem trước email để cô xác nhận trước khi gửi.
+            </p>
+          </div>
+        </div>
+        {!hasGmailSendToken && (
+          <button
+            type="button"
+            disabled={isConnectingGmail}
+            onClick={() => void handleConnectGmailNow()}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>{isConnectingGmail ? 'Đang kết nối...' : 'Kết nối Gmail gửi email'}</span>
+          </button>
+        )}
       </div>
 
       {/* Feedback Banner */}
@@ -500,6 +792,17 @@ export const AdminStudentsSection: React.FC = () => {
                             <span>SĐT PH: <strong>{student.parentPhone}</strong></span>
                           )}
                           <span>Đăng ký: {formatDateTimeVi(student.createdAtIso)}</span>
+                          {student.expiresAtIso && (
+                            <span className="font-semibold text-sky-800">
+                              Hạn đến: {formatDateVi(student.expiresAtIso)}
+                            </span>
+                          )}
+                          {emailedAtByEmail[student.email.toLowerCase()] && (
+                            <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                              <Mail className="w-3 h-3" />
+                              Đã gửi email
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -509,22 +812,27 @@ export const AdminStudentsSection: React.FC = () => {
                           <button
                             type="button"
                             disabled={isBusy}
-                            onClick={() =>
-                              void runAction(
-                                student.uid,
-                                () =>
-                                  adminUpdateStudentEnrollment(
-                                    student.uid,
-                                    { status: 'approved' },
-                                    `Duyệt học sinh ${student.studentName} (${student.email})`,
-                                  ),
-                                `Đã duyệt tài khoản ${student.studentName}.`,
-                              )
-                            }
+                            onClick={() => openApproveModal(student, 'approve_and_email')}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                           >
                             <CheckCircle2 className="w-4 h-4" />
-                            <span>{student.status === 'suspended' ? 'Mở khóa' : 'Duyệt ngay'}</span>
+                            <span>
+                              {student.status === 'suspended'
+                                ? 'Mở khóa & Gửi email'
+                                : 'Duyệt (1 năm) & Gửi email'}
+                            </span>
+                          </button>
+                        )}
+
+                        {student.status === 'approved' && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => openApproveModal(student, 'resend_email')}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 hover:bg-sky-100 text-sky-800 text-xs font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            <Mail className="w-3.5 h-3.5" />
+                            <span>Gửi email báo hạn</span>
                           </button>
                         )}
 
@@ -902,7 +1210,7 @@ export const AdminStudentsSection: React.FC = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Hạn dùng
+                      Hạn dùng (1 năm)
                     </label>
                     <input
                       type="date"
@@ -969,7 +1277,7 @@ export const AdminStudentsSection: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Hạn dùng chung (tùy chọn)
+                    Hạn dùng chung (mặc định 1 năm)
                   </label>
                   <input
                     type="date"
@@ -1037,11 +1345,32 @@ export const AdminStudentsSection: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
                           <span>Giới hạn: {entry.maxDevices} máy</span>
                           <span>{entry.enforceSingleSession ? '1 phiên cùng lúc' : 'Nhiều phiên'}</span>
-                          {entry.expiresAtIso && <span>Hạn: {entry.expiresAtIso}</span>}
+                          {entry.expiresAtIso && (
+                            <span className="font-semibold text-sky-800">
+                              Hạn đến: {formatDateVi(entry.expiresAtIso)}
+                            </span>
+                          )}
+                          {emailedAtByEmail[entry.email.toLowerCase()] && (
+                            <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                              <Mail className="w-3 h-3" />
+                              Đã gửi email
+                            </span>
+                          )}
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
+                        {entry.active && (
+                          <button
+                            type="button"
+                            onClick={() => openWhitelistEmailModal(entry)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 border border-sky-200 hover:bg-sky-100 text-sky-800 text-xs font-bold cursor-pointer"
+                            title="Xem trước & gửi email thông báo duyệt tài khoản"
+                          >
+                            <Mail className="w-3.5 h-3.5" />
+                            <span>Gửi email</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() =>
@@ -1113,6 +1442,212 @@ export const AdminStudentsSection: React.FC = () => {
               <strong>Học sinh &amp; Thiết bị</strong> và bấm <strong>Đặt lại toàn bộ máy (Reset)</strong> (hoặc gỡ bớt 1 máy cũ) — máy mới của học sinh sẽ tự động mở khóa ngay lập tức.
             </li>
           </ol>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* EXPLICIT CONFIRMATION DIALOG: APPROVE (1 YEAR) & SEND GMAIL EMAIL */}
+      {/* ================================================================= */}
+      {approvalModal && modalPreview && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="approval-email-modal-title"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-white border border-slate-200 rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4 bg-slate-50/80">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-sky-700">
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>
+                    {approvalModal.mode === 'approve_and_email'
+                      ? 'Xác nhận duyệt tài khoản & Gửi email thông báo'
+                      : 'Xác nhận gửi email thông báo thời hạn tài khoản'}
+                  </span>
+                </div>
+                <h3
+                  id="approval-email-modal-title"
+                  className="font-display text-lg font-extrabold text-slate-950"
+                >
+                  {approvalModal.studentName}
+                  {approvalModal.className ? ` · Lớp ${approvalModal.className}` : ''}
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={isConfirmingModal}
+                onClick={() => setApprovalModal(null)}
+                className="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer disabled:opacity-50"
+                aria-label="Đóng hộp thoại"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 overflow-y-auto space-y-5">
+              {/* Recipient + Validity Settings */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">
+                  <span className="font-bold uppercase tracking-wide text-slate-500 text-[11px]">
+                    Người nhận (Gmail học sinh)
+                  </span>
+                  <p className="font-mono font-bold text-slate-900 text-sm break-all">
+                    {approvalModal.email}
+                  </p>
+                  <p className="text-slate-600">
+                    Ngày đăng ký:{' '}
+                    <strong>
+                      {formatDateVi(toVietnamDateInput(approvalModal.registeredAtIso))}
+                    </strong>
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-sky-50/70 border border-sky-200 p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="modal-expiry-date"
+                      className="font-bold uppercase tracking-wide text-sky-900 text-[11px]"
+                    >
+                      Hạn sử dụng (1 năm)
+                    </label>
+                    <button
+                      type="button"
+                      disabled={isConfirmingModal}
+                      onClick={() =>
+                        setApprovalModal((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                expiresAtIso: computeOneYearExpiryDate(prev.registeredAtIso),
+                              }
+                            : prev,
+                        )
+                      }
+                      className="text-[11px] font-bold text-sky-700 hover:underline cursor-pointer"
+                    >
+                      Đặt lại đúng 1 năm
+                    </button>
+                  </div>
+                  <input
+                    id="modal-expiry-date"
+                    type="date"
+                    disabled={isConfirmingModal}
+                    value={approvalModal.expiresAtIso}
+                    onChange={(e) =>
+                      setApprovalModal((prev) =>
+                        prev ? { ...prev, expiresAtIso: e.target.value } : prev,
+                      )
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-sky-300 bg-white text-sm font-bold text-slate-900 focus:border-sky-600 focus:outline-none"
+                  />
+                  {approvalModal.mode === 'approve_and_email' && (
+                    <div className="flex items-center justify-between pt-0.5">
+                      <span className="font-semibold text-slate-700">Giới hạn máy:</span>
+                      <div className="inline-flex rounded-lg overflow-hidden border border-slate-300 bg-white">
+                        {[1, 2].map((num) => (
+                          <button
+                            key={num}
+                            type="button"
+                            disabled={isConfirmingModal}
+                            onClick={() =>
+                              setApprovalModal((prev) =>
+                                prev ? { ...prev, maxDevices: num } : prev,
+                              )
+                            }
+                            className={`px-2.5 py-0.5 font-bold cursor-pointer ${
+                              approvalModal.maxDevices === num
+                                ? 'bg-sky-600 text-white'
+                                : 'text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            {num} máy
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Email Preview */}
+              <div className="space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                  Xem trước email sẽ gửi từ Gmail giáo viên
+                </p>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-slate-200 bg-white text-xs space-y-1">
+                    <div>
+                      <span className="text-slate-500 font-semibold">Tiêu đề: </span>
+                      <span className="font-bold text-slate-900">{modalPreview.subject}</span>
+                    </div>
+                  </div>
+                  <pre className="p-4 text-xs sm:text-[13px] text-slate-800 whitespace-pre-wrap font-sans leading-relaxed max-h-56 overflow-y-auto">
+                    {modalPreview.plainPreview}
+                  </pre>
+                </div>
+              </div>
+
+              {!hasGmailSendToken && (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 font-medium">
+                  Khi bấm xác nhận gửi email, trình duyệt sẽ mở cửa sổ Google để cô xác nhận quyền gửi email từ Gmail quản trị.
+                </div>
+              )}
+
+              {modalError && (
+                <div
+                  role="alert"
+                  className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-rose-900 flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer Actions */}
+            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={isConfirmingModal}
+                onClick={() => setApprovalModal(null)}
+                className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-bold cursor-pointer disabled:opacity-50"
+              >
+                Hủy
+              </button>
+
+              {approvalModal.mode === 'approve_and_email' && (
+                <button
+                  type="button"
+                  disabled={isConfirmingModal}
+                  onClick={() => void handleApproveOnlyWithoutEmail()}
+                  className="px-4 py-2.5 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-800 text-sm font-bold cursor-pointer disabled:opacity-50"
+                >
+                  Chỉ duyệt (không gửi email)
+                </button>
+              )}
+
+              <button
+                type="button"
+                disabled={isConfirmingModal}
+                onClick={() => void handleConfirmApproveAndSendEmail()}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold shadow-xs cursor-pointer disabled:opacity-60"
+              >
+                <Send className="w-4 h-4" />
+                <span>
+                  {isConfirmingModal
+                    ? 'Đang xử lý & gửi email...'
+                    : approvalModal.mode === 'approve_and_email'
+                      ? approvalModal.isReactivate
+                        ? 'Xác nhận mở khóa & Gửi email'
+                        : 'Xác nhận duyệt & Gửi email'
+                      : 'Xác nhận gửi email'}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

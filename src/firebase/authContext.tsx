@@ -7,6 +7,7 @@ import React, {
   useRef,
 } from 'react';
 import {
+  GoogleAuthProvider,
   User,
   browserPopupRedirectResolver,
   getRedirectResult,
@@ -26,6 +27,7 @@ import {
   auth,
   db,
   googleProvider,
+  ownerGmailProvider,
   OWNER_EMAIL,
   OperationType,
   handleFirestoreError,
@@ -85,7 +87,12 @@ interface AuthContextValue {
   authErrorCode: string | null;
   clearAuthError: () => void;
   signInWithGoogle: () => Promise<void>;
+  signInWithGoogleAsOwner: () => Promise<void>;
   signInWithGoogleRedirect: () => Promise<void>;
+  hasGmailSendToken: boolean;
+  getGmailAccessToken: () => string | null;
+  clearGmailAccessToken: () => void;
+  connectGmailForSending: () => Promise<string | null>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   submitRegistration: (data: {
@@ -174,6 +181,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [connectionState, setConnectionState] = useState<ConnectionState>('checking');
   const [authError, setAuthError] = useState<string | null>(null);
   const [authErrorCode, setAuthErrorCode] = useState<string | null>(null);
+  const [hasGmailSendToken, setHasGmailSendToken] = useState<boolean>(false);
+
+  // Strictly in-memory Gmail OAuth access token (never stored in localStorage/sessionStorage)
+  const cachedGmailTokenRef = useRef<string | null>(null);
 
   const currentDeviceId = getOrCreateDeviceId();
   const currentTabSessionId = getOrCreateTabSessionId();
@@ -191,15 +202,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Complete any pending Google Redirect sign-in on mount
   useEffect(() => {
     let active = true;
-    getRedirectResult(auth, browserPopupRedirectResolver).catch((error) => {
-      if (!active) return;
-      const formatted = formatFirebaseAuthError(error);
-      if (formatted) {
-        console.error('Google Redirect Sign-In error:', formatted.code, error);
-        setAuthErrorCode(formatted.code);
-        setAuthError(formatted.message);
-      }
-    });
+    getRedirectResult(auth, browserPopupRedirectResolver)
+      .then((cred) => {
+        if (!active || !cred) return;
+        if (isAuthorizedOwnerAccount(cred.user)) {
+          const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+          if (oauthCred?.accessToken) {
+            cachedGmailTokenRef.current = oauthCred.accessToken;
+            setHasGmailSendToken(true);
+          }
+        }
+      })
+      .catch((error) => {
+        if (!active) return;
+        const formatted = formatFirebaseAuthError(error);
+        if (formatted) {
+          console.error('Google Redirect Sign-In error:', formatted.code, error);
+          setAuthErrorCode(formatted.code);
+          setAuthError(formatted.message);
+        }
+      });
     return () => {
       active = false;
     };
@@ -275,6 +297,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ensuredProfileUidRef.current = null;
 
       if (!nextUser) {
+        cachedGmailTokenRef.current = null;
+        setHasGmailSendToken(false);
         setUser(null);
         setProfile(null);
         setEnrollment(null);
@@ -285,6 +309,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (!nextUser.emailVerified || !nextUser.email) {
+        cachedGmailTokenRef.current = null;
+        setHasGmailSendToken(false);
         setUser(nextUser);
         setProfile(null);
         setEnrollment(null);
@@ -316,7 +342,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
-      // Verified student account — enrollment listener effect takes over
+      // Verified student account — never hold Gmail send token; enrollment listener takes over
+      cachedGmailTokenRef.current = null;
+      setHasGmailSendToken(false);
       setIsOwner(false);
       setAccessStatus('loading');
       setAuthReady(true);
@@ -529,6 +557,69 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [isSigningIn]);
 
+  const signInWithGoogleAsOwner = useCallback(async () => {
+    if (isSigningIn) return;
+    setIsSigningIn(true);
+    setAuthError(null);
+    setAuthErrorCode(null);
+    try {
+      const result = await signInWithPopup(
+        auth,
+        ownerGmailProvider,
+        browserPopupRedirectResolver,
+      );
+      if (isAuthorizedOwnerAccount(result.user)) {
+        const oauthCred = GoogleAuthProvider.credentialFromResult(result);
+        if (oauthCred?.accessToken) {
+          cachedGmailTokenRef.current = oauthCred.accessToken;
+          setHasGmailSendToken(true);
+        }
+      }
+    } catch (error) {
+      const formatted = formatFirebaseAuthError(error);
+      if (formatted) {
+        console.error('Owner Google Popup Sign-In error:', formatted.code, error);
+        setAuthErrorCode(formatted.code);
+        setAuthError(formatted.message);
+      }
+    } finally {
+      setIsSigningIn(false);
+    }
+  }, [isSigningIn]);
+
+  const connectGmailForSending = useCallback(async (): Promise<string | null> => {
+    try {
+      const result = await signInWithPopup(
+        auth,
+        ownerGmailProvider,
+        browserPopupRedirectResolver,
+      );
+      if (!isAuthorizedOwnerAccount(result.user)) {
+        return null;
+      }
+      const oauthCred = GoogleAuthProvider.credentialFromResult(result);
+      const token = oauthCred?.accessToken ?? null;
+      if (token) {
+        cachedGmailTokenRef.current = token;
+        setHasGmailSendToken(true);
+      }
+      return token;
+    } catch (error) {
+      const formatted = formatFirebaseAuthError(error);
+      if (formatted) {
+        throw new Error(formatted.message);
+      }
+      return null;
+    }
+  }, []);
+
+  const getGmailAccessToken = useCallback(() => cachedGmailTokenRef.current, []);
+
+  const clearGmailAccessToken = useCallback(() => {
+    cachedGmailTokenRef.current = null;
+    setHasGmailSendToken(false);
+  }, []);
+
   const signInWithGoogleRedirect = useCallback(async () => {
     if (isSigningIn) return;
     setIsSigningIn(true);
@@ -550,6 +641,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signOut = useCallback(async () => {
     setAuthError(null);
     setAuthErrorCode(null);
+    cachedGmailTokenRef.current = null;
+    setHasGmailSendToken(false);
     hasClaimedSessionRef.current = false;
     bindingInFlightRef.current = false;
     await firebaseSignOut(auth);
@@ -649,7 +742,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         authErrorCode,
         clearAuthError,
         signInWithGoogle,
+        signInWithGoogleAsOwner,
         signInWithGoogleRedirect,
+        hasGmailSendToken,
+        getGmailAccessToken,
+        clearGmailAccessToken,
+        connectGmailForSending,
         signOut,
         refreshProfile,
         submitRegistration,

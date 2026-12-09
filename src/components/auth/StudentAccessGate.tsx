@@ -16,6 +16,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/authContext';
+import { formatDateVi } from '../../firebase/gmailService';
 
 interface StudentAccessGateProps {
   onOpenAdmin: () => void;
@@ -492,7 +493,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
         </h1>
         <p className="text-sm text-slate-600 leading-relaxed">
           {kind === 'expired'
-            ? `Tài khoản ${enrollment?.email || ''} đã hết hạn vào ngày ${enrollment?.expiresAtIso || ''}. Vui lòng liên hệ cô giáo để gia hạn.`
+            ? `Tài khoản ${enrollment?.email || ''} đã hết hạn vào ngày ${formatDateVi(enrollment?.expiresAtIso)}. Vui lòng liên hệ cô giáo để gia hạn.`
             : `Tài khoản ${enrollment?.email || ''} hiện đang được giáo viên tạm khóa. Vui lòng liên hệ cô giáo để mở lại quyền truy cập.`}
         </p>
       </div>

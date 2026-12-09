@@ -25,7 +25,7 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
     isSigningIn,
     authError,
     authErrorCode,
-    signInWithGoogle,
+    signInWithGoogleAsOwner,
     signInWithGoogleRedirect,
     signOut,
   } = useAuth();
@@ -109,7 +109,7 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
               <button
                 type="button"
                 disabled={isSigningIn}
-                onClick={() => void signInWithGoogle()}
+                onClick={() => void signInWithGoogleAsOwner()}
                 className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm sm:text-base font-semibold transition-colors cursor-pointer disabled:opacity-60"
               >
                 <LogIn className="w-4 h-4" />
