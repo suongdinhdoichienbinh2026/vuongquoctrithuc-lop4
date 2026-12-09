@@ -124,7 +124,7 @@ export function buildApprovalEmailPreview(params: ApprovalEmailParams): {
   const plainPreview = [
     `Xin chào phụ huynh và em ${studentDisplay},`,
     '',
-    'Tài khoản học tập trên website Vương Quốc Tri Thức Lớp 4 của em đã được giáo viên phê duyệt thành công.',
+    'Tài khoản học tập trên website Vương Quốc Tri Thức Lớp 4 của em đã được Admin phê duyệt thành công.',
     '',
     `• Tài khoản đăng nhập (Gmail): ${params.toEmail}`,
     `• Ngày đăng ký: ${regDateVi}`,
@@ -135,7 +135,7 @@ export function buildApprovalEmailPreview(params: ApprovalEmailParams): {
     `• Đường dẫn vào học: ${portalUrl}`,
     '',
     'Chúc em học tập vui vẻ, tự tin chinh phục điểm 10!',
-    'Giáo viên quản trị — Vương Quốc Tri Thức (Fb Sương Bạch)',
+    'Admin Đội Chiến binh — Vương Quốc Tri Thức (Fb Sương Bạch)',
   ].join('\n');
 
   const safeStudent = escapeHtml(studentDisplay);
@@ -169,13 +169,13 @@ export function buildApprovalEmailPreview(params: ApprovalEmailParams): {
             <td style="padding:26px 28px;font-size:15px;line-height:1.65;color:#1e293b;">
               <p style="margin:0 0 14px;">Xin chào phụ huynh và em <strong>${safeStudent}</strong>,</p>
               <p style="margin:0 0 18px;">
-                Tài khoản học tập của em trên website <strong>Vương Quốc Tri Thức Lớp 4</strong> đã được giáo viên phê duyệt thành công. Em có thể đăng nhập bằng Google để bắt đầu ôn luyện ngay từ bây giờ.
+                Tài khoản học tập trên website <strong>Vương Quốc Tri Thức Lớp 4</strong> của em đã được <strong>Admin</strong> phê duyệt thành công. Em có thể đăng nhập bằng Google để bắt đầu ôn luyện ngay từ bây giờ.
               </p>
 
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin:0 0 22px;">
                 <tr>
                   <td style="padding:16px 18px;font-size:14px;line-height:1.7;">
-                    <div><strong>Gmail đăng nhập:</strong> ${safeEmail}</div>
+                    <div><strong>Tài khoản đăng nhập (Gmail):</strong> ${safeEmail}</div>
                     <div><strong>Ngày đăng ký:</strong> ${safeRegDate}</div>
                     <div><strong>Thời hạn sử dụng (1 năm):</strong> <span style="color:#0369a1;font-weight:700;">Đến hết ngày ${safeExpDate}</span></div>
                     <div><strong>Quy định thiết bị:</strong> ${escapeHtml(deviceRule)}</div>
@@ -190,16 +190,17 @@ export function buildApprovalEmailPreview(params: ApprovalEmailParams): {
               </div>
 
               <p style="margin:0 0 8px;font-size:13px;color:#475569;">
-                Đường dẫn trực tiếp: <a href="${safeUrl}" style="color:#0284c7;">${safeUrl}</a>
+                Đường dẫn vào học: <a href="${safeUrl}" style="color:#0284c7;">${safeUrl}</a>
               </p>
               <p style="margin:0;font-size:13px;color:#475569;">
-                Lưu ý: Nếu em đổi máy mới hoặc cài lại trình duyệt và gặp thông báo giới hạn thiết bị, phụ huynh vui lòng nhắn giáo viên để được đặt lại thiết bị.
+                Lưu ý: Nếu em đổi máy mới hoặc cài lại trình duyệt và gặp thông báo giới hạn thiết bị, phụ huynh vui lòng nhắn Admin để được đặt lại thiết bị.
               </p>
             </td>
           </tr>
           <tr>
-            <td style="padding:16px 28px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
-              Chúc em học tập vui vẻ và chinh phục điểm 10! — <strong>Vương Quốc Tri Thức (Fb Sương Bạch)</strong>
+            <td style="padding:16px 28px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;line-height:1.6;">
+              Chúc em học tập vui vẻ, tự tin chinh phục điểm 10!<br />
+              <strong>Admin Đội Chiến binh — Vương Quốc Tri Thức (Fb Sương Bạch)</strong>
             </td>
           </tr>
         </table>
