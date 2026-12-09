@@ -1,27 +1,29 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
-  Play,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Compass,
+  FileSpreadsheet,
+  Headphones,
+  Image as ImageIcon,
+  Layers,
+  Link2,
+  ListOrdered,
+  Map as MapIcon,
   RotateCcw,
+  Search,
   Shuffle,
+  SlidersHorizontal,
+  Sparkles,
+  Trophy,
   Volume2,
   VolumeX,
-  BookOpen,
-  Layers,
-  FileSpreadsheet,
-  CheckCircle2,
-  Trophy,
-  GraduationCap,
-  Clock,
-  Headphones,
-  ListOrdered,
-  Link2,
-  Image as ImageIcon,
-  Sparkles,
+  X,
   Calculator,
-  Compass,
-  SlidersHorizontal,
-  Map as MapIcon,
 } from 'lucide-react';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { MockExamTimerConfig } from '../../firebase/progressService';
@@ -33,16 +35,12 @@ import {
 } from '../../types/curriculum';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
 import { audioManager } from '../../game/audioManager';
-import { useGameSettings } from '../../game/gameSettingsContext';
 import { getKingdomTheme } from '../../game/kingdomThemes';
-import { CharacterAvatar } from '../../game/svg/CharacterAvatar';
-import {
-  GameControlPanelDialog,
-  GameProgressBar,
-} from '../../game/ui/GameDesignSystem';
+import { GameControlPanelDialog } from '../../game/ui/GameDesignSystem';
 import { useQuests } from '../../game/quests/questContext';
 import { buildKingdomAdventureMap } from '../../game/quests/questEngine';
 import { KingdomAdventureMap } from './KingdomAdventureMap';
+import { SubjectBannerCard } from './SubjectBannerCard';
 
 type CatalogTabMode = 'adventure' | PracticeMode;
 
@@ -105,25 +103,66 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     getQuestionsByTopic,
     getTopicsBySubject,
   } = useSharedCurriculum();
-  const { settings } = useGameSettings();
   const { evaluateQuests } = useQuests();
-  const [activeMode, setActiveMode] = useState<CatalogTabMode>(
-    initialCatalogMode ?? 'adventure',
+
+  // Only open a picker list when the student actively chooses Bộ đề / Chuyên đề / Bài học
+  // (or arrives from a Quest targeting a specific practice mode).
+  const [pickerMode, setPickerMode] = useState<PracticeMode | null>(
+    initialCatalogMode && initialCatalogMode !== 'adventure' ? initialCatalogMode : null,
   );
-  React.useEffect(() => {
-    if (initialCatalogMode) setActiveMode(initialCatalogMode);
-  }, [initialCatalogMode]);
+  const [showAdventureMap, setShowAdventureMap] = useState<boolean>(
+    initialCatalogMode === 'adventure',
+  );
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedTopicFilter, setSelectedTopicFilter] = useState<string>('all');
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    if (initialCatalogMode === 'adventure') {
+      setShowAdventureMap(true);
+      setPickerMode(null);
+    } else if (initialCatalogMode) {
+      setShowAdventureMap(false);
+      setPickerMode(initialCatalogMode);
+    } else {
+      setShowAdventureMap(false);
+      setPickerMode(null);
+    }
+  }, [initialCatalogMode]);
+
+  // Reset search & topic filter when switching subject or picker category
+  useEffect(() => {
+    setSearchQuery('');
+    setSelectedTopicFilter('all');
+  }, [selectedSubjectId, pickerMode]);
+
+  // Close picker modal cleanly on Escape key
+  useEffect(() => {
+    if (!pickerMode) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPickerMode(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pickerMode]);
+
   const subject = getSubjectMeta(selectedSubjectId);
   const kingdomTheme = getKingdomTheme(subject.id);
 
   const exams = getExamsBySubject(subject.id);
   const topics = getTopicsBySubject(subject.id);
   const subjectLessons = getLessonsBySubject(subject.id);
+  const subjectQuestions = useMemo(
+    () => ALL_QUESTIONS.filter((q) => q.subjectId === subject.id),
+    [ALL_QUESTIONS, subject.id],
+  );
   const adminDurationOverride = mockTimerConfig[subject.id];
   const isMockMode = studyMode === 'mock_exam';
 
-  const adventureMapData = React.useMemo(() => {
+  const adventureMapData = useMemo(() => {
+    if (!showAdventureMap) return null;
     const { allQuests } = evaluateQuests(sessions, wrongBank);
     return buildKingdomAdventureMap({
       subjectId: subject.id,
@@ -139,6 +178,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     evaluateQuests,
     exams,
     sessions,
+    showAdventureMap,
     subject.id,
     subjectLessons,
     topics,
@@ -155,6 +195,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     totalSubjectTargets > 0
       ? Math.min(100, Math.round((uniqueCompletedTargets / totalSubjectTargets) * 100))
       : 0;
+
+  // Latest in-progress draft for the currently selected subject
+  const latestSubjectDraft = useMemo(() => {
+    const drafts = sessions
+      .filter((s) => s.status === 'in_progress' && s.subjectId === subject.id)
+      .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+    return drafts[0] ?? null;
+  }, [sessions, subject.id]);
 
   const findDraftForTarget = (mode: PracticeMode, targetId: string) =>
     sessions.find(
@@ -177,6 +225,88 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return matches.reduce((best, cur) =>
       cur.accuracyPercent > best.accuracyPercent ? cur : best,
     );
+  };
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const filteredExams = useMemo(() => {
+    if (!normalizedQuery) return exams;
+    return exams.filter(
+      (exam) =>
+        exam.title.toLowerCase().includes(normalizedQuery) ||
+        exam.code.toLowerCase().includes(normalizedQuery),
+    );
+  }, [exams, normalizedQuery]);
+
+  const filteredTopics = useMemo(() => {
+    if (!normalizedQuery) return topics;
+    return topics.filter(
+      (topic) =>
+        topic.title.toLowerCase().includes(normalizedQuery) ||
+        topic.description.toLowerCase().includes(normalizedQuery),
+    );
+  }, [normalizedQuery, topics]);
+
+  const filteredLessonGroups = useMemo(() => {
+    const targetTopics =
+      selectedTopicFilter === 'all'
+        ? topics
+        : topics.filter((t) => t.id === selectedTopicFilter);
+
+    return targetTopics
+      .map((topic) => {
+        const lessons = getLessonsByTopic(topic.id).filter((lesson) => {
+          if (!normalizedQuery) return true;
+          return (
+            lesson.title.toLowerCase().includes(normalizedQuery) ||
+            lesson.summary.toLowerCase().includes(normalizedQuery) ||
+            topic.title.toLowerCase().includes(normalizedQuery)
+          );
+        });
+        return { topic, lessons };
+      })
+      .filter((group) => group.lessons.length > 0);
+  }, [getLessonsByTopic, normalizedQuery, selectedTopicFilter, topics]);
+
+  const totalFilteredLessons = useMemo(
+    () => filteredLessonGroups.reduce((sum, g) => sum + g.lessons.length, 0),
+    [filteredLessonGroups],
+  );
+
+  const openPicker = (mode: PracticeMode) => {
+    audioManager.play('click');
+    setShowAdventureMap(false);
+    setPickerMode(mode);
+  };
+
+  const launchItem = (params: {
+    mode: PracticeMode;
+    durationMinutes: number;
+    targetId: string;
+    targetTitle: string;
+    questionIds: string[];
+    draft: SavedSession | undefined;
+    best: SavedSession | null;
+    forceFresh?: boolean;
+  }) => {
+    if (params.questionIds.length === 0) return;
+    audioManager.play('portal');
+    setPickerMode(null);
+    if (params.draft && !params.forceFresh) {
+      onResumeSession(params.draft);
+      return;
+    }
+    onStartPractice({
+      mode: params.mode,
+      studyMode,
+      durationMinutes: params.durationMinutes,
+      subjectId: subject.id,
+      targetId: params.targetId,
+      targetTitle: `${subject.name} — ${params.targetTitle}`,
+      questionIds: params.questionIds,
+      shuffleQuestions: Boolean(params.draft || params.best),
+      forceShuffleOptions: Boolean(params.draft || params.best),
+    });
   };
 
   const renderEmptyIslandState = (scopeLabel: string) => {
@@ -232,90 +362,140 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         : [];
 
     return (
-      <section className="game-surface rounded-3xl p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-2 max-w-2xl">
-            <p className={`text-sm font-extrabold uppercase tracking-wider ${subject.accentTextClass}`}>
-              {kingdomTheme.kingdomEnglish} · {subject.islandName} · Đã sẵn sàng
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
-              Chưa có {scopeLabel} nào cho môn {subject.name}
-            </h2>
-            <p className="text-base text-slate-700 leading-relaxed">
-              Hòn đảo {subject.name} và toàn bộ các dạng bài tương tác đã được thiết lập sẵn. Giáo viên có thể nhập ngân hàng câu hỏi bằng file Word/PDF hoặc thêm trực tiếp trong Khu vực Quản trị.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onBackToMap}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm sm:text-base font-bold whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Quay lại Bản đồ đảo</span>
-          </button>
+      <div className="rounded-2xl bg-slate-50 border border-slate-200 p-6 space-y-5 text-center sm:text-left">
+        <div className="space-y-2">
+          <p className={`text-sm font-bold ${subject.accentTextClass}`}>
+            {kingdomTheme.kingdomVietnamese}
+          </p>
+          <h3 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
+            Chưa có {scopeLabel} nào cho môn {subject.name}
+          </h3>
+          <p className="text-base text-slate-700 leading-relaxed">
+            Nội dung môn {subject.name} sẽ xuất hiện ngay khi giáo viên bổ sung câu hỏi trong Khu vực Quản trị.
+          </p>
         </div>
 
         {capabilities.length > 0 && (
-          <div className="space-y-3 pt-2 border-t border-slate-200">
-            <p className="text-sm font-bold text-slate-700">
-              Các dạng bài tương tác đã sẵn sàng trên {subject.islandName}:
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {capabilities.map((cap) => {
-                const Icon = cap.icon;
-                return (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+            {capabilities.map((cap) => {
+              const Icon = cap.icon;
+              return (
+                <div
+                  key={cap.title}
+                  className="rounded-xl border border-slate-200 bg-white p-3.5 flex items-start gap-3 text-left"
+                >
                   <div
-                    key={cap.title}
-                    className={`rounded-2xl border-2 ${subject.accentBorderClass} ${subject.accentSoftBgClass} p-4 space-y-2`}
+                    className={`w-9 h-9 rounded-lg ${subject.accentBgClass} text-white flex items-center justify-center shrink-0`}
                   >
-                    <div
-                      className={`w-10 h-10 rounded-xl ${subject.accentBgClass} text-white flex items-center justify-center`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <h3 className="font-display text-base font-extrabold text-slate-950">
-                      {cap.title}
-                    </h3>
-                    <p className="text-sm text-slate-700 leading-relaxed">
-                      {cap.desc}
-                    </p>
+                    <Icon className="w-4 h-4" />
                   </div>
-                );
-              })}
-            </div>
+                  <div>
+                    <p className="font-display text-sm font-extrabold text-slate-950">
+                      {cap.title}
+                    </p>
+                    <p className="text-xs text-slate-600 leading-relaxed mt-0.5">{cap.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
-      </section>
+      </div>
     );
   };
 
+  const entryCards: Array<{
+    mode: PracticeMode;
+    icon: React.ComponentType<{ className?: string }>;
+    title: string;
+    countLabel: string;
+    description: string;
+    ctaLabel: string;
+    disabled: boolean;
+  }> = [
+    {
+      mode: 'exam',
+      icon: FileSpreadsheet,
+      title: 'Bộ đề ôn tập',
+      countLabel: `${exams.length} bộ đề`,
+      description: 'Chọn đề ôn tập hoặc đề kiểm tra chuẩn lớp 4 để làm trọn vẹn một lượt.',
+      ctaLabel: 'Chọn bộ đề',
+      disabled: exams.length === 0,
+    },
+    {
+      mode: 'topic',
+      icon: Layers,
+      title: 'Theo Chuyên đề',
+      countLabel: `${topics.length} chuyên đề`,
+      description: 'Ôn tổng hợp toàn bộ câu hỏi trọng tâm theo từng chủ đề của môn học.',
+      ctaLabel: 'Chọn chuyên đề',
+      disabled: topics.length === 0,
+    },
+    {
+      mode: 'lesson',
+      icon: BookOpen,
+      title: 'Theo Bài học',
+      countLabel: `${subjectLessons.length} bài học`,
+      description: 'Chọn đúng bài học theo sách giáo khoa để luyện chắc từng phần kiến thức.',
+      ctaLabel: 'Chọn bài học',
+      disabled: subjectLessons.length === 0,
+    },
+  ];
+
+  const pickerTitle =
+    pickerMode === 'exam'
+      ? `Chọn Bộ đề — ${subject.name}`
+      : pickerMode === 'topic'
+        ? `Chọn Chuyên đề — ${subject.name}`
+        : `Chọn Bài học — ${subject.name}`;
+
+  const pickerCountText =
+    pickerMode === 'exam'
+      ? `${filteredExams.length}/${exams.length} bộ đề`
+      : pickerMode === 'topic'
+        ? `${filteredTopics.length}/${topics.length} chuyên đề`
+        : `${totalFilteredLessons}/${subjectLessons.length} bài học`;
+
+  const showSearchInput =
+    (pickerMode === 'exam' && exams.length > 6) ||
+    (pickerMode === 'topic' && topics.length > 6) ||
+    (pickerMode === 'lesson' && subjectLessons.length > 6);
+
   return (
-    <div className="space-y-8 animate-page-reveal">
-      {/* Top Breadcrumb & Practice Preferences */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6 animate-page-reveal">
+      {/* Row 1: Compact Top Breadcrumb & Practice Preferences */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => {
             audioManager.play('click');
-            onBackToMap();
+            if (showAdventureMap) {
+              setShowAdventureMap(false);
+            } else {
+              onBackToMap();
+            }
           }}
           className="inline-flex items-center gap-2 text-base font-bold text-slate-700 hover:text-slate-950 cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5" />
-          <span>Quay lại Bản đồ {SUBJECTS.length} vương quốc</span>
+          <span>
+            {showAdventureMap
+              ? 'Quay lại chọn nhanh bài học'
+              : `Quay lại Bản đồ ${SUBJECTS.length} vương quốc`}
+          </span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => {
               audioManager.play('click');
               onToggleShuffle();
             }}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
               shuffleOptions
-                ? 'bg-sky-50 border-sky-400 text-sky-900'
-                : 'bg-white border-slate-300 text-slate-700'
+                ? 'bg-sky-50 border-sky-300 text-sky-900'
+                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
             }`}
           >
             <Shuffle className="w-4 h-4" />
@@ -325,10 +505,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           <button
             type="button"
             onClick={onToggleSound}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
               soundEnabled
-                ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
-                : 'bg-white border-slate-300 text-slate-700'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
             }`}
           >
             {soundEnabled ? (
@@ -345,7 +525,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               audioManager.play('click');
               setSettingsOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold whitespace-nowrap cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4 text-sky-700" />
             <span>Tùy chỉnh</span>
@@ -355,22 +535,28 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
       <GameControlPanelDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
-      {/* Subject Switcher Tabs */}
-      <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+      {/* Row 2: Subject Switcher Tabs */}
+      <div
+        role="tablist"
+        aria-label="Chọn môn học"
+        className="flex items-center gap-2 overflow-x-auto pb-1"
+      >
         {SUBJECTS.map((s) => {
           const isSelected = s.id === subject.id;
           return (
             <button
               key={s.id}
               type="button"
+              role="tab"
+              aria-selected={isSelected}
               onClick={() => {
                 audioManager.play('click');
                 onChangeSubject(s.id);
               }}
-              className={`px-5 py-3 rounded-2xl text-base font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer border-2 ${
+              className={`px-4 py-2.5 rounded-xl text-[15px] font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer border ${
                 isSelected
                   ? `${s.accentBgClass} text-white border-transparent shadow-sm`
-                  : 'bg-white text-slate-800 border-slate-300 hover:border-slate-400'
+                  : 'bg-white text-slate-800 border-slate-300 hover:border-slate-400 hover:bg-slate-50'
               }`}
             >
               {s.name}
@@ -379,185 +565,48 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         })}
       </div>
 
-      {/* Selected Kingdom Header Card with Guide Character & Real Progress */}
-      <section className="game-surface rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-4 relative min-h-[220px] bg-sky-100">
-          <img
-            src={subject.imageUrl}
-            alt={kingdomTheme.kingdomVietnamese}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/75 to-transparent" />
-          <div className="absolute bottom-3 left-4 right-4 text-white">
-            <p className="text-xs font-bold text-amber-200">{kingdomTheme.kingdomEnglish}</p>
-            <p className="font-display text-lg font-extrabold leading-tight">
-              {kingdomTheme.kingdomVietnamese}
+      {/* Row 3: Graphic Subject Banner + Study Mode Control */}
+      <SubjectBannerCard
+        subject={subject}
+        examsCount={exams.length}
+        topicsCount={topics.length}
+        lessonsCount={subjectLessons.length}
+        questionsCount={subjectQuestions.length}
+        progressPercent={subjectProgressPercent}
+        completedTurns={subjCompleted.length}
+        studyMode={studyMode}
+        adminDurationOverride={adminDurationOverride}
+        onChangeStudyMode={onChangeStudyMode}
+      />
+
+      {/* Conditional Quick Resume Strip (only when an in-progress draft exists for this subject) */}
+      {latestSubjectDraft && !showAdventureMap && (
+        <section className="rounded-2xl bg-amber-50/90 border border-amber-300 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs sm:text-sm font-bold text-amber-800 tabular-nums">
+              Đang làm dở · Câu {Math.min(latestSubjectDraft.currentIndex + 1, latestSubjectDraft.questionIds.length)}/{latestSubjectDraft.questionIds.length}
+            </p>
+            <p className="font-display text-base sm:text-lg font-extrabold text-slate-950 truncate">
+              {latestSubjectDraft.targetTitle}
             </p>
           </div>
-        </div>
+          <button
+            type="button"
+            onClick={() => {
+              audioManager.play('click');
+              onResumeSession(latestSubjectDraft);
+            }}
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-bold game-btn-amber whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>Làm tiếp ngay</span>
+          </button>
+        </section>
+      )}
 
-        <div className="lg:col-span-8 p-6 sm:p-8 flex flex-col justify-between gap-5">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div className="space-y-2 max-w-2xl">
-              <p className={`text-sm font-bold ${subject.accentTextClass}`}>
-                {kingdomTheme.landmarkLabel}
-              </p>
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
-                Môn {subject.name}
-              </h1>
-              <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-                {kingdomTheme.guideGreeting}
-              </p>
-            </div>
-
-            {/* Layered Kingdom Guide Character */}
-            <div className="hidden sm:flex flex-col items-center shrink-0 bg-sky-50/80 border-2 border-sky-100 rounded-2xl p-2">
-              <CharacterAvatar
-                character={kingdomTheme.guideCharacter}
-                mood="greeting"
-                size="sm"
-                animated={!settings.reduceMotion}
-              />
-            </div>
-          </div>
-
-          {/* Subject Mastery Progress + Segmented Scope */}
-          <div className="space-y-4">
-            <GameProgressBar
-              percent={subjectProgressPercent}
-              barClassName={subject.accentBgClass}
-              label={`Tiến độ ${kingdomTheme.kingdomVietnamese}`}
-              valueText={`${subjectProgressPercent}% (${subjCompleted.length} lượt hoàn thành)`}
-            />
-
-            <div className="inline-flex flex-wrap items-center gap-2 p-1.5 bg-slate-200/80 rounded-2xl w-fit">
-              <button
-                type="button"
-                onClick={() => {
-                  audioManager.play('click');
-                  setActiveMode('adventure');
-                }}
-                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  activeMode === 'adventure'
-                    ? 'bg-white text-slate-950 shadow-sm'
-                    : 'text-slate-700 hover:text-slate-950'
-                }`}
-              >
-                <MapIcon className="w-4 h-4" />
-                <span>Bản đồ Hành trình</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  audioManager.play('click');
-                  setActiveMode('exam');
-                }}
-                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  activeMode === 'exam'
-                    ? 'bg-white text-slate-950 shadow-sm'
-                    : 'text-slate-700 hover:text-slate-950'
-                }`}
-              >
-                <FileSpreadsheet className="w-4 h-4" />
-                <span>Theo Bộ đề</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  audioManager.play('click');
-                  setActiveMode('topic');
-                }}
-                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  activeMode === 'topic'
-                    ? 'bg-white text-slate-950 shadow-sm'
-                    : 'text-slate-700 hover:text-slate-950'
-                }`}
-              >
-                <Layers className="w-4 h-4" />
-                <span>Theo Chuyên đề</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  audioManager.play('click');
-                  setActiveMode('lesson');
-                }}
-                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  activeMode === 'lesson'
-                    ? 'bg-white text-slate-950 shadow-sm'
-                    : 'text-slate-700 hover:text-slate-950'
-                }`}
-              >
-                <BookOpen className="w-4 h-4" />
-                <span>Theo Bài học</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Compact Scientific Study Mode Bar (Keeps lessons & exams visible immediately above the fold) */}
-      <section
-        aria-label="Chọn chế độ học tập"
-        className={`game-surface rounded-2xl p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors ${
-          isMockMode ? 'border-amber-300 bg-amber-50/40' : 'border-sky-200'
-        }`}
-      >
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <span className="text-sm sm:text-base font-extrabold text-slate-900 mr-1">
-            Chế độ làm bài:
-          </span>
-          <div className="inline-flex items-center gap-1.5 p-1 bg-slate-200/80 rounded-xl">
-            <button
-              type="button"
-              onClick={() => onChangeStudyMode('practice')}
-              className={`inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-lg text-sm sm:text-base font-bold transition-all whitespace-nowrap cursor-pointer ${
-                !isMockMode
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : 'text-slate-800 hover:text-slate-950'
-              }`}
-            >
-              <GraduationCap className="w-4 h-4 shrink-0" />
-              <span>Luyện tập tự do</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeStudyMode('mock_exam')}
-              className={`inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-lg text-sm sm:text-base font-bold transition-all whitespace-nowrap cursor-pointer ${
-                isMockMode
-                  ? 'bg-amber-600 text-white shadow-xs'
-                  : 'text-slate-800 hover:text-slate-950'
-              }`}
-            >
-              <Trophy className="w-4 h-4 shrink-0" />
-              <span>Đấu trường thi thử</span>
-            </button>
-          </div>
-        </div>
-
-        <p className="text-sm sm:text-[15px] font-semibold text-slate-800 leading-relaxed flex-1 lg:text-right">
-          {!isMockMode ? (
-            <>
-              <span className="text-sky-800 font-extrabold">Không giới hạn giờ:</span>{' '}
-              Phản hồi ngay từng câu, mở hướng dẫn giải 3 bước và ôn riêng câu sai.
-            </>
-          ) : (
-            <>
-              <span className="text-amber-900 font-extrabold">
-                Tính giờ đếm ngược{adminDurationOverride ? ` (${adminDurationOverride} phút)` : ''}:
-              </span>{' '}
-              Ẩn đáp án khi làm bài, đánh dấu câu xem lại và chấm điểm sau khi nộp.
-            </>
-          )}
-        </p>
-      </section>
-
-      {/* Mode 0: Learning Adventure Map (Bản đồ Hành trình từng chặng trong Vương quốc) */}
-      {activeMode === 'adventure' &&
-        (adventureMapData.nodes.length === 0 ? (
-          renderEmptyIslandState('chặng hành trình')
-        ) : (
+      {/* Main Content Area: Either Clean 3-Option Selector OR Optional Adventure Map */}
+      {showAdventureMap ? (
+        adventureMapData && adventureMapData.nodes.length > 0 ? (
           <KingdomAdventureMap
             subject={subject}
             mapData={adventureMapData}
@@ -585,293 +634,682 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             }}
             onOpenQuestCenter={onOpenQuests}
           />
-        ))}
-
-      {/* Mode 1: Exam Sets (Bộ đề — chỉ hiển thị tên đánh số gọn rõ, không tóm tắt đề) */}
-      {activeMode === 'exam' &&
-        (exams.length === 0 ? (
-          renderEmptyIslandState('bộ đề')
         ) : (
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {exams.map((exam) => {
-            const qs = getQuestionsByExam(exam.id);
-            const totalPoints = qs.reduce((acc, q) => acc + q.points, 0);
-            const draft = findDraftForTarget('exam', exam.id);
-            const best = findBestCompleted('exam', exam.id);
-            const effectiveDuration = adminDurationOverride ?? exam.durationMinutes;
+          renderEmptyIslandState('chặng hành trình')
+        )
+      ) : (
+        <section aria-label="Chọn hình thức học" className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
+                Chọn cách học phù hợp với em
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 mt-0.5">
+                Bấm vào một mục bên dưới để mở danh sách, chọn xong sẽ vào thẳng khu vực làm bài.
+              </p>
+            </div>
 
-            return (
-              <div
-                key={exam.id}
-                className={`game-surface rounded-2xl p-6 flex flex-col justify-between gap-5 ${
-                  isMockMode ? 'border-amber-300' : ''
-                }`}
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 text-sm font-bold text-slate-600 tabular-nums">
-                    <span>{qs.length} câu hỏi</span>
-                    <span className="font-mono text-sky-800">{totalPoints} điểm</span>
-                  </div>
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.play('click');
+                setShowAdventureMap(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold whitespace-nowrap cursor-pointer"
+            >
+              <MapIcon className="w-4 h-4 text-sky-700" />
+              <span>Xem Bản đồ Hành trình</span>
+            </button>
+          </div>
 
-                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
-                    {exam.title}
-                  </h2>
-
-                  {best ? (
-                    <p className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 tabular-nums">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>
-                        Cao nhất ({isMockMode ? 'Thi thử' : 'Luyện tập'}): {best.accuracyPercent}% ({best.score}/{best.maxScore}đ)
-                      </span>
-                    </p>
-                  ) : isMockMode ? (
-                    <p className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-800 tabular-nums">
-                      <Clock className="w-4 h-4 shrink-0" />
-                      <span>Thời gian làm bài: {effectiveDuration} phút</span>
-                    </p>
-                  ) : (
-                    <p className="text-sm font-medium text-slate-600">
-                      Luyện tập tự do · Không giới hạn giờ
-                    </p>
-                  )}
-                </div>
-
-                <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5">
-                  {draft && (
-                    <button
-                      type="button"
-                      onClick={() => onResumeSession(draft)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold game-btn-amber whitespace-nowrap cursor-pointer"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                      <span>Tiếp tục</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onStartPractice({
-                        mode: 'exam',
-                        studyMode,
-                        durationMinutes: effectiveDuration,
-                        subjectId: subject.id,
-                        targetId: exam.id,
-                        targetTitle: `${subject.name} — ${exam.title}`,
-                        questionIds: qs.map((q) => q.id),
-                        shuffleQuestions: Boolean(draft || best),
-                        forceShuffleOptions: Boolean(draft || best),
-                      })
-                    }
-                    className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm sm:text-base font-bold whitespace-nowrap cursor-pointer ${
-                      isMockMode
-                        ? 'bg-amber-600 hover:bg-amber-700 game-btn-amber'
-                        : 'bg-sky-600 hover:bg-sky-700 game-btn-primary'
-                    }`}
-                  >
-                    {isMockMode ? <Trophy className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    <span>
-                      {draft
-                        ? 'Làm mới'
-                        : isMockMode
-                          ? `Thi thử (${effectiveDuration} phút)`
-                          : 'Bắt đầu luyện tập'}
-                    </span>
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </section>
-        ))}
-
-      {/* Mode 2: Topics (Chuyên đề) */}
-      {activeMode === 'topic' &&
-        (topics.length === 0 ? (
-          renderEmptyIslandState('chuyên đề')
-        ) : (
-        <section className="space-y-5">
-          {topics.map((topic) => {
-            const qs = getQuestionsByTopic(topic.id);
-            const lessons = getLessonsByTopic(topic.id);
-            const totalPoints = qs.reduce((acc, q) => acc + q.points, 0);
-            const draft = findDraftForTarget('topic', topic.id);
-            const best = findBestCompleted('topic', topic.id);
-            const topicMinutes =
-              adminDurationOverride ??
-              Math.max(15, Math.min(60, Math.round(qs.length * 1.5)));
-
-            return (
-              <div
-                key={topic.id}
-                className={`game-surface rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6 ${
-                  isMockMode ? 'border-amber-300' : ''
-                }`}
-              >
-                <div className="space-y-2.5 max-w-2xl">
-                  <div className="text-sm font-bold text-slate-600 tabular-nums">
-                    {lessons.length} bài học · {qs.length} câu hỏi · {totalPoints} điểm tối đa
-                    {isMockMode ? ` · Thời gian thi thử: ${topicMinutes} phút` : ''}
-                    {best ? ` · Cao nhất ${best.accuracyPercent}%` : ''}
-                  </div>
-                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
-                    {topic.title}
-                  </h2>
-                  <p className="text-base text-slate-700 leading-relaxed">
-                    {topic.description}
-                  </p>
-                  <div className="text-sm font-medium text-slate-600 pt-1">
-                    Gồm các bài: {lessons.map((l) => l.title).join(' / ')}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                  {draft && (
-                    <button
-                      type="button"
-                      onClick={() => onResumeSession(draft)}
-                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-bold game-btn-amber whitespace-nowrap cursor-pointer"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                      <span>Tiếp tục</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onStartPractice({
-                        mode: 'topic',
-                        studyMode,
-                        durationMinutes: topicMinutes,
-                        subjectId: subject.id,
-                        targetId: topic.id,
-                        targetTitle: `${subject.name} — ${topic.title}`,
-                        questionIds: qs.map((q) => q.id),
-                        shuffleQuestions: Boolean(draft || best),
-                        forceShuffleOptions: Boolean(draft || best),
-                      })
-                    }
-                    className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white text-sm sm:text-base font-bold whitespace-nowrap cursor-pointer ${
-                      isMockMode
-                        ? 'bg-amber-600 hover:bg-amber-700 game-btn-amber'
-                        : 'bg-sky-600 hover:bg-sky-700 game-btn-primary'
-                    }`}
-                  >
-                    {isMockMode ? <Trophy className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    <span>
-                      {isMockMode
-                        ? `Thi thử chuyên đề (${topicMinutes}p)`
-                        : 'Luyện cả chuyên đề'}
-                    </span>
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </section>
-        ))}
-
-      {/* Mode 3: Lessons grouped under Topics (Phân cấp Chuyên đề -> Bài học) */}
-      {activeMode === 'lesson' &&
-        (topics.length === 0 ? (
-          renderEmptyIslandState('bài học')
-        ) : (
-        <section className="space-y-8">
-          {topics.map((topic) => {
-            const lessons = getLessonsByTopic(topic.id);
-            return (
-              <div key={topic.id} className="space-y-4">
-                <div className="border-b-2 border-slate-300 pb-2.5">
-                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
-                    {topic.title}
-                  </h2>
-                  <p className="text-sm sm:text-base text-slate-700 mt-1">{topic.description}</p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {lessons.map((lesson) => {
-                    const qs = getQuestionsByLesson(lesson.id);
-                    const totalPoints = qs.reduce((acc, q) => acc + q.points, 0);
-                    const draft = findDraftForTarget('lesson', lesson.id);
-                    const best = findBestCompleted('lesson', lesson.id);
-                    const lessonMinutes =
-                      adminDurationOverride ?? Math.max(5, lesson.estimatedMinutes);
-
-                    return (
+          {/* 3 Clean Primary Entry Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {entryCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.mode}
+                  type="button"
+                  onClick={() => openPicker(card.mode)}
+                  className={`group text-left game-surface rounded-3xl p-6 flex flex-col justify-between gap-6 transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                    isMockMode
+                      ? 'hover:border-amber-400 hover:-translate-y-0.5'
+                      : 'hover:border-sky-400 hover:-translate-y-0.5'
+                  }`}
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-3">
                       <div
-                        key={lesson.id}
-                        className={`game-surface rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4 ${
-                          isMockMode ? 'border-amber-300' : ''
+                        className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-xs ${
+                          isMockMode ? 'bg-amber-600' : subject.accentBgClass
                         }`}
                       >
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2 text-sm font-bold text-slate-600 tabular-nums">
-                            <span>
-                              {qs.length} câu · {totalPoints} điểm
-                              {isMockMode ? ` · ${lessonMinutes} phút` : ''}
-                            </span>
-                            {best && (
-                              <span className="text-emerald-700">
-                                Đạt {best.accuracyPercent}%
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                            {lesson.title}
-                          </h3>
-                          <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-                            {lesson.summary}
-                          </p>
-                        </div>
-
-                        <div className="flex items-center justify-end gap-2.5 pt-3.5 border-t border-slate-200">
-                          {draft && (
-                            <button
-                              type="button"
-                              onClick={() => onResumeSession(draft)}
-                              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold game-btn-amber whitespace-nowrap cursor-pointer"
-                            >
-                              <RotateCcw className="w-4 h-4" />
-                              <span>Tiếp tục</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onStartPractice({
-                                mode: 'lesson',
-                                studyMode,
-                                durationMinutes: lessonMinutes,
-                                subjectId: subject.id,
-                                targetId: lesson.id,
-                                targetTitle: `${subject.name} — ${lesson.title}`,
-                                questionIds: qs.map((q) => q.id),
-                                shuffleQuestions: Boolean(draft || best),
-                                forceShuffleOptions: Boolean(draft || best),
-                              })
-                            }
-                            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm sm:text-base font-bold whitespace-nowrap cursor-pointer ${
-                              isMockMode
-                                ? 'bg-amber-600 hover:bg-amber-700 game-btn-amber'
-                                : 'bg-sky-600 hover:bg-sky-700 game-btn-primary'
-                            }`}
-                          >
-                            {isMockMode ? <Trophy className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                            <span>
-                              {isMockMode
-                                ? `Thi thử (${lessonMinutes}p)`
-                                : 'Luyện bài này'}
-                            </span>
-                          </button>
-                        </div>
+                        <Icon className="w-6 h-6" />
                       </div>
+                      <span className="text-sm font-extrabold text-slate-700 tabular-nums">
+                        {card.countLabel}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h3 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
+                        {card.title}
+                      </h3>
+                      <p className="text-sm sm:text-[15px] text-slate-700 leading-relaxed">
+                        {card.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-200 flex items-center justify-between gap-2">
+                    <span
+                      className={`text-base font-extrabold ${
+                        isMockMode ? 'text-amber-700' : 'text-sky-700'
+                      }`}
+                    >
+                      {card.ctaLabel}
+                    </span>
+                    <span
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5 ${
+                        isMockMode
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-sky-100 text-sky-800'
+                      }`}
+                    >
+                      <ArrowRight className="w-5 h-5" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Focused Selection List Dialog: Opens when student clicks Bộ đề / Chuyên đề / Bài học */}
+      {pickerMode && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="catalog-picker-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/50 backdrop-blur-[2px]"
+          onClick={() => setPickerMode(null)}
+        >
+          <div
+            className="w-full max-w-3xl max-h-[86vh] rounded-3xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="px-5 sm:px-6 pt-5 pb-4 border-b border-slate-200 space-y-4 shrink-0 bg-white">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h2
+                    id="catalog-picker-title"
+                    className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 leading-tight"
+                  >
+                    {pickerTitle}
+                  </h2>
+                  <p className="text-sm font-semibold text-slate-600 mt-1 tabular-nums">
+                    {pickerCountText} · Chế độ:{' '}
+                    <span className={isMockMode ? 'text-amber-700 font-bold' : 'text-sky-700 font-bold'}>
+                      {isMockMode ? 'Thi thử bấm giờ' : 'Luyện tập tự do'}
+                    </span>{' '}
+                    · Bấm chọn để vào học ngay
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPickerMode(null)}
+                  aria-label="Đóng danh sách"
+                  className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-950 shrink-0 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Quick Switcher between Bộ đề / Chuyên đề / Bài học */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+                  {(
+                    [
+                      { id: 'exam' as const, label: `Bộ đề (${exams.length})` },
+                      { id: 'topic' as const, label: `Chuyên đề (${topics.length})` },
+                      { id: 'lesson' as const, label: `Bài học (${subjectLessons.length})` },
+                    ]
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        audioManager.play('click');
+                        setPickerMode(tab.id);
+                      }}
+                      className={`px-3.5 py-2 rounded-lg text-sm font-bold transition-colors whitespace-nowrap cursor-pointer tabular-nums ${
+                        pickerMode === tab.id
+                          ? 'bg-white text-slate-950 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-950'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {showSearchInput && (
+                  <div className="relative flex-1 min-w-[220px] max-w-xs">
+                    <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Tìm nhanh..."
+                      aria-label="Tìm kiếm trong danh sách"
+                      className="w-full pl-10 pr-9 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-500 focus:outline-none text-sm sm:text-base font-medium text-slate-900 placeholder:text-slate-500"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        aria-label="Xóa từ khóa tìm kiếm"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 p-1 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Topic Filter Strip for Bài học mode (when there are 2+ topics) */}
+              {pickerMode === 'lesson' && topics.length > 1 && (
+                <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTopicFilter('all')}
+                    className={`px-3.5 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                      selectedTopicFilter === 'all'
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    Tất cả ({subjectLessons.length})
+                  </button>
+                  {topics.map((topic) => {
+                    const count = getLessonsByTopic(topic.id).length;
+                    const isSelected = selectedTopicFilter === topic.id;
+                    return (
+                      <button
+                        key={topic.id}
+                        type="button"
+                        onClick={() => setSelectedTopicFilter(topic.id)}
+                        className={`px-3.5 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors max-w-[260px] truncate ${
+                          isSelected
+                            ? `${subject.accentBgClass} text-white border-transparent`
+                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                        }`}
+                        title={topic.title}
+                      >
+                        {topic.title} ({count})
+                      </button>
                     );
                   })}
                 </div>
-              </div>
-            );
-          })}
-        </section>
-        ))}
+              )}
+            </div>
+
+            {/* Modal Scrollable List Body */}
+            <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-2.5 bg-slate-50/60">
+              {/* List 1: Bộ đề */}
+              {pickerMode === 'exam' &&
+                (exams.length === 0 ? (
+                  renderEmptyIslandState('bộ đề')
+                ) : filteredExams.length === 0 ? (
+                  <div className="py-12 text-center space-y-3">
+                    <p className="text-base font-bold text-slate-700">
+                      Không tìm thấy bộ đề nào khớp với “{searchQuery}”.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Xem tất cả bộ đề
+                    </button>
+                  </div>
+                ) : (
+                  filteredExams.map((exam, idx) => {
+                    const qs = getQuestionsByExam(exam.id);
+                    const totalPoints = Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
+                    const draft = findDraftForTarget('exam', exam.id);
+                    const best = findBestCompleted('exam', exam.id);
+                    const effectiveDuration = adminDurationOverride ?? exam.durationMinutes;
+
+                    return (
+                      <div
+                        key={exam.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() =>
+                          launchItem({
+                            mode: 'exam',
+                            durationMinutes: effectiveDuration,
+                            targetId: exam.id,
+                            targetTitle: exam.title,
+                            questionIds: qs.map((q) => q.id),
+                            draft,
+                            best,
+                          })
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            launchItem({
+                              mode: 'exam',
+                              durationMinutes: effectiveDuration,
+                              targetId: exam.id,
+                              targetTitle: exam.title,
+                              questionIds: qs.map((q) => q.id),
+                              draft,
+                              best,
+                            });
+                          }
+                        }}
+                        className="group w-full rounded-2xl bg-white border border-slate-200 hover:border-sky-400 hover:bg-sky-50/50 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600"
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <span className="font-mono text-sm font-bold text-slate-500 w-7 shrink-0 tabular-nums">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
+                              {exam.title}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-600 mt-0.5 tabular-nums">
+                              <span>{qs.length} câu hỏi</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{totalPoints} điểm</span>
+                              {isMockMode && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
+                                    <Clock className="w-3.5 h-3.5" />
+                                    {effectiveDuration} phút
+                                  </span>
+                                </>
+                              )}
+                              {draft && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                    Đang làm dở (Câu {Math.min(draft.currentIndex + 1, draft.questionIds.length)}/{draft.questionIds.length})
+                                  </span>
+                                </>
+                              )}
+                              {!draft && best && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    Cao nhất {best.accuracyPercent}%
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          {draft && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                launchItem({
+                                  mode: 'exam',
+                                  durationMinutes: effectiveDuration,
+                                  targetId: exam.id,
+                                  targetTitle: exam.title,
+                                  questionIds: qs.map((q) => q.id),
+                                  draft,
+                                  best,
+                                  forceFresh: true,
+                                });
+                              }}
+                              className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                            >
+                              Làm mới
+                            </button>
+                          )}
+                          <span
+                            className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
+                              draft
+                                ? 'text-amber-700'
+                                : isMockMode
+                                  ? 'text-amber-700'
+                                  : 'text-sky-700'
+                            }`}
+                          >
+                            <span className="hidden sm:inline">
+                              {draft ? 'Tiếp tục' : isMockMode ? 'Thi thử' : 'Bắt đầu'}
+                            </span>
+                            <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                ))}
+
+              {/* List 2: Chuyên đề */}
+              {pickerMode === 'topic' &&
+                (topics.length === 0 ? (
+                  renderEmptyIslandState('chuyên đề')
+                ) : filteredTopics.length === 0 ? (
+                  <div className="py-12 text-center space-y-3">
+                    <p className="text-base font-bold text-slate-700">
+                      Không tìm thấy chuyên đề nào khớp với “{searchQuery}”.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Xem tất cả chuyên đề
+                    </button>
+                  </div>
+                ) : (
+                  filteredTopics.map((topic, idx) => {
+                    const qs = getQuestionsByTopic(topic.id);
+                    const lessons = getLessonsByTopic(topic.id);
+                    const totalPoints = Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
+                    const draft = findDraftForTarget('topic', topic.id);
+                    const best = findBestCompleted('topic', topic.id);
+                    const topicMinutes =
+                      adminDurationOverride ??
+                      Math.max(15, Math.min(60, Math.round(qs.length * 1.5)));
+
+                    return (
+                      <div
+                        key={topic.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() =>
+                          launchItem({
+                            mode: 'topic',
+                            durationMinutes: topicMinutes,
+                            targetId: topic.id,
+                            targetTitle: topic.title,
+                            questionIds: qs.map((q) => q.id),
+                            draft,
+                            best,
+                          })
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            launchItem({
+                              mode: 'topic',
+                              durationMinutes: topicMinutes,
+                              targetId: topic.id,
+                              targetTitle: topic.title,
+                              questionIds: qs.map((q) => q.id),
+                              draft,
+                              best,
+                            });
+                          }
+                        }}
+                        className="group w-full rounded-2xl bg-white border border-slate-200 hover:border-sky-400 hover:bg-sky-50/50 px-4 sm:px-5 py-4 flex items-center justify-between gap-4 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600"
+                      >
+                        <div className="flex items-start gap-3.5 min-w-0">
+                          <span className="font-mono text-sm font-bold text-slate-500 w-7 pt-0.5 shrink-0 tabular-nums">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <div className="min-w-0 space-y-1">
+                            <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
+                              {topic.title}
+                            </p>
+                            <p className="text-sm text-slate-600 line-clamp-1">
+                              {topic.description}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-600 tabular-nums">
+                              <span>{lessons.length} bài học</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{qs.length} câu hỏi</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{totalPoints} điểm</span>
+                              {isMockMode && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
+                                    <Clock className="w-3.5 h-3.5" />
+                                    {topicMinutes} phút
+                                  </span>
+                                </>
+                              )}
+                              {draft && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                    Đang làm dở
+                                  </span>
+                                </>
+                              )}
+                              {!draft && best && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    Cao nhất {best.accuracyPercent}%
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          {draft && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                launchItem({
+                                  mode: 'topic',
+                                  durationMinutes: topicMinutes,
+                                  targetId: topic.id,
+                                  targetTitle: topic.title,
+                                  questionIds: qs.map((q) => q.id),
+                                  draft,
+                                  best,
+                                  forceFresh: true,
+                                });
+                              }}
+                              className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                            >
+                              Làm mới
+                            </button>
+                          )}
+                          <span
+                            className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
+                              draft || isMockMode ? 'text-amber-700' : 'text-sky-700'
+                            }`}
+                          >
+                            <span className="hidden sm:inline">
+                              {draft ? 'Tiếp tục' : isMockMode ? 'Thi thử' : 'Bắt đầu'}
+                            </span>
+                            <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                ))}
+
+              {/* List 3: Bài học (grouped cleanly by Topic with thin headers) */}
+              {pickerMode === 'lesson' &&
+                (subjectLessons.length === 0 ? (
+                  renderEmptyIslandState('bài học')
+                ) : filteredLessonGroups.length === 0 ? (
+                  <div className="py-12 text-center space-y-3">
+                    <p className="text-base font-bold text-slate-700">
+                      Không tìm thấy bài học nào phù hợp.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setSelectedTopicFilter('all');
+                      }}
+                      className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Xem tất cả bài học
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {filteredLessonGroups.map(({ topic, lessons }) => (
+                      <div key={topic.id} className="space-y-2">
+                        {selectedTopicFilter === 'all' && (
+                          <div className="px-1 pt-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                            <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                              {topic.title}
+                            </h3>
+                            <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                              {lessons.length} bài
+                            </span>
+                          </div>
+                        )}
+
+                        {lessons.map((lesson) => {
+                          const qs = getQuestionsByLesson(lesson.id);
+                          const totalPoints = Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
+                          const draft = findDraftForTarget('lesson', lesson.id);
+                          const best = findBestCompleted('lesson', lesson.id);
+                          const lessonMinutes =
+                            adminDurationOverride ?? Math.max(5, lesson.estimatedMinutes);
+
+                          return (
+                            <div
+                              key={lesson.id}
+                              role="button"
+                              tabIndex={0}
+                              onClick={() =>
+                                launchItem({
+                                  mode: 'lesson',
+                                  durationMinutes: lessonMinutes,
+                                  targetId: lesson.id,
+                                  targetTitle: lesson.title,
+                                  questionIds: qs.map((q) => q.id),
+                                  draft,
+                                  best,
+                                })
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  launchItem({
+                                    mode: 'lesson',
+                                    durationMinutes: lessonMinutes,
+                                    targetId: lesson.id,
+                                    targetTitle: lesson.title,
+                                    questionIds: qs.map((q) => q.id),
+                                    draft,
+                                    best,
+                                  });
+                                }
+                              }}
+                              className="group w-full rounded-2xl bg-white border border-slate-200 hover:border-sky-400 hover:bg-sky-50/50 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600"
+                            >
+                              <div className="flex items-center gap-3.5 min-w-0">
+                                <span className="font-mono text-sm font-bold text-slate-500 w-7 shrink-0 tabular-nums">
+                                  {String(lesson.order).padStart(2, '0')}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
+                                    {lesson.title}
+                                  </p>
+                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-600 mt-0.5 tabular-nums">
+                                    <span>{qs.length} câu hỏi</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{totalPoints} điểm</span>
+                                    {isMockMode && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
+                                          <Clock className="w-3.5 h-3.5" />
+                                          {lessonMinutes} phút
+                                        </span>
+                                      </>
+                                    )}
+                                    {draft && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+                                          <RotateCcw className="w-3.5 h-3.5" />
+                                          Đang làm dở
+                                        </span>
+                                      </>
+                                    )}
+                                    {!draft && best && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                                          <CheckCircle2 className="w-3.5 h-3.5" />
+                                          Đạt {best.accuracyPercent}%
+                                        </span>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                {draft && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      launchItem({
+                                        mode: 'lesson',
+                                        durationMinutes: lessonMinutes,
+                                        targetId: lesson.id,
+                                        targetTitle: lesson.title,
+                                        questionIds: qs.map((q) => q.id),
+                                        draft,
+                                        best,
+                                        forceFresh: true,
+                                      });
+                                    }}
+                                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                                  >
+                                    Làm mới
+                                  </button>
+                                )}
+                                <span
+                                  className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
+                                    draft || isMockMode ? 'text-amber-700' : 'text-sky-700'
+                                  }`}
+                                >
+                                  <span className="hidden sm:inline">
+                                    {draft ? 'Tiếp tục' : isMockMode ? 'Thi thử' : 'Học ngay'}
+                                  </span>
+                                  <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

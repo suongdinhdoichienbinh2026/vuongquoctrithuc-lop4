@@ -36,6 +36,15 @@ export const QUEST_CENTER_HERO_URL =
 export const PROGRESS_HALL_HERO_URL =
   '/src/assets/images/banner_progress_hall_3d_1796720631233.jpg';
 
+export const SUBJECT_BANNER_URLS: Partial<Record<SubjectId, string>> = {
+  toan: '/src/assets/images/subject_banner_toan_1796784781095.jpg',
+  tieng_viet: '/src/assets/images/subject_banner_tiengviet_1796784783557.jpg',
+  tieng_anh: '/src/assets/images/subject_banner_tienganh_1796784785316.jpg',
+  khoa_hoc: '/src/assets/images/subject_banner_khoahoc_1796784786676.jpg',
+  lich_su_dia_li: '/src/assets/images/subject_banner_lichsu_1796784786484.jpg',
+  cong_nghe: '/src/assets/images/subject_banner_congnghe_1796784788015.jpg',
+};
+
 export const SUBJECTS: SubjectMeta[] = [
   {
     id: 'toan',

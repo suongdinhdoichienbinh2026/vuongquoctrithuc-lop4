@@ -3,8 +3,11 @@ import { EXAMS, LESSONS, TOPICS } from '../curriculumMeta';
 import { TOAN_PDF_QUESTIONS } from './imported/toanPdfBank';
 import { TIENG_VIET_PDF_QUESTIONS } from './imported/tiengVietPdfBank';
 import { KHOA_HOC_PDF_QUESTIONS } from './imported/khoaHocPdfBank';
+import { KHOA_HOC_BANK_378_QUESTIONS } from './imported/khoaHocBank378Bank';
 import { LICH_SU_PDF_QUESTIONS } from './imported/lichSuPdfBank';
+import { LICH_SU_BANK_483_QUESTIONS } from './imported/lichSuBank483Bank';
 import { CONG_NGHE_PDF_QUESTIONS } from './imported/congNghePdfBank';
+import { CONG_NGHE_BANK_108_QUESTIONS } from './imported/congNgheBank108Bank';
 import { TOAN_VIOLYMPIC_QUESTIONS } from './imported/toanViolympicBank';
 import { TOAN_VIOLYMPIC_V7_QUESTIONS } from './imported/toanViolympicV7Bank';
 import { TIENG_ANH_HK1_QUESTIONS } from './imported/tiengAnhHk1Bank';
@@ -14,8 +17,11 @@ export const ALL_QUESTIONS: Question[] = [
   ...TIENG_VIET_PDF_QUESTIONS,
   ...TIENG_ANH_HK1_QUESTIONS,
   ...KHOA_HOC_PDF_QUESTIONS,
+  ...KHOA_HOC_BANK_378_QUESTIONS,
   ...LICH_SU_PDF_QUESTIONS,
+  ...LICH_SU_BANK_483_QUESTIONS,
   ...CONG_NGHE_PDF_QUESTIONS,
+  ...CONG_NGHE_BANK_108_QUESTIONS,
   ...TOAN_VIOLYMPIC_QUESTIONS,
   ...TOAN_VIOLYMPIC_V7_QUESTIONS,
 ];

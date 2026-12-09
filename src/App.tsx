@@ -493,6 +493,7 @@ const AppShell: React.FC = () => {
         },
         onArrive: () => {
           setSelectedSubjectId(subjectId);
+          setCatalogModeOverride(undefined);
           setRoute('catalog');
         },
       });
@@ -533,6 +534,9 @@ const AppShell: React.FC = () => {
     }
     if (nextRoute === 'valley') {
       setValleyFocusSubjectId(undefined);
+    }
+    if (nextRoute === 'catalog') {
+      setCatalogModeOverride(undefined);
     }
     setRoute(nextRoute);
   }, []);
@@ -627,7 +631,7 @@ const AppShell: React.FC = () => {
               onOpenQuests={() => setRoute('quests')}
               onOpenMiniGames={() => setRoute('minigames')}
               onOpenCatalog={() => {
-                setCatalogModeOverride('adventure');
+                setCatalogModeOverride(undefined);
                 setRoute('catalog');
               }}
               onOpenValley={handlePortalToValley}
@@ -739,6 +743,7 @@ const AppShell: React.FC = () => {
               }
               onOpenCatalog={(subjId) => {
                 if (subjId) setSelectedSubjectId(subjId);
+                setCatalogModeOverride(undefined);
                 setRoute('catalog');
               }}
               onBackToMap={() => setRoute('map')}
@@ -797,6 +802,7 @@ const AppShell: React.FC = () => {
               onOpenValley={handleOpenValley}
               onBackToCatalog={() => {
                 setSelectedSubjectId(activeSession.subjectId);
+                setCatalogModeOverride(undefined);
                 setRoute('catalog');
               }}
               onBackToMap={() => setRoute('map')}
@@ -817,7 +823,10 @@ const AppShell: React.FC = () => {
                 setRoute('summary');
               }}
               onDeleteDraft={handleDeleteDraft}
-              onOpenCatalog={() => setRoute('catalog')}
+              onOpenCatalog={() => {
+                setCatalogModeOverride(undefined);
+                setRoute('catalog');
+              }}
               onOpenValley={() => handleOpenValley()}
               onBackToMap={() => setRoute('map')}
             />
