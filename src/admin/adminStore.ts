@@ -1,6 +1,10 @@
 import { EXAMS, LESSONS, TOPICS } from '../data/curriculumMeta';
 import { ALL_QUESTIONS } from '../data/questionBank';
-import { SUBJECTS } from '../data/subjects';
+import {
+  SUBJECTS,
+  resolveSubjectDescription,
+  resolveSubjectTagline,
+} from '../data/subjects';
 import {
   AdminCloudCollections,
   questionRecordToQuestion,
@@ -83,8 +87,8 @@ export function buildEffectiveAdminDataFromCloud(
         ...base,
         name: cs.name || base.name,
         islandName: cs.islandName || base.islandName,
-        tagline: cs.tagline ?? base.tagline,
-        description: cs.description ?? base.description,
+        tagline: resolveSubjectTagline(cs.tagline, base.tagline),
+        description: resolveSubjectDescription(cs.description, base.description),
         imageUrl: cs.imageUrl || base.imageUrl,
         enabled: cs.status === 'published',
       });

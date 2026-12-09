@@ -50,9 +50,9 @@ export const SUBJECTS: SubjectMeta[] = [
     id: 'toan',
     name: 'Toán học',
     islandName: 'Đảo Đài Quan Sát Số Học',
-    tagline: 'Số có nhiều chữ số · Góc · Phép tính · Giải toán',
+    tagline: 'Số tự nhiên · Phân số · Hình học · Giải toán',
     description:
-      'Luyện đặt tính rồi tính, đổi đơn vị đo, nhận biết góc, tính thuận tiện và giải bài toán có lời văn.',
+      'Rèn kỹ năng tính toán, đổi đơn vị, nhận biết hình học và giải toán có lời văn lớp 4.',
     imageUrl: '/src/assets/images/island_toan_hoc_1796552389153.jpg',
     accentHex: '#0284c7',
     accentBgClass: 'bg-sky-600',
@@ -65,9 +65,9 @@ export const SUBJECTS: SubjectMeta[] = [
     id: 'tieng_viet',
     name: 'Tiếng Việt',
     islandName: 'Đảo Đình Văn Chương',
-    tagline: 'Đọc hiểu · Luyện từ và câu · Tập làm văn',
+    tagline: 'Đọc hiểu · Luyện từ và câu · Viết văn',
     description:
-      'Luyện đọc hiểu truyện kể, phân biệt từ loại, dấu câu, biện pháp nhân hóa và viết bài văn sinh động.',
+      'Rèn đọc hiểu văn bản, nắm vững từ loại, ngữ pháp và luyện viết đoạn, bài văn sinh động.',
     imageUrl: '/src/assets/images/island_tieng_viet_1796552389524.jpg',
     accentHex: '#d97706',
     accentBgClass: 'bg-amber-600',
@@ -80,9 +80,9 @@ export const SUBJECTS: SubjectMeta[] = [
     id: 'tieng_anh',
     name: 'Tiếng Anh',
     islandName: 'Đảo Tháp Đồng Hồ Ngôn Ngữ',
-    tagline: 'Đề cương HK1 · Từ vựng · Xem giờ · Sắp xếp câu · Nối tranh · Đọc hiểu',
+    tagline: 'Từ vựng · Ngữ pháp · Ghép câu · Đọc hiểu',
     description:
-      'Ôn tập trọn bộ 25 phần Đề cương Học kì I (Units 1–10): từ vựng, xem đồng hồ, ngữ pháp, sắp xếp câu, chia từ, sửa lỗi, nối tranh và đọc hiểu.',
+      'Luyện từ vựng, mẫu câu giao tiếp, ngữ pháp cơ bản, sắp xếp câu và đọc hiểu tiếng Anh lớp 4.',
     imageUrl: '/src/assets/images/island_tieng_anh_1796552392278.jpg',
     accentHex: '#4f46e5',
     accentBgClass: 'bg-indigo-600',
@@ -95,9 +95,9 @@ export const SUBJECTS: SubjectMeta[] = [
     id: 'khoa_hoc',
     name: 'Khoa học',
     islandName: 'Đảo Nhà Kính Khám Phá',
-    tagline: 'Chất · Năng lượng · Thực vật và động vật',
+    tagline: 'Chất · Năng lượng · Sinh vật · Sức khỏe',
     description:
-      'Khám phá nước, không khí, ánh sáng, âm thanh, nhiệt độ và nhu cầu sống của thực vật, động vật.',
+      'Khám phá hiện tượng tự nhiên, năng lượng, thế giới sinh vật và cách bảo vệ sức khỏe.',
     imageUrl: '/src/assets/images/island_khoa_hoc_1796552389846.jpg',
     accentHex: '#059669',
     accentBgClass: 'bg-emerald-600',
@@ -110,9 +110,9 @@ export const SUBJECTS: SubjectMeta[] = [
     id: 'lich_su_dia_li',
     name: 'Lịch sử & Địa lí',
     islandName: 'Đảo Cổ Thành Non Sông',
-    tagline: 'Địa phương em · Trung du miền núi · Đồng bằng Bắc Bộ',
+    tagline: 'Bản đồ · Vùng miền Việt Nam · Di tích lịch sử',
     description:
-      'Tìm hiểu phương tiện học tập, bản đồ Việt Nam, Đền Hùng, văn minh sông Hồng và Thăng Long – Hà Nội.',
+      'Tìm hiểu địa lí các vùng miền Việt Nam, nhân vật, di tích lịch sử và văn hóa dân tộc.',
     imageUrl: '/src/assets/images/island_lich_su_dia_li_1796552390979.jpg',
     accentHex: '#c2410c',
     accentBgClass: 'bg-orange-600',
@@ -125,9 +125,9 @@ export const SUBJECTS: SubjectMeta[] = [
     id: 'cong_nghe',
     name: 'Công nghệ',
     islandName: 'Đảo Xưởng Sáng Tạo Công Nghệ',
-    tagline: 'Hoa, cây cảnh · Vật liệu · Gieo hạt · Chăm sóc',
+    tagline: 'Hoa, cây cảnh · Lắp ghép mô hình · Thủ công',
     description:
-      'Tìm hiểu lợi ích và các loài hoa, cây cảnh phổ biến cùng quy trình gieo hạt, trồng và chăm sóc cây trong chậu.',
+      'Học cách trồng, chăm sóc hoa cây cảnh và thực hành lắp ghép mô hình, làm đồ thủ công.',
     imageUrl: '/src/assets/images/island_cong_nghe_1796553448598.jpg',
     accentHex: '#0d9488',
     accentBgClass: 'bg-teal-600',
@@ -142,7 +142,7 @@ export const SUBJECTS: SubjectMeta[] = [
     islandName: 'Đảo Đấu Trường Violympic',
     tagline: 'Tư duy logic · Tính nhanh · Chinh phục vòng thi',
     description:
-      'Thử thách tư duy toán học nâng cao, giải nhanh các bài toán mẹo, dãy số quy luật, hình học và các vòng thi đấu trường Violympic.',
+      'Rèn tư duy toán nâng cao, giải nhanh toán quy luật, hình học và luyện các vòng thi đấu trường.',
     imageUrl: '/src/assets/images/island_toan_violympic_1796612065696.jpg',
     accentHex: '#e11d48',
     accentBgClass: 'bg-rose-600',
@@ -152,6 +152,58 @@ export const SUBJECTS: SubjectMeta[] = [
     shadowHex: '#be123c',
   },
 ];
+
+/**
+ * Legacy seeded taglines/descriptions from earlier versions so Firestore docs
+ * seeded previously automatically upgrade to the concise full-year copy while
+ * still preserving any intentional custom edits made in Admin.
+ */
+const LEGACY_BUILT_IN_TAGLINES = new Set<string>([
+  'Số có nhiều chữ số · Góc · Phép tính · Giải toán',
+  'Đọc hiểu · Luyện từ và câu · Tập làm văn',
+  'Đề cương HK1 · Từ vựng · Xem giờ · Sắp xếp câu · Nối tranh · Đọc hiểu',
+  'Chất · Năng lượng · Thực vật và động vật',
+  'Địa phương em · Trung du miền núi · Đồng bằng Bắc Bộ',
+  'Hoa, cây cảnh · Vật liệu · Gieo hạt · Chăm sóc',
+]);
+
+const LEGACY_BUILT_IN_DESCRIPTIONS = new Set<string>([
+  'Luyện đặt tính rồi tính, đổi đơn vị đo, nhận biết góc, tính thuận tiện và giải bài toán có lời văn.',
+  'Luyện đọc hiểu truyện kể, phân biệt từ loại, dấu câu, biện pháp nhân hóa và viết bài văn sinh động.',
+  'Ôn tập trọn bộ 25 phần Đề cương Học kì I (Units 1–10): từ vựng, xem đồng hồ, ngữ pháp, sắp xếp câu, chia từ, sửa lỗi, nối tranh và đọc hiểu.',
+  'Khám phá nước, không khí, ánh sáng, âm thanh, nhiệt độ và nhu cầu sống của thực vật, động vật.',
+  'Tìm hiểu phương tiện học tập, bản đồ Việt Nam, Đền Hùng, văn minh sông Hồng và Thăng Long – Hà Nội.',
+  'Tìm hiểu lợi ích và các loài hoa, cây cảnh phổ biến cùng quy trình gieo hạt, trồng và chăm sóc cây trong chậu.',
+  'Thử thách tư duy toán học nâng cao, giải nhanh các bài toán mẹo, dãy số quy luật, hình học và các vòng thi đấu trường Violympic.',
+]);
+
+const HK1_PATTERN = /(học\s*k[ìỳ]\s*(1|i)\b|\bhk\s*1\b)/i;
+
+export function resolveSubjectTagline(
+  cloudTagline: string | undefined,
+  fallbackTagline: string,
+): string {
+  const trimmed = cloudTagline?.trim();
+  if (!trimmed || LEGACY_BUILT_IN_TAGLINES.has(trimmed) || HK1_PATTERN.test(trimmed)) {
+    return fallbackTagline;
+  }
+  return trimmed;
+}
+
+export function resolveSubjectDescription(
+  cloudDescription: string | undefined,
+  fallbackDescription: string,
+): string {
+  const trimmed = cloudDescription?.trim();
+  if (
+    !trimmed ||
+    LEGACY_BUILT_IN_DESCRIPTIONS.has(trimmed) ||
+    HK1_PATTERN.test(trimmed)
+  ) {
+    return fallbackDescription;
+  }
+  return trimmed;
+}
 
 export const SUBJECT_MAP: Partial<Record<SubjectId, SubjectMeta>> = SUBJECTS.reduce(
   (acc, item) => {

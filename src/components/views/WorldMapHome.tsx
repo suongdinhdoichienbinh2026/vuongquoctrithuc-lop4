@@ -305,7 +305,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                 ? `${examCount} bộ đề · ${topicCount} chuyên đề · ${lessonCount} bài học`
                 : 'Đã sẵn sàng · Chờ nạp ngân hàng câu hỏi'}
             </p>
-            <p className="text-[15px] text-slate-800 leading-relaxed line-clamp-2">
+            <p className="text-[15px] text-slate-800 leading-relaxed">
               {subject.description}
             </p>
           </div>
@@ -853,8 +853,8 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                 <p className="text-sm font-bold text-indigo-900 tabular-nums">
                   Đua xe · Chuông vàng · Triệu phú nhí · Thỏ đào cà rốt
                 </p>
-                <p className="text-[15px] text-slate-800 leading-relaxed line-clamp-2">
-                  Chơi trò chơi ôn tập trực tiếp từ ngân hàng đề chuẩn 7 môn học, nhận XP và Sao thưởng vui nhộn.
+                <p className="text-[15px] text-slate-800 leading-relaxed">
+                  Vừa chơi vừa ôn kiến thức 7 môn học qua 4 trò chơi tương tác để nhận XP và Sao thưởng.
                 </p>
               </div>
 
@@ -935,10 +935,10 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                 <p className="text-sm font-bold text-emerald-900 tabular-nums">
                   {wrongBankStats.pendingCount} cần ôn · {wrongBankStats.masteredCount} đã vững · Lọc theo môn &amp; bài
                 </p>
-                <p className="text-[15px] text-slate-800 leading-relaxed line-clamp-2">
+                <p className="text-[15px] text-slate-800 leading-relaxed">
                   {wrongBankStats.pendingCount > 0
-                    ? `Có ${wrongBankStats.pendingCount} câu chưa đúng đang chờ con ôn lại theo đúng bài học để chuyển sang Đã chinh phục.`
-                    : 'Mọi câu trả lời chưa đúng sẽ tự động lưu tại đây để con luyện lại cho tới khi vững hoàn toàn.'}
+                    ? `Có ${wrongBankStats.pendingCount} câu chưa đúng đang chờ em ôn lại đúng phần còn yếu để nắm chắc bài.`
+                    : 'Tự động lưu các câu làm chưa đúng để em luyện lại riêng cho tới khi vững hoàn toàn.'}
                 </p>
               </div>
 

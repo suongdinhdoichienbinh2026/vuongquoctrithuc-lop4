@@ -1,7 +1,11 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { EXAMS, LESSONS, TOPICS } from '../data/curriculumMeta';
 import { ALL_QUESTIONS } from '../data/questionBank';
-import { SUBJECTS } from '../data/subjects';
+import {
+  SUBJECTS,
+  resolveSubjectDescription,
+  resolveSubjectTagline,
+} from '../data/subjects';
 import {
   ExamMeta,
   LessonMeta,
@@ -153,8 +157,8 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
           ...existing,
           name: cs.name || existing.name,
           islandName: cs.islandName || existing.islandName,
-          tagline: cs.tagline ?? existing.tagline,
-          description: cs.description ?? existing.description,
+          tagline: resolveSubjectTagline(cs.tagline, existing.tagline),
+          description: resolveSubjectDescription(cs.description, existing.description),
           imageUrl: cs.imageUrl || existing.imageUrl,
         });
       } else {

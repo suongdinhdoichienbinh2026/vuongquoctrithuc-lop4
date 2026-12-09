@@ -327,7 +327,7 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
         <div className="min-w-0 max-w-xl space-y-4 lg:self-center">
           <div className="space-y-1.5">
             <p
-              className={`text-xs sm:text-sm font-extrabold tracking-wide ${palette.kickerClass} drop-shadow-xs line-clamp-1`}
+              className={`text-xs sm:text-sm font-extrabold tracking-wide ${palette.kickerClass} drop-shadow-xs leading-snug`}
             >
               {subject.tagline}
             </p>
