@@ -50,6 +50,7 @@ import {
 interface ApprovalModalState {
   mode: 'approve_and_email' | 'whitelist_add_and_email' | 'resend_email';
   uid?: string;
+  whitelistEntry?: StudentWhitelistRecord;
   email: string;
   studentName: string;
   className: string;
@@ -72,7 +73,24 @@ interface BulkEmailTarget {
 }
 
 type StudentSubTab = 'enrollments' | 'whitelist' | 'guide';
-type StatusFilter = 'all' | 'pending' | 'approved' | 'blocked';
+type StatusFilter = 'all' | 'pending' | 'approved' | 'not_logged_in' | 'blocked';
+
+interface UnifiedStudentItem {
+  key: string;
+  source: 'enrollment' | 'whitelist_only';
+  email: string;
+  studentName: string;
+  className: string;
+  parentPhone?: string;
+  createdAtIso?: string;
+  expiresAtIso?: string;
+  maxDevices: number;
+  enforceSingleSession: boolean;
+  isManualWhitelist: boolean;
+  bucket: 'pending' | 'approved_active' | 'preapproved_unactivated' | 'expired' | 'blocked';
+  enrollment?: StudentEnrollmentRecord;
+  whitelistEntry?: StudentWhitelistRecord;
+}
 
 function formatDateTimeVi(iso?: string): string {
   if (!iso) return '—';
@@ -99,9 +117,10 @@ export const AdminStudentsSection: React.FC = () => {
   const [enrollments, setEnrollments] = useState<StudentEnrollmentRecord[]>([]);
   const [whitelist, setWhitelist] = useState<StudentWhitelistRecord[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [classFilter, setClassFilter] = useState<string>('all');
   const [searchText, setSearchText] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [confirmDeleteUid, setConfirmDeleteUid] = useState<string | null>(null);
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
   const [bannerMsg, setBannerMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Explicit approval & Gmail confirmation modal state
@@ -151,25 +170,6 @@ export const AdminStudentsSection: React.FC = () => {
     };
   }, []);
 
-  const stats = useMemo(() => {
-    let pending = 0;
-    let approved = 0;
-    let blocked = 0;
-    for (const st of enrollments) {
-      if (st.status === 'pending') pending += 1;
-      else if (st.status === 'approved') approved += 1;
-      else blocked += 1;
-    }
-    const activeWhitelist = whitelist.filter((w) => w.active).length;
-    return {
-      total: enrollments.length,
-      pending,
-      approved,
-      blocked,
-      activeWhitelist,
-    };
-  }, [enrollments, whitelist]);
-
   const enrolledEmailSet = useMemo(() => {
     const map = new Map<string, StudentEnrollmentRecord>();
     for (const e of enrollments) {
@@ -178,23 +178,164 @@ export const AdminStudentsSection: React.FC = () => {
     return map;
   }, [enrollments]);
 
-  const filteredEnrollments = useMemo(() => {
+  const whitelistByEmail = useMemo(() => {
+    const map = new Map<string, StudentWhitelistRecord>();
+    for (const w of whitelist) {
+      map.set(w.email.toLowerCase(), w);
+    }
+    return map;
+  }, [whitelist]);
+
+  /**
+   * Unified student directory combining:
+   * 1. All registered studentEnrollments (self-registered OR activated from whitelist)
+   * 2. All manually pre-approved Gmail whitelist entries that haven't logged in yet
+   * Deduplicated by lowercase email so every student appears exactly once.
+   */
+  const unifiedStudents = useMemo<UnifiedStudentItem[]>(() => {
+    const list: UnifiedStudentItem[] = [];
+
+    for (const enr of enrollments) {
+      const emailKey = enr.email.toLowerCase();
+      const matchedWl = whitelistByEmail.get(emailKey);
+      const effectiveExpires = enr.expiresAtIso || matchedWl?.expiresAtIso || '';
+      const expired = enr.status === 'approved' && isEnrollmentExpired(effectiveExpires);
+      const bucket: UnifiedStudentItem['bucket'] =
+        enr.status === 'pending'
+          ? 'pending'
+          : enr.status === 'approved'
+            ? expired
+              ? 'expired'
+              : 'approved_active'
+            : 'blocked';
+
+      list.push({
+        key: `enr_${enr.uid}`,
+        source: 'enrollment',
+        email: enr.email,
+        studentName: enr.studentName,
+        className: enr.className || matchedWl?.className || '',
+        parentPhone: enr.parentPhone || matchedWl?.parentPhone,
+        createdAtIso: enr.createdAtIso,
+        expiresAtIso: effectiveExpires || undefined,
+        maxDevices: enr.maxDevices,
+        enforceSingleSession: enr.enforceSingleSession,
+        isManualWhitelist: enr.approvedBy === 'whitelist' || Boolean(matchedWl),
+        bucket,
+        enrollment: enr,
+        whitelistEntry: matchedWl,
+      });
+    }
+
+    for (const entry of whitelist) {
+      const emailKey = entry.email.toLowerCase();
+      if (enrolledEmailSet.has(emailKey)) continue;
+      const expired = entry.active && isEnrollmentExpired(entry.expiresAtIso);
+      const bucket: UnifiedStudentItem['bucket'] = !entry.active
+        ? 'blocked'
+        : expired
+          ? 'expired'
+          : 'preapproved_unactivated';
+
+      list.push({
+        key: `wl_${entry.id}`,
+        source: 'whitelist_only',
+        email: entry.email,
+        studentName: entry.studentName?.trim() || entry.email.split('@')[0] || 'Học sinh',
+        className: entry.className || '',
+        parentPhone: entry.parentPhone,
+        createdAtIso: entry.createdAtIso,
+        expiresAtIso: entry.expiresAtIso,
+        maxDevices: entry.maxDevices,
+        enforceSingleSession: entry.enforceSingleSession,
+        isManualWhitelist: true,
+        bucket,
+        whitelistEntry: entry,
+      });
+    }
+
+    const bucketOrder: Record<UnifiedStudentItem['bucket'], number> = {
+      pending: 0,
+      approved_active: 1,
+      preapproved_unactivated: 2,
+      expired: 3,
+      blocked: 4,
+    };
+
+    return list.sort((a, b) => {
+      const rankDiff = bucketOrder[a.bucket] - bucketOrder[b.bucket];
+      if (rankDiff !== 0) return rankDiff;
+      const tA = a.createdAtIso ? new Date(a.createdAtIso).getTime() : 0;
+      const tB = b.createdAtIso ? new Date(b.createdAtIso).getTime() : 0;
+      return tB - tA;
+    });
+  }, [enrolledEmailSet, enrollments, whitelist, whitelistByEmail]);
+
+  const stats = useMemo(() => {
+    let pending = 0;
+    let loggedInApproved = 0;
+    let notLoggedIn = 0;
+    let blocked = 0;
+    for (const item of unifiedStudents) {
+      if (item.bucket === 'pending') pending += 1;
+      else if (item.bucket === 'approved_active') loggedInApproved += 1;
+      else if (item.bucket === 'preapproved_unactivated') notLoggedIn += 1;
+      else blocked += 1;
+    }
+    const activeWhitelist = whitelist.filter((w) => w.active).length;
+    return {
+      total: unifiedStudents.length,
+      pending,
+      approved: loggedInApproved + notLoggedIn,
+      loggedInApproved,
+      notLoggedIn,
+      blocked,
+      activeWhitelist,
+    };
+  }, [unifiedStudents, whitelist]);
+
+  const availableClasses = useMemo(() => {
+    const set = new Set<string>();
+    for (const item of unifiedStudents) {
+      const cls = item.className.trim();
+      if (cls) set.add(cls);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
+  }, [unifiedStudents]);
+
+  const filteredStudents = useMemo(() => {
     const q = searchText.trim().toLowerCase();
-    return enrollments.filter((st) => {
-      if (statusFilter === 'pending' && st.status !== 'pending') return false;
-      if (statusFilter === 'approved' && st.status !== 'approved') return false;
-      if (statusFilter === 'blocked' && st.status !== 'suspended' && st.status !== 'rejected') {
+    return unifiedStudents.filter((item) => {
+      if (statusFilter === 'pending' && item.bucket !== 'pending') return false;
+      if (
+        statusFilter === 'approved' &&
+        item.bucket !== 'approved_active' &&
+        item.bucket !== 'preapproved_unactivated'
+      ) {
+        return false;
+      }
+      if (statusFilter === 'not_logged_in' && item.bucket !== 'preapproved_unactivated') {
+        return false;
+      }
+      if (
+        statusFilter === 'blocked' &&
+        item.bucket !== 'blocked' &&
+        item.bucket !== 'expired'
+      ) {
+        return false;
+      }
+      if (classFilter !== 'all' && item.className.trim() !== classFilter) {
         return false;
       }
       if (!q) return true;
       return (
-        st.studentName.toLowerCase().includes(q) ||
-        st.email.toLowerCase().includes(q) ||
-        st.className.toLowerCase().includes(q) ||
-        (st.parentPhone || '').toLowerCase().includes(q)
+        item.studentName.toLowerCase().includes(q) ||
+        item.email.toLowerCase().includes(q) ||
+        item.className.toLowerCase().includes(q) ||
+        (item.parentPhone || '').toLowerCase().includes(q)
       );
     });
-  }, [enrollments, searchText, statusFilter]);
+  }, [classFilter, searchText, statusFilter, unifiedStudents]);
 
   const filteredWhitelist = useMemo(() => {
     const q = searchText.trim().toLowerCase();
@@ -207,7 +348,7 @@ export const AdminStudentsSection: React.FC = () => {
     );
   }, [searchText, whitelist]);
 
-  const runAction = async (id: string, fn: () => Promise<void>, okText: string) => {
+  const runAction = async (id: string, fn: () => Promise<unknown>, okText: string) => {
     setBusyId(id);
     setBannerMsg(null);
     try {
@@ -277,9 +418,11 @@ export const AdminStudentsSection: React.FC = () => {
     setModalError(null);
     setApprovalModal({
       mode: 'resend_email',
+      whitelistEntry: entry,
       email: entry.email,
       studentName: entry.studentName || entry.email.split('@')[0] || 'Học sinh',
       className: entry.className || '',
+      parentPhone: entry.parentPhone,
       registeredAtIso: entry.createdAtIso,
       expiresAtIso: defaultExpiry,
       maxDevices: entry.maxDevices,
@@ -374,6 +517,31 @@ export const AdminStudentsSection: React.FC = () => {
         });
         savedInFirestore = true;
         resetSingleWhitelistForm();
+      } else if (targetWithExpiry.mode === 'resend_email') {
+        // Keep Firestore expiry date in sync with the date shown in the email
+        if (targetWithExpiry.uid) {
+          await adminUpdateStudentEnrollment(
+            targetWithExpiry.uid,
+            { expiresAtIso: effectiveExpiry },
+            `Cập nhật hạn dùng ${formatDateVi(effectiveExpiry)} khi gửi email cho ${targetWithExpiry.studentName}`,
+          );
+          savedInFirestore = true;
+        } else if (targetWithExpiry.whitelistEntry) {
+          const entry = targetWithExpiry.whitelistEntry;
+          if ((entry.expiresAtIso || '') !== effectiveExpiry) {
+            await adminUpsertWhitelistEntry({
+              email: entry.email,
+              studentName: entry.studentName,
+              className: entry.className,
+              parentPhone: entry.parentPhone,
+              maxDevices: entry.maxDevices,
+              enforceSingleSession: entry.enforceSingleSession,
+              expiresAtIso: effectiveExpiry,
+              active: entry.active,
+            });
+            savedInFirestore = true;
+          }
+        }
       }
 
       await sendApprovalEmailWithToken(targetWithExpiry);
@@ -737,7 +905,7 @@ export const AdminStudentsSection: React.FC = () => {
           <p className="mt-1.5 font-display text-2xl font-extrabold text-slate-950">
             {stats.pending}
           </p>
-          <p className="text-xs text-slate-600 mt-0.5">Học sinh mới đăng ký</p>
+          <p className="text-xs text-slate-600 mt-0.5">Học sinh tự đăng ký chờ duyệt</p>
         </button>
 
         <button
@@ -750,14 +918,17 @@ export const AdminStudentsSection: React.FC = () => {
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wide text-emerald-700">
-              Đang học
+              Đang học / Đã duyệt
             </span>
             <UserCheck className="w-4 h-4 text-emerald-600" />
           </div>
           <p className="mt-1.5 font-display text-2xl font-extrabold text-slate-950">
             {stats.approved}
           </p>
-          <p className="text-xs text-slate-600 mt-0.5">Tài khoản đã được duyệt</p>
+          <p className="text-xs text-slate-600 mt-0.5">
+            {stats.loggedInApproved} đã vào học
+            {stats.notLoggedIn > 0 ? ` · ${stats.notLoggedIn} chưa đăng nhập` : ''}
+          </p>
         </button>
 
         <button
@@ -774,7 +945,7 @@ export const AdminStudentsSection: React.FC = () => {
           <p className="mt-1.5 font-display text-2xl font-extrabold text-slate-950">
             {stats.activeWhitelist}
           </p>
-          <p className="text-xs text-slate-600 mt-0.5">Tự động mở khóa khi đăng nhập</p>
+          <p className="text-xs text-slate-600 mt-0.5">Thêm tay / Nhập Excel tự mở khóa</p>
         </button>
 
         <button
@@ -787,14 +958,14 @@ export const AdminStudentsSection: React.FC = () => {
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wide text-rose-700">
-              Khóa / Từ chối
+              Hết hạn / Khóa
             </span>
             <Lock className="w-4 h-4 text-rose-600" />
           </div>
           <p className="mt-1.5 font-display text-2xl font-extrabold text-slate-950">
             {stats.blocked}
           </p>
-          <p className="text-xs text-slate-600 mt-0.5">Đang tạm dừng truy cập</p>
+          <p className="text-xs text-slate-600 mt-0.5">Tạm khóa, từ chối hoặc hết hạn</p>
         </button>
       </div>
 
@@ -823,7 +994,7 @@ export const AdminStudentsSection: React.FC = () => {
                 : 'Kết nối Gmail để tự động gửi email khi duyệt học sinh'}
             </p>
             <p className="text-xs text-slate-600">
-              Mỗi tài khoản duyệt mới tự động tính thời hạn <strong>1 năm kể từ ngày đăng ký</strong> và hiển thị khung xem trước email để cô xác nhận trước khi gửi.
+              Mỗi tài khoản duyệt mới tự động tính thời hạn <strong>1 năm kể từ ngày đăng ký</strong> và hiển thị khung xem trước email để xác nhận trước khi gửi.
             </p>
           </div>
         </div>
@@ -881,7 +1052,7 @@ export const AdminStudentsSection: React.FC = () => {
             }`}
           >
             <Users className="w-4 h-4" />
-            <span>Học sinh & Thiết bị ({enrollments.length})</span>
+            <span>Học sinh &amp; Thiết bị ({stats.total})</span>
           </button>
 
           <button
@@ -894,7 +1065,7 @@ export const AdminStudentsSection: React.FC = () => {
             }`}
           >
             <MailPlus className="w-4 h-4" />
-            <span>Danh sách Gmail duyệt sẵn ({whitelist.length})</span>
+            <span>Thêm / Nhập Gmail duyệt sẵn ({whitelist.length})</span>
           </button>
 
           <button
@@ -918,7 +1089,7 @@ export const AdminStudentsSection: React.FC = () => {
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Tìm tên, lớp, Gmail..."
+              placeholder="Tìm tên, lớp, Gmail, SĐT..."
               className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-600 focus:outline-none text-sm"
             />
           </div>
@@ -926,83 +1097,155 @@ export const AdminStudentsSection: React.FC = () => {
       </div>
 
       {/* ================================================================= */}
-      {/* TAB 1: REGISTERED STUDENTS & DEVICE MANAGEMENT                    */}
+      {/* TAB 1: UNIFIED STUDENTS & DEVICE MANAGEMENT                       */}
+      {/* (Includes both logged-in students & manually pre-approved Gmails) */}
       {/* ================================================================= */}
       {subTab === 'enrollments' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {(
-              [
-                { id: 'all', label: `Tất cả (${stats.total})` },
-                { id: 'pending', label: `Chờ duyệt (${stats.pending})` },
-                { id: 'approved', label: `Đang học (${stats.approved})` },
-                { id: 'blocked', label: `Khóa / Từ chối (${stats.blocked})` },
-              ] as const
-            ).map((f) => (
+          {/* Unified Filter + Class Filter + Quick Add CTA */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'all', label: `Tất cả (${stats.total})` },
+                  { id: 'pending', label: `Chờ duyệt (${stats.pending})` },
+                  { id: 'approved', label: `Đang học (${stats.approved})` },
+                  { id: 'not_logged_in', label: `Chưa đăng nhập (${stats.notLoggedIn})` },
+                  { id: 'blocked', label: `Hết hạn / Khóa (${stats.blocked})` },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setStatusFilter(f.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                    statusFilter === f.id
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {availableClasses.length > 0 && (
+                <select
+                  value={classFilter}
+                  onChange={(e) => setClassFilter(e.target.value)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 focus:border-sky-600 focus:outline-none"
+                  aria-label="Lọc theo lớp"
+                >
+                  <option value="all">Tất cả lớp</option>
+                  {availableClasses.map((cls) => (
+                    <option key={cls} value={cls}>
+                      Lớp {cls}
+                    </option>
+                  ))}
+                </select>
+              )}
+
               <button
-                key={f.id}
                 type="button"
-                onClick={() => setStatusFilter(f.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-                  statusFilter === f.id
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                }`}
+                onClick={() => setSubTab('whitelist')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer"
               >
-                {f.label}
+                <MailPlus className="w-3.5 h-3.5" />
+                <span>Thêm Gmail duyệt sẵn</span>
               </button>
-            ))}
+            </div>
           </div>
 
-          {filteredEnrollments.length === 0 ? (
+          {filteredStudents.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
               <Users className="w-8 h-8 text-slate-400 mx-auto" />
               <p className="text-base font-bold text-slate-800">
                 Chưa có học sinh nào trong mục này
               </p>
               <p className="text-sm text-slate-500 max-w-md mx-auto">
-                Khi học sinh đăng nhập bằng Google và gửi đăng ký, tên của các em sẽ hiện ngay tại đây để cô duyệt 1 chạm. Cô cũng có thể nhập sẵn danh sách Gmail ở tab &ldquo;Danh sách Gmail duyệt sẵn&rdquo;.
+                Danh sách này tự động tổng hợp cả học sinh tự đăng ký lẫn học sinh Admin đã thêm tay bằng Gmail duyệt sẵn.
               </p>
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredEnrollments.map((student) => {
-                const expired = isEnrollmentExpired(student.expiresAtIso);
-                const isBusy = busyId === student.uid;
+              {filteredStudents.map((item) => {
+                const isBusy = busyId === item.key;
+                const student = item.enrollment;
+                const wlEntry = item.whitelistEntry;
+                const oneYearSuggested = computeOneYearExpiryDate(item.createdAtIso);
+
+                const accentBorder =
+                  item.bucket === 'approved_active'
+                    ? 'border-l-emerald-500'
+                    : item.bucket === 'preapproved_unactivated'
+                      ? 'border-l-sky-500'
+                      : item.bucket === 'pending' || item.bucket === 'expired'
+                        ? 'border-l-amber-500'
+                        : 'border-l-rose-500';
+
                 const statusStyles =
-                  student.status === 'approved'
-                    ? expired
-                      ? 'bg-amber-100 text-amber-900 border-amber-300'
-                      : 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                    : student.status === 'pending'
-                      ? 'bg-amber-100 text-amber-900 border-amber-300'
-                      : 'bg-rose-100 text-rose-900 border-rose-300';
+                  item.bucket === 'approved_active'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                    : item.bucket === 'preapproved_unactivated'
+                      ? 'bg-sky-50 text-sky-800 border-sky-300'
+                      : item.bucket === 'pending'
+                        ? 'bg-amber-50 text-amber-900 border-amber-300'
+                        : item.bucket === 'expired'
+                          ? 'bg-amber-50 text-amber-900 border-amber-300'
+                          : 'bg-rose-50 text-rose-800 border-rose-300';
+
                 const statusLabel =
-                  student.status === 'approved'
-                    ? expired
-                      ? 'Hết hạn'
-                      : 'Đang học'
-                    : student.status === 'pending'
-                      ? 'Chờ duyệt'
-                      : student.status === 'rejected'
-                        ? 'Từ chối'
-                        : 'Tạm khóa';
+                  item.bucket === 'approved_active'
+                    ? 'Đang học'
+                    : item.bucket === 'preapproved_unactivated'
+                      ? 'Duyệt sẵn · Chưa đăng nhập'
+                      : item.bucket === 'pending'
+                        ? 'Chờ duyệt'
+                        : item.bucket === 'expired'
+                          ? 'Hết hạn'
+                          : student?.status === 'rejected'
+                            ? 'Từ chối'
+                            : 'Tạm khóa';
+
+                const updateWhitelistField = (
+                  patch: Partial<WhitelistUpsertInput>,
+                  okText: string,
+                ) => {
+                  if (!wlEntry) return;
+                  void runAction(
+                    item.key,
+                    () =>
+                      adminUpsertWhitelistEntry({
+                        email: wlEntry.email,
+                        studentName: wlEntry.studentName,
+                        className: wlEntry.className,
+                        parentPhone: wlEntry.parentPhone,
+                        maxDevices: wlEntry.maxDevices,
+                        enforceSingleSession: wlEntry.enforceSingleSession,
+                        expiresAtIso: wlEntry.expiresAtIso,
+                        active: wlEntry.active,
+                        ...patch,
+                      }),
+                    okText,
+                  );
+                };
 
                 return (
                   <div
-                    key={student.uid}
-                    className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xs"
+                    key={item.key}
+                    className={`bg-white border border-slate-200 border-l-4 ${accentBorder} rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-xs`}
                   >
-                    {/* Top Row: Student Info + Status + Quick Approve/Suspend */}
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                      <div className="space-y-1 min-w-0">
+                    {/* Top Row: Student Info + Status + Action Buttons */}
+                    <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+                      <div className="space-y-1.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-950">
-                            {student.studentName}
+                          <h3 className="font-display text-base sm:text-[17px] font-extrabold text-slate-950">
+                            {item.studentName}
                           </h3>
-                          {student.className && (
-                            <span className="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-xs font-bold text-sky-800">
-                              Lớp {student.className}
+                          {item.className && (
+                            <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
+                              Lớp {item.className}
                             </span>
                           )}
                           <span
@@ -1010,19 +1253,40 @@ export const AdminStudentsSection: React.FC = () => {
                           >
                             {statusLabel}
                           </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-                          <span className="font-mono text-slate-800">{student.email}</span>
-                          {student.parentPhone && (
-                            <span>SĐT PH: <strong>{student.parentPhone}</strong></span>
-                          )}
-                          <span>Đăng ký: {formatDateTimeVi(student.createdAtIso)}</span>
-                          {student.expiresAtIso && (
-                            <span className="font-semibold text-sky-800">
-                              Hạn đến: {formatDateVi(student.expiresAtIso)}
+                          {item.isManualWhitelist && item.source === 'enrollment' && (
+                            <span className="text-[11px] font-semibold text-sky-700">
+                              · Duyệt tay Gmail
                             </span>
                           )}
-                          {emailedAtByEmail[student.email.toLowerCase()] && (
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                          <span className="font-mono font-medium text-slate-800">
+                            {item.email}
+                          </span>
+                          {item.parentPhone && (
+                            <span>
+                              SĐT PH: <strong className="text-slate-800">{item.parentPhone}</strong>
+                            </span>
+                          )}
+                          <span>
+                            {item.source === 'whitelist_only' ? 'Thêm lúc:' : 'Đăng ký:'}{' '}
+                            {formatDateTimeVi(item.createdAtIso)}
+                          </span>
+                          {item.expiresAtIso ? (
+                            <span
+                              className={`font-bold ${
+                                item.bucket === 'expired' ? 'text-rose-700' : 'text-sky-800'
+                              }`}
+                            >
+                              Hạn đến: {formatDateVi(item.expiresAtIso)}
+                            </span>
+                          ) : (
+                            <span className="font-semibold text-amber-700">
+                              Chưa đặt hạn 1 năm
+                            </span>
+                          )}
+                          {emailedAtByEmail[item.email.toLowerCase()] && (
                             <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
                               <Mail className="w-3 h-3" />
                               Đã gửi email
@@ -1033,7 +1297,8 @@ export const AdminStudentsSection: React.FC = () => {
 
                       {/* Primary Action Buttons */}
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {student.status !== 'approved' && (
+                        {/* Enrollment actions */}
+                        {student && student.status !== 'approved' && (
                           <button
                             type="button"
                             disabled={isBusy}
@@ -1049,7 +1314,7 @@ export const AdminStudentsSection: React.FC = () => {
                           </button>
                         )}
 
-                        {student.status === 'approved' && (
+                        {student && student.status === 'approved' && (
                           <button
                             type="button"
                             disabled={isBusy}
@@ -1061,13 +1326,13 @@ export const AdminStudentsSection: React.FC = () => {
                           </button>
                         )}
 
-                        {student.status === 'pending' && (
+                        {student && student.status === 'pending' && (
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() =>
                               void runAction(
-                                student.uid,
+                                item.key,
                                 () =>
                                   adminUpdateStudentEnrollment(
                                     student.uid,
@@ -1084,13 +1349,13 @@ export const AdminStudentsSection: React.FC = () => {
                           </button>
                         )}
 
-                        {student.status === 'approved' && (
+                        {student && student.status === 'approved' && (
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() =>
                               void runAction(
-                                student.uid,
+                                item.key,
                                 () =>
                                   adminUpdateStudentEnrollment(
                                     student.uid,
@@ -1107,18 +1372,77 @@ export const AdminStudentsSection: React.FC = () => {
                           </button>
                         )}
 
-                        {confirmDeleteUid === student.uid ? (
+                        {/* Whitelist-only actions (pre-approved Gmail not yet logged in) */}
+                        {item.source === 'whitelist_only' && wlEntry && (
+                          <>
+                            {wlEntry.active && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => openWhitelistEmailModal(wlEntry)}
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 hover:bg-sky-100 text-sky-800 text-xs font-bold cursor-pointer disabled:opacity-50"
+                              >
+                                <Mail className="w-3.5 h-3.5" />
+                                <span>Gửi email báo hạn</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void runAction(
+                                  item.key,
+                                  () => adminToggleWhitelistActive(wlEntry, !wlEntry.active),
+                                  `Đã ${!wlEntry.active ? 'mở khóa lại' : 'tạm khóa'} tài khoản duyệt sẵn ${wlEntry.email}.`,
+                                )
+                              }
+                              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer disabled:opacity-50 ${
+                                wlEntry.active
+                                  ? 'bg-white border-amber-300 hover:bg-amber-50 text-amber-800'
+                                  : 'bg-emerald-600 border-emerald-600 hover:bg-emerald-500 text-white'
+                              }`}
+                            >
+                              {wlEntry.active ? (
+                                <>
+                                  <Lock className="w-3.5 h-3.5" />
+                                  <span>Tạm khóa</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Unlock className="w-3.5 h-3.5" />
+                                  <span>Mở lại</span>
+                                </>
+                              )}
+                            </button>
+                          </>
+                        )}
+
+                        {/* Delete Button with Inline Confirmation */}
+                        {confirmDeleteKey === item.key ? (
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
                               disabled={isBusy}
                               onClick={() => {
-                                setConfirmDeleteUid(null);
-                                void runAction(
-                                  student.uid,
-                                  () => adminDeleteStudentEnrollment(student),
-                                  `Đã xóa hồ sơ ${student.studentName}.`,
-                                );
+                                setConfirmDeleteKey(null);
+                                if (student) {
+                                  void runAction(
+                                    item.key,
+                                    async () => {
+                                      await adminDeleteStudentEnrollment(student);
+                                      if (wlEntry) {
+                                        await adminDeleteWhitelistEntry(wlEntry);
+                                      }
+                                    },
+                                    `Đã xóa hồ sơ ${item.studentName}.`,
+                                  );
+                                } else if (wlEntry) {
+                                  void runAction(
+                                    item.key,
+                                    () => adminDeleteWhitelistEntry(wlEntry),
+                                    `Đã xóa ${wlEntry.email} khỏi danh sách duyệt sẵn.`,
+                                  );
+                                }
                               }}
                               className="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
                             >
@@ -1126,7 +1450,7 @@ export const AdminStudentsSection: React.FC = () => {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setConfirmDeleteUid(null)}
+                              onClick={() => setConfirmDeleteKey(null)}
                               className="px-2.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
                             >
                               Hủy
@@ -1135,7 +1459,7 @@ export const AdminStudentsSection: React.FC = () => {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => setConfirmDeleteUid(student.uid)}
+                            onClick={() => setConfirmDeleteKey(item.key)}
                             title="Xóa hồ sơ học sinh"
                             className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 hover:bg-rose-50 hover:border-rose-200 text-slate-500 hover:text-rose-700 cursor-pointer"
                           >
@@ -1145,8 +1469,9 @@ export const AdminStudentsSection: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Controls Bar: Max Devices (1 or 2) + Single Session + Expiry */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-slate-100 text-xs">
+                    {/* Controls Bar: Max Devices (1 or 2) + Single Session + Expiry (+1 năm quick button) */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+                      {/* 1. Max Devices */}
                       <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
                         <span className="font-semibold text-slate-700">Giới hạn thiết bị:</span>
                         <div className="inline-flex rounded-lg overflow-hidden border border-slate-300 bg-white">
@@ -1155,20 +1480,27 @@ export const AdminStudentsSection: React.FC = () => {
                               key={num}
                               type="button"
                               disabled={isBusy}
-                              onClick={() =>
-                                void runAction(
-                                  student.uid,
-                                  () =>
-                                    adminUpdateStudentEnrollment(
-                                      student.uid,
-                                      { maxDevices: num },
-                                      `Đổi giới hạn ${student.studentName} thành ${num} máy`,
-                                    ),
-                                  `Đã đặt giới hạn ${num} thiết bị cho ${student.studentName}.`,
-                                )
-                              }
+                              onClick={() => {
+                                if (student) {
+                                  void runAction(
+                                    item.key,
+                                    () =>
+                                      adminUpdateStudentEnrollment(
+                                        student.uid,
+                                        { maxDevices: num },
+                                        `Đổi giới hạn ${student.studentName} thành ${num} máy`,
+                                      ),
+                                    `Đã đặt giới hạn ${num} thiết bị cho ${student.studentName}.`,
+                                  );
+                                } else {
+                                  updateWhitelistField(
+                                    { maxDevices: num },
+                                    `Đã đặt giới hạn ${num} thiết bị cho ${item.studentName}.`,
+                                  );
+                                }
+                              }}
                               className={`px-2.5 py-1 font-bold cursor-pointer ${
-                                student.maxDevices === num
+                                item.maxDevices === num
                                   ? 'bg-sky-600 text-white'
                                   : 'text-slate-700 hover:bg-slate-100'
                               }`}
@@ -1179,30 +1511,39 @@ export const AdminStudentsSection: React.FC = () => {
                         </div>
                       </div>
 
+                      {/* 2. Single Session Lock */}
                       <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
                         <span className="font-semibold text-slate-700">Chống học cùng lúc:</span>
                         <button
                           type="button"
                           disabled={isBusy}
-                          onClick={() =>
-                            void runAction(
-                              student.uid,
-                              () =>
-                                adminUpdateStudentEnrollment(
-                                  student.uid,
-                                  { enforceSingleSession: !student.enforceSingleSession },
-                                  `${!student.enforceSingleSession ? 'Bật' : 'Tắt'} khóa 1 phiên cho ${student.studentName}`,
-                                ),
-                              `Đã ${!student.enforceSingleSession ? 'bật' : 'tắt'} chế độ chỉ 1 máy học cùng lúc.`,
-                            )
-                          }
+                          onClick={() => {
+                            const nextVal = !item.enforceSingleSession;
+                            if (student) {
+                              void runAction(
+                                item.key,
+                                () =>
+                                  adminUpdateStudentEnrollment(
+                                    student.uid,
+                                    { enforceSingleSession: nextVal },
+                                    `${nextVal ? 'Bật' : 'Tắt'} khóa 1 phiên cho ${student.studentName}`,
+                                  ),
+                                `Đã ${nextVal ? 'bật' : 'tắt'} chế độ chỉ 1 máy học cùng lúc.`,
+                              );
+                            } else {
+                              updateWhitelistField(
+                                { enforceSingleSession: nextVal },
+                                `Đã ${nextVal ? 'bật' : 'tắt'} chế độ chỉ 1 máy học cùng lúc.`,
+                              );
+                            }
+                          }}
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold cursor-pointer ${
-                            student.enforceSingleSession
+                            item.enforceSingleSession
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                               : 'bg-slate-200 text-slate-700'
                           }`}
                         >
-                          {student.enforceSingleSession ? (
+                          {item.enforceSingleSession ? (
                             <>
                               <Lock className="w-3 h-3" />
                               <span>Đang bật (1 phiên)</span>
@@ -1216,47 +1557,92 @@ export const AdminStudentsSection: React.FC = () => {
                         </button>
                       </div>
 
+                      {/* 3. Expiry Date + 1-click +1 năm */}
                       <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
                         <span className="font-semibold text-slate-700 inline-flex items-center gap-1 shrink-0">
                           <Calendar className="w-3.5 h-3.5 text-slate-500" />
                           <span>Hạn dùng:</span>
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <input
                             type="date"
-                            value={student.expiresAtIso || ''}
+                            value={item.expiresAtIso || ''}
                             disabled={isBusy}
-                            onChange={(e) =>
-                              void runAction(
-                                student.uid,
-                                () =>
-                                  adminUpdateStudentEnrollment(
-                                    student.uid,
-                                    { expiresAtIso: e.target.value },
-                                    `Đặt hạn dùng ${e.target.value || 'không giới hạn'} cho ${student.studentName}`,
-                                  ),
-                                `Đã cập nhật hạn dùng cho ${student.studentName}.`,
-                              )
-                            }
-                            className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800"
-                          />
-                          {student.expiresAtIso && (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() =>
+                            onChange={(e) => {
+                              const nextExp = e.target.value;
+                              if (student) {
                                 void runAction(
-                                  student.uid,
+                                  item.key,
                                   () =>
                                     adminUpdateStudentEnrollment(
                                       student.uid,
-                                      { expiresAtIso: '' },
-                                      `Xóa hạn dùng của ${student.studentName}`,
+                                      { expiresAtIso: nextExp },
+                                      `Đặt hạn dùng ${nextExp || 'không giới hạn'} cho ${student.studentName}`,
                                     ),
-                                  `Đã bỏ giới hạn ngày cho ${student.studentName}.`,
-                                )
+                                  `Đã cập nhật hạn dùng cho ${student.studentName}.`,
+                                );
+                              } else {
+                                updateWhitelistField(
+                                  { expiresAtIso: nextExp },
+                                  `Đã cập nhật hạn dùng cho ${item.studentName}.`,
+                                );
                               }
-                              className="text-slate-500 hover:text-rose-700 font-bold cursor-pointer"
+                            }}
+                            className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 min-w-0"
+                          />
+                          {item.expiresAtIso !== oneYearSuggested && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => {
+                                if (student) {
+                                  void runAction(
+                                    item.key,
+                                    () =>
+                                      adminUpdateStudentEnrollment(
+                                        student.uid,
+                                        { expiresAtIso: oneYearSuggested },
+                                        `Đặt hạn 1 năm (${formatDateVi(oneYearSuggested)}) cho ${student.studentName}`,
+                                      ),
+                                    `Đã đặt hạn 1 năm đến ${formatDateVi(oneYearSuggested)} cho ${student.studentName}.`,
+                                  );
+                                } else {
+                                  updateWhitelistField(
+                                    { expiresAtIso: oneYearSuggested },
+                                    `Đã đặt hạn 1 năm đến ${formatDateVi(oneYearSuggested)} cho ${item.studentName}.`,
+                                  );
+                                }
+                              }}
+                              className="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold whitespace-nowrap cursor-pointer"
+                              title={`Đặt hạn đúng 1 năm từ ngày đăng ký (${formatDateVi(oneYearSuggested)})`}
+                            >
+                              +1 năm
+                            </button>
+                          )}
+                          {item.expiresAtIso && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => {
+                                if (student) {
+                                  void runAction(
+                                    item.key,
+                                    () =>
+                                      adminUpdateStudentEnrollment(
+                                        student.uid,
+                                        { expiresAtIso: '' },
+                                        `Xóa hạn dùng của ${student.studentName}`,
+                                      ),
+                                    `Đã bỏ giới hạn ngày cho ${student.studentName}.`,
+                                  );
+                                } else {
+                                  updateWhitelistField(
+                                    { expiresAtIso: '' },
+                                    `Đã bỏ giới hạn ngày cho ${item.studentName}.`,
+                                  );
+                                }
+                              }}
+                              className="text-slate-500 hover:text-rose-700 font-bold cursor-pointer px-1"
                               title="Bỏ hạn dùng"
                             >
                               ×
@@ -1266,83 +1652,97 @@ export const AdminStudentsSection: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Bound Devices List + Reset Button */}
-                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                          <MonitorSmartphone className="w-4 h-4 text-sky-700" />
-                          <span>
-                            Thiết bị đã đăng ký ({student.registeredDevices.length}/{student.maxDevices})
-                          </span>
+                    {/* Bound Devices Strip */}
+                    {student ? (
+                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                            <MonitorSmartphone className="w-4 h-4 text-sky-700" />
+                            <span>
+                              Thiết bị đã đăng ký ({student.registeredDevices.length}/{student.maxDevices})
+                            </span>
+                          </div>
+                          {student.registeredDevices.length > 0 && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void runAction(
+                                  item.key,
+                                  () => adminResetStudentDevices(student),
+                                  `Đã đặt lại toàn bộ thiết bị cho ${student.studentName}. Em có thể đăng nhập máy mới ngay.`,
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-amber-50 hover:border-amber-300 text-xs font-bold text-slate-800 cursor-pointer disabled:opacity-50"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5 text-amber-700" />
+                              <span>Đặt lại toàn bộ máy (Reset)</span>
+                            </button>
+                          )}
                         </div>
-                        {student.registeredDevices.length > 0 && (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() =>
-                              void runAction(
-                                student.uid,
-                                () => adminResetStudentDevices(student),
-                                `Đã đặt lại toàn bộ thiết bị cho ${student.studentName}. Em có thể đăng nhập máy mới ngay.`,
-                              )
-                            }
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-amber-50 hover:border-amber-300 text-xs font-bold text-slate-800 cursor-pointer disabled:opacity-50"
-                          >
-                            <RotateCcw className="w-3.5 h-3.5 text-amber-700" />
-                            <span>Đặt lại toàn bộ máy (Reset)</span>
-                          </button>
+
+                        {student.registeredDevices.length === 0 ? (
+                          <p className="text-xs text-slate-500">
+                            Chưa có thiết bị nào gắn với tài khoản này (sẽ tự lưu khi học sinh đăng nhập vào lớp).
+                          </p>
+                        ) : (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            {student.registeredDevices.map((dev, idx) => {
+                              const isCurrentActive = student.activeDeviceId === dev.deviceId;
+                              return (
+                                <div
+                                  key={dev.deviceId}
+                                  className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs"
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <Laptop className="w-4 h-4 text-sky-600 shrink-0" />
+                                    <div className="min-w-0">
+                                      <p className="font-bold text-slate-900 truncate">
+                                        Máy {idx + 1}: {dev.label}
+                                        {isCurrentActive && (
+                                          <span className="ml-1.5 text-[10px] font-extrabold text-emerald-700">
+                                            · Gần nhất
+                                          </span>
+                                        )}
+                                      </p>
+                                      <p className="text-[11px] text-slate-500">
+                                        Mở lúc: {formatDateTimeVi(dev.lastSeenAtIso)}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      void runAction(
+                                        item.key,
+                                        () => adminRemoveSingleDevice(student, dev.deviceId),
+                                        `Đã gỡ máy "${dev.label}" khỏi tài khoản ${student.studentName}.`,
+                                      )
+                                    }
+                                    className="px-2 py-1 rounded-lg text-[11px] font-bold text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0"
+                                  >
+                                    Gỡ máy
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
                         )}
                       </div>
-
-                      {student.registeredDevices.length === 0 ? (
-                        <p className="text-xs text-slate-500">
-                          Chưa có thiết bị nào gắn với tài khoản này (sẽ tự lưu khi học sinh đăng nhập vào lớp).
-                        </p>
-                      ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                          {student.registeredDevices.map((dev, idx) => {
-                            const isCurrentActive = student.activeDeviceId === dev.deviceId;
-                            return (
-                              <div
-                                key={dev.deviceId}
-                                className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs"
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <Laptop className="w-4 h-4 text-sky-600 shrink-0" />
-                                  <div className="min-w-0">
-                                    <p className="font-bold text-slate-900 truncate">
-                                      Máy {idx + 1}: {dev.label}
-                                      {isCurrentActive && (
-                                        <span className="ml-1.5 text-[10px] font-extrabold text-emerald-700">
-                                          · Gần nhất
-                                        </span>
-                                      )}
-                                    </p>
-                                    <p className="text-[11px] text-slate-500">
-                                      Mở lúc: {formatDateTimeVi(dev.lastSeenAtIso)}
-                                    </p>
-                                  </div>
-                                </div>
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() =>
-                                    void runAction(
-                                      student.uid,
-                                      () => adminRemoveSingleDevice(student, dev.deviceId),
-                                      `Đã gỡ máy "${dev.label}" khỏi tài khoản ${student.studentName}.`,
-                                    )
-                                  }
-                                  className="px-2 py-1 rounded-lg text-[11px] font-bold text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0"
-                                >
-                                  Gỡ máy
-                                </button>
-                              </div>
-                            );
-                          })}
+                    ) : (
+                      <div className="rounded-xl bg-sky-50/50 border border-sky-200/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 text-slate-700">
+                          <MonitorSmartphone className="w-4 h-4 text-sky-700 shrink-0" />
+                          <span>
+                            <strong className="text-slate-900">
+                              Thiết bị đã đăng ký (0/{item.maxDevices})
+                            </strong>{' '}
+                            · Tài khoản được Admin duyệt sẵn bằng Gmail, chưa đăng nhập lần đầu (tự mở khóa ngay khi học sinh đăng nhập Google).
+                          </span>
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}

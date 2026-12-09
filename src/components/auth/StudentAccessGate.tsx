@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  ArrowUpRight,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -11,12 +12,14 @@ import {
   MonitorSmartphone,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   UserCheck,
   UserPlus,
 } from 'lucide-react';
+import { WORLD_MAP_BACKDROP_URL } from '../../data/subjects';
 import { useAuth } from '../../firebase/authContext';
 import { formatDateVi } from '../../firebase/gmailService';
+
+const NEW_STUDENT_FORM_URL = 'https://forms.gle/cGSkbv6Z36Ld4MqU8';
 
 interface StudentAccessGateProps {
   onOpenAdmin: () => void;
@@ -134,98 +137,144 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
   );
 
   const renderSignedOutCard = () => (
-    <div className="bg-white border-2 border-slate-200/90 rounded-3xl overflow-hidden max-w-xl w-full shadow-lg">
-      {/* Crisp Educational Hero Top */}
-      <div className="bg-gradient-to-r from-sky-700 via-sky-600 to-indigo-600 px-6 sm:px-8 py-7 text-white relative">
-        <div className="flex items-center gap-2 text-sky-100 text-xs font-bold uppercase tracking-wider mb-2">
-          <Sparkles className="w-4 h-4 text-amber-300" />
-          <span>Cổng Học Tập Bảo Mật · Lớp 4</span>
+    <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden max-w-5xl w-full shadow-sm grid grid-cols-1 lg:grid-cols-12 items-stretch">
+      {/* Left Column: Authentic Kingdom Visual + Clear Access & Device Notice */}
+      <div className="lg:col-span-5 relative bg-slate-900 text-white flex flex-col justify-between p-6 sm:p-8 min-h-[280px] lg:min-h-[540px]">
+        <img
+          src={WORLD_MAP_BACKDROP_URL}
+          alt="Vương Quốc Tri Thức Lớp 4"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-900/75 to-slate-900/50" />
+
+        {/* Top Identity */}
+        <div className="relative z-10 space-y-3">
+          <p className="text-xs font-semibold text-sky-200 tracking-wide">
+            Vương Quốc Tri Thức · Lớp 4
+          </p>
+          <h1
+            className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug text-white"
+            style={{ textWrap: 'balance' }}
+          >
+            Khu vực học tập dành riêng cho học sinh đã đăng ký
+          </h1>
+          <p className="text-sm sm:text-[15px] text-slate-200 leading-relaxed">
+            Đăng nhập bằng tài khoản Google để vào lớp và đồng bộ tiến độ ôn thi.
+          </p>
         </div>
-        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-          Vương Quốc Tri Thức
-        </h1>
-        <p className="mt-2 text-sm sm:text-[15px] text-sky-100 leading-relaxed">
-          Khu vực học tập dành riêng cho học sinh đã đăng ký. Đăng nhập bằng tài khoản Google để vào lớp và đồng bộ tiến độ ôn thi.
-        </p>
+
+        {/* Bottom Device Policy Notice + Signature */}
+        <div className="relative z-10 mt-8 pt-5 border-t border-white/15 space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-white/12 border border-white/15 flex items-center justify-center shrink-0 mt-0.5">
+              <MonitorSmartphone className="w-4 h-4 text-sky-200" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-white">Tối đa 2 thiết bị</p>
+              <p className="text-xs sm:text-[13px] text-slate-200 leading-relaxed">
+                Mỗi học sinh học trên 1–2 máy, 1 máy tại một thời điểm.
+              </p>
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-300 pt-1">Created by Fb Sương Bạch</p>
+        </div>
       </div>
 
-      <div className="p-6 sm:p-8 space-y-6">
-        {/* 3 Clear Steps for Parents & 4th-Grade Students */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1">
-            <div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 font-extrabold text-xs flex items-center justify-center">
-              1
-            </div>
-            <p className="text-sm font-bold text-slate-900">Đăng nhập Google</p>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Dùng Gmail của phụ huynh hoặc học sinh.
+      {/* Right Column: Structured 3-Area Action Deck */}
+      <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center space-y-6">
+        {/* Area 1: Primary Student Google Sign-In */}
+        <section className="space-y-4">
+          <div className="space-y-1">
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight">
+              Đăng nhập vào lớp học
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Dành cho học sinh đã có Gmail được Admin duyệt. Đăng nhập bằng tài khoản Google để bắt đầu ôn luyện.
             </p>
           </div>
-          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1">
-            <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 font-extrabold text-xs flex items-center justify-center">
-              2
+
+          {authError && (
+            <div
+              role="alert"
+              className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-sm text-rose-900 flex items-start gap-2.5"
+            >
+              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+              <p className="leading-relaxed font-medium">{authError}</p>
             </div>
-            <p className="text-sm font-bold text-slate-900">Duyệt tự động / Cô duyệt</p>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Gmail có sẵn trong danh sách sẽ vào học ngay lập tức.
+          )}
+
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              disabled={isSigningIn}
+              onClick={() => void signInWithGoogle()}
+              className="w-full inline-flex items-center justify-center gap-2.5 min-h-[50px] px-6 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm sm:text-base font-bold transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+            >
+              <LogIn className="w-5 h-5 shrink-0" />
+              <span>
+                {isSigningIn
+                  ? 'Đang mở cửa sổ đăng nhập Google...'
+                  : 'Đăng nhập bằng Google để vào học'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSigningIn}
+              onClick={() => void signInWithGoogleRedirect()}
+              className="w-full inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <ExternalLink className="w-4 h-4 text-slate-400 shrink-0" />
+              <span>Đăng nhập chuyển hướng (nếu trình duyệt chặn cửa sổ bật lên)</span>
+            </button>
+          </div>
+        </section>
+
+        {/* Area 2: New Student Registration -> External Google Form */}
+        <section className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="font-display text-base font-bold text-slate-900">
+              Học sinh đăng ký mới
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Chưa có tài khoản? Điền phiếu đăng ký để Admin duyệt Gmail và kích hoạt tài khoản học tập.
             </p>
           </div>
-          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1">
-            <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 font-extrabold text-xs flex items-center justify-center">
-              3
-            </div>
-            <p className="text-sm font-bold text-slate-900">Tối đa 2 thiết bị</p>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Mỗi học sinh học trên 1–2 máy, 1 máy tại một thời điểm.
+
+          <a
+            href={NEW_STUDENT_FORM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          >
+            <UserPlus className="w-4 h-4 shrink-0" />
+            <span>Đăng ký mới</span>
+            <ArrowUpRight className="w-4 h-4 shrink-0" />
+          </a>
+        </section>
+
+        {/* Area 3: Dedicated Admin Login */}
+        <section className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="font-display text-base font-bold text-slate-900">
+              Khu vực Admin quản lý
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Đăng nhập trang quản trị để duyệt học sinh, quản lý thiết bị và nội dung ôn tập.
             </p>
           </div>
-        </div>
 
-        {authError && (
-          <div
-            role="alert"
-            className="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-900 flex items-start gap-2.5"
-          >
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-            <p className="leading-relaxed font-medium">{authError}</p>
-          </div>
-        )}
-
-        <div className="space-y-3">
-          <button
-            type="button"
-            disabled={isSigningIn}
-            onClick={() => void signInWithGoogle()}
-            className="w-full inline-flex items-center justify-center gap-2.5 min-h-[52px] px-6 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-base font-extrabold shadow-sm transition-colors cursor-pointer disabled:opacity-60"
-          >
-            <LogIn className="w-5 h-5" />
-            <span>
-              {isSigningIn ? 'Đang mở cửa sổ đăng nhập Google...' : 'Đăng nhập bằng Google để vào học'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            disabled={isSigningIn}
-            onClick={() => void signInWithGoogleRedirect()}
-            className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
-          >
-            <ExternalLink className="w-4 h-4 text-slate-500" />
-            <span>Đăng nhập chuyển hướng (nếu trình duyệt chặn cửa sổ bật lên)</span>
-          </button>
-        </div>
-
-        <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
           <button
             type="button"
             onClick={onOpenAdmin}
-            className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-sky-700 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 hover:border-slate-400 text-slate-800 text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600"
           >
-            <ShieldCheck className="w-4 h-4" />
-            <span>Khu vực Giáo viên / Quản trị</span>
+            <ShieldCheck className="w-4 h-4 text-sky-700 shrink-0" />
+            <span>Đăng nhập Admin</span>
           </button>
-          <span>Created by Fb Sương Bạch</span>
-        </div>
+        </section>
       </div>
     </div>
   );
@@ -342,6 +391,21 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
             </button>
           )}
         </div>
+
+        {!isEditingPending && (
+          <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <span>Hoặc đăng ký qua biểu mẫu chính thức:</span>
+            <a
+              href={NEW_STUDENT_FORM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:text-emerald-800 hover:underline whitespace-nowrap"
+            >
+              <span>Mở Google Form đăng ký</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        )}
       </form>
     </div>
   );
@@ -624,22 +688,22 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#E6F2FE] via-[#EEF4FA] to-[#F4F7FB] text-slate-900">
-      <header className="bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 h-16 flex items-center justify-between">
-        <span className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
+    <div className="min-h-screen flex flex-col bg-[#F6F8FB] text-slate-900">
+      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
+        <span className="font-display text-lg sm:text-xl font-extrabold text-slate-950 whitespace-nowrap shrink-0">
           Vương Quốc Tri Thức
         </span>
         <button
           type="button"
           onClick={onOpenAdmin}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
         >
-          <ShieldCheck className="w-4 h-4 text-sky-700" />
-          <span>Giáo viên</span>
+          <ShieldCheck className="w-4 h-4 text-sky-700 shrink-0" />
+          <span>Admin quản lý</span>
         </button>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
         {!authReady || accessStatus === 'loading'
           ? renderLoadingCard()
           : accessStatus === 'signed_out'
