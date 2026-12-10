@@ -119,6 +119,23 @@ interface GamificationContextValue {
     wrongBank: WrongQuestionBankMap;
     isAdminPreview?: boolean;
   }) => { granted: boolean; xpAwarded: number; starsAwarded: number; blockedReason?: string };
+  awardSimulationExplored: (params: {
+    simulationId: string;
+    title: string;
+    xpAmount: number;
+    starAmount: number;
+    subjectId?: SubjectId;
+    allSessions: SavedSession[];
+    wrongBank: WrongQuestionBankMap;
+    isAdminPreview?: boolean;
+  }) => {
+    granted: boolean;
+    alreadyClaimed: boolean;
+    xpAwarded: number;
+    starsAwarded: number;
+    blockedReason?: string;
+  };
+  hasExploredSimulation: (simulationId: string) => boolean;
   reevaluateProgress: (
     allSessions: SavedSession[],
     wrongBank: WrongQuestionBankMap,
@@ -818,6 +835,104 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
     ],
   );
 
+  const hasExploredSimulation = useCallback(
+    (simulationId: string): boolean => {
+      const eventId = sanitizeRewardEventId(`sim_explore_${simulationId}`);
+      if (state.rewardEvents[eventId]?.status === 'granted') return true;
+      return state.transactions.some((tx) => tx.eventId === eventId);
+    },
+    [state.rewardEvents, state.transactions],
+  );
+
+  const awardSimulationExplored = useCallback(
+    (params: {
+      simulationId: string;
+      title: string;
+      xpAmount: number;
+      starAmount: number;
+      subjectId?: SubjectId;
+      allSessions: SavedSession[];
+      wrongBank: WrongQuestionBankMap;
+      isAdminPreview?: boolean;
+    }) => {
+      const eventId = sanitizeRewardEventId(`sim_explore_${params.simulationId}`);
+      const outcome = grantRewardTransaction(
+        stateRef.current,
+        {
+          eventId,
+          type: 'simulation_explore',
+          xpAmount: Math.max(0, Math.min(100, Math.round(params.xpAmount))),
+          starAmount: Math.max(0, Math.min(10, Math.round(params.starAmount))),
+          reason: `Khám phá mô phỏng: ${params.title}`,
+          sourceId: params.simulationId,
+          subjectId: params.subjectId ?? 'toan',
+          isAdminPreview: params.isAdminPreview,
+        },
+        rewardSettings,
+        levelDefinitions,
+      );
+
+      if (!outcome.granted) {
+        return {
+          granted: false,
+          alreadyClaimed: outcome.status === 'blocked_duplicate',
+          xpAwarded: 0,
+          starsAwarded: 0,
+          blockedReason: outcome.status,
+        };
+      }
+
+      let working: LocalGamificationState = {
+        ...outcome.nextState,
+        profile: {
+          ...outcome.nextState.profile,
+          simulationInteractions: outcome.nextState.profile.simulationInteractions + 1,
+          updatedAtIso: new Date().toISOString(),
+        },
+      };
+
+      const evalRes = evaluateAchievementsAndMissions({
+        state: working,
+        sessions: params.allSessions,
+        wrongBank: params.wrongBank,
+        settings: rewardSettings,
+        levels: levelDefinitions,
+        achievements: achievementDefinitions,
+        isAdminPreview: params.isAdminPreview,
+      });
+      working = evalRes.nextState;
+
+      commitState(
+        working,
+        [outcome.eventId],
+        evalRes.newlyUnlockedAchievements.map((a) => a.id),
+      );
+
+      if (evalRes.newlyUnlockedAchievements.length > 0) {
+        enqueueAchievementToasts(evalRes.newlyUnlockedAchievements);
+      }
+      if (outcome.leveledUp) {
+        setPendingLevelUp(outcome.leveledUp);
+      } else if (evalRes.leveledUp) {
+        setPendingLevelUp(evalRes.leveledUp);
+      }
+
+      return {
+        granted: true,
+        alreadyClaimed: false,
+        xpAwarded: outcome.xpAwarded,
+        starsAwarded: outcome.starsAwarded,
+      };
+    },
+    [
+      achievementDefinitions,
+      commitState,
+      enqueueAchievementToasts,
+      levelDefinitions,
+      rewardSettings,
+    ],
+  );
+
   const unlockCosmetic = useCallback(
     (cosmeticId: string) => {
       const res = unlockCosmeticWithStars(
@@ -956,6 +1071,8 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       awardSessionCompleted,
       claimQuestReward,
       awardMiniGameCompleted,
+      awardSimulationExplored,
+      hasExploredSimulation,
       reevaluateProgress,
       computeMetrics,
       getMissions,
@@ -977,10 +1094,12 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       awardMiniGameCompleted,
       awardQuestionChecked,
       awardSessionCompleted,
+      awardSimulationExplored,
       claimQuestReward,
       computeMetrics,
       equipCosmetic,
       getMissions,
+      hasExploredSimulation,
       lastSessionReceipt,
       levelDefinitions,
       levelProgress,

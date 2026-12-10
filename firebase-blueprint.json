@@ -522,7 +522,7 @@
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "type": { "type": "string", "enum": ["first_time_correct", "self_fix_wrong", "lesson_complete", "topic_complete", "exam_complete", "perfect_self_score", "boss_battle_complete", "daily_mission_complete", "weekly_mission_complete", "achievement_unlock", "level_up_bonus", "admin_adjustment"] },
+        "type": { "type": "string", "enum": ["first_time_correct", "self_fix_wrong", "lesson_complete", "topic_complete", "exam_complete", "perfect_self_score", "boss_battle_complete", "daily_mission_complete", "weekly_mission_complete", "quest_reward", "mini_game_complete", "simulation_explore", "achievement_unlock", "level_up_bonus", "admin_adjustment"] },
         "xpDelta": { "type": "number" },
         "starDelta": { "type": "number" },
         "reason": { "type": "string", "minLength": 1, "maxLength": 220 },
@@ -600,7 +600,7 @@
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "type": { "type": "string", "enum": ["first_time_correct", "self_fix_wrong", "lesson_complete", "topic_complete", "exam_complete", "perfect_self_score", "boss_battle_complete", "daily_mission_complete", "weekly_mission_complete", "achievement_unlock", "level_up_bonus", "admin_adjustment"] },
+        "type": { "type": "string", "enum": ["first_time_correct", "self_fix_wrong", "lesson_complete", "topic_complete", "exam_complete", "perfect_self_score", "boss_battle_complete", "daily_mission_complete", "weekly_mission_complete", "quest_reward", "mini_game_complete", "simulation_explore", "achievement_unlock", "level_up_bonus", "admin_adjustment"] },
         "status": { "type": "string", "enum": ["granted", "blocked_duplicate", "blocked_cap", "blocked_preview", "blocked_disabled", "blocked_unverified"] },
         "xpDelta": { "type": "number" },
         "starDelta": { "type": "number" },
@@ -784,6 +784,44 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "studentName", "className", "status", "maxDevices", "enforceSingleSession", "registeredDevices", "createdAt", "updatedAt"]
+    },
+    "MathSimulationRecord": {
+      "title": "MathSimulationRecord",
+      "description": "Compact metadata for an interactive HTML simulation uploaded by Admin for Vương quốc Toán học.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "lessonNumber": { "type": "number" },
+        "topicTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "semester": { "type": "string", "enum": ["hk1", "hk2", "all"] },
+        "description": { "type": "string", "maxLength": 400 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "fileSizeBytes": { "type": "number" },
+        "xpReward": { "type": "number" },
+        "starReward": { "type": "number" },
+        "order": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "linkedLessonId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "subjectId", "title", "lessonNumber", "topicTitle", "semester", "fileName", "fileSizeBytes", "xpReward", "starReward", "order", "status", "createdAt", "updatedAt"]
+    },
+    "MathSimulationBodyRecord": {
+      "title": "MathSimulationBodyRecord",
+      "description": "On-demand self-contained HTML simulation source stored separately from list metadata for quota efficiency.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "htmlContent": { "type": "string", "minLength": 1, "maxLength": 900000 },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "subjectId", "htmlContent", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -942,6 +980,14 @@
     "/studentEnrollments/{userId}": {
       "schema": { "$ref": "#/entities/StudentEnrollmentRecord" },
       "description": "Registered student enrollment, approval status, bound devices (1-2 max), and real-time single-session lock."
+    },
+    "/mathSimulations/{simId}": {
+      "schema": { "$ref": "#/entities/MathSimulationRecord" },
+      "description": "Compact metadata for interactive HTML simulations in Vương quốc Toán học; published records are readable by approved students and admins."
+    },
+    "/mathSimulationBodies/{simId}": {
+      "schema": { "$ref": "#/entities/MathSimulationBodyRecord" },
+      "description": "On-demand HTML simulation payload fetched only when opening a specific simulation, keeping list queries fast and quota-efficient."
     }
   }
 }

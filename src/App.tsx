@@ -20,6 +20,11 @@ import {
   syncStudentAttemptAndAnswersToCloud,
 } from './firebase/sharedDbService';
 import {
+  MathSimulationMeta,
+  resolveLinkedLessonForSimulation,
+  subscribePublishedSimulations,
+} from './firebase/simulationService';
+import {
   PracticeMode,
   Question,
   QuestionGradeResult,
@@ -70,6 +75,7 @@ import { TrainingValleyView } from './components/views/TrainingValleyView';
 import { PracticeArena } from './components/views/PracticeArena';
 import { SummaryView } from './components/views/SummaryView';
 import { ProgressView } from './components/views/ProgressView';
+import { MathSimulationViewer } from './components/views/MathSimulationViewer';
 import { AdminDashboardShell } from './components/admin/AdminDashboardShell';
 import { AdminLoginGate } from './components/admin/AdminLoginGate';
 import { StudentAccessGate } from './components/auth/StudentAccessGate';
@@ -102,6 +108,8 @@ const AppShell: React.FC = () => {
     appSettings,
     cloudMockTimerConfig,
     getSubjectMetaById,
+    getLessonsBySubject,
+    getQuestionsByLesson,
   } = useSharedCurriculum();
   const { isSoundEffectivelyOn, toggleMuteAll } = useGameSettings();
   const {
@@ -137,6 +145,8 @@ const AppShell: React.FC = () => {
     Object.keys(cloudMockTimerConfig).length > 0 ? cloudMockTimerConfig : localTimerFallback;
 
   const [sessions, setSessions] = useState<SavedSession[]>(() => loadLocalSessions());
+  const [publishedSimulations, setPublishedSimulations] = useState<MathSimulationMeta[]>([]);
+  const [overlaySimulation, setOverlaySimulation] = useState<MathSimulationMeta | null>(null);
   const [wrongBank, setWrongBank] = useState<WrongQuestionBankMap>(() =>
     loadRawWrongBank(),
   );
@@ -172,6 +182,50 @@ const AppShell: React.FC = () => {
       setShuffleOptions(appSettings.defaultShuffleOptions);
     }
   }, [appSettings]);
+
+  const simulationSubjectId: SubjectId =
+    (route === 'practice' || route === 'summary') && activeSession
+      ? activeSession.subjectId
+      : selectedSubjectId;
+
+  useEffect(() => {
+    if (!canAccessApp) return;
+    const unsub = subscribePublishedSimulations(simulationSubjectId, setPublishedSimulations);
+    return () => unsub();
+  }, [canAccessApp, simulationSubjectId]);
+
+  useEffect(() => {
+    if (route !== 'practice' && route !== 'summary') {
+      setOverlaySimulation(null);
+    }
+  }, [route]);
+
+  const activeSessionLinkedSimulation = useMemo(() => {
+    if (!activeSession || activeSession.mode !== 'lesson' || publishedSimulations.length === 0) {
+      return null;
+    }
+    const subjectLessons = getLessonsBySubject(activeSession.subjectId);
+    for (const sim of publishedSimulations) {
+      const matched = resolveLinkedLessonForSimulation(sim, subjectLessons);
+      if (matched && matched.id === activeSession.targetId) {
+        return sim;
+      }
+    }
+    // Fallback: match by lesson number in session title (e.g. "Ôn lại câu sai — Bài 2. ...")
+    const titleMatch = activeSession.targetTitle.match(/bài\s*0*(\d{1,3})(?!\d)/i);
+    const num = titleMatch ? Number.parseInt(titleMatch[1], 10) : 0;
+    if (num > 0) {
+      return (
+        publishedSimulations.find(
+          (sim) =>
+            sim.subjectId === activeSession.subjectId &&
+            (sim.lessonNumber === num ||
+              new RegExp(`(?:^|[^\\p{L}\\d])bài\\s*0*${num}(?!\\d)`, 'iu').test(sim.title)),
+        ) ?? null
+      );
+    }
+    return null;
+  }, [activeSession, getLessonsBySubject, publishedSimulations]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -719,6 +773,7 @@ const AppShell: React.FC = () => {
               mockTimerConfig={mockTimerConfig}
               sessions={sessions}
               wrongBank={wrongBank}
+              publishedSimulations={publishedSimulations}
               initialCatalogMode={catalogModeOverride}
               shuffleOptions={shuffleOptions}
               onToggleShuffle={() => setShuffleOptions((v) => !v)}
@@ -766,6 +821,8 @@ const AppShell: React.FC = () => {
               onQuestionChecked={handleQuestionChecked}
               onMathLabInteract={recordMathLabInteraction}
               onSimulationInteract={recordSimulationInteraction}
+              linkedSimulation={activeSessionLinkedSimulation}
+              onOpenLinkedSimulation={(sim) => setOverlaySimulation(sim)}
               onSaveAndExit={handleSaveAndExit}
               onFinishSession={handleFinishSession}
             />
@@ -807,6 +864,8 @@ const AppShell: React.FC = () => {
                 });
               }}
               onOpenValley={handleOpenValley}
+              linkedSimulation={activeSessionLinkedSimulation}
+              onOpenLinkedSimulation={(sim) => setOverlaySimulation(sim)}
               onBackToCatalog={() => {
                 setSelectedSubjectId(activeSession.subjectId);
                 setCatalogModeOverride(undefined);
@@ -841,6 +900,77 @@ const AppShell: React.FC = () => {
         </main>
 
         <Footer onNavigate={handleNavigate} />
+
+        {/* Overlay Simulation Viewer when opened from PracticeArena or SummaryView */}
+        {overlaySimulation && (() => {
+          const simLessons = getLessonsBySubject(overlaySimulation.subjectId);
+          const matchedLesson = resolveLinkedLessonForSimulation(overlaySimulation, simLessons);
+          const matchedQuestions = matchedLesson ? getQuestionsByLesson(matchedLesson.id) : [];
+          const hasMatchingDraft = matchedLesson
+            ? sessions.some(
+                (s) =>
+                  s.status === 'in_progress' &&
+                  s.mode === 'lesson' &&
+                  s.targetId === matchedLesson.id,
+              )
+            : false;
+
+          return (
+            <MathSimulationViewer
+              simulation={overlaySimulation}
+              allSimulations={publishedSimulations}
+              sessions={sessions}
+              wrongBank={wrongBank}
+              linkedPractice={
+                matchedLesson
+                  ? {
+                      lessonId: matchedLesson.id,
+                      lessonTitle: matchedLesson.title,
+                      lessonNumber: overlaySimulation.lessonNumber,
+                      questionCount: matchedQuestions.length,
+                      hasDraft: hasMatchingDraft,
+                    }
+                  : null
+              }
+              onLaunchLinkedPractice={(lessonId) => {
+                setOverlaySimulation(null);
+                if (
+                  route === 'practice' &&
+                  activeSession?.mode === 'lesson' &&
+                  activeSession.targetId === lessonId
+                ) {
+                  // Already inside this exact lesson's practice session — just return to it
+                  return;
+                }
+                const targetLesson = simLessons.find((l) => l.id === lessonId);
+                const qs = getQuestionsByLesson(lessonId);
+                if (!targetLesson || qs.length === 0) return;
+                const existingDraft = sessions.find(
+                  (s) =>
+                    s.status === 'in_progress' &&
+                    s.mode === 'lesson' &&
+                    s.targetId === targetLesson.id,
+                );
+                if (existingDraft) {
+                  handleResumeSession(existingDraft);
+                  return;
+                }
+                const adminOverride = mockTimerConfig[targetLesson.subjectId];
+                handleStartPractice({
+                  mode: 'lesson',
+                  studyMode,
+                  durationMinutes: adminOverride ?? Math.max(5, targetLesson.estimatedMinutes),
+                  subjectId: targetLesson.subjectId,
+                  targetId: targetLesson.id,
+                  targetTitle: targetLesson.title,
+                  questionIds: qs.map((q) => q.id),
+                });
+              }}
+              onSelectSimulation={(nextSim) => setOverlaySimulation(nextSim)}
+              onClose={() => setOverlaySimulation(null)}
+            />
+          );
+        })()}
       </div>
     </div>
   );

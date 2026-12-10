@@ -16,6 +16,7 @@ export type AdminSectionId =
   | 'import_docs'
   | 'moderation'
   | 'lessons'
+  | 'simulations'
   | 'topics'
   | 'knowledge_map'
   | 'answers_solutions'

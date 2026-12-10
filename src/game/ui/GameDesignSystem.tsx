@@ -205,8 +205,9 @@ export const GameDialog: React.FC<{
   title: string;
   subtitle?: string;
   onClose: () => void;
+  footer?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ open, title, subtitle, onClose, children }) => {
+}> = ({ open, title, subtitle, onClose, footer, children }) => {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -223,32 +224,39 @@ export const GameDialog: React.FC<{
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/55 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="game-surface rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 sm:p-7 space-y-5 animate-page-reveal"
+        className="game-surface rounded-3xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden animate-page-reveal"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
-          <div>
-            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200/90 px-5 sm:px-6 pt-5 pb-3.5 shrink-0">
+          <div className="min-w-0">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950 leading-tight">
               {title}
             </h2>
             {subtitle && (
-              <p className="text-sm font-medium text-slate-600 mt-0.5">{subtitle}</p>
+              <p className="text-xs sm:text-sm font-medium text-slate-600 mt-0.5 leading-snug">
+                {subtitle}
+              </p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="w-10 h-10 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        {children}
+        <div className="overflow-y-auto px-5 sm:px-6 py-4">{children}</div>
+        {footer && (
+          <div className="border-t border-slate-200/90 bg-slate-50/70 px-5 sm:px-6 py-3 shrink-0">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -563,6 +571,33 @@ export const GameHUD: React.FC<{
   );
 };
 
+const ToggleSwitchVisual: React.FC<{
+  checked: boolean;
+  accent?: 'sky' | 'emerald' | 'violet';
+}> = ({ checked, accent = 'sky' }) => {
+  const activeBg =
+    accent === 'emerald'
+      ? 'bg-emerald-600'
+      : accent === 'violet'
+      ? 'bg-violet-600'
+      : 'bg-sky-600';
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 ${
+        checked ? activeBg : 'bg-slate-300'
+      }`}
+    >
+      <span
+        className={`inline-block h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform duration-150 ${
+          checked ? 'translate-x-5.5' : 'translate-x-1'
+        }`}
+      />
+    </span>
+  );
+};
+
 export const GameControlPanelDialog: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -576,9 +611,9 @@ export const GameControlPanelDialog: React.FC<{
   } = useGameSettings();
 
   const qualityOptions: { id: GraphicsQuality; label: string; desc: string }[] = [
-    { id: 'high', label: 'Cao', desc: 'Hạt sáng đầy đủ & chuyển động mượt' },
-    { id: 'standard', label: 'Tiêu chuẩn', desc: 'Cân bằng hiệu ứng và tốc độ' },
-    { id: 'low', label: 'Tiết kiệm', desc: 'Tắt hạt nền, tối ưu pin & máy yếu' },
+    { id: 'high', label: 'Đẹp mắt', desc: 'Đầy đủ hiệu ứng' },
+    { id: 'standard', label: 'Cân bằng', desc: 'Mượt & ổn định' },
+    { id: 'low', label: 'Nhẹ máy', desc: 'Tiết kiệm pin' },
   ];
 
   const heroChoices: { id: HeroAvatarId; label: string; character: CharacterId }[] = [
@@ -586,21 +621,36 @@ export const GameControlPanelDialog: React.FC<{
     { id: 'warrior_girl', label: 'Chiến binh nữ', character: 'warrior_girl' },
   ];
 
+  const isMuted = settings.audio.mutedAll;
+  const masterPercent = Math.round(settings.audio.masterVolume * 100);
+  const bgmActive = !isMuted && settings.audio.bgmEnabled;
+  const sfxActive = !isMuted && settings.audio.sfxEnabled;
+
   return (
     <GameDialog
       open={open}
       onClose={onClose}
       title="Cài đặt Thế giới Tri thức"
-      subtitle="Tùy chỉnh nhân vật, âm thanh và mức đồ họa phù hợp thiết bị"
+      subtitle="Tùy chỉnh nhân vật, âm thanh và hiển thị"
+      footer={
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-medium text-slate-500">
+            Thay đổi được tự động lưu ngay
+          </p>
+          <GameButton variant="primary" size="sm" onClick={onClose}>
+            Xong
+          </GameButton>
+        </div>
+      }
     >
-      <div className="space-y-6">
-        {/* 1. Hero Avatar Choice */}
-        <div className="space-y-2.5">
-          <p className="text-sm font-extrabold text-slate-900 inline-flex items-center gap-1.5">
+      <div className="space-y-4">
+        {/* 1. Nhân vật đại diện (compact horizontal cards) */}
+        <section className="space-y-2">
+          <h3 className="text-sm font-extrabold text-slate-900 inline-flex items-center gap-1.5">
             <User className="w-4 h-4 text-sky-700" />
             <span>Nhân vật đại diện</span>
-          </p>
-          <div className="grid grid-cols-2 gap-3.5">
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {heroChoices.map((choice) => {
               const active = settings.heroAvatar === choice.id;
               const isGirl = choice.id === 'warrior_girl';
@@ -608,207 +658,246 @@ export const GameControlPanelDialog: React.FC<{
                 <button
                   key={choice.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
                     audioManager.play('star');
                     setHeroAvatar(choice.id);
                   }}
-                  className={`relative rounded-2xl p-3.5 border-2 flex flex-col items-center gap-2.5 cursor-pointer transition-all ${
+                  className={`relative rounded-2xl p-2.5 pr-3.5 border-2 flex items-center gap-3 text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                     active
                       ? isGirl
-                        ? 'bg-violet-50/90 border-violet-600 text-violet-950 shadow-sm'
-                        : 'bg-sky-50/90 border-sky-600 text-sky-950 shadow-sm'
+                        ? 'bg-violet-50/90 border-violet-600 text-violet-950'
+                        : 'bg-sky-50/90 border-sky-600 text-sky-950'
                       : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
                   }`}
                 >
+                  <CharacterAvatar
+                    character={choice.character}
+                    mood={active ? 'happy' : 'idle'}
+                    size="sm"
+                    animated={false}
+                    className="w-14 h-14 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-extrabold truncate">{choice.label}</p>
+                    <p
+                      className={`text-xs font-semibold mt-0.5 ${
+                        active
+                          ? isGirl
+                            ? 'text-violet-700'
+                            : 'text-sky-700'
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      {active ? 'Đang chọn' : 'Nhấn để chọn'}
+                    </p>
+                  </div>
                   {active && (
                     <span
-                      className={`absolute top-2.5 right-2.5 w-6 h-6 rounded-full text-white flex items-center justify-center shadow-xs ${
+                      className={`w-6 h-6 rounded-full text-white flex items-center justify-center shrink-0 ${
                         isGirl ? 'bg-violet-600' : 'bg-sky-600'
                       }`}
                     >
                       <CheckCircle2 className="w-4 h-4" />
                     </span>
                   )}
-                  <CharacterAvatar
-                    character={choice.character}
-                    mood={active ? 'happy' : 'idle'}
-                    size="md"
-                    animated={false}
-                    className="w-24 h-24 sm:w-28 sm:h-28"
-                  />
-                  <span className="text-sm sm:text-base font-extrabold">{choice.label}</span>
                 </button>
               );
             })}
           </div>
-        </div>
+        </section>
 
-        {/* 2. Audio Mixer */}
-        <div className="space-y-3.5 pt-4 border-t border-slate-200">
+        {/* 2. Âm thanh (1 thanh âm lượng tổng + 2 công tắc bật/tắt nhanh) */}
+        <section className="space-y-2.5 pt-3.5 border-t border-slate-200/90">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-extrabold text-slate-900 inline-flex items-center gap-1.5">
-              <Volume2 className="w-4 h-4 text-emerald-700" />
-              <span>Hệ thống âm thanh game</span>
-            </p>
+            <h3 className="text-sm font-extrabold text-slate-900 inline-flex items-center gap-1.5">
+              {isMuted ? (
+                <VolumeX className="w-4 h-4 text-rose-600" />
+              ) : (
+                <Volume2 className="w-4 h-4 text-emerald-700" />
+              )}
+              <span>Âm thanh</span>
+            </h3>
             <button
               type="button"
-              onClick={() => updateAudio({ mutedAll: !settings.audio.mutedAll })}
-              className={`px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
-                settings.audio.mutedAll
-                  ? 'bg-rose-50 border-rose-300 text-rose-800'
-                  : 'bg-emerald-50 border-emerald-300 text-emerald-800'
-              }`}
+              role="switch"
+              aria-checked={!isMuted}
+              onClick={() => updateAudio({ mutedAll: !isMuted })}
+              className="inline-flex items-center gap-2 min-h-[36px] px-1.5 rounded-xl cursor-pointer transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             >
-              {settings.audio.mutedAll ? 'Đang tắt toàn bộ' : 'Đang bật âm thanh'}
+              <span
+                className={`text-xs font-bold whitespace-nowrap ${
+                  isMuted ? 'text-rose-700' : 'text-emerald-700'
+                }`}
+              >
+                {isMuted ? 'Đang tắt' : 'Đang bật'}
+              </span>
+              <ToggleSwitchVisual checked={!isMuted} accent="emerald" />
             </button>
           </div>
 
-          <div className="space-y-3 bg-slate-50 rounded-2xl p-4 border border-slate-200">
-            <label className="block space-y-1">
-              <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-700 tabular-nums">
+          <div
+            className={`rounded-2xl bg-slate-50 border border-slate-200/90 p-3.5 space-y-3 transition-opacity duration-150 ${
+              isMuted ? 'opacity-60' : 'opacity-100'
+            }`}
+          >
+            {/* Thanh âm lượng tổng */}
+            <label className="block space-y-1.5">
+              <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800 tabular-nums">
                 <span>Âm lượng tổng</span>
-                <span>{Math.round(settings.audio.masterVolume * 100)}%</span>
+                <span className={isMuted ? 'text-slate-500' : 'text-sky-700'}>
+                  {isMuted ? '0% (Đã tắt)' : `${masterPercent}%`}
+                </span>
               </div>
               <input
                 type="range"
                 min={0}
                 max={100}
-                value={Math.round(settings.audio.masterVolume * 100)}
-                onChange={(e) =>
+                aria-label="Âm lượng tổng"
+                value={isMuted ? 0 : masterPercent}
+                onChange={(e) => {
+                  const nextVol = Number(e.target.value) / 100;
                   updateAudio({
-                    masterVolume: Number(e.target.value) / 100,
-                    mutedAll: false,
-                  })
-                }
+                    masterVolume: nextVol,
+                    mutedAll: nextVol === 0,
+                  });
+                }}
                 className="w-full accent-sky-600 cursor-pointer"
               />
             </label>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs sm:text-sm font-bold text-slate-700 inline-flex items-center gap-1.5">
-                  <Music className="w-3.5 h-3.5 text-violet-700" />
-                  <span>Nhạc nền phiêu lưu</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateAudio({
-                      bgmEnabled: !settings.audio.bgmEnabled,
-                      mutedAll: false,
-                    })
-                  }
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border cursor-pointer ${
-                    settings.audio.bgmEnabled && !settings.audio.mutedAll
-                      ? 'bg-violet-600 border-violet-700 text-white'
-                      : 'bg-white border-slate-300 text-slate-700'
-                  }`}
-                >
-                  {settings.audio.bgmEnabled ? 'Đang bật' : 'Đang tắt'}
-                </button>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                disabled={!settings.audio.bgmEnabled}
-                value={Math.round(settings.audio.bgmVolume * 100)}
-                onChange={(e) =>
-                  updateAudio({ bgmVolume: Number(e.target.value) / 100 })
+            {/* 2 công tắc bật/tắt nhanh */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={bgmActive}
+                onClick={() =>
+                  updateAudio({
+                    bgmEnabled: !bgmActive,
+                    mutedAll: false,
+                  })
                 }
-                className="w-full accent-violet-600 cursor-pointer disabled:opacity-40"
-              />
-            </div>
+                className={`min-h-[48px] rounded-xl border px-3 py-2 flex items-center justify-between gap-2.5 text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                  bgmActive
+                    ? 'bg-white border-violet-300 text-slate-900'
+                    : 'bg-white/80 border-slate-200 text-slate-700 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Music
+                    className={`w-4 h-4 shrink-0 ${
+                      bgmActive ? 'text-violet-600' : 'text-slate-400'
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-bold leading-tight truncate">
+                      Nhạc nền
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      {bgmActive ? 'Đang bật' : 'Đang tắt'}
+                    </p>
+                  </div>
+                </div>
+                <ToggleSwitchVisual checked={bgmActive} accent="violet" />
+              </button>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs sm:text-sm font-bold text-slate-700 inline-flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Hiệu ứng âm thanh (SFX)</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !settings.audio.sfxEnabled;
-                    updateAudio({ sfxEnabled: next, mutedAll: false });
-                    if (next) audioManager.play('correct', true);
-                  }}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border cursor-pointer ${
-                    settings.audio.sfxEnabled && !settings.audio.mutedAll
-                      ? 'bg-emerald-600 border-emerald-700 text-white'
-                      : 'bg-white border-slate-300 text-slate-700'
-                  }`}
-                >
-                  {settings.audio.sfxEnabled ? 'Đang bật' : 'Đang tắt'}
-                </button>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                disabled={!settings.audio.sfxEnabled}
-                value={Math.round(settings.audio.sfxVolume * 100)}
-                onChange={(e) =>
-                  updateAudio({ sfxVolume: Number(e.target.value) / 100 })
-                }
-                className="w-full accent-emerald-600 cursor-pointer disabled:opacity-40"
-              />
+              <button
+                type="button"
+                role="switch"
+                aria-checked={sfxActive}
+                onClick={() => {
+                  const next = !sfxActive;
+                  updateAudio({ sfxEnabled: next, mutedAll: false });
+                  if (next) audioManager.play('correct', true);
+                }}
+                className={`min-h-[48px] rounded-xl border px-3 py-2 flex items-center justify-between gap-2.5 text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                  sfxActive
+                    ? 'bg-white border-emerald-300 text-slate-900'
+                    : 'bg-white/80 border-slate-200 text-slate-700 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles
+                    className={`w-4 h-4 shrink-0 ${
+                      sfxActive ? 'text-amber-500' : 'text-slate-400'
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-bold leading-tight truncate">
+                      Âm thanh hiệu ứng
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      {sfxActive ? 'Đang bật' : 'Đang tắt'}
+                    </p>
+                  </div>
+                </div>
+                <ToggleSwitchVisual checked={sfxActive} accent="emerald" />
+              </button>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* 3. Graphics Quality & Reduce Motion */}
-        <div className="space-y-3 pt-4 border-t border-slate-200">
-          <p className="text-sm font-extrabold text-slate-900 inline-flex items-center gap-1.5">
+        {/* 3. Hiển thị & Hiệu ứng */}
+        <section className="space-y-2.5 pt-3.5 border-t border-slate-200/90">
+          <h3 className="text-sm font-extrabold text-slate-900 inline-flex items-center gap-1.5">
             <Eye className="w-4 h-4 text-sky-700" />
-            <span>Chế độ đồ họa &amp; Chuyển động</span>
-          </p>
+            <span>Hiển thị &amp; Hiệu ứng</span>
+          </h3>
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-2">
             {qualityOptions.map((opt) => {
               const active = settings.graphicsQuality === opt.id;
               return (
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
                     audioManager.play('click');
                     setGraphicsQuality(opt.id);
                   }}
-                  className={`rounded-xl p-3 border-2 text-left cursor-pointer transition-colors ${
+                  className={`rounded-xl px-3 py-2.5 border-2 text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                     active
-                      ? 'bg-sky-50 border-sky-600 text-sky-950'
+                      ? 'bg-sky-50/90 border-sky-600 text-sky-950'
                       : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
                   }`}
                 >
-                  <p className="text-sm font-extrabold">{opt.label}</p>
-                  <p className="text-xs text-slate-600 mt-0.5 leading-snug">{opt.desc}</p>
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-xs sm:text-sm font-extrabold truncate">{opt.label}</p>
+                    {active && <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />}
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5 leading-snug">
+                    {opt.desc}
+                  </p>
                 </button>
               );
             })}
           </div>
 
-          <label className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 cursor-pointer">
-            <div>
-              <p className="text-sm font-bold text-slate-900">Giảm chuyển động (Reduce Motion)</p>
-              <p className="text-xs text-slate-600">
-                Tắt hiệu ứng bay, hạt sáng và chuyển cảnh cổng dịch chuyển
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings.reduceMotion}
+            onClick={() => setReduceMotion(!settings.reduceMotion)}
+            className="w-full min-h-[48px] flex items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-slate-300 px-3.5 py-2.5 text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          >
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-bold text-slate-900">
+                Tắt hiệu ứng chuyển cảnh
+              </p>
+              <p className="text-[11px] sm:text-xs text-slate-600 leading-snug">
+                Giảm chuyển động, dịu mắt &amp; mượt hơn trên máy yếu
               </p>
             </div>
-            <input
-              type="checkbox"
-              checked={settings.reduceMotion}
-              onChange={(e) => setReduceMotion(e.target.checked)}
-              className="w-5 h-5 accent-sky-600 cursor-pointer shrink-0"
-            />
-          </label>
-        </div>
-
-        <div className="flex justify-end pt-2">
-          <GameButton variant="primary" onClick={onClose}>
-            Lưu &amp; Đóng
-          </GameButton>
-        </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-xs font-bold text-slate-600">
+                {settings.reduceMotion ? 'Bật' : 'Tắt'}
+              </span>
+              <ToggleSwitchVisual checked={settings.reduceMotion} accent="sky" />
+            </div>
+          </button>
+        </section>
       </div>
     </GameDialog>
   );

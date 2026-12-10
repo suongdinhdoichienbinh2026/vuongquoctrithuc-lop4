@@ -569,6 +569,7 @@ service cloud.firestore {
         'weekly_mission_complete',
         'quest_reward',
         'mini_game_complete',
+        'simulation_explore',
         'achievement_unlock',
         'level_up_bonus',
         'admin_adjustment'
@@ -945,6 +946,48 @@ service cloud.firestore {
         && isValidOptString(data, 'expiresAtIso', 40)
         && isValidOptString(data, 'note', 400)
         && isValidOptString(data, 'approvedBy', 160)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMathSimulationRecord(data, simId) {
+      return data.keys().hasAll([
+          'id', 'subjectId', 'title', 'lessonNumber', 'topicTitle', 'semester',
+          'fileName', 'fileSizeBytes', 'xpReward', 'starReward', 'order',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'subjectId', 'title', 'lessonNumber', 'topicTitle', 'semester',
+          'description', 'fileName', 'fileSizeBytes', 'xpReward', 'starReward',
+          'order', 'status', 'linkedLessonId', 'createdAt', 'updatedAt'
+        ])
+        && data.id == simId
+        && isValidId(data.id)
+        && isValidId(data.subjectId) && data.subjectId.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.lessonNumber is number && data.lessonNumber >= 0 && data.lessonNumber <= 500
+        && data.topicTitle is string && data.topicTitle.size() >= 1 && data.topicTitle.size() <= 160
+        && data.semester in ['hk1', 'hk2', 'all']
+        && isValidOptString(data, 'description', 400)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 240
+        && data.fileSizeBytes is number && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 900000
+        && data.xpReward is number && data.xpReward >= 0 && data.xpReward <= 100
+        && data.starReward is number && data.starReward >= 0 && data.starReward <= 10
+        && data.order is number && data.order >= 0 && data.order <= 5000
+        && isValidContentStatus(data.status)
+        && isValidOptString(data, 'linkedLessonId', 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMathSimulationBodyRecord(data, simId) {
+      return data.keys().hasAll(['id', 'subjectId', 'htmlContent', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'subjectId', 'htmlContent', 'status', 'createdAt', 'updatedAt'])
+        && data.id == simId
+        && isValidId(data.id)
+        && isValidId(data.subjectId) && data.subjectId.size() <= 64
+        && data.htmlContent is string && data.htmlContent.size() >= 1 && data.htmlContent.size() <= 900000
+        && isValidContentStatus(data.status)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -2192,6 +2235,65 @@ service cloud.firestore {
         );
 
       allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // =========================================================================
+    // 36. /mathSimulations/{simId} (Interactive HTML Simulation Metadata)
+    // =========================================================================
+    match /mathSimulations/{simId} {
+      allow get: if isValidId(simId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(simId)
+        && isValidMathSimulationRecord(incoming(), simId)
+        && isAdmin()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(simId)
+        && isValidMathSimulationRecord(incoming(), simId)
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'subjectId', 'title', 'lessonNumber', 'topicTitle', 'semester',
+          'description', 'fileName', 'fileSizeBytes', 'xpReward', 'starReward',
+          'order', 'status', 'linkedLessonId', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(simId);
+    }
+
+    // =========================================================================
+    // 37. /mathSimulationBodies/{simId} (On-Demand HTML Simulation Payloads)
+    // =========================================================================
+    match /mathSimulationBodies/{simId} {
+      allow get: if isValidId(simId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(simId)
+        && isValidMathSimulationBodyRecord(incoming(), simId)
+        && isAdmin()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/mathSimulations/$(simId));
+
+      allow update: if isVerified()
+        && isValidId(simId)
+        && isValidMathSimulationBodyRecord(incoming(), simId)
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'subjectId', 'htmlContent', 'status', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(simId);
     }
   }
 }

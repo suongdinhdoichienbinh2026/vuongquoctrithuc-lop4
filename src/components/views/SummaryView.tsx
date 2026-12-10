@@ -14,9 +14,11 @@ import {
   Timer,
   Flag,
   Mountain,
+  FlaskConical,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
+import { MathSimulationMeta } from '../../firebase/simulationService';
 import { QuestionGradeResult, SavedSession, StudyMode, SubjectId } from '../../types/curriculum';
 import { gradeQuestion } from '../../utils/gradingEngine';
 import { audioManager } from '../../game/audioManager';
@@ -44,6 +46,8 @@ interface SummaryViewProps {
   onRetryWrongOnly: (wrongIds: string[]) => void;
   onRetryAll: (overrideStudyMode?: StudyMode) => void;
   onOpenValley: (subjectId?: SubjectId) => void;
+  linkedSimulation?: MathSimulationMeta | null;
+  onOpenLinkedSimulation?: (sim: MathSimulationMeta) => void;
   onBackToCatalog: () => void;
   onBackToMap: () => void;
 }
@@ -62,6 +66,8 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
   onRetryWrongOnly,
   onRetryAll,
   onOpenValley,
+  linkedSimulation = null,
+  onOpenLinkedSimulation,
   onBackToCatalog,
   onBackToMap,
 }) => {
@@ -400,6 +406,20 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
             <Mountain className="w-5 h-5 text-emerald-700" />
             <span>Thung lũng Rèn luyện</span>
           </button>
+          {session.mode === 'lesson' && linkedSimulation && onOpenLinkedSimulation && (
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.play('portal');
+                onOpenLinkedSimulation(linkedSimulation);
+              }}
+              title={`Mở bài mô phỏng trực quan: ${linkedSimulation.title}`}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-50 border-2 border-indigo-300 hover:bg-indigo-100 text-indigo-950 text-base font-bold cursor-pointer"
+            >
+              <FlaskConical className="w-5 h-5 text-indigo-700" />
+              <span>Xem mô phỏng bài học</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onBackToCatalog}

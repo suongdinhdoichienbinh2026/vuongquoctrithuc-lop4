@@ -15,6 +15,7 @@ export type XpTransactionType =
   | RewardRuleKey
   | 'quest_reward'
   | 'mini_game_complete'
+  | 'simulation_explore'
   | 'achievement_unlock'
   | 'level_up_bonus'
   | 'admin_adjustment';

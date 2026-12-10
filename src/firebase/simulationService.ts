@@ -1,0 +1,480 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  Timestamp,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from './config';
+import { LessonMeta, SubjectId } from '../types/curriculum';
+import {
+  MAX_SIMULATION_HTML_BYTES,
+  MathSimulationSemester,
+  parseSimulationHtmlText,
+} from '../utils/simulationHtmlParser';
+
+export type SimulationPublishStatus = 'draft' | 'published' | 'archived';
+
+export interface MathSimulationMeta {
+  id: string;
+  subjectId: SubjectId;
+  title: string;
+  lessonNumber: number;
+  topicTitle: string;
+  semester: MathSimulationSemester;
+  description?: string;
+  fileName: string;
+  fileSizeBytes: number;
+  xpReward: number;
+  starReward: number;
+  order: number;
+  status: SimulationPublishStatus;
+  linkedLessonId?: string;
+  createdAtIso?: string;
+  updatedAtIso?: string;
+  /** True only for the bundled starter sample before Admin saves it to Firestore */
+  isBuiltInSample?: boolean;
+  staticAssetUrl?: string;
+}
+
+export interface SaveSimulationInput {
+  id: string;
+  subjectId?: SubjectId;
+  title: string;
+  lessonNumber: number;
+  topicTitle: string;
+  semester: MathSimulationSemester;
+  description?: string;
+  fileName: string;
+  fileSizeBytes: number;
+  xpReward: number;
+  starReward: number;
+  order: number;
+  status: SimulationPublishStatus;
+  linkedLessonId?: string;
+  htmlContent?: string;
+}
+
+export const BUILTIN_STARTER_SIMULATION_ID = 'sim_toan_bai_3_so_chan_so_le';
+export const BUILTIN_STARTER_SIMULATION_URL =
+  '/assets/aistudio/mo-phong-bai-3-so-chan-so-le-toan-4_c1bebcc9.html';
+
+export const BUILTIN_MATH_SIMULATIONS: MathSimulationMeta[] = [
+  {
+    id: BUILTIN_STARTER_SIMULATION_ID,
+    subjectId: 'toan',
+    title: 'Bài 3. Số chẵn, số lẻ',
+    lessonNumber: 3,
+    topicTitle: 'Số và phép tính',
+    semester: 'hk1',
+    description:
+      'Ghép các viên ngọc thành từng cặp · Kèm trò chơi tương tác và phiếu học tập in A4.',
+    fileName: 'mo-phong-bai-3-so-chan-so-le-toan-4.html',
+    fileSizeBytes: 18500,
+    xpReward: 15,
+    starReward: 1,
+    order: 3,
+    status: 'published',
+    linkedLessonId: 'toan_sgk_b3',
+    isBuiltInSample: true,
+    staticAssetUrl: BUILTIN_STARTER_SIMULATION_URL,
+  },
+];
+
+function extractLessonNumberFromText(text: string): number {
+  const match = text.match(/bài\s*0*(\d{1,3})(?!\d)/i);
+  if (!match) return 0;
+  const parsed = Number.parseInt(match[1], 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+/**
+ * Resolves the matching curriculum lesson for a simulation:
+ * 1) Explicit `linkedLessonId` selected by Admin.
+ * 2) Automatic match by lesson number (e.g., Bài 2 -> "Bài 2. ..." or id ending with "_b2").
+ */
+export function resolveLinkedLessonForSimulation(
+  sim: Pick<MathSimulationMeta, 'subjectId' | 'linkedLessonId' | 'lessonNumber' | 'title'>,
+  lessons: LessonMeta[],
+): LessonMeta | null {
+  if (lessons.length === 0) return null;
+
+  if (sim.linkedLessonId) {
+    const exact = lessons.find((l) => l.id === sim.linkedLessonId);
+    if (exact) return exact;
+  }
+
+  const targetNum =
+    sim.lessonNumber > 0 ? sim.lessonNumber : extractLessonNumberFromText(sim.title);
+  if (targetNum <= 0) return null;
+
+  const sameSubjectLessons = lessons.filter((l) => l.subjectId === sim.subjectId);
+  const pool = sameSubjectLessons.length > 0 ? sameSubjectLessons : lessons;
+
+  const titleRegex = new RegExp(`(?:^|[^\\p{L}\\d])bài\\s*0*${targetNum}(?!\\d)`, 'iu');
+  const byTitle = pool.find((l) => titleRegex.test(l.title));
+  if (byTitle) return byTitle;
+
+  const idRegex = new RegExp(`(?:^|[_-])b0*${targetNum}$`, 'i');
+  const byId = pool.find((l) => idRegex.test(l.id));
+  return byId ?? null;
+}
+
+// In-memory body cache so re-opening a simulation uses 0 extra Firestore reads
+const simulationBodyCache = new Map<string, string>();
+
+function toIso(ts: unknown): string | undefined {
+  if (ts instanceof Timestamp) return ts.toDate().toISOString();
+  if (typeof ts === 'string') return ts;
+  return undefined;
+}
+
+function mapSimulationDoc(docId: string, raw: Record<string, unknown>): MathSimulationMeta {
+  const semRaw = raw.semester;
+  const semester: MathSimulationSemester =
+    semRaw === 'hk1' || semRaw === 'hk2' || semRaw === 'all' ? semRaw : 'hk1';
+  const statusRaw = raw.status;
+  const status: SimulationPublishStatus =
+    statusRaw === 'draft' || statusRaw === 'published' || statusRaw === 'archived'
+      ? statusRaw
+      : 'published';
+
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : docId,
+    subjectId: (typeof raw.subjectId === 'string' && raw.subjectId
+      ? raw.subjectId
+      : 'toan') as SubjectId,
+    title: typeof raw.title === 'string' ? raw.title : docId,
+    lessonNumber: typeof raw.lessonNumber === 'number' ? raw.lessonNumber : 0,
+    topicTitle:
+      typeof raw.topicTitle === 'string' && raw.topicTitle
+        ? raw.topicTitle
+        : 'Khám phá Toán học',
+    semester,
+    description: typeof raw.description === 'string' ? raw.description : undefined,
+    fileName: typeof raw.fileName === 'string' ? raw.fileName : `${docId}.html`,
+    fileSizeBytes: typeof raw.fileSizeBytes === 'number' ? raw.fileSizeBytes : 1024,
+    xpReward: typeof raw.xpReward === 'number' ? raw.xpReward : 15,
+    starReward: typeof raw.starReward === 'number' ? raw.starReward : 1,
+    order: typeof raw.order === 'number' ? raw.order : 0,
+    status,
+    linkedLessonId:
+      typeof raw.linkedLessonId === 'string' && raw.linkedLessonId
+        ? raw.linkedLessonId
+        : undefined,
+    createdAtIso: toIso(raw.createdAt),
+    updatedAtIso: toIso(raw.updatedAt),
+  };
+}
+
+export function sortSimulations(list: MathSimulationMeta[]): MathSimulationMeta[] {
+  return [...list].sort((a, b) => {
+    if (a.order !== b.order) return a.order - b.order;
+    if (a.lessonNumber !== b.lessonNumber) return a.lessonNumber - b.lessonNumber;
+    return a.title.localeCompare(b.title, 'vi');
+  });
+}
+
+function mergeWithBuiltInSamples(
+  cloudItems: MathSimulationMeta[],
+  subjectId?: SubjectId,
+  includeOnlyPublished = true,
+): MathSimulationMeta[] {
+  const byId = new Map<string, MathSimulationMeta>();
+  for (const item of cloudItems) {
+    if (subjectId && item.subjectId !== subjectId) continue;
+    if (includeOnlyPublished && item.status !== 'published') continue;
+    byId.set(item.id, item);
+  }
+  for (const starter of BUILTIN_MATH_SIMULATIONS) {
+    if (subjectId && starter.subjectId !== subjectId) continue;
+    // Show built-in sample only if not yet saved/overridden in Cloud
+    if (!byId.has(starter.id)) {
+      byId.set(starter.id, starter);
+    }
+  }
+  return sortSimulations(Array.from(byId.values()));
+}
+
+/**
+ * Subscribe to published simulations for students (quota-safe bounded list query).
+ * Merges bundled starter sample seamlessly if Cloud doesn't already override it.
+ */
+export function subscribePublishedSimulations(
+  subjectId: SubjectId,
+  onData: (items: MathSimulationMeta[]) => void,
+): () => void {
+  const q = query(
+    collection(db, 'mathSimulations'),
+    where('status', '==', 'published'),
+    limit(200),
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const cloudItems = snapshot.docs.map((d) =>
+        mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
+      );
+      onData(mergeWithBuiltInSamples(cloudItems, subjectId, true));
+    },
+    (error) => {
+      console.warn('subscribePublishedSimulations fallback:', error);
+      // Graceful fallback to built-in starter sample if network/rules temporarily fail
+      onData(mergeWithBuiltInSamples([], subjectId, true));
+    },
+  );
+}
+
+/**
+ * Subscribe to all cloud simulations (draft + published + archived) for Admin management.
+ */
+export function subscribeAllSimulationsForAdmin(
+  onData: (items: MathSimulationMeta[]) => void,
+  onError?: (err: unknown) => void,
+): () => void {
+  const q = query(collection(db, 'mathSimulations'), limit(300));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const cloudItems = snapshot.docs.map((d) =>
+        mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
+      );
+      onData(sortSimulations(cloudItems));
+    },
+    (error) => {
+      if (onError) {
+        onError(error);
+      } else {
+        handleFirestoreError(error, OperationType.LIST, 'mathSimulations');
+      }
+    },
+  );
+}
+
+/**
+ * Fetches the HTML source of a specific simulation on-demand (with in-memory cache).
+ */
+export async function fetchSimulationHtmlBody(sim: MathSimulationMeta): Promise<string> {
+  const cached = simulationBodyCache.get(sim.id);
+  if (cached) return cached;
+
+  if (sim.isBuiltInSample && sim.staticAssetUrl) {
+    const res = await fetch(sim.staticAssetUrl);
+    if (!res.ok) {
+      throw new Error('Không tải được bài mô phỏng mẫu.');
+    }
+    const html = await res.text();
+    simulationBodyCache.set(sim.id, html);
+    return html;
+  }
+
+  try {
+    const snap = await getDoc(doc(db, 'mathSimulationBodies', sim.id));
+    if (!snap.exists()) {
+      throw new Error('Không tìm thấy nội dung HTML của bài mô phỏng này.');
+    }
+    const data = snap.data() as Record<string, unknown>;
+    const html = typeof data.htmlContent === 'string' ? data.htmlContent : '';
+    if (!html) {
+      throw new Error('Nội dung bài mô phỏng đang trống.');
+    }
+    simulationBodyCache.set(sim.id, html);
+    return html;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `mathSimulationBodies/${sim.id}`);
+  }
+}
+
+export function clearSimulationBodyCache(simId?: string): void {
+  if (simId) {
+    simulationBodyCache.delete(simId);
+  } else {
+    simulationBodyCache.clear();
+  }
+}
+
+/**
+ * Atomically creates or updates a simulation metadata doc and its HTML body doc in one batch.
+ */
+export async function saveSimulationWithBody(input: SaveSimulationInput): Promise<void> {
+  const safeId = input.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+  if (!safeId) {
+    throw new Error('Mã bài mô phỏng không hợp lệ.');
+  }
+
+  const subjectId = (input.subjectId ?? 'toan').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+  const title = input.title.trim().slice(0, 200);
+  const topicTitle = (input.topicTitle.trim() || 'Khám phá Toán học').slice(0, 160);
+  const fileName = (input.fileName.trim() || `${safeId}.html`).slice(0, 240);
+  const lessonNumber = Math.max(0, Math.min(500, Math.round(Number(input.lessonNumber) || 0)));
+  const xpReward = Math.max(0, Math.min(100, Math.round(Number(input.xpReward) || 0)));
+  const starReward = Math.max(0, Math.min(10, Math.round(Number(input.starReward) || 0)));
+  const order = Math.max(0, Math.min(5000, Math.round(Number(input.order) || 0)));
+  const description = input.description?.trim().slice(0, 400);
+  const linkedLessonId = input.linkedLessonId?.trim().slice(0, 128);
+
+  if (!title) {
+    throw new Error('Tên bài mô phỏng không được để trống.');
+  }
+
+  if (input.htmlContent !== undefined) {
+    const byteSize = new TextEncoder().encode(input.htmlContent).length;
+    if (byteSize < 1 || byteSize > MAX_SIMULATION_HTML_BYTES) {
+      throw new Error(
+        `Dung lượng HTML không hợp lệ (tối đa ${Math.round(MAX_SIMULATION_HTML_BYTES / 1024)} KB).`,
+      );
+    }
+  }
+
+  const metaRef = doc(db, 'mathSimulations', safeId);
+  const bodyRef = doc(db, 'mathSimulationBodies', safeId);
+
+  try {
+    const existingSnap = await getDoc(metaRef);
+    const exists = existingSnap.exists();
+    const existingData = exists ? (existingSnap.data() as Record<string, unknown>) : null;
+
+    if (!exists && !input.htmlContent) {
+      throw new Error('Thiếu nội dung file HTML khi tạo mới bài mô phỏng.');
+    }
+
+    const batch = writeBatch(db);
+    const now = serverTimestamp();
+
+    const metaPayload: Record<string, unknown> = {
+      id: safeId,
+      subjectId,
+      title,
+      lessonNumber,
+      topicTitle,
+      semester: input.semester,
+      fileName,
+      fileSizeBytes: Math.max(1, Math.min(900000, Math.round(Number(input.fileSizeBytes) || 1024))),
+      xpReward,
+      starReward,
+      order,
+      status: input.status,
+      createdAt: exists && existingData?.createdAt ? existingData.createdAt : now,
+      updatedAt: now,
+    };
+
+    if (description) {
+      metaPayload.description = description;
+    }
+    if (linkedLessonId) {
+      metaPayload.linkedLessonId = linkedLessonId;
+    }
+
+    batch.set(metaRef, metaPayload);
+
+    if (input.htmlContent !== undefined) {
+      const existingBodySnap = exists ? await getDoc(bodyRef) : null;
+      const existingBodyData =
+        existingBodySnap && existingBodySnap.exists()
+          ? (existingBodySnap.data() as Record<string, unknown>)
+          : null;
+
+      batch.set(bodyRef, {
+        id: safeId,
+        subjectId,
+        htmlContent: input.htmlContent,
+        status: input.status,
+        createdAt:
+          existingBodyData?.createdAt
+            ? existingBodyData.createdAt
+            : now,
+        updatedAt: now,
+      });
+    } else if (exists) {
+      // Sync status & subjectId on the body doc so security rules stay aligned
+      batch.update(bodyRef, {
+        subjectId,
+        status: input.status,
+        updatedAt: now,
+      });
+    }
+
+    await batch.commit();
+
+    if (input.htmlContent !== undefined) {
+      simulationBodyCache.set(safeId, input.htmlContent);
+    }
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.WRITE,
+      `mathSimulations/${safeId}`,
+    );
+  }
+}
+
+/**
+ * Quick status toggle (published <-> draft) syncing both metadata and body doc atomically.
+ */
+export async function updateSimulationStatus(
+  simId: string,
+  status: SimulationPublishStatus,
+): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    const now = serverTimestamp();
+    batch.update(doc(db, 'mathSimulations', simId), { status, updatedAt: now });
+    batch.update(doc(db, 'mathSimulationBodies', simId), { status, updatedAt: now });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `mathSimulations/${simId}`);
+  }
+}
+
+/**
+ * Atomically deletes both metadata and HTML body doc for a simulation.
+ */
+export async function deleteSimulationFromCloud(simId: string): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'mathSimulations', simId));
+    batch.delete(doc(db, 'mathSimulationBodies', simId));
+    await batch.commit();
+    simulationBodyCache.delete(simId);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `mathSimulations/${simId}`);
+  }
+}
+
+/**
+ * Imports the bundled starter sample ("Bài 3. Số chẵn, số lẻ") into Firestore so Admin can edit/manage it.
+ */
+export async function importBuiltInStarterToCloud(): Promise<void> {
+  const res = await fetch(BUILTIN_STARTER_SIMULATION_URL);
+  if (!res.ok) {
+    throw new Error('Không đọc được file mẫu Bài 3. Số chẵn, số lẻ.');
+  }
+  const html = await res.text();
+  const parsed = parseSimulationHtmlText(html, 'mo-phong-bai-3-so-chan-so-le-toan-4.html');
+  if (!parsed.ok) {
+    throw new Error(parsed.error);
+  }
+  await saveSimulationWithBody({
+    id: BUILTIN_STARTER_SIMULATION_ID,
+    subjectId: 'toan',
+    title: parsed.data.title,
+    lessonNumber: parsed.data.lessonNumber || 3,
+    topicTitle: parsed.data.topicTitle,
+    semester: 'hk1',
+    description: parsed.data.description,
+    fileName: parsed.data.fileName,
+    fileSizeBytes: parsed.data.fileSizeBytes,
+    xpReward: 15,
+    starReward: 1,
+    order: 3,
+    status: 'published',
+    linkedLessonId: 'toan_sgk_b3',
+    htmlContent: parsed.data.htmlContent,
+  });
+}

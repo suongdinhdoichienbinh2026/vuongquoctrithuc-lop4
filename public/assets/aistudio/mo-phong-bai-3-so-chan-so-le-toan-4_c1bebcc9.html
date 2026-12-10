@@ -1,0 +1,264 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bài 3. Số chẵn, số lẻ · Toán 4</title><style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#142739;font:16px/1.55 "Segoe UI",Arial,sans-serif}main,header>div{max-width:1200px;margin:auto;padding:24px clamp(14px,4vw,40px)}header{background:#112e42;color:#fff}header p{margin:0;color:#abefe3;font-weight:700}h1{font-size:clamp(28px,5vw,48px);line-height:1.12;margin:8px 0 4px}h2,h3{line-height:1.25;margin:0 0 12px}p{margin:8px 0 14px}nav,.row{display:flex;flex-wrap:wrap;gap:8px}nav{margin-bottom:18px}button{font:inherit;font-weight:650;background:white;color:#123247;border:1px solid #9eb0be;border-radius:9px;padding:8px 13px;cursor:pointer}button:hover{background:#edf6fa}button[aria-pressed=true],.primary{background:#126357;color:white;border-color:#126357}.primary:hover,button[aria-pressed=true]:hover{background:#104d45}button:focus-visible,[tabindex]:focus-visible{outline:3px solid #0075b5;outline-offset:2px}button:disabled{cursor:default;opacity:.75}.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}.card{background:white;border:1px solid #d5e0e7;border-radius:16px;padding:clamp(13px,2.3vw,24px);min-width:0}.stage{width:100%;display:block;background:#f4f9fc;border-radius:12px;touch-action:none}.handle{cursor:grab}.handle:active{cursor:grabbing}.angle-label{font-size:23px;font-weight:750;pointer-events:none}.readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.metric{padding:9px 11px;background:#f0f5f8;border-radius:8px;font-variant-numeric:tabular-nums}.metric strong{display:block;font-size:23px}.sum{background:#d9f4eb}.muted{color:#425969;font-size:.92rem}details{border-top:1px solid #d5e0e7;padding:10px 0}summary{cursor:pointer;font-weight:650}table{width:100%;border-collapse:collapse;font-size:.95rem}td,th{border:1px solid #9eb0be;padding:6px;text-align:center}.log{margin-top:16px}.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.right{background:#d9f4e6}.wrong{background:#ffe2dc}.feedback{min-height:2em}.sheet{max-width:850px}.lines{height:2em;border-bottom:1px dotted #83909a}.print-actions{margin-bottom:12px}[hidden]{display:none!important}@media(max-width:760px){.grid{grid-template-columns:1fr}}@media print{@page{size:A4;margin:15mm}body{background:white;color:black;font:11pt/1.35 Arial,sans-serif}header,nav,#explore,#game,.print-actions{display:none!important}main{padding:0}#sheet[hidden]{display:block!important}.sheet{padding:0;border:0}h2{font-size:17pt}p{margin:7px 0}tr{break-inside:avoid}}
+body{background:radial-gradient(ellipse at 48% 0,#388ae2 0%,#123b83 44%,#101f50 100%);color:#e8faff}
+main{max-width:1340px;padding-top:16px}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:268px;display:grid;place-items:center;text-align:center;border:2px solid #7deaff;border-radius:25px;box-shadow:0 0 0 4px #1a4a99,0 12px 25px #091839aa,inset 0 0 25px #7be8ff}
+.hero-art{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.hero-copy{width:min(66%,720px);padding:18px 25px 20px;background:linear-gradient(158deg,#477bbf,#173b89 44%,#14285d 46%,#1c3672);border:2px solid #a9f5ff;border-radius:25px;box-shadow:0 0 14px #69ebff,0 8px 0 #122257,inset 0 0 0 4px #317cbe,inset 0 -7px 0 #e9a344}
+.hero p{color:#e5f8ff;font-size:.8rem;text-shadow:0 2px #152352}
+.hero strong{display:block;font-size:clamp(16px,3.1vw,34px);line-height:1.14;margin:6px 0;color:#ffe783;text-shadow:0 3px #713d1d,0 5px #142458}
+.hero h1{font-size:clamp(22px,3.2vw,43px);margin:8px 0 0;text-shadow:0 4px #132451}
+nav{justify-content:center;margin:16px 0 19px;gap:12px}
+nav button{--lit:#b0fdff;--shade:#1446a9;--mid:#247de3;display:flex;align-items:center;justify-content:center;gap:9px;min-width:140px;padding:9px 18px;color:#fff;text-shadow:0 2px 2px #203064;background:linear-gradient(165deg,var(--lit),var(--mid) 28%,var(--shade) 72%);border:2px solid var(--lit);box-shadow:0 4px 0 #142f64,inset 0 0 9px #fff8,0 0 11px var(--mid)}
+nav button:nth-child(2){--lit:#fff4bf;--mid:#ec9815;--shade:#a74219}
+nav button:nth-child(3){--lit:#f0d0ff;--mid:#9c64e5;--shade:#5623a5}
+nav button:hover,nav button[aria-pressed=true],nav button[aria-pressed=true]:hover{background:linear-gradient(158deg,var(--lit),var(--mid) 30%,var(--shade) 82%);color:#fff;border-color:white;filter:brightness(1.12)}
+nav svg{width:27px;height:27px;flex:none;filter:drop-shadow(0 2px 2px #16316b)}
+#explore h2,#game h2{color:#183565}.card{color:#18334f;border-color:#a5def3;box-shadow:0 5px 0 #112b60,0 0 15px #58d5fc44}
+#explore .display{border:2px solid #7aeaff}.display h2,.caption{background:linear-gradient(180deg,#244c97,#162e64);color:#ecfbff!important}.stage{background:#62a9e8}
+#game,.sheet,#explore aside{background:linear-gradient(155deg,#fff,#e8f6ff)}
+@media(max-width:650px){.hero{min-height:213px}.hero-copy{width:86%;padding:14px 12px 17px}.hero-art{opacity:.77}nav{gap:6px}nav button{min-width:0;padding:7px 9px;font-size:.9rem}nav svg{display:none}}
+@media print{main{padding:0}.sheet{background:white;box-shadow:none;border:0}}
+
+.hero-copy{background:linear-gradient(152deg,#4888cd,#213f94 42%,#14285d 45%,#253c7c)}
+.hero strong{font-size:clamp(16px,3vw,32px)}
+.hero-glow{animation:glow-bob 4s ease-in-out infinite alternate}
+@keyframes glow-bob{from{opacity:.45}to{opacity:1}}
+.quiet .light-sweep{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.hero-glow{animation:none}}
+@media(max-width:650px){.hero{min-height:244px;align-items:start}.hero-art{top:auto;bottom:0;height:auto;opacity:1}.hero-copy{margin-top:12px}}
+@media print{body{background:white;color:black}}
+
+#explore aside{color:#18334f}
+#explore aside h2{color:#183565}
+#explore .display h2{color:#ecfbff}
+#explore aside output{color:#193d77}
+#explore aside details,#explore aside .stats td,#explore aside .stats th{border-color:#b9d0e3}
+.status{background:#e0f5ee;color:#174850}
+button{color:#183d59;background:#f7fbff;border-color:#91aac4}
+button:hover{background:#e4f1ff}
+button[aria-pressed=true],.primary{color:white;background:#2457a0;border-color:#2457a0}
+button[aria-pressed=true]:hover,.primary:hover{background:#174480}
+.control input{accent-color:#2457a0}
+.correct{background:#c2f0d6}.incorrect{background:#ffdfda}
+.quiet .sheen{visibility:hidden}
+@media print{body{color:black;background:white}.sheet{background:white;border:0;box-shadow:none}}
+
+#explore .display{padding:0;overflow:hidden}
+.display h2{margin:0;padding:14px 18px}
+.display .stage{margin:0;border-radius:0}
+.caption{margin:0;padding:10px 16px}
+.beacon{animation:beacon-pulse 3.8s ease-in-out infinite alternate}
+@keyframes beacon-pulse{from{opacity:.35}to{opacity:.9}}
+@media(prefers-reduced-motion:reduce){.beacon{animation:none}}
+
+[data-mode]{border-radius:9px}
+#drawing polygon[fill="#2155a2"]{fill:url(#blueCrystal)}
+#drawing polygon[fill="#a23c16"]{fill:url(#goldCrystal)}
+#drawing polygon{fill-opacity:.66;filter:url(#crystalShadow);stroke-linejoin:round}
+#drawing:has(polygon[stroke-dasharray]) polygon{fill-opacity:.23;filter:none}
+
+.hero{padding:0}.hero>svg{max-width:none}.hero-copy p{color:#dcf8ff}
+#triangle{fill:url(#angleCrystal);stroke:#254b78;filter:url(#angleShadow)}
+#stage{border:1px solid #80d7f3}
+#joined{background:linear-gradient(160deg,#fafdff,#e6f3ff);border:1px solid #c6def2;border-radius:11px}
+.arc-light{animation:angle-beacon 3.5s ease-in-out infinite alternate}
+@keyframes angle-beacon{from{opacity:.32}to{opacity:.95}}
+@media(prefers-reduced-motion:reduce){.arc-light{animation:none}}
+@media print{body{background:white;color:black}.sheet{background:white;box-shadow:none;border:0}}
+
+.controls{display:grid;gap:11px}.controls label{display:grid;gap:3px}.controls input{width:100%;accent-color:#2057a0}.controls output{font-weight:750}.formula{margin:12px 0;background:#e6f4ff;border:1px solid #b5d9f4;border-radius:10px;padding:12px;color:#193b64;font-size:1.08rem}.stage text{font-family:"Segoe UI",Arial,sans-serif}.stage{touch-action:auto}.aside-note{color:#34556b}.choice{min-width:90px}.measure{stroke:#245f8d;stroke-width:1.6}.print-actions{margin-bottom:10px}
+
+.scenarios{margin-bottom:13px}.problem{font-size:1.08rem}.step-box{margin:12px 0;background:#eaf5fd;border-radius:12px;padding:13px}.step-box p{margin:5px 0}.step-box label{display:grid;gap:3px;font-weight:650;font-size:.9rem}.math-fields{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;align-items:end;margin:12px 0}.math-fields input,.math-fields select{min-width:0;width:100%;font:inherit;padding:6px;border:1px solid #9db4ca;border-radius:6px;background:white;color:#173958}.math-fields input:focus-visible,.math-fields select:focus-visible{outline:3px solid #246db5}.svg-reveal{animation:appear .35s ease-out both}@keyframes appear{from{opacity:.25}to{opacity:1}}@media(prefers-reduced-motion:reduce){.svg-reveal{animation:none}}#completed p{margin:6px 0}.aside-note{font-size:.9rem}
+#small,#number{width:100%;font:inherit;accent-color:#2057a0}#number{padding:6px;border:1px solid #9db4ca;border-radius:6px}</style></head><body><main><header class="hero"><svg class="hero-art" viewBox="0 0 1200 335" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+ <linearGradient id="heroSky" x2="0" y2="1"><stop stop-color="#174fbc"/><stop offset=".48" stop-color="#38bef2"/><stop offset="1" stop-color="#c6fffa"/></linearGradient>
+ <linearGradient id="heroSteel" x2=".6" y2="1"><stop stop-color="#eafaed"/><stop offset=".21" stop-color="#8ed5f3"/><stop offset=".49" stop-color="#4873bb"/><stop offset=".52" stop-color="#354f8b"/><stop offset="1" stop-color="#122d64"/></linearGradient>
+ <linearGradient id="heroFloor" x2="0" y2="1"><stop stop-color="#5c9cd7"/><stop offset=".2" stop-color="#426fd4"/><stop offset="1" stop-color="#142766"/></linearGradient>
+ <linearGradient id="heroRock" x2="0" y2="1"><stop stop-color="#c0b1a8"/><stop offset=".38" stop-color="#7487a5"/><stop offset=".4" stop-color="#567292"/><stop offset="1" stop-color="#2e467a"/></linearGradient>
+ <linearGradient id="heroGrass" x2="0" y2="1"><stop stop-color="#edff89"/><stop offset=".48" stop-color="#a5dc51"/><stop offset=".52" stop-color="#77b53b"/><stop offset="1" stop-color="#328d5c"/></linearGradient>
+ <linearGradient id="heroShell" x2=".45" y2="1"><stop stop-color="#fffdfd"/><stop offset=".37" stop-color="#eaf6ff"/><stop offset=".62" stop-color="#bfdbfb"/><stop offset=".65" stop-color="#90aee3"/><stop offset="1" stop-color="#5e77b1"/></linearGradient>
+ <linearGradient id="heroVisor" x2=".3" y2="1"><stop stop-color="#2a649d"/><stop offset=".42" stop-color="#14224e"/><stop offset="1" stop-color="#070d2c"/></linearGradient>
+ <linearGradient id="heroGold" x2="0" y2="1"><stop stop-color="#fffbb4"/><stop offset=".38" stop-color="#ffe36d"/><stop offset=".54" stop-color="#ffb930"/><stop offset="1" stop-color="#da6e18"/></linearGradient>
+ <radialGradient id="heroLight"><stop stop-color="#eafcff" stop-opacity=".95"/><stop offset=".37" stop-color="#70f4ff" stop-opacity=".64"/><stop offset="1" stop-color="#70f4ff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="heroOrange"><stop stop-color="#fff7bc"/><stop offset=".45" stop-color="#ffce55"/><stop offset="1" stop-color="#ec8622"/></radialGradient>
+ <filter id="heroBlur" x="-40%" y="-100%" width="180%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+ <g id="island">
+  <path d="M-83 3Q-69 34-50 41L-38 64-23 64-5 89 15 65 32 62 52 38 72 32 83 4Z" fill="url(#heroRock)" stroke="#4c6495" stroke-width="2"/>
+  <path d="M-65 19L-42 27-29 58-42 53ZM-32 25L-4 22 8 43-5 86-18 55ZM39 21L56 20 44 50 23 62Z" fill="#d2d9e2" opacity=".36"/>
+  <path d="M-87 5Q-77-23-7-25 57-28 86-1L82 15 72 17 65 13 55 22 44 18 38 26 23 20 16 24-4 19-17 22-27 17-42 23-55 16-68 18-77 12Z" fill="url(#heroGrass)" stroke="#509c67" stroke-width="2"/>
+  <path d="M-72 1Q-26-24 50-15" fill="none" stroke="#edffb2" stroke-width="4" stroke-linecap="round"/>
+  <path d="M-20-15Q-11-22-14-42L-6-42Q-4-18 0-15Z" fill="#89694b"/>
+  <path d="M-47-40Q-46-52-33-54-28-68-12-63 1-69 11-55 24-52 22-39 11-29-5-34-23-27-47-40Z" fill="url(#heroGrass)" stroke="#519d5f" stroke-width="1.8"/>
+  <path d="M-42-45Q-33-53-25-49M-21-56Q-12-63-2-57" fill="none" stroke="#d7f99b" stroke-width="3" stroke-linecap="round"/>
+ </g>
+</defs>
+<rect width="1200" height="335" fill="url(#heroSky)"/>
+<ellipse cx="866" cy="68" rx="270" ry="134" fill="url(#heroLight)"/>
+<g fill="#f5ffff" opacity=".64"><path d="M0 135Q21 113 61 118 73 93 112 98 143 73 170 101 210 92 226 124 275 124 290 143H0Z"/><path d="M875 136Q895 117 919 120 939 95 978 104 999 78 1035 101 1068 102 1080 122 1119 110 1158 141Z"/></g>
+<path d="M-40 245Q87-24 264-24M1240 245Q1113-24 936-24" fill="none" stroke="url(#heroSteel)" stroke-width="26"/>
+<path d="M-40 245Q87-24 264-24M1240 245Q1113-24 936-24" fill="none" stroke="#b7f2ff" stroke-width="3"/>
+<path d="M-8 92L197 20M1197 96L1018 25" stroke="url(#heroSteel)" stroke-width="11"/>
+<use href="#island" transform="translate(1013 125) scale(.83)"/><use href="#island" transform="translate(1138 174) scale(.56)"/>
+<path d="M0 279Q600 224 1200 281V335H0Z" fill="url(#heroFloor)"/>
+<path d="M0 305Q600 247 1200 305M0 330Q600 273 1200 330M63 335L408 258M261 335L491 257M940 335L710 257M1137 335L793 258" fill="none" stroke="#9ae4ff" stroke-opacity=".54" stroke-width="1.4"/>
+<g transform="translate(141 256)">
+ <ellipse cy="37" rx="104" ry="12" fill="#15245b" opacity=".46" filter="url(#heroBlur)"/>
+ <path d="M-91 9V25C-91 43 91 43 91 25V9Z" fill="url(#heroSteel)" stroke="#6788b6" stroke-width="2"/>
+ <ellipse cy="8" rx="91" ry="18" fill="#2b5ea6" stroke="#8ff4ff" stroke-width="3"/>
+ <ellipse class="hero-glow" cy="8" rx="72" ry="11" fill="#c0faff" opacity=".53"/>
+</g>
+<g class="robot" transform="translate(144 213)">
+ <path d="M-29-24Q-77-13-98 18-67 9-58 41-35 23-10 19Z" fill="url(#heroGold)" stroke="#c8701a" stroke-width="2.5"/>
+ <path d="M-20 4L-31 39Q-47 48-33 54H-7Q-1 50-4 43L5 8M16 5L20 43Q14 50 22 54H46Q57 50 44 42L39 5" fill="url(#heroShell)" stroke="#39578c" stroke-width="3"/>
+ <path d="M-35-17Q-19-36 21-29 46-25 45 8 38 31 4 27-32 27-40 8Z" fill="url(#heroShell)" stroke="#5977aa" stroke-width="2.8"/>
+ <path d="M-8-11L13-14 23 2 12 16-8 14-18 1Z" fill="#235b98" stroke="#87f6ff" stroke-width="3"/>
+ <path d="M-41-13Q-61-5-56 9-54 20-41 16M42-12Q68-9 74-31" fill="none" stroke="#355e9f" stroke-width="18" stroke-linecap="round"/>
+ <path d="M-41-13Q-61-5-56 9M42-12Q68-9 74-31" fill="none" stroke="url(#heroShell)" stroke-width="13" stroke-linecap="round"/>
+ <path d="M65-32Q60-42 66-45L73-42 76-54Q83-59 87-50L86-39Q96-36 88-26 76-21 65-32Z" fill="url(#heroShell)" stroke="#526ba2" stroke-width="2"/>
+ <path d="M2-111L7-134" stroke="#375e97" stroke-width="6"/><circle cx="8" cy="-138" r="10" fill="url(#heroOrange)" stroke="#ffe69a" stroke-width="2"/>
+ <path d="M-57-99Q-35-123 14-121 58-118 62-80L63-66Q62-34 27-29L-23-28Q-59-30-65-61Z" fill="url(#heroShell)" stroke="#6684bb" stroke-width="3"/>
+ <ellipse cx="-56" cy="-67" rx="17" ry="21" fill="url(#heroGold)" stroke="#bd7c36" stroke-width="2"/><ellipse cx="-61" cy="-67" rx="9" ry="13" fill="#2393da" stroke="#92faff" stroke-width="2"/>
+ <path d="M-42-91Q-28-109 14-109 48-105 50-79L51-66Q48-44 23-42L-22-41Q-47-43-49-64Z" fill="url(#heroVisor)" stroke="#4889c8" stroke-width="3"/>
+ <path d="M-36-89Q-23-101 3-101" fill="none" stroke="#d2f4ff" stroke-width="3" opacity=".73" stroke-linecap="round"/>
+ <g fill="none" stroke="#84ffff" stroke-width="5" stroke-linecap="round"><path d="M-31-70q8-13 16 0M17-70q8-13 16 0"/><path d="M-7-62q8 14 18 0"/></g>
+</g>
+<g transform="translate(1043 246)">
+ <ellipse cx="1" cy="25" rx="88" ry="14" fill="#173b78" opacity=".46" filter="url(#heroBlur)"/>
+ <path d="M-79 7V24Q-70 42 74 32L82 9Z" fill="url(#heroSteel)" stroke="#527bac" stroke-width="2"/><ellipse cy="7" rx="81" ry="17" fill="#316da8" stroke="#b7f9ff" stroke-width="3"/>
+ <path d="M-40 0V-64L12-73 43-53V3L-9 15Z" fill="#47d9fd" fill-opacity=".37" stroke="#b9ffff" stroke-width="2"/>
+ <path d="M-40-64L-9-45 43-53M-9-45V15M12-73V-17L-40 0M12-17L43 3" fill="none" stroke="#d5ffff" stroke-width="1.6" opacity=".8"/>
+ <path d="M13 17L86-66 84 25Z M40 12L71 8 72-23Z" fill-rule="evenodd" fill="url(#heroGold)" stroke="#c98b41" stroke-width="2"/>
+</g>
+<g transform="translate(977 143)"><ellipse rx="52" ry="34" fill="url(#heroLight)"/><circle cx="-22" r="15" fill="url(#heroOrange)" stroke="#fff1aa" stroke-width="2.5"/><circle cx="22" r="15" fill="url(#heroOrange)" stroke="#fff1aa" stroke-width="2.5"/><path d="M-22 24v8h44v-8" fill="none" stroke="#b5fcff" stroke-width="3"/></g></svg>
+<div class="hero-copy"><p>TOÁN 4 · SỐ VÀ PHÉP TÍNH</p><strong>XƯỞNG KHÁM PHÁ TOÁN HỌC</strong><h1>Bài 3. Số chẵn, số lẻ</h1></div></header><nav aria-label="Hoạt động"><button data-panel="explore" aria-pressed="true"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="4" width="24" height="18" rx="4" fill="#d9fbff" stroke="#fff"/><rect x="6" y="7" width="18" height="12" rx="2" fill="#1a56a4"/><path d="M9 16h12M14 16V9m0 5h3v2" fill="none" stroke="#ffdf6a" stroke-width="1.7"/><path d="M7 25h16" stroke="#b9faff" stroke-width="3" stroke-linecap="round"/></svg>Mô phỏng</button><button data-panel="game" aria-pressed="false"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 10q2-4 6-3h8q5-1 7 4l2 8q0 5-4 4l-6-5h-6l-6 5q-5 1-4-4Z" fill="#f4edff" stroke="#fff"/><path d="M8 14h7m-3.5-3.5v7" stroke="#7547bd" stroke-width="2"/><circle cx="22" cy="12" r="2" fill="#ee7855"/><circle cx="23" cy="17" r="2" fill="#5155bc"/></svg>Trò chơi</button><button data-panel="sheet" aria-pressed="false"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6 3h14l5 5v19H6Z" fill="#f2ecff" stroke="#fff"/><path d="M20 3v6h5M10 21h12M10 16h10M13 16V11" fill="none" stroke="#7547bd" stroke-width="2"/></svg>Phiếu học tập</button></nav><section id="explore"><div class="grid">
+<article class="card"><h2>Ghép các viên ngọc thành từng cặp</h2>
+<svg class="stage" viewBox="0 0 620 328" role="img" aria-label="Các viên ngọc minh họa cách ghép từng cặp">
+<defs>
+<linearGradient id="mathGlass" x2=".3" y2="1"><stop stop-color="#f9ffff"/><stop offset=".55" stop-color="#e8f8ff"/><stop offset="1" stop-color="#bdd9f7"/></linearGradient>
+<linearGradient id="mathEdge" x2="0" y2="1"><stop stop-color="#8cd0f4"/><stop offset=".54" stop-color="#5d9ad1"/><stop offset=".58" stop-color="#4067a8"/><stop offset="1" stop-color="#223e75"/></linearGradient>
+<linearGradient id="mathBar" x2="0" y2="1"><stop stop-color="#d7ffff"/><stop offset=".45" stop-color="#76d8f8"/><stop offset=".48" stop-color="#4faee3"/><stop offset="1" stop-color="#3984c4"/></linearGradient>
+<linearGradient id="mathSolved" x2="0" y2="1"><stop stop-color="#fff8d1"/><stop offset=".45" stop-color="#ffd887"/><stop offset=".48" stop-color="#f4b659"/><stop offset="1" stop-color="#d78535"/></linearGradient>
+<filter id="mathShadow" x="-20%" y="-60%" width="150%" height="220%"><feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#2a5086" flood-opacity=".29"/></filter>
+<radialGradient id="gemBlue" cx=".29" cy=".23"><stop stop-color="#f6ffff"/><stop offset=".37" stop-color="#76e9fc"/><stop offset=".67" stop-color="#32afdd"/><stop offset="1" stop-color="#245dba"/></radialGradient>
+<radialGradient id="gemGold" cx=".29" cy=".23"><stop stop-color="#fffbe3"/><stop offset=".43" stop-color="#ffdc73"/><stop offset=".67" stop-color="#ffb441"/><stop offset="1" stop-color="#c36b35"/></radialGradient>
+<g id="gemArt"><path d="M-15-9L-6-18H8L17-7 13 9 0 18-13 8Z" fill="inherit" stroke="#2864a3" stroke-width="1.4" filter="url(#mathShadow)"/><path d="M-15-9L-6-18-3-8-13 8ZM-6-18H8L3-10-3-8Z" fill="#fff" opacity=".55"/><path d="M-11-9l6-5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>
+</defs>
+<rect width="620" height="328" fill="url(#mathEdge)"/><rect x="7" y="7" width="606" height="299" rx="18" fill="url(#mathGlass)" stroke="#99f7ff" stroke-width="3"/>
+<path d="M20 43Q154 8 327 16H600Q457 35 329 26 137 26 20 49Z" fill="#fff" opacity=".55"/>
+<path d="M23 315H597M87 328l85-18m361 18-85-18" stroke="#9eeaff" opacity=".7" fill="none"/>
+<g id="bars"></g></svg>
+<p id="scope" class="aside-note"></p><p id="result" class="status" role="status"></p>
+</article><aside class="card"><h2>Chọn một số tự nhiên</h2>
+<form id="work" class="step-box"><div class="row">
+<label for="number">Nhập số từ 0 đến 999 999</label>
+<input id="number" type="number" min="0" max="999999" step="1" value="9" required>
+<button type="submit">Đổi số</button></div></form>
+<label for="small">Thử nhanh số từ 0 đến 20</label>
+<input id="small" type="range" min="0" max="20" value="9" aria-label="Thử nhanh số từ 0 đến 20">
+<p id="digit"></p>
+<div class="row"><button class="primary" id="pair">Ghép thành cặp</button><button id="reset">Đặt lại</button></div>
+<details><summary>Quy tắc nhận biết</summary><p><strong>Số chẵn</strong> chia hết cho 2, có chữ số tận cùng là 0, 2, 4, 6 hoặc 8. Số 0 là số chẵn.</p><p><strong>Số lẻ</strong> chia cho 2 dư 1, có chữ số tận cùng là 1, 3, 5, 7 hoặc 9.</p></details>
+<details><summary>Câu hỏi khám phá</summary><p>Thử 8, 9 và 10. Thêm một viên ngọc thì số chẵn hoặc số lẻ thay đổi thế nào? Sau đó thử 128 và 129.</p></details>
+</aside></div></section>
+<section class="card" id="game" hidden><h2>Thử thách số chẵn, số lẻ</h2><p id="score"></p><h3 id="question" tabindex="-1"></h3><div class="options" id="options"></div><p id="feedback" class="feedback" role="status"></p><div class="row"><button class="primary" id="next" hidden>Câu tiếp theo</button><button id="restart">Chơi lại</button></div></section><section id="sheet" hidden><div class="print-actions"><button class="primary" id="print">In phiếu / Lưu PDF</button></div><article class="card sheet">
+<h2>Phiếu học tập · Số chẵn, số lẻ</h2><p>Họ tên …………………………………… Lớp 4…… Ngày ……………</p>
+<h3>1. Ghép cặp và ghi nhận xét</h3><p>Dùng mô phỏng để điền số cặp, số viên lẻ và loại số.</p>
+<table><thead><tr><th>Số viên ngọc</th><th>Số cặp</th><th>Số viên lẻ</th><th>Số chẵn hay số lẻ?</th></tr></thead><tbody><tr><td>0</td><td></td><td></td><td></td></tr><tr><td>8</td><td></td><td></td><td></td></tr><tr><td>13</td><td></td><td></td><td></td></tr></tbody></table>
+<h3>2. Nhìn chữ số tận cùng</h3><p>Phân loại các số 106, 213, 450, 1 207, 2 318, 4 009 thành hai nhóm. Nêu căn cứ.</p><div class="lines"></div><div class="lines"></div>
+<h3>3. Vận dụng</h3><p>a) Có 27 học sinh xếp thành từng cặp. Có bao nhiêu cặp và còn mấy bạn?</p><div class="lines"></div>
+<p>b) Viết hai số chẵn liên tiếp đứng ngay sau số 98.</p><div class="lines"></div>
+<details class="print-actions"><summary>Đáp án dành cho giáo viên</summary><p>1. 0: 0 cặp, 0 viên lẻ, số chẵn. 8: 4 cặp, 0 viên lẻ, số chẵn. 13: 6 cặp, 1 viên lẻ, số lẻ.</p><p>2. Chẵn: 106, 450, 2 318. Lẻ: 213, 1 207, 4 009. Dựa vào chữ số tận cùng. 3a. 13 cặp, còn 1 bạn. 3b. 100 và 102.</p></details>
+</article></section></main>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString("vi-VN");
+function parity(n){
+ return {digit:n%10,pairs:Math.floor(n/2),remainder:n%2,count:n<=20?n:n%10};
+}
+const labels=(x,y,value)=>`<text x="${x}" y="${y}" text-anchor="middle" fill="#234777" font-size="19" font-weight="750">${value}</text>`;
+let number=9,grouped=false;
+function render(){
+ const {digit,pairs,remainder,count}=parity(number);
+ const object=(x,y,gold)=>`<use href="#gemArt" x="${x}" y="${y}" fill="url(#${gold?"gemGold":"gemBlue"})"/>`;
+ let art="";
+ if(count===0)art=labels(310,170,number===0?"0 viên ngọc":"Chữ số tận cùng là 0");
+ if(grouped){
+  for(let i=0;i<Math.ceil(count/2);i++){
+   const x=34+(i%5)*113,y=76+Math.floor(i/5)*76;
+   const lone=i===Math.floor(count/2)&&count%2===1;
+   art+=`<rect x="${x}" y="${y}" width="101" height="56" rx="12" fill="url(#${lone?"mathSolved":"mathGlass"})" stroke="${lone?"#b67a36":"#7aaed2"}" stroke-width="2"/>`
+    +(lone?object(x+50,y+28,true):object(x+28,y+28,false)+object(x+73,y+28,false));
+  }
+ }else{
+  for(let i=0;i<count;i++)art+=object(62+(i%10)*55,103+Math.floor(i/10)*78,false);
+ }
+ $("bars").innerHTML=labels(310,45,"Số "+fmt(number))+`<g class="svg-reveal">${art}</g>`;
+ $("scope").textContent=number<=20?"Mỗi viên ngọc biểu diễn một đơn vị.":"Sơ đồ chỉ vẽ "+digit+" viên theo chữ số tận cùng. Mỗi chục có 10 đơn vị, ghép vừa 5 cặp.";
+ $("result").textContent=grouped?`${fmt(number)} là số ${remainder?"lẻ":"chẵn"}. ${fmt(number)} chia cho 2 được ${fmt(pairs)}, dư ${remainder}.`:"Em thử đoán số đã chọn là số chẵn hay số lẻ, rồi bấm Ghép thành cặp để kiểm tra.";
+ $("digit").textContent="Chữ số tận cùng: "+digit;
+ $("pair").textContent=grouped?"Xem các viên rời":"Ghép thành cặp";
+ $("number").value=number;
+ $("small").value=Math.min(number,20);
+}
+$("work").onsubmit=event=>{
+ event.preventDefault();
+ const value=$("number").valueAsNumber;
+ if(!Number.isInteger(value)||value<0||value>999999)return;
+ number=value;grouped=false;render();
+};
+$("small").oninput=()=>{number=Number($("small").value);grouped=false;render();};
+$("pair").onclick=()=>{grouped=!grouped;render();};
+$("reset").onclick=()=>{number=9;grouped=false;render();};
+const quiz=[
+ ["Số nào là số chẵn?",["17","32","53","75"],1,"32 có chữ số tận cùng là 2."],
+ ["Số 0 thuộc nhóm nào?",["Số chẵn","Số lẻ","Cả hai nhóm","Chưa xác định"],0,"0 chia hết cho 2 vì 0 = 2 × 0."],
+ ["Có 15 viên ngọc. Ghép thành từng cặp thì được bao nhiêu cặp và dư mấy viên?",["6 cặp, dư 3","8 cặp, dư 1","7 cặp, dư 1","7 cặp, dư 0"],2,"15 = 7 × 2 + 1."],
+ ["Số nào là số lẻ?",["1 202","2 470","4 886","3 429"],3,"3 429 có chữ số tận cùng là 9."],
+ ["Số chẵn ngay sau 98 là số nào?",["99","100","101","102"],1,"99 là số lẻ, số tiếp theo là 100 tận cùng bằng 0."],
+ ["Một số chẵn tăng thêm 1 thì được số gì?",["Số lẻ","Số chẵn","Có thể chẵn hoặc lẻ","Luôn là 0"],0,"Số chẵn đã ghép vừa các cặp. Thêm một đơn vị thì dư một."]
+];
+let round=0,score=0;
+function game(focus=false){
+ $("score").textContent=`Điểm ${score}/${quiz.length}`;
+ $("options").replaceChildren();
+ $("next").hidden=true;
+ $("feedback").textContent="";
+ if(round===quiz.length){
+  $("question").textContent=`Hoàn thành · Đúng ${score}/${quiz.length} câu`;
+ }else{
+  const [prompt,choices,answer,solution]=quiz[round];
+  $("question").textContent=`Câu ${round+1}/${quiz.length}. ${prompt}`;
+  choices.forEach((choice,index)=>{
+   const button=document.createElement("button");
+   button.textContent=choice;
+   button.onclick=()=>{
+    const correct=index===answer;
+    score+=Number(correct);
+    $("score").textContent=`Điểm ${score}/${quiz.length}`;
+    [...$("options").children].forEach(option=>option.disabled=true);
+    $("options").children[answer].classList.add("correct");
+    if(!correct)button.classList.add("incorrect","wrong");
+    $("feedback").textContent=`${correct?"Chính xác.":"Chưa đúng."} ${solution}`;
+    $("next").textContent=round===quiz.length-1?"Xem kết quả":"Câu tiếp theo";
+    $("next").hidden=false;
+    $("next").focus();
+   };
+   $("options").append(button);
+  });
+ }
+ if(focus)$("question").focus();
+}
+$("next").onclick=()=>{round++;game(true);};
+$("restart").onclick=()=>{round=score=0;game(true);};
+const nav=[...document.querySelectorAll("[data-panel]")];
+nav.forEach(button=>button.onclick=()=>{
+ nav.forEach(item=>{item.setAttribute("aria-pressed",item===button);$(item.dataset.panel).hidden=item!==button;});
+});
+$("print").onclick=()=>window.print();
+render();
+game();
+})();
+</script></body></html>

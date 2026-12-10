@@ -18,9 +18,11 @@ import {
   Trophy,
   SlidersHorizontal,
   ZoomIn,
+  FlaskConical,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
+import { MathSimulationMeta } from '../../firebase/simulationService';
 import {
   MultipleChoiceAnswer,
   Question,
@@ -62,6 +64,8 @@ interface PracticeArenaProps {
   ) => void;
   onMathLabInteract?: (questionId: string) => void;
   onSimulationInteract?: (questionId: string) => void;
+  linkedSimulation?: MathSimulationMeta | null;
+  onOpenLinkedSimulation?: (sim: MathSimulationMeta) => void;
   onSaveAndExit: (session: SavedSession) => Promise<void>;
   onFinishSession: (
     completedSession: SavedSession,
@@ -84,6 +88,8 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   onQuestionChecked,
   onMathLabInteract,
   onSimulationInteract,
+  linkedSimulation = null,
+  onOpenLinkedSimulation,
   onSaveAndExit,
   onFinishSession,
 }) => {
@@ -672,6 +678,21 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               <Clock className="w-4 h-4 text-sky-700" />
               <span>{formatTimer(elapsed)}</span>
             </div>
+          )}
+
+          {session.mode === 'lesson' && linkedSimulation && onOpenLinkedSimulation && (
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.play('portal');
+                onOpenLinkedSimulation(linkedSimulation);
+              }}
+              title={`Mở bài mô phỏng trực quan: ${linkedSimulation.title}`}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold whitespace-nowrap cursor-pointer shadow-xs transition-colors"
+            >
+              <FlaskConical className="w-4 h-4 shrink-0" />
+              <span>Xem mô phỏng</span>
+            </button>
           )}
 
           <button

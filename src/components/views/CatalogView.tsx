@@ -8,6 +8,7 @@ import {
   Clock,
   Compass,
   FileSpreadsheet,
+  FlaskConical,
   GraduationCap,
   Headphones,
   Image as ImageIcon,
@@ -24,8 +25,14 @@ import {
   X,
   Calculator,
 } from 'lucide-react';
+import { useAuth } from '../../firebase/authContext';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { MockExamTimerConfig } from '../../firebase/progressService';
+import {
+  MathSimulationMeta,
+  resolveLinkedLessonForSimulation,
+  subscribePublishedSimulations,
+} from '../../firebase/simulationService';
 import {
   PracticeMode,
   SavedSession,
@@ -34,11 +41,14 @@ import {
 } from '../../types/curriculum';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
 import { audioManager } from '../../game/audioManager';
+import { useGamification } from '../../game/gamification/gamificationContext';
 import { getKingdomTheme } from '../../game/kingdomThemes';
 import { GameControlPanelDialog } from '../../game/ui/GameDesignSystem';
 import { useQuests } from '../../game/quests/questContext';
 import { buildKingdomAdventureMap } from '../../game/quests/questEngine';
 import { KingdomAdventureMap } from './KingdomAdventureMap';
+import { MathSimulationLibraryModal } from './MathSimulationLibraryModal';
+import { MathSimulationViewer } from './MathSimulationViewer';
 import { SubjectBannerCard } from './SubjectBannerCard';
 
 type CatalogTabMode = 'adventure' | PracticeMode;
@@ -51,6 +61,7 @@ interface CatalogViewProps {
   mockTimerConfig: MockExamTimerConfig;
   sessions: SavedSession[];
   wrongBank: WrongQuestionBankMap;
+  publishedSimulations?: MathSimulationMeta[];
   initialCatalogMode?: CatalogTabMode;
   shuffleOptions: boolean;
   onToggleShuffle: () => void;
@@ -80,6 +91,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   mockTimerConfig,
   sessions,
   wrongBank,
+  publishedSimulations,
   initialCatalogMode,
   shuffleOptions,
   onToggleShuffle,
@@ -100,6 +112,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     getQuestionsByTopic,
     getTopicsBySubject,
   } = useSharedCurriculum();
+  const { canAccessApp } = useAuth();
+  const { hasExploredSimulation } = useGamification();
   const { evaluateQuests } = useQuests();
 
   // Only open a picker list when the student actively chooses Bộ đề / Chuyên đề / Bài học
@@ -113,6 +127,30 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTopicFilter, setSelectedTopicFilter] = useState<string>('all');
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  // Interactive HTML simulations for the current subject (e.g. Vương quốc Toán học)
+  const [localSimulations, setLocalSimulations] = useState<MathSimulationMeta[]>([]);
+  const simulations = publishedSimulations ?? localSimulations;
+  const [simLibraryOpen, setSimLibraryOpen] = useState(false);
+  const [activeSimulation, setActiveSimulation] = useState<MathSimulationMeta | null>(null);
+
+  useEffect(() => {
+    if (!canAccessApp || publishedSimulations !== undefined) return;
+    const unsub = subscribePublishedSimulations(selectedSubjectId, setLocalSimulations);
+    return () => unsub();
+  }, [canAccessApp, publishedSimulations, selectedSubjectId]);
+
+  useEffect(() => {
+    setSimLibraryOpen(false);
+    setActiveSimulation(null);
+  }, [selectedSubjectId]);
+
+  const exploredSimCount = useMemo(
+    () => simulations.filter((s) => hasExploredSimulation(s.id)).length,
+    [hasExploredSimulation, simulations],
+  );
+
+  const showSimulationCard = selectedSubjectId === 'toan' || simulations.length > 0;
 
   useEffect(() => {
     if (initialCatalogMode === 'adventure') {
@@ -151,6 +189,16 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const exams = getExamsBySubject(subject.id);
   const topics = getTopicsBySubject(subject.id);
   const subjectLessons = getLessonsBySubject(subject.id);
+  const simulationByLinkedLessonId = useMemo(() => {
+    const map = new Map<string, MathSimulationMeta>();
+    for (const sim of simulations) {
+      const matched = resolveLinkedLessonForSimulation(sim, subjectLessons);
+      if (matched && !map.has(matched.id)) {
+        map.set(matched.id, sim);
+      }
+    }
+    return map;
+  }, [simulations, subjectLessons]);
   const subjectQuestions = useMemo(
     () => ALL_QUESTIONS.filter((q) => q.subjectId === subject.id),
     [ALL_QUESTIONS, subject.id],
@@ -670,8 +718,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             </button>
           </div>
 
-          {/* 3 Compact Primary Entry Cards (Highlighted HK1 Exam Card) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Compact Primary Entry Cards (3 cards default, 4 cards with Xưởng Mô phỏng in Toán học) */}
+          <div
+            className={`grid grid-cols-1 gap-4 ${
+              showSimulationCard ? 'sm:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3'
+            }`}
+          >
             {entryCards.map((card) => {
               const Icon = card.icon;
               const isHighlightedExam = card.mode === 'exam' && !card.disabled;
@@ -769,6 +821,53 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 </button>
               );
             })}
+
+            {showSimulationCard && (
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  setSimLibraryOpen(true);
+                }}
+                className="group text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 cursor-pointer bg-gradient-to-b from-indigo-50/85 via-white to-white border-2 border-indigo-300 shadow-[0_4px_0_0_#a5b4fc,0_10px_24px_-12px_rgba(67,56,202,0.16)] hover:border-indigo-400 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-indigo-600"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-xs shrink-0 bg-indigo-600">
+                      <FlaskConical className="w-5 h-5" />
+                    </div>
+                    <div className="text-right tabular-nums">
+                      <span className="text-xs sm:text-sm font-extrabold text-indigo-900">
+                        {simulations.length} bài mô phỏng
+                      </span>
+                      {simulations.length > 0 && (
+                        <p className="text-[11px] font-semibold text-indigo-700">
+                          Đã xem {exploredSimCount}/{simulations.length}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
+                      Xưởng Mô phỏng
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      Khám phá mô phỏng tương tác từng bài học, chơi thử thách &amp; in phiếu A4.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-indigo-200 flex items-center justify-between gap-2">
+                  <span className="text-sm font-extrabold text-indigo-700">
+                    Mở Xưởng mô phỏng
+                  </span>
+                  <span className="w-8 h-8 rounded-xl flex items-center justify-center bg-indigo-100 text-indigo-800 transition-transform duration-200 group-hover:translate-x-0.5">
+                    <ArrowRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </button>
+            )}
           </div>
         </section>
       )}
@@ -1310,6 +1409,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           const totalPoints = Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
                           const draft = findDraftForTarget('lesson', lesson.id);
                           const best = findBestCompleted('lesson', lesson.id);
+                          const linkedSim = simulationByLinkedLessonId.get(lesson.id);
                           const lessonMinutes =
                             adminDurationOverride ?? Math.max(5, lesson.estimatedMinutes);
 
@@ -1346,13 +1446,19 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                   });
                                 }
                               }}
-                              className={`group w-full rounded-2xl bg-white border border-slate-200 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                              className={`group w-full rounded-2xl bg-white border border-slate-200 px-4 sm:px-5 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
                                 hasQuestions
                                   ? 'hover:border-sky-400 hover:bg-sky-50/50 cursor-pointer'
-                                  : 'opacity-65 cursor-not-allowed'
+                                  : linkedSim
+                                    ? 'border-indigo-200/80'
+                                    : 'opacity-65 cursor-not-allowed'
                               }`}
                             >
-                              <div className="flex items-center gap-3.5 min-w-0">
+                              <div
+                                className={`flex items-center gap-3.5 min-w-0 ${
+                                  !hasQuestions && linkedSim ? 'opacity-75' : ''
+                                }`}
+                              >
                                 <span className="font-mono text-sm font-bold text-slate-500 w-7 shrink-0 tabular-nums">
                                   {String(lesson.order).padStart(2, '0')}
                                 </span>
@@ -1399,7 +1505,23 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-2 shrink-0">
+                              <div className="flex items-center gap-2 shrink-0 ml-auto">
+                                {linkedSim && (
+                                  <button
+                                    type="button"
+                                    title={`Mở bài mô phỏng trực quan: ${linkedSim.title}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      audioManager.play('portal');
+                                      setPickerMode(null);
+                                      setActiveSimulation(linkedSim);
+                                    }}
+                                    className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors"
+                                  >
+                                    <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Xem mô phỏng</span>
+                                  </button>
+                                )}
                                 {hasQuestions ? (
                                   <>
                                     {draft && (
@@ -1451,6 +1573,92 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Interactive Math Simulation Library Modal */}
+      <MathSimulationLibraryModal
+        open={simLibraryOpen}
+        subjectName={subject.name}
+        simulations={simulations}
+        onOpenSimulation={(sim) => {
+          setSimLibraryOpen(false);
+          setActiveSimulation(sim);
+        }}
+        resolveLinkedPractice={(sim) => {
+          const matched = resolveLinkedLessonForSimulation(sim, subjectLessons);
+          if (!matched) return null;
+          const qs = getQuestionsByLesson(matched.id);
+          return {
+            lessonId: matched.id,
+            lessonTitle: matched.title,
+            questionCount: qs.length,
+          };
+        }}
+        onLaunchLinkedLesson={(lessonId) => {
+          const targetLesson = subjectLessons.find((l) => l.id === lessonId);
+          const qs = getQuestionsByLesson(lessonId);
+          if (!targetLesson || qs.length === 0) return;
+          const draft = findDraftForTarget('lesson', targetLesson.id);
+          const best = findBestCompleted('lesson', targetLesson.id);
+          const lessonMinutes = adminDurationOverride ?? Math.max(5, targetLesson.estimatedMinutes);
+          launchItem({
+            mode: 'lesson',
+            durationMinutes: lessonMinutes,
+            targetId: targetLesson.id,
+            targetTitle: targetLesson.title,
+            questionIds: qs.map((q) => q.id),
+            draft,
+            best,
+          });
+        }}
+        onClose={() => setSimLibraryOpen(false)}
+      />
+
+      {/* Full-Viewport Sandboxed Simulation Viewer */}
+      {activeSimulation && (() => {
+        const matchedLesson = resolveLinkedLessonForSimulation(activeSimulation, subjectLessons);
+        const matchedQuestions = matchedLesson ? getQuestionsByLesson(matchedLesson.id) : [];
+        const matchedDraft = matchedLesson ? findDraftForTarget('lesson', matchedLesson.id) : null;
+        const linkedPractice = matchedLesson
+          ? {
+              lessonId: matchedLesson.id,
+              lessonTitle: matchedLesson.title,
+              lessonNumber: activeSimulation.lessonNumber,
+              questionCount: matchedQuestions.length,
+              hasDraft: Boolean(matchedDraft),
+            }
+          : null;
+
+        return (
+          <MathSimulationViewer
+            simulation={activeSimulation}
+            allSimulations={simulations}
+            sessions={sessions}
+            wrongBank={wrongBank}
+            linkedPractice={linkedPractice}
+            onLaunchLinkedPractice={(lessonId) => {
+              const targetLesson = subjectLessons.find((l) => l.id === lessonId);
+              const qs = getQuestionsByLesson(lessonId);
+              if (!targetLesson || qs.length === 0) return;
+              const draft = findDraftForTarget('lesson', targetLesson.id);
+              const best = findBestCompleted('lesson', targetLesson.id);
+              const lessonMinutes =
+                adminDurationOverride ?? Math.max(5, targetLesson.estimatedMinutes);
+              setActiveSimulation(null);
+              launchItem({
+                mode: 'lesson',
+                durationMinutes: lessonMinutes,
+                targetId: targetLesson.id,
+                targetTitle: targetLesson.title,
+                questionIds: qs.map((q) => q.id),
+                draft,
+                best,
+              });
+            }}
+            onSelectSimulation={(nextSim) => setActiveSimulation(nextSim)}
+            onClose={() => setActiveSimulation(null)}
+          />
+        );
+      })()}
     </div>
   );
 };

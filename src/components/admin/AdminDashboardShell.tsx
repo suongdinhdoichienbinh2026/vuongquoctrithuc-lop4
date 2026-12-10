@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   BookOpen,
   FileStack,
+  FlaskConical,
   Database,
   Upload,
   ShieldCheck,
@@ -76,6 +77,7 @@ import {
 import { AdminGamificationSection } from './AdminGamificationSection';
 import { AdminQuestManagerSection } from './AdminQuestManagerSection';
 import { AdminMiniGameManagerSection } from './AdminMiniGameManagerSection';
+import { AdminSimulationsSection } from './AdminSimulationsSection';
 import { AdminStudentsSection } from './AdminStudentsSection';
 import { subscribeAllStudentEnrollments } from '../../firebase/studentAccessService';
 
@@ -112,6 +114,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     groupTitle: 'Chương trình & Tri thức',
     items: [
       { id: 'lessons', label: 'Quản lý bài học', icon: GraduationCap },
+      { id: 'simulations', label: 'Mô phỏng Toán học', icon: FlaskConical },
       { id: 'topics', label: 'Quản lý chuyên đề', icon: FolderTree },
       { id: 'knowledge_map', label: 'Bản đồ kiến thức', icon: Network },
     ],
@@ -757,6 +760,9 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           {activeSection === 'import_docs' && <AdminImportDocsSection {...commonProps} />}
           {activeSection === 'moderation' && <AdminModerationSection {...commonProps} />}
           {activeSection === 'lessons' && <AdminLessonsSection {...commonProps} />}
+          {activeSection === 'simulations' && (
+            <AdminSimulationsSection lessons={effectiveData.lessons} />
+          )}
           {activeSection === 'topics' && <AdminTopicsSection {...commonProps} />}
           {activeSection === 'knowledge_map' && <AdminKnowledgeMapSection {...commonProps} />}
           {activeSection === 'answers_solutions' && (
