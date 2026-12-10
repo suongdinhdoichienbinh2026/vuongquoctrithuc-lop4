@@ -133,6 +133,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const simulations = publishedSimulations ?? localSimulations;
   const [simLibraryOpen, setSimLibraryOpen] = useState(false);
   const [activeSimulation, setActiveSimulation] = useState<MathSimulationMeta | null>(null);
+  const [simOpenedFromLibrary, setSimOpenedFromLibrary] = useState(false);
 
   useEffect(() => {
     if (!canAccessApp || publishedSimulations !== undefined) return;
@@ -143,6 +144,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   useEffect(() => {
     setSimLibraryOpen(false);
     setActiveSimulation(null);
+    setSimOpenedFromLibrary(false);
   }, [selectedSubjectId]);
 
   const exploredSimCount = useMemo(
@@ -829,7 +831,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   audioManager.play('click');
                   setSimLibraryOpen(true);
                 }}
-                className="group text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 cursor-pointer bg-gradient-to-b from-indigo-50/85 via-white to-white border-2 border-indigo-300 shadow-[0_4px_0_0_#a5b4fc,0_10px_24px_-12px_rgba(67,56,202,0.16)] hover:border-indigo-400 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-indigo-600"
+                className="group game-surface text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 cursor-pointer hover:border-indigo-400 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-indigo-600"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -837,11 +839,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       <FlaskConical className="w-5 h-5" />
                     </div>
                     <div className="text-right tabular-nums">
-                      <span className="text-xs sm:text-sm font-extrabold text-indigo-900">
+                      <span className="text-xs sm:text-sm font-extrabold text-slate-700">
                         {simulations.length} bài mô phỏng
                       </span>
                       {simulations.length > 0 && (
-                        <p className="text-[11px] font-semibold text-indigo-700">
+                        <p className="text-[11px] font-bold text-indigo-700">
                           Đã xem {exploredSimCount}/{simulations.length}
                         </p>
                       )}
@@ -858,7 +860,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-indigo-200 flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
                   <span className="text-sm font-extrabold text-indigo-700">
                     Mở Xưởng mô phỏng
                   </span>
@@ -1514,6 +1516,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                       e.stopPropagation();
                                       audioManager.play('portal');
                                       setPickerMode(null);
+                                      setSimOpenedFromLibrary(false);
                                       setActiveSimulation(linkedSim);
                                     }}
                                     className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors"
@@ -1581,6 +1584,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         simulations={simulations}
         onOpenSimulation={(sim) => {
           setSimLibraryOpen(false);
+          setSimOpenedFromLibrary(true);
           setActiveSimulation(sim);
         }}
         resolveLinkedPractice={(sim) => {
@@ -1632,6 +1636,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           <MathSimulationViewer
             simulation={activeSimulation}
             allSimulations={simulations}
+            backLabel={simOpenedFromLibrary ? 'Danh sách' : 'Quay lại'}
             sessions={sessions}
             wrongBank={wrongBank}
             linkedPractice={linkedPractice}
@@ -1643,6 +1648,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               const best = findBestCompleted('lesson', targetLesson.id);
               const lessonMinutes =
                 adminDurationOverride ?? Math.max(5, targetLesson.estimatedMinutes);
+              setSimOpenedFromLibrary(false);
               setActiveSimulation(null);
               launchItem({
                 mode: 'lesson',
@@ -1655,7 +1661,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               });
             }}
             onSelectSimulation={(nextSim) => setActiveSimulation(nextSim)}
-            onClose={() => setActiveSimulation(null)}
+            onClose={() => {
+              const reopenLibrary = simOpenedFromLibrary;
+              setActiveSimulation(null);
+              setSimOpenedFromLibrary(false);
+              if (reopenLibrary) {
+                setSimLibraryOpen(true);
+              }
+            }}
           />
         );
       })()}

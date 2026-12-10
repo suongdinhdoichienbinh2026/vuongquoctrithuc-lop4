@@ -35,6 +35,7 @@ interface MathSimulationViewerProps {
   allSimulations?: MathSimulationMeta[];
   preloadedHtml?: string;
   isAdminPreview?: boolean;
+  backLabel?: string;
   sessions?: SavedSession[];
   wrongBank?: WrongQuestionBankMap;
   linkedPractice?: LinkedSimulationPractice | null;
@@ -45,17 +46,12 @@ interface MathSimulationViewerProps {
 
 const EXPLORE_REWARD_DELAY_SECONDS = 8;
 
-const SEMESTER_LABELS: Record<MathSimulationMeta['semester'], string> = {
-  hk1: 'Học kì 1',
-  hk2: 'Học kì 2',
-  all: 'Cả năm',
-};
-
 export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
   simulation,
   allSimulations = [],
   preloadedHtml,
   isAdminPreview = false,
+  backLabel = 'Quay lại',
   sessions = [],
   wrongBank = {},
   linkedPractice = null,
@@ -249,66 +245,71 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
       aria-label={`Mô phỏng: ${simulation.title}`}
       className="fixed inset-0 z-50 bg-slate-950 flex flex-col"
     >
-      {/* Top Toolbar */}
-      <header className="shrink-0 bg-slate-900 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+      {/* Compact Single-Row Top Toolbar (~50px) */}
+      <header className="shrink-0 bg-slate-900 border-b border-slate-800 px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
+        {/* Left: Back Button + Single-line Title */}
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <button
             type="button"
             onClick={() => {
               audioManager.play('click');
               onClose();
             }}
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Quay lại</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <span>{backLabel}</span>
           </button>
 
-          <div className="min-w-0">
-            <h2 className="font-display text-sm sm:text-base font-extrabold text-white truncate leading-tight">
-              {simulation.title}
-            </h2>
-            <p className="text-[11px] sm:text-xs text-slate-300 truncate">
-              {simulation.topicTitle} · {SEMESTER_LABELS[simulation.semester]}
-              {simulation.lessonNumber > 0 ? ` · Bài ${simulation.lessonNumber}` : ''}
-            </p>
-          </div>
+          <h2 className="font-display text-xs sm:text-sm md:text-base font-extrabold text-white truncate">
+            {simulation.title}
+          </h2>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Exploration Reward Status */}
+        {/* Right: Reward Chip + Primary Practice CTA + Compact Nav & View Controls */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Compact Reward / Preview Status */}
           {isAdminPreview ? (
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300 px-2">
-              Chế độ xem trước Admin
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300 px-1.5 whitespace-nowrap">
+              Xem trước
               {linkedPractice && (
-                <span className="text-emerald-300 font-bold">
-                  · Gắn {effectivePracticeLessonNumber > 0 ? `Bài ${effectivePracticeLessonNumber}` : linkedPractice.lessonTitle}
+                <span className="hidden lg:inline text-emerald-300 font-bold">
+                  · Gắn{' '}
+                  {effectivePracticeLessonNumber > 0
+                    ? `Bài ${effectivePracticeLessonNumber}`
+                    : linkedPractice.lessonTitle}
                 </span>
               )}
             </span>
           ) : justAwarded ? (
             <div
               role="status"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold whitespace-nowrap tabular-nums"
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               <span>
-                Đã nhận +{justAwarded.xp} XP
+                +{justAwarded.xp} XP
                 {justAwarded.stars > 0 ? ` · +${justAwarded.stars} Sao` : ''}
               </span>
             </div>
           ) : isExploredNow ? (
-            <span className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 px-2 whitespace-nowrap">
+            <span
+              title="Em đã khám phá và nhận thưởng bài mô phỏng này"
+              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-300 px-1.5 whitespace-nowrap"
+            >
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Đã khám phá</span>
+              <span className="hidden xl:inline">Đã khám phá</span>
             </span>
           ) : (
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-sky-200 px-2 whitespace-nowrap tabular-nums">
+            <span
+              title={`Khám phá ${secondsLeft} giây để nhận +${simulation.xpReward} XP`}
+              className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-sky-200 bg-slate-800/90 px-2.5 h-8 rounded-lg whitespace-nowrap tabular-nums"
+            >
               <Star className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               <span>
                 {secondsLeft > 0
-                  ? `Khám phá ${secondsLeft}s (+${simulation.xpReward} XP)`
-                  : `+${simulation.xpReward} XP · +${simulation.starReward} Sao`}
+                  ? `${secondsLeft}s · +${simulation.xpReward} XP`
+                  : `+${simulation.xpReward} XP`}
               </span>
             </span>
           )}
@@ -319,11 +320,11 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
               type="button"
               onClick={() => void handleLaunchPractice()}
               title={`Chuyển sang làm bài tập thực hành: ${linkedPractice.lessonTitle} (${linkedPractice.questionCount} câu)`}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+              className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
             >
               <BookOpenCheck className="w-4 h-4 shrink-0" />
               <span>
-                {linkedPractice.hasDraft ? 'Tiếp tục bài tập' : 'Làm bài tập'}
+                {linkedPractice.hasDraft ? 'Tiếp tục' : 'Làm bài tập'}
                 {effectivePracticeLessonNumber > 0 ? ` Bài ${effectivePracticeLessonNumber}` : ''}
               </span>
               <span className="hidden lg:inline text-[11px] font-bold bg-slate-950/15 px-1.5 py-0.5 rounded-md tabular-nums">
@@ -332,9 +333,9 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
             </button>
           )}
 
-          {/* Previous / Next Navigation */}
+          {/* Compact Prev / Next Arrows (Visible on ALL screen sizes including mobile & iPad) */}
           {onSelectSimulation && (prevSim || nextSim) && (
-            <div className="hidden md:flex items-center gap-1 border-l border-slate-700 pl-2">
+            <div className="flex items-center gap-1 border-l border-slate-700/80 pl-1.5">
               <button
                 type="button"
                 disabled={!prevSim}
@@ -344,10 +345,10 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
                   onSelectSimulation(prevSim);
                 }}
                 title={prevSim ? `Bài trước: ${prevSim.title}` : 'Đây là bài đầu tiên'}
-                className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-100 text-xs font-bold cursor-pointer transition-colors"
+                aria-label={prevSim ? `Bài trước: ${prevSim.title}` : 'Bài đầu tiên'}
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
-                <span>Bài trước</span>
               </button>
               <button
                 type="button"
@@ -358,9 +359,9 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
                   onSelectSimulation(nextSim);
                 }}
                 title={nextSim ? `Bài tiếp theo: ${nextSim.title}` : 'Đây là bài cuối cùng'}
-                className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-100 text-xs font-bold cursor-pointer transition-colors"
+                aria-label={nextSim ? `Bài tiếp theo: ${nextSim.title}` : 'Bài cuối cùng'}
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
               >
-                <span>Bài sau</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
@@ -375,7 +376,7 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
             }}
             title="Làm mới bài mô phỏng"
             aria-label="Làm mới bài mô phỏng"
-            className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -385,7 +386,7 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
             onClick={() => void toggleFullscreen()}
             title={isFullscreen ? 'Thoát toàn màn hình' : 'Mở toàn màn hình'}
             aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Mở toàn màn hình'}
-            className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
           >
             {isFullscreen ? (
               <Minimize2 className="w-4 h-4" />
