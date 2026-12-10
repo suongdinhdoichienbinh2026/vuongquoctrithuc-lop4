@@ -2,6 +2,13 @@
   command = "npm run build"
   publish = "dist"
 
+[build.environment]
+  NODE_VERSION = "22"
+  # Firebase Web SDK requires a public browser apiKey (protected by Firestore Security Rules & Authorized Domains).
+  # Prevent Netlify Smart Secret Detection false positives on the public Firebase client config while keeping env-var scanning active.
+  SECRETS_SCAN_SMART_DETECTION_ENABLED = "false"
+  SECRETS_SCAN_OMIT_PATHS = "firebase-applet-config.json"
+
 # SPA fallback so /admin and deep routes work cleanly on page reload
 [[redirects]]
   from = "/*"
