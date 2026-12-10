@@ -42,6 +42,7 @@ import {
   subscribeAdminCollections,
   syncHiddenBaselineIdsInCloud,
   upsertExamSetDoc,
+  touchPublishedCurriculumVersion,
   upsertLessonDoc,
   upsertQuestionDoc,
   upsertReviewQueueDoc,
@@ -536,7 +537,10 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         );
 
         await Promise.all(tasks);
-        // Bump appSettings updatedAt indirectly by invalidating local caches and refreshing Admin CMS snapshot
+        // Bump appSettings/global.updatedAt so student devices using the 7-day local cache pick up edits
+        if (tasks.length > 1) {
+          void touchPublishedCurriculumVersion();
+        }
         invalidateAdminCollectionsCache();
         invalidatePublishedCurriculumCache();
         setAdminCloudRefreshTick((t) => t + 1);

@@ -42,7 +42,7 @@ function tsToIso(val: unknown): string {
   return new Date().toISOString();
 }
 
-const GAMIFICATION_CONFIG_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const GAMIFICATION_CONFIG_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (invalidated on admin edits)
 
 function readGamificationCache<T>(key: string): T | null {
   if (typeof window === 'undefined') return null;
@@ -386,12 +386,13 @@ export async function saveAchievementDefinitionToCloud(
 }
 
 /**
- * Authenticated sync: append-only create for XpTransaction & RewardEvent (doc ID = eventId)
+ * Authenticated sync: append-only create for milestone XpTransaction & RewardEvent (doc ID = eventId).
+ * Caller should invoke syncPlayerProfileToCloud ONCE per batch rather than per transaction.
  */
 export async function syncGamificationTransactionToCloud(
   tx: XpTransactionRecord,
   event: RewardEventRecord,
-  profile: PlayerProfileRecord,
+  _profile?: PlayerProfileRecord,
 ): Promise<void> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return;
@@ -399,7 +400,6 @@ export async function syncGamificationTransactionToCloud(
   const safeEventId = sanitizeRewardEventId(`${user.uid}_${tx.eventId}`);
   const txRef = doc(db, GAMIFICATION_COLLECTIONS.xpTransactions, safeEventId);
   const evtRef = doc(db, GAMIFICATION_COLLECTIONS.rewardEvents, safeEventId);
-  const profRef = doc(db, GAMIFICATION_COLLECTIONS.playerProfiles, user.uid);
 
   try {
     const existingTx = await getDoc(txRef);
@@ -435,8 +435,22 @@ export async function syncGamificationTransactionToCloud(
         createdAt: serverTimestamp(),
       });
     }
+  } catch (err) {
+    console.warn('Gamification tx cloud sync skipped:', err);
+  }
+}
 
-    // Upsert private playerProfile
+/**
+ * Upsert private playerProfile ONCE per completed session/milestone batch.
+ */
+export async function syncPlayerProfileToCloud(
+  profile: PlayerProfileRecord,
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+
+  const profRef = doc(db, GAMIFICATION_COLLECTIONS.playerProfiles, user.uid);
+  try {
     const profSnap = await getDoc(profRef);
     const profPayload = {
       id: user.uid,
@@ -465,7 +479,7 @@ export async function syncGamificationTransactionToCloud(
       await setDoc(profRef, { ...profPayload, createdAt: serverTimestamp() });
     }
   } catch (err) {
-    console.warn('Gamification cloud sync skipped:', err);
+    console.warn('PlayerProfile cloud sync skipped:', err);
   }
 }
 

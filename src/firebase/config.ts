@@ -115,6 +115,16 @@ export type ConnectionState = 'checking' | 'connected' | 'offline';
 let cachedConnectionState: ConnectionState = 'checking';
 
 export async function testConnection(): Promise<ConnectionState> {
+  if (typeof window !== 'undefined') {
+    try {
+      if (window.sessionStorage.getItem('vqtt_conn_checked_v1') === '1') {
+        cachedConnectionState = 'connected';
+        return cachedConnectionState;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
     cachedConnectionState = 'connected';
@@ -123,8 +133,15 @@ export async function testConnection(): Promise<ConnectionState> {
       console.error('Please check your Firebase configuration.');
       cachedConnectionState = 'offline';
     } else {
-      // Permission denied on /test/connection still proves server connectivity
+      // Permission denied or quota response on /test/connection still proves server connectivity
       cachedConnectionState = 'connected';
+    }
+  }
+  if (cachedConnectionState === 'connected' && typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem('vqtt_conn_checked_v1', '1');
+    } catch {
+      // Ignore storage errors
     }
   }
   return cachedConnectionState;

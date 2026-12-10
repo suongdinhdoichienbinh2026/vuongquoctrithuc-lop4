@@ -73,7 +73,7 @@ function mapDocToMiniGameConfig(
 }
 
 const MINIGAME_CACHE_KEY = 'vqtt_cache_published_minigames_v1';
-const MINIGAME_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const MINIGAME_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (invalidated on admin edits)
 let adminMiniGameMemCache: { fetchedAtMs: number; data: MiniGameConfigRecord[] } | null = null;
 
 export function invalidateMiniGameConfigCache(): void {

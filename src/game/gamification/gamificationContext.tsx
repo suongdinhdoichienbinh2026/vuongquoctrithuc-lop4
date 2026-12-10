@@ -42,6 +42,7 @@ import {
   subscribePublishedRewardSettings,
   syncGamificationTransactionToCloud,
   syncPlayerAchievementToCloud,
+  syncPlayerProfileToCloud,
   writeAuditedAdminAdjustmentToCloud,
 } from './gamificationFirebaseService';
 import {
@@ -265,22 +266,33 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       setState(next);
       saveLocalGamificationState(next);
 
-      // Sync to Firestore if signed-in verified user
+      // Sync milestone transactions & profile to Firestore (skip high-frequency per-question clicks to protect quota)
       if (user && user.emailVerified) {
+        let shouldSyncProfile = false;
         if (newTxIds && newTxIds.length > 0) {
           for (const eid of newTxIds) {
             const tx = next.transactions.find((t) => t.eventId === eid);
             const evt = next.rewardEvents[eid];
-            if (tx && evt) {
-              void syncGamificationTransactionToCloud(tx, evt, next.profile);
+            if (
+              tx &&
+              evt &&
+              tx.type !== 'first_time_correct' &&
+              tx.type !== 'self_fix_wrong'
+            ) {
+              shouldSyncProfile = true;
+              void syncGamificationTransactionToCloud(tx, evt);
             }
           }
         }
         if (newAchIds && newAchIds.length > 0) {
+          shouldSyncProfile = true;
           for (const aid of newAchIds) {
             const pa = next.playerAchievements[aid];
             if (pa) void syncPlayerAchievementToCloud(pa);
           }
+        }
+        if (shouldSyncProfile) {
+          void syncPlayerProfileToCloud(next.profile);
         }
       }
     },

@@ -5,7 +5,6 @@ import {
   getDoc,
   getDocs,
   limit,
-  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -68,7 +67,8 @@ function mapDocToQuestDefinition(
 }
 
 const QUEST_CACHE_KEY = 'vqtt_cache_published_quests_v1';
-const QUEST_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const QUEST_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (invalidated on admin edits)
+const MY_QUEST_CLAIMS_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 let adminQuestsMemCache: { fetchedAtMs: number; data: QuestDefinitionRecord[] } | null = null;
 
 export function invalidateQuestDefinitionCache(): void {
@@ -303,26 +303,72 @@ export async function syncPlayerQuestClaimToCloud(
         createdAt: serverTimestamp(),
       });
     }
+    // Keep cached claim map up to date so page reloads need 0 reads
+    if (typeof window !== 'undefined') {
+      try {
+        const cacheKey = `vqtt_cache_my_quest_claims_v1_${user.uid}`;
+        const raw = window.localStorage.getItem(cacheKey);
+        const existingMap: Record<string, PlayerQuestClaimRecord> = raw
+          ? ((JSON.parse(raw) as { data?: Record<string, PlayerQuestClaimRecord> })?.data ?? {})
+          : {};
+        existingMap[claim.rewardEventId] = claim;
+        window.localStorage.setItem(
+          cacheKey,
+          JSON.stringify({ fetchedAtMs: Date.now(), data: existingMap }),
+        );
+      } catch {
+        // Ignore storage errors
+      }
+    }
   } catch (err) {
     console.warn('PlayerQuestClaim cloud sync skipped:', err);
   }
 }
 
 /**
- * Subscribe to the signed-in student's own quest claims from Firestore.
+ * Quota-safe cached one-time loader for the signed-in student's own quest claims.
+ * Replaces permanent onSnapshot listener to avoid re-reading up to 200 docs per reload.
  */
 export function subscribeMyQuestClaims(
   uid: string,
   onUpdate: (claims: Record<string, PlayerQuestClaimRecord>) => void,
 ): Unsubscribe {
+  let cancelled = false;
+  const cacheKey = `vqtt_cache_my_quest_claims_v1_${uid}`;
+
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(cacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          fetchedAtMs: number;
+          data: Record<string, PlayerQuestClaimRecord>;
+        };
+        if (
+          parsed &&
+          parsed.data &&
+          typeof parsed.data === 'object' &&
+          Date.now() - parsed.fetchedAtMs < MY_QUEST_CLAIMS_TTL_MS
+        ) {
+          onUpdate(parsed.data);
+          return () => {
+            cancelled = true;
+          };
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
   const q = query(
     collection(db, QUEST_COLLECTIONS.playerQuestClaims),
     where('userId', '==', uid),
-    limit(200),
+    limit(150),
   );
-  return onSnapshot(
-    q,
-    (snap) => {
+  void getDocs(q)
+    .then((snap) => {
+      if (cancelled) return;
       const map: Record<string, PlayerQuestClaimRecord> = {};
       for (const d of snap.docs) {
         const data = d.data();
@@ -338,12 +384,29 @@ export function subscribeMyQuestClaims(
           claimedAtIso: tsToIso(data.createdAt),
         };
       }
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(
+            cacheKey,
+            JSON.stringify({ fetchedAtMs: Date.now(), data: map }),
+          );
+        } catch {
+          // Ignore
+        }
+      }
       onUpdate(map);
-    },
-    (err) => {
-      console.warn('MyQuestClaims snapshot fallback to local:', err.message);
-    },
-  );
+    })
+    .catch((err) => {
+      if (cancelled) return;
+      console.warn(
+        'MyQuestClaims fetch fallback to local:',
+        err instanceof Error ? err.message : err,
+      );
+    });
+
+  return () => {
+    cancelled = true;
+  };
 }
 
 /**

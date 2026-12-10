@@ -19,6 +19,7 @@ import {
   auth,
   db,
   handleFirestoreError,
+  isQuotaExceededError,
   OperationType,
   storage,
 } from './config';
@@ -202,11 +203,13 @@ export interface PublishedCloudSnapshot {
 }
 
 const PUBLISHED_CACHE_STORAGE_KEY = 'vqtt_published_curriculum_cache_v2';
-const PUBLISHED_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const PUBLISHED_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days (version-checked via appSettings/global)
+const PUBLISHED_PROBE_THROTTLE_MS = 30 * 60 * 1000; // Probe appSettings/global at most once every 30 minutes
 
 interface CachedPublishedCurriculum {
   versionKey: string;
   fetchedAtMs: number;
+  lastProbedAtMs?: number;
   snapshot: PublishedCloudSnapshot;
 }
 
@@ -311,11 +314,24 @@ export function subscribePublishedCurriculum(
 
   void (async () => {
     const cached = readPublishedCurriculumCache();
+    const now = Date.now();
+
+    // 0. Ultra-fast path: if probed within the last 30 minutes and within 7-day TTL -> 0 Firestore reads!
+    if (
+      cached &&
+      now - cached.fetchedAtMs < PUBLISHED_CACHE_TTL_MS &&
+      now - (cached.lastProbedAtMs ?? cached.fetchedAtMs) < PUBLISHED_PROBE_THROTTLE_MS
+    ) {
+      onUpdate(cached.snapshot);
+      onLoaded?.();
+      return;
+    }
+
     let appSettings: AppSettingsRecord | null = cached?.snapshot.appSettings ?? null;
     let versionKey = 'none';
     let settingsReadFailed = false;
 
-    // 1. Cheap 1-read freshness probe against appSettings/global
+    // 1. Cheap 1-read freshness probe against appSettings/global (at most once per 30 min)
     try {
       const settingsSnap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
       if (settingsSnap.exists()) {
@@ -343,13 +359,21 @@ export function subscribePublishedCurriculum(
       cached &&
       (settingsReadFailed ||
         (cached.versionKey === versionKey &&
-          Date.now() - cached.fetchedAtMs < PUBLISHED_CACHE_TTL_MS));
+          now - cached.fetchedAtMs < PUBLISHED_CACHE_TTL_MS));
 
     if (cacheFresh && cached) {
-      onUpdate({
-        ...cached.snapshot,
-        appSettings: appSettings ?? cached.snapshot.appSettings,
-      });
+      const refreshedEntry: CachedPublishedCurriculum = {
+        ...cached,
+        lastProbedAtMs: now,
+        snapshot: {
+          ...cached.snapshot,
+          appSettings: appSettings ?? cached.snapshot.appSettings,
+        },
+      };
+      if (!settingsReadFailed) {
+        writePublishedCurriculumCache(refreshedEntry);
+      }
+      onUpdate(refreshedEntry.snapshot);
       onLoaded?.();
       return;
     }
@@ -525,9 +549,11 @@ export function subscribePublishedCurriculum(
       appSettings,
     };
 
+    const nowDone = Date.now();
     writePublishedCurriculumCache({
       versionKey,
-      fetchedAtMs: Date.now(),
+      fetchedAtMs: nowDone,
+      lastProbedAtMs: nowDone,
       snapshot: fullSnapshot,
     });
 
@@ -1595,6 +1621,24 @@ export async function saveAppSettingsToCloud(params: {
 }
 
 /**
+ * Bumps appSettings/global.updatedAt when Owner publishes curriculum changes so
+ * student devices using the 7-day local cache know to refresh on their next probe.
+ */
+export async function touchPublishedCurriculumVersion(): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+  try {
+    const refDoc = doc(db, SHARED_COLLECTIONS.appSettings, 'global');
+    const snap = await getDoc(refDoc);
+    if (snap.exists()) {
+      await updateDoc(refDoc, { updatedAt: serverTimestamp() });
+    }
+  } catch {
+    // Non-critical version bump
+  }
+}
+
+/**
  * Syncs hidden/deleted IDs into /appSettings/global so hiding or deleting
  * any baseline or cloud item takes effect immediately on every student device.
  */
@@ -1903,108 +1947,134 @@ export async function syncStudentAttemptAndAnswersToCloud(
 
   const attemptId = sanitizeDocId(session.sessionId);
 
-  // 1. /studentAttempts/{attemptId}
-  await upsertWithServerTimestamps(
-    SHARED_COLLECTIONS.studentAttempts,
-    attemptId,
-    {
-      id: attemptId,
-      userId: user.uid,
-      studentName: (user.displayName || 'Học sinh').slice(0, 100),
-      mode: session.mode,
-      studyMode: session.studyMode ?? 'practice',
-      subjectId: sanitizeDocId(session.subjectId, 64),
-      targetId: sanitizeDocId(session.targetId),
-      targetTitle: session.targetTitle.slice(0, 180) || 'Bài luyện tập',
-      questionIds: session.questionIds.map((id) => sanitizeDocId(id)).slice(0, 200),
-      wrongQuestionIds: session.wrongQuestionIds.map((id) => sanitizeDocId(id)).slice(0, 200),
-      score: Math.max(0, Math.min(1000, Number(session.score.toFixed(2)))),
-      maxScore: Math.max(0, Math.min(1000, Number(session.maxScore.toFixed(2)))),
-      accuracyPercent: Math.max(0, Math.min(100, Math.round(session.accuracyPercent))),
-      elapsedSeconds: Math.max(0, Math.min(86400, Math.round(session.elapsedSeconds))),
-      status: session.status,
-    },
-    ['wrongQuestionIds', 'score', 'maxScore', 'accuracyPercent', 'elapsedSeconds', 'status'],
-  );
-
-  // 2. /studentAnswers/{attemptId}_{questionId} (prioritize essays & graded answers so teachers can review across devices)
-  const answerEntries = Object.entries(session.answers).slice(0, 60);
-  for (const [qId, ans] of answerEntries) {
-    const safeQId = sanitizeDocId(qId);
-    const answerDocId = sanitizeDocId(`${attemptId}_${safeQId}`);
-    const g = grades[qId];
+  try {
+    // 1. /studentAttempts/{attemptId} (1 doc per completed session)
     await upsertWithServerTimestamps(
-      SHARED_COLLECTIONS.studentAnswers,
-      answerDocId,
+      SHARED_COLLECTIONS.studentAttempts,
+      attemptId,
       {
-        id: answerDocId,
-        attemptId,
+        id: attemptId,
         userId: user.uid,
-        questionId: safeQId,
+        studentName: (user.displayName || 'Học sinh').slice(0, 100),
+        mode: session.mode,
+        studyMode: session.studyMode ?? 'practice',
         subjectId: sanitizeDocId(session.subjectId, 64),
-        answerPayload: serializeUserAnswerToMap(ans),
-        autoScore: Math.max(0, Math.min(100, Number((g?.earnedPoints ?? 0).toFixed(2)))),
-        maxPoints: Math.max(0, Math.min(100, Number((g?.maxPoints ?? 1).toFixed(2)))),
-        status: ans.kind === 'essay' ? 'submitted' : 'auto_graded',
+        targetId: sanitizeDocId(session.targetId),
+        targetTitle: session.targetTitle.slice(0, 180) || 'Bài luyện tập',
+        questionIds: session.questionIds.map((id) => sanitizeDocId(id)).slice(0, 200),
+        wrongQuestionIds: session.wrongQuestionIds.map((id) => sanitizeDocId(id)).slice(0, 200),
+        score: Math.max(0, Math.min(1000, Number(session.score.toFixed(2)))),
+        maxScore: Math.max(0, Math.min(1000, Number(session.maxScore.toFixed(2)))),
+        accuracyPercent: Math.max(0, Math.min(100, Math.round(session.accuracyPercent))),
+        elapsedSeconds: Math.max(0, Math.min(86400, Math.round(session.elapsedSeconds))),
+        status: session.status,
       },
-      ['answerPayload', 'autoScore', 'status'],
-    );
-  }
-
-  // 3. /studentProgress/{uid}_{subjectId}
-  if (session.status === 'completed') {
-    const progressId = sanitizeDocId(`${user.uid}_${session.subjectId}`);
-    const completedTargetIds = Array.from(
-      new Set(allCompletedInSubject.map((s) => sanitizeDocId(s.targetId))),
-    ).slice(0, 200);
-    const bestPercent = Math.max(
-      ...allCompletedInSubject.map((s) => s.accuracyPercent),
-      session.accuracyPercent,
+      ['wrongQuestionIds', 'score', 'maxScore', 'accuracyPercent', 'elapsedSeconds', 'status'],
     );
 
-    await upsertWithServerTimestamps(
-      SHARED_COLLECTIONS.studentProgress,
-      progressId,
-      {
-        id: progressId,
-        userId: user.uid,
-        subjectId: sanitizeDocId(session.subjectId, 64),
-        completedTargetIds,
-        bestPercent: Math.max(0, Math.min(100, Math.round(bestPercent))),
-        totalAttempts: Math.max(1, allCompletedInSubject.length),
-        status: 'active',
-      },
-      ['completedTargetIds', 'bestPercent', 'totalAttempts'],
-    );
+    // 2. /studentAnswers/{attemptId}_{questionId}
+    // Quota optimization: ONLY upload essays, word problems, and convenient_calc answers
+    // needed by Admin Essay Grading (MCQ/True-False/Matching are already inside users/{uid}/progress).
+    const essayEntries = Object.entries(session.answers)
+      .filter(
+        ([, ans]) =>
+          ans.kind === 'essay' ||
+          ans.kind === 'word_problem' ||
+          ans.kind === 'convenient_calc',
+      )
+      .slice(0, 20);
 
-    // 4. /achievements/{uid}_{code} (Unlock milestones)
-    const milestones: { code: string; title: string; description: string }[] = [];
-    if (allCompletedInSubject.length >= 1) {
-      milestones.push({
-        code: `first_${session.subjectId}`,
-        title: 'Khởi hành chinh phục đảo tri thức',
-        description: `Hoàn thành bài đầu tiên ở môn ${session.subjectId}.`,
-      });
-    }
-    if (session.accuracyPercent === 100 && session.maxScore > 0) {
-      milestones.push({
-        code: `perfect_${session.subjectId}`,
-        title: 'Điểm tuyệt đối 100%',
-        description: `Đạt 100% chính xác ở bài "${session.targetTitle}".`,
-      });
-    }
-    if (session.studyMode === 'mock_exam') {
-      milestones.push({
-        code: `mock_arena_${session.subjectId}`,
-        title: 'Chiến binh Đấu trường thi thử',
-        description: `Hoàn thành lượt thi thử tính giờ "${session.targetTitle}".`,
-      });
+    for (const [qId, ans] of essayEntries) {
+      const safeQId = sanitizeDocId(qId);
+      const answerDocId = sanitizeDocId(`${attemptId}_${safeQId}`);
+      const g = grades[qId];
+      await upsertWithServerTimestamps(
+        SHARED_COLLECTIONS.studentAnswers,
+        answerDocId,
+        {
+          id: answerDocId,
+          attemptId,
+          userId: user.uid,
+          questionId: safeQId,
+          subjectId: sanitizeDocId(session.subjectId, 64),
+          answerPayload: serializeUserAnswerToMap(ans),
+          autoScore: Math.max(0, Math.min(100, Number((g?.earnedPoints ?? 0).toFixed(2)))),
+          maxPoints: Math.max(0, Math.min(100, Number((g?.maxPoints ?? 1).toFixed(2)))),
+          status: ans.kind === 'essay' ? 'submitted' : 'auto_graded',
+        },
+        ['answerPayload', 'autoScore', 'status'],
+      );
     }
 
-    for (const m of milestones) {
-      const achId = sanitizeDocId(`${user.uid}_${m.code}`);
-      const achRef = doc(db, SHARED_COLLECTIONS.achievements, achId);
-      try {
+    // 3. /studentProgress/{uid}_{subjectId}
+    if (session.status === 'completed') {
+      const progressId = sanitizeDocId(`${user.uid}_${session.subjectId}`);
+      const completedTargetIds = Array.from(
+        new Set(allCompletedInSubject.map((s) => sanitizeDocId(s.targetId))),
+      ).slice(0, 200);
+      const bestPercent = Math.max(
+        ...allCompletedInSubject.map((s) => s.accuracyPercent),
+        session.accuracyPercent,
+      );
+
+      await upsertWithServerTimestamps(
+        SHARED_COLLECTIONS.studentProgress,
+        progressId,
+        {
+          id: progressId,
+          userId: user.uid,
+          subjectId: sanitizeDocId(session.subjectId, 64),
+          completedTargetIds,
+          bestPercent: Math.max(0, Math.min(100, Math.round(bestPercent))),
+          totalAttempts: Math.max(1, allCompletedInSubject.length),
+          status: 'active',
+        },
+        ['completedTargetIds', 'bestPercent', 'totalAttempts'],
+      );
+
+      // 4. /achievements/{uid}_{code} (Unlock milestones — skip already-synced codes via local cache!)
+      const achCacheKey = `vqtt_synced_cloud_ach_v1_${user.uid}`;
+      let syncedAchSet = new Set<string>();
+      if (typeof window !== 'undefined') {
+        try {
+          const raw = window.localStorage.getItem(achCacheKey);
+          if (raw) {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr)) syncedAchSet = new Set(arr.map(String));
+          }
+        } catch {
+          // Ignore
+        }
+      }
+
+      const milestones: { code: string; title: string; description: string }[] = [];
+      if (allCompletedInSubject.length >= 1) {
+        milestones.push({
+          code: `first_${session.subjectId}`,
+          title: 'Khởi hành chinh phục đảo tri thức',
+          description: `Hoàn thành bài đầu tiên ở môn ${session.subjectId}.`,
+        });
+      }
+      if (session.accuracyPercent === 100 && session.maxScore > 0) {
+        milestones.push({
+          code: `perfect_${session.subjectId}`,
+          title: 'Điểm tuyệt đối 100%',
+          description: `Đạt 100% chính xác ở bài "${session.targetTitle}".`,
+        });
+      }
+      if (session.studyMode === 'mock_exam') {
+        milestones.push({
+          code: `mock_arena_${session.subjectId}`,
+          title: 'Chiến binh Đấu trường thi thử',
+          description: `Hoàn thành lượt thi thử tính giờ "${session.targetTitle}".`,
+        });
+      }
+
+      let achCacheDirty = false;
+      for (const m of milestones) {
+        const achId = sanitizeDocId(`${user.uid}_${m.code}`);
+        if (syncedAchSet.has(achId)) continue;
+        const achRef = doc(db, SHARED_COLLECTIONS.achievements, achId);
         const snap = await getDoc(achRef);
         if (!snap.exists()) {
           await setDoc(achRef, {
@@ -2019,14 +2089,24 @@ export async function syncStudentAttemptAndAnswersToCloud(
             updatedAt: serverTimestamp(),
           });
         }
-      } catch (error) {
-        handleFirestoreError(
-          error,
-          OperationType.CREATE,
-          `${SHARED_COLLECTIONS.achievements}/${achId}`,
-        );
+        syncedAchSet.add(achId);
+        achCacheDirty = true;
+      }
+
+      if (achCacheDirty && typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(achCacheKey, JSON.stringify(Array.from(syncedAchSet)));
+        } catch {
+          // Ignore
+        }
       }
     }
+  } catch (error) {
+    if (isQuotaExceededError(error)) {
+      console.warn('Firestore daily quota reached; attempt & progress kept locally.');
+      return;
+    }
+    throw error;
   }
 }
 

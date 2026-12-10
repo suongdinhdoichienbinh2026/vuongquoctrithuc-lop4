@@ -229,7 +229,7 @@ function mergeWithBuiltInSamples(
 }
 
 const PUBLISHED_SIMS_CACHE_KEY = 'vqtt_cache_published_simulations_v1';
-const PUBLISHED_SIMS_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const PUBLISHED_SIMS_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours (invalidated on admin edits)
 let publishedSimsMemCache: { fetchedAtMs: number; items: MathSimulationMeta[] } | null = null;
 
 function readPublishedSimsCache(): MathSimulationMeta[] | null {
