@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, ZoomIn } from 'lucide-react';
 
 interface ImageZoomModalProps {
@@ -24,15 +25,15 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
     return () => window.removeEventListener('keydown', handleKey);
   }, [imageUrl, onClose]);
 
-  if (!imageUrl) return null;
+  if (!imageUrl || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={caption || 'Phóng to hình minh họa'}
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 animate-fade-in"
+      className="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 animate-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -62,6 +63,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

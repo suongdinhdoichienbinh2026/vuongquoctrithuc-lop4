@@ -320,7 +320,7 @@
   }
   100% {
     opacity: 1;
-    transform: translateY(0px);
+    transform: none;
   }
 }
 
@@ -353,7 +353,7 @@
 }
 
 .animate-page-reveal {
-  animation: pageReveal 260ms var(--anim-ease-spring) both;
+  animation: pageReveal 260ms var(--anim-ease-spring) backwards;
 }
 
 /* Graphics Quality: Low Mode disables ambient loops for max battery & clarity */

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BookOpen,
   CheckCircle2,
@@ -146,18 +147,27 @@ export const MathSimulationLibraryModal: React.FC<MathSimulationLibraryModalProp
 
   const showSemesterHeadings = groupedSimulations.length > 1;
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
 
-  return (
+  if (!open || typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Xưởng Mô phỏng ${subjectName}`}
-      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden animate-page-reveal"
+        className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(88dvh,calc(100dvh-2.5rem))] flex flex-col overflow-hidden animate-page-reveal"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with Compact Progress Bar */}
@@ -445,6 +455,7 @@ export const MathSimulationLibraryModal: React.FC<MathSimulationLibraryModalProp
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

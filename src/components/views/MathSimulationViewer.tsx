@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -237,13 +238,23 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
     onLaunchLinkedPractice(linkedPractice.lessonId);
   };
 
-  return (
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       ref={containerRef}
       role="dialog"
       aria-modal="true"
       aria-label={`Mô phỏng: ${simulation.title}`}
-      className="fixed inset-0 z-50 bg-slate-950 flex flex-col"
+      className="fixed inset-0 z-[60] h-[100dvh] bg-slate-950 flex flex-col"
     >
       {/* Compact Single-Row Top Toolbar (~50px) */}
       <header className="shrink-0 bg-slate-900 border-b border-slate-800 px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
@@ -433,6 +444,7 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
           />
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

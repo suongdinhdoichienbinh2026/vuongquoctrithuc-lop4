@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -176,16 +177,21 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     setSelectedTopicFilter('all');
   }, [selectedSubjectId, pickerMode]);
 
-  // Close picker modal cleanly on Escape key
+  // Close picker modal cleanly on Escape key & prevent background scroll
   useEffect(() => {
     if (!pickerMode) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setPickerMode(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [pickerMode]);
 
   const subject = getSubjectMeta(selectedSubjectId);
@@ -905,18 +911,20 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       )}
 
       {/* Focused Selection List Dialog: Opens when student clicks Bộ đề / Chuyên đề / Bài học */}
-      {pickerMode && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="catalog-picker-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/50 backdrop-blur-[2px]"
-          onClick={() => setPickerMode(null)}
-        >
+      {pickerMode &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="w-full max-w-3xl max-h-[86vh] rounded-3xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="catalog-picker-title"
+            className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-slate-950/55 backdrop-blur-[2px]"
+            onClick={() => setPickerMode(null)}
           >
+            <div
+              className="w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(88dvh,calc(100dvh-3rem))] rounded-3xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
             {/* Modal Header with Inline Study Mode Switcher */}
             <div className="px-5 sm:px-6 pt-4 pb-3.5 border-b border-slate-200 space-y-3 shrink-0 bg-white">
               <div className="flex items-start justify-between gap-3">
@@ -1604,8 +1612,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 ))}
             </div>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* Interactive Math Simulation Library Modal */}
       <MathSimulationLibraryModal

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Sparkles, X, CheckCircle2 } from 'lucide-react';
 import { SavedSession } from '../../types/curriculum';
 import { audioManager } from '../audioManager';
@@ -268,15 +269,15 @@ export const PerfectVictoryOverlay: React.FC<PerfectVictoryOverlayProps> = ({
     };
   }, [allowCanvasFx, settings.graphicsQuality]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={copy.headline}
       onClick={onDismiss}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs"
     >
       {allowCanvasFx && (
         <canvas
@@ -361,6 +362,7 @@ export const PerfectVictoryOverlay: React.FC<PerfectVictoryOverlayProps> = ({
           </GameButton>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
