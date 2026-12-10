@@ -152,7 +152,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     [hasExploredSimulation, simulations],
   );
 
-  const showSimulationCard = selectedSubjectId === 'toan' || simulations.length > 0;
+  const showSimulationCard =
+    selectedSubjectId === 'toan' ||
+    selectedSubjectId === 'khoa_hoc' ||
+    simulations.length > 0;
 
   useEffect(() => {
     if (initialCatalogMode === 'adventure') {
@@ -824,52 +827,79 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               );
             })}
 
-            {showSimulationCard && (
-              <button
-                type="button"
-                onClick={() => {
-                  audioManager.play('click');
-                  setSimLibraryOpen(true);
-                }}
-                className="group game-surface text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 cursor-pointer hover:border-indigo-400 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-indigo-600"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-xs shrink-0 bg-indigo-600">
-                      <FlaskConical className="w-5 h-5" />
+            {showSimulationCard && (() => {
+              const isScienceSim = selectedSubjectId === 'khoa_hoc';
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioManager.play('click');
+                    setSimLibraryOpen(true);
+                  }}
+                  className={`group game-surface text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 cursor-pointer hover:-translate-y-0.5 focus-visible:outline-2 ${
+                    isScienceSim
+                      ? 'hover:border-teal-400 focus-visible:outline-teal-600'
+                      : 'hover:border-indigo-400 focus-visible:outline-indigo-600'
+                  }`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div
+                        className={`w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-xs shrink-0 ${
+                          isScienceSim ? 'bg-teal-600' : 'bg-indigo-600'
+                        }`}
+                      >
+                        <FlaskConical className="w-5 h-5" />
+                      </div>
+                      <div className="text-right tabular-nums">
+                        <span className="text-xs sm:text-sm font-extrabold text-slate-700">
+                          {simulations.length} bài mô phỏng
+                        </span>
+                        {simulations.length > 0 && (
+                          <p
+                            className={`text-[11px] font-bold ${
+                              isScienceSim ? 'text-teal-700' : 'text-indigo-700'
+                            }`}
+                          >
+                            Đã xem {exploredSimCount}/{simulations.length}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <div className="text-right tabular-nums">
-                      <span className="text-xs sm:text-sm font-extrabold text-slate-700">
-                        {simulations.length} bài mô phỏng
-                      </span>
-                      {simulations.length > 0 && (
-                        <p className="text-[11px] font-bold text-indigo-700">
-                          Đã xem {exploredSimCount}/{simulations.length}
-                        </p>
-                      )}
+
+                    <div className="space-y-1">
+                      <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
+                        Xưởng Mô phỏng
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        {isScienceSim
+                          ? 'Thí nghiệm ảo trực quan từng bài Khoa học, trò chơi khám phá & phiếu A4.'
+                          : 'Khám phá mô phỏng tương tác từng bài học, chơi thử thách & in phiếu A4.'}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                      Xưởng Mô phỏng
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      Khám phá mô phỏng tương tác từng bài học, chơi thử thách &amp; in phiếu A4.
-                    </p>
+                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
+                    <span
+                      className={`text-sm font-extrabold ${
+                        isScienceSim ? 'text-teal-700' : 'text-indigo-700'
+                      }`}
+                    >
+                      Mở Xưởng mô phỏng
+                    </span>
+                    <span
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5 ${
+                        isScienceSim
+                          ? 'bg-teal-100 text-teal-800'
+                          : 'bg-indigo-100 text-indigo-800'
+                      }`}
+                    >
+                      <ArrowRight className="w-4 h-4" />
+                    </span>
                   </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
-                  <span className="text-sm font-extrabold text-indigo-700">
-                    Mở Xưởng mô phỏng
-                  </span>
-                  <span className="w-8 h-8 rounded-xl flex items-center justify-center bg-indigo-100 text-indigo-800 transition-transform duration-200 group-hover:translate-x-0.5">
-                    <ArrowRight className="w-4 h-4" />
-                  </span>
-                </div>
-              </button>
-            )}
+                </button>
+              );
+            })()}
           </div>
         </section>
       )}

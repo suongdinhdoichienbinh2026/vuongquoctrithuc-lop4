@@ -64,7 +64,11 @@ export const BUILTIN_STARTER_SIMULATION_ID = 'sim_toan_bai_3_so_chan_so_le';
 export const BUILTIN_STARTER_SIMULATION_URL =
   '/assets/aistudio/mo-phong-bai-3-so-chan-so-le-toan-4_c1bebcc9.html';
 
-export const BUILTIN_MATH_SIMULATIONS: MathSimulationMeta[] = [
+export const BUILTIN_SCIENCE_STARTER_ID = 'sim_khoa_hoc_bai_2_su_chuyen_the_cua_nuoc';
+export const BUILTIN_SCIENCE_STARTER_URL =
+  '/assets/simulations/mo-phong-bai-2-su-chuyen-the-cua-nuoc-khoa-hoc-4.html';
+
+export const BUILTIN_SIMULATIONS: MathSimulationMeta[] = [
   {
     id: BUILTIN_STARTER_SIMULATION_ID,
     subjectId: 'toan',
@@ -84,7 +88,29 @@ export const BUILTIN_MATH_SIMULATIONS: MathSimulationMeta[] = [
     isBuiltInSample: true,
     staticAssetUrl: BUILTIN_STARTER_SIMULATION_URL,
   },
+  {
+    id: BUILTIN_SCIENCE_STARTER_ID,
+    subjectId: 'khoa_hoc',
+    title: 'Bài 2. Sự chuyển thể của nước và vòng tuần hoàn của nước',
+    lessonNumber: 2,
+    topicTitle: 'Chủ đề Chất',
+    semester: 'hk1',
+    description:
+      'Thí nghiệm đun nóng – làm lạnh nước 3 thể (Rắn, Lỏng, Khí), vòng tuần hoàn nước & phiếu A4.',
+    fileName: 'mo-phong-bai-2-su-chuyen-the-cua-nuoc-khoa-hoc-4.html',
+    fileSizeBytes: 16800,
+    xpReward: 15,
+    starReward: 1,
+    order: 2,
+    status: 'published',
+    linkedLessonId: 'kh_sgk_b2',
+    isBuiltInSample: true,
+    staticAssetUrl: BUILTIN_SCIENCE_STARTER_URL,
+  },
 ];
+
+// Backward-compatible export alias
+export const BUILTIN_MATH_SIMULATIONS = BUILTIN_SIMULATIONS;
 
 function extractLessonNumberFromText(text: string): number {
   const match = text.match(/bài\s*0*(\d{1,3})(?!\d)/i);
@@ -448,33 +474,40 @@ export async function deleteSimulationFromCloud(simId: string): Promise<void> {
 }
 
 /**
- * Imports the bundled starter sample ("Bài 3. Số chẵn, số lẻ") into Firestore so Admin can edit/manage it.
+ * Imports the bundled starter sample for Toán học or Khoa học into Firestore so Admin can edit/manage it.
  */
-export async function importBuiltInStarterToCloud(): Promise<void> {
-  const res = await fetch(BUILTIN_STARTER_SIMULATION_URL);
+export async function importBuiltInStarterToCloud(
+  subjectId: 'toan' | 'khoa_hoc' = 'toan',
+): Promise<void> {
+  const starter = BUILTIN_SIMULATIONS.find((s) => s.subjectId === subjectId);
+  if (!starter || !starter.staticAssetUrl) {
+    throw new Error('Không tìm thấy bài mô phỏng mẫu cho môn học này.');
+  }
+
+  const res = await fetch(starter.staticAssetUrl);
   if (!res.ok) {
-    throw new Error('Không đọc được file mẫu Bài 3. Số chẵn, số lẻ.');
+    throw new Error(`Không đọc được file mẫu "${starter.title}".`);
   }
   const html = await res.text();
-  const parsed = parseSimulationHtmlText(html, 'mo-phong-bai-3-so-chan-so-le-toan-4.html');
+  const parsed = parseSimulationHtmlText(html, starter.fileName, subjectId);
   if (!parsed.ok) {
     throw new Error(parsed.error);
   }
   await saveSimulationWithBody({
-    id: BUILTIN_STARTER_SIMULATION_ID,
-    subjectId: 'toan',
+    id: starter.id,
+    subjectId,
     title: parsed.data.title,
-    lessonNumber: parsed.data.lessonNumber || 3,
+    lessonNumber: parsed.data.lessonNumber || starter.lessonNumber,
     topicTitle: parsed.data.topicTitle,
-    semester: 'hk1',
+    semester: starter.semester,
     description: parsed.data.description,
     fileName: parsed.data.fileName,
     fileSizeBytes: parsed.data.fileSizeBytes,
-    xpReward: 15,
-    starReward: 1,
-    order: 3,
+    xpReward: starter.xpReward,
+    starReward: starter.starReward,
+    order: starter.order,
     status: 'published',
-    linkedLessonId: 'toan_sgk_b3',
+    linkedLessonId: starter.linkedLessonId,
     htmlContent: parsed.data.htmlContent,
   });
 }

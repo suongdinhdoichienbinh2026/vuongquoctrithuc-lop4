@@ -299,7 +299,7 @@ export const MathSimulationLibraryModal: React.FC<MathSimulationLibraryModalProp
               </p>
               <p className="text-sm text-slate-600">
                 {simulations.length === 0
-                  ? 'Thầy cô đang cập nhật thêm các bài mô phỏng trực quan cho môn Toán lớp 4.'
+                  ? `Thầy cô đang cập nhật thêm các bài mô phỏng trực quan cho môn ${subjectName} lớp 4.`
                   : 'Em thử đổi bộ lọc hoặc xóa từ khóa tìm kiếm nhé.'}
               </p>
             </div>

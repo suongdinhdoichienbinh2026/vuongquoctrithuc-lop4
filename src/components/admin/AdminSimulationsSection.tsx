@@ -16,8 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import {
-  BUILTIN_MATH_SIMULATIONS,
-  BUILTIN_STARTER_SIMULATION_ID,
+  BUILTIN_SIMULATIONS,
   deleteSimulationFromCloud,
   importBuiltInStarterToCloud,
   MathSimulationMeta,
@@ -29,12 +28,41 @@ import {
 } from '../../firebase/simulationService';
 import { LessonMeta } from '../../types/curriculum';
 import {
+  getSimulationIdPrefix,
   MathSimulationSemester,
   ParsedSimulationFile,
   readAndParseSimulationFile,
   slugifySimulationId,
 } from '../../utils/simulationHtmlParser';
 import { MathSimulationViewer } from '../views/MathSimulationViewer';
+
+type SimulationAdminSubject = 'toan' | 'khoa_hoc';
+
+const SIMULATION_SUBJECT_CONFIG: Record<
+  SimulationAdminSubject,
+  {
+    id: SimulationAdminSubject;
+    name: string;
+    kingdomName: string;
+    accentBadge: string;
+    accentActiveBtn: string;
+  }
+> = {
+  toan: {
+    id: 'toan',
+    name: 'Toán học',
+    kingdomName: 'Vương quốc Toán học',
+    accentBadge: 'bg-indigo-100 text-indigo-800',
+    accentActiveBtn: 'bg-indigo-600 text-white shadow-xs',
+  },
+  khoa_hoc: {
+    id: 'khoa_hoc',
+    name: 'Khoa học',
+    kingdomName: 'Vương quốc Khoa học',
+    accentBadge: 'bg-teal-100 text-teal-800',
+    accentActiveBtn: 'bg-teal-600 text-white shadow-xs',
+  },
+};
 
 interface AdminSimulationsSectionProps {
   lessons: LessonMeta[];
@@ -66,6 +94,7 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const replaceFileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [activeSubject, setActiveSubject] = useState<SimulationAdminSubject>('toan');
   const [cloudSimulations, setCloudSimulations] = useState<MathSimulationMeta[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -112,9 +141,24 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [importingStarter, setImportingStarter] = useState(false);
 
-  const mathLessons = useMemo(
-    () => lessons.filter((l) => l.subjectId === 'toan'),
-    [lessons],
+  const activeSubjectMeta = SIMULATION_SUBJECT_CONFIG[activeSubject];
+
+  const subjectLessons = useMemo(
+    () => lessons.filter((l) => l.subjectId === activeSubject),
+    [activeSubject, lessons],
+  );
+
+  const subjectCloudSimulations = useMemo(
+    () => cloudSimulations.filter((s) => s.subjectId === activeSubject),
+    [activeSubject, cloudSimulations],
+  );
+
+  const countBySubject = useMemo(
+    () => ({
+      toan: cloudSimulations.filter((s) => s.subjectId === 'toan').length,
+      khoa_hoc: cloudSimulations.filter((s) => s.subjectId === 'khoa_hoc').length,
+    }),
+    [cloudSimulations],
   );
 
   useEffect(() => {
@@ -135,13 +179,32 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
     return () => unsub();
   }, []);
 
+  const currentStarter = useMemo(
+    () => BUILTIN_SIMULATIONS.find((s) => s.subjectId === activeSubject) ?? null,
+    [activeSubject],
+  );
+
   const hasCloudStarter = useMemo(
-    () => cloudSimulations.some((s) => s.id === BUILTIN_STARTER_SIMULATION_ID),
-    [cloudSimulations],
+    () =>
+      currentStarter
+        ? cloudSimulations.some((s) => s.id === currentStarter.id)
+        : true,
+    [cloudSimulations, currentStarter],
   );
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setToastMessage({ type, text });
+  };
+
+  const handleSwitchSubject = (nextSubject: SimulationAdminSubject) => {
+    if (nextSubject === activeSubject) return;
+    setActiveSubject(nextSubject);
+    setUploadQueue([]);
+    setParseErrors([]);
+    setSearchQuery('');
+    setStatusFilter('all');
+    setSemesterFilter('all_filter');
+    setConfirmDeleteId(null);
   };
 
   const handleFilesSelected = async (fileList: FileList | File[]) => {
@@ -153,21 +216,21 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
 
     for (let i = 0; i < files.length; i += 1) {
       const file = files[i];
-      const result = await readAndParseSimulationFile(file);
+      const result = await readAndParseSimulationFile(file, activeSubject);
       if (!result.ok) {
         errors.push(result.error);
         continue;
       }
 
       const data = result.data;
-      // Auto-match a math lesson with exact lesson number (avoiding Bài 2 matching Bài 21)
+      // Auto-match a lesson of the active subject with exact lesson number
       const matchedLesson = resolveLinkedLessonForSimulation(
         {
-          subjectId: 'toan',
+          subjectId: activeSubject,
           lessonNumber: data.lessonNumber,
           title: data.title,
         },
-        mathLessons,
+        subjectLessons,
       );
 
       parsedItems.push({
@@ -176,7 +239,10 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
         id: data.suggestedId,
         xpReward: 15,
         starReward: 1,
-        order: data.lessonNumber > 0 ? data.lessonNumber : cloudSimulations.length + parsedItems.length + 1,
+        order:
+          data.lessonNumber > 0
+            ? data.lessonNumber
+            : subjectCloudSimulations.length + parsedItems.length + 1,
         status: 'published',
         linkedLessonId: matchedLesson?.id ?? '',
       });
@@ -214,8 +280,10 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
       const item = uploadQueue[i];
       try {
         await saveSimulationWithBody({
-          id: item.id || slugifySimulationId(item.title, 'sim_toan'),
-          subjectId: 'toan',
+          id:
+            item.id ||
+            slugifySimulationId(item.title, getSimulationIdPrefix(activeSubject)),
+          subjectId: activeSubject,
           title: item.title,
           lessonNumber: item.lessonNumber,
           topicTitle: item.topicTitle,
@@ -247,7 +315,7 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
       setUploadQueue([]);
       showToast(
         'success',
-        `Đã tải lên thành công ${successCount} bài mô phỏng vào Vương quốc Toán học.`,
+        `Đã tải lên thành công ${successCount} bài mô phỏng vào ${activeSubjectMeta.kingdomName}.`,
       );
     } else {
       setUploadQueue(failed.map((f) => f.item));
@@ -259,11 +327,14 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
   };
 
   const handleImportStarter = async () => {
-    if (importingStarter) return;
+    if (importingStarter || !currentStarter) return;
     setImportingStarter(true);
     try {
-      await importBuiltInStarterToCloud();
-      showToast('success', 'Đã lưu bài mẫu "Bài 3. Số chẵn, số lẻ" lên Cloud Firestore.');
+      await importBuiltInStarterToCloud(activeSubject);
+      showToast(
+        'success',
+        `Đã lưu bài mẫu "${currentStarter.title}" lên Cloud Firestore.`,
+      );
     } catch (err) {
       showToast(
         'error',
@@ -291,8 +362,8 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
   };
 
   const handleReplaceFileInEdit = async (file: File | undefined) => {
-    if (!file || !editDraft) return;
-    const parsed = await readAndParseSimulationFile(file);
+    if (!file || !editDraft || !editingSim) return;
+    const parsed = await readAndParseSimulationFile(file, editingSim.subjectId);
     if (!parsed.ok) {
       showToast('error', parsed.error);
       return;
@@ -385,7 +456,7 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
 
   const filteredSimulations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return cloudSimulations.filter((sim) => {
+    return subjectCloudSimulations.filter((sim) => {
       if (statusFilter !== 'all' && sim.status !== statusFilter) return false;
       if (semesterFilter !== 'all_filter' && sim.semester !== semesterFilter) return false;
       if (!q) return true;
@@ -396,20 +467,59 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
         (sim.lessonNumber > 0 && `bài ${sim.lessonNumber}`.includes(q))
       );
     });
-  }, [cloudSimulations, searchQuery, semesterFilter, statusFilter]);
+  }, [searchQuery, semesterFilter, statusFilter, subjectCloudSimulations]);
 
-  const publishedCount = cloudSimulations.filter((s) => s.status === 'published').length;
-  const draftCount = cloudSimulations.filter((s) => s.status !== 'published').length;
-  const totalBytes = cloudSimulations.reduce((sum, s) => sum + s.fileSizeBytes, 0);
+  const publishedCount = subjectCloudSimulations.filter((s) => s.status === 'published').length;
+  const draftCount = subjectCloudSimulations.filter((s) => s.status !== 'published').length;
+  const totalBytes = subjectCloudSimulations.reduce((sum, s) => sum + s.fileSizeBytes, 0);
 
   return (
     <div className="space-y-5">
+      {/* Subject Switcher: Toán học | Khoa học */}
+      <div className="rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <FlaskConical
+            className={`w-5 h-5 ${activeSubject === 'khoa_hoc' ? 'text-teal-600' : 'text-indigo-600'}`}
+          />
+          <span className="font-display text-sm sm:text-base font-extrabold text-slate-950">
+            Chọn môn quản lý mô phỏng:
+          </span>
+        </div>
+        <div className="inline-flex items-center gap-1.5 p-1 rounded-xl bg-slate-100">
+          {(['toan', 'khoa_hoc'] as const).map((subjId) => {
+            const cfg = SIMULATION_SUBJECT_CONFIG[subjId];
+            const active = activeSubject === subjId;
+            return (
+              <button
+                key={subjId}
+                type="button"
+                onClick={() => handleSwitchSubject(subjId)}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                  active ? cfg.accentActiveBtn : 'text-slate-600 hover:text-slate-950'
+                }`}
+              >
+                <span>{cfg.name}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-md text-[11px] tabular-nums ${
+                    active ? 'bg-white/20 text-white' : 'bg-white text-slate-700'
+                  }`}
+                >
+                  {countBySubject[subjId]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* KPI Overview */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="rounded-2xl bg-white border border-slate-200 p-4">
-          <p className="text-xs font-semibold text-slate-500">Tổng bài mô phỏng (Cloud)</p>
+          <p className="text-xs font-semibold text-slate-500">
+            Tổng bài {activeSubjectMeta.name} (Cloud)
+          </p>
           <p className="font-display text-2xl font-extrabold text-slate-950 mt-1 tabular-nums">
-            {cloudSimulations.length}
+            {subjectCloudSimulations.length}
           </p>
         </div>
         <div className="rounded-2xl bg-white border border-slate-200 p-4">
@@ -427,7 +537,7 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
         <div className="rounded-2xl bg-white border border-slate-200 p-4">
           <p className="text-xs font-semibold text-slate-500">Tổng dung lượng HTML</p>
           <p className="font-display text-2xl font-extrabold text-indigo-700 mt-1 tabular-nums">
-            {cloudSimulations.length > 0 ? formatFileSizeKb(totalBytes) : '0 KB'}
+            {subjectCloudSimulations.length > 0 ? formatFileSizeKb(totalBytes) : '0 KB'}
           </p>
         </div>
       </div>
@@ -461,27 +571,29 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
       )}
 
       {/* Built-in Starter Sample Notice */}
-      {!loadingList && !hasCloudStarter && (
+      {!loadingList && currentStarter && !hasCloudStarter && (
         <div className="rounded-2xl bg-indigo-50/75 border border-indigo-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <div
+              className={`w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 ${
+                activeSubject === 'khoa_hoc' ? 'bg-teal-600' : 'bg-indigo-600'
+              }`}
+            >
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
               <p className="font-display text-sm sm:text-base font-extrabold text-indigo-950">
-                Đã tích hợp sẵn bài mẫu: Bài 3. Số chẵn, số lẻ
+                Đã tích hợp sẵn bài mẫu {activeSubjectMeta.name}: {currentStarter.title}
               </p>
               <p className="text-xs sm:text-sm text-indigo-800 mt-0.5">
-                Học sinh đã có thể mở xem ngay trong Vương quốc Toán học. Bạn có thể lưu bài mẫu này lên Cloud để chỉnh sửa tên, thưởng XP/Sao hoặc ẩn/hiện bất cứ lúc nào.
+                Học sinh đã có thể mở xem ngay trong {activeSubjectMeta.kingdomName}. Bạn có thể lưu bài mẫu này lên Cloud để chỉnh sửa tên, thưởng XP/Sao hoặc ẩn/hiện bất cứ lúc nào.
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() =>
-                setPreviewTarget({ sim: BUILTIN_MATH_SIMULATIONS[0] })
-              }
+              onClick={() => setPreviewTarget({ sim: currentStarter })}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-900 text-xs font-bold cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" />
@@ -491,7 +603,11 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
               type="button"
               disabled={importingStarter}
               onClick={() => void handleImportStarter()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl disabled:opacity-60 text-white text-xs font-bold cursor-pointer ${
+                activeSubject === 'khoa_hoc'
+                  ? 'bg-teal-600 hover:bg-teal-500'
+                  : 'bg-indigo-600 hover:bg-indigo-500'
+              }`}
             >
               {importingStarter ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -509,11 +625,13 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-950 flex items-center gap-2">
-              <Upload className="w-5 h-5 text-indigo-600" />
-              <span>Tải hàng loạt file HTML mô phỏng Toán học</span>
+              <Upload
+                className={`w-5 h-5 ${activeSubject === 'khoa_hoc' ? 'text-teal-600' : 'text-indigo-600'}`}
+              />
+              <span>Tải hàng loạt file HTML mô phỏng {activeSubjectMeta.name}</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-              Chọn 1 hoặc nhiều file <strong>.html</strong> cùng lúc. Hệ thống tự động nhận tên bài, số bài, chủ đề và đưa thẳng lên Vương quốc Toán học không cần deploy lại Netlify.
+              Chọn 1 hoặc nhiều file <strong>.html</strong> cùng lúc. Hệ thống tự động nhận tên bài, số bài, chủ đề và đưa thẳng lên {activeSubjectMeta.kingdomName} không cần deploy lại Netlify.
             </p>
           </div>
         </div>
@@ -639,7 +757,7 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
                           setPreviewTarget({
                             sim: {
                               id: item.id,
-                              subjectId: 'toan',
+                              subjectId: activeSubject,
                               title: item.title,
                               lessonNumber: item.lessonNumber,
                               topicTitle: item.topicTitle,
@@ -725,7 +843,9 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
                     </label>
 
                     <label className="lg:col-span-2 block space-y-1">
-                      <span className="text-[11px] font-bold text-slate-600">Gắn với Bài học Toán (tùy chọn)</span>
+                      <span className="text-[11px] font-bold text-slate-600">
+                        Gắn với Bài học {activeSubjectMeta.name} (tùy chọn)
+                      </span>
                       <select
                         value={item.linkedLessonId}
                         onChange={(e) =>
@@ -734,7 +854,7 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
                         className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900"
                       >
                         <option value="">-- Không gắn bài luyện tập cụ thể --</option>
-                        {mathLessons.map((l) => (
+                        {subjectLessons.map((l) => (
                           <option key={l.id} value={l.id}>
                             {l.title}
                           </option>
@@ -852,19 +972,19 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
         ) : filteredSimulations.length === 0 ? (
           <div className="p-8 text-center space-y-1.5">
             <p className="font-display text-base font-bold text-slate-800">
-              {cloudSimulations.length === 0
-                ? 'Chưa có bài mô phỏng nào trên Cloud'
+              {subjectCloudSimulations.length === 0
+                ? `Chưa có bài mô phỏng ${activeSubjectMeta.name} nào trên Cloud`
                 : 'Không có bài mô phỏng khớp bộ lọc'}
             </p>
             <p className="text-xs sm:text-sm text-slate-500">
-              Kéo thả file .html vào khung phía trên để thêm hàng loạt bài mô phỏng mới.
+              Kéo thả file .html vào khung phía trên để thêm hàng loạt bài mô phỏng mới cho môn {activeSubjectMeta.name}.
             </p>
           </div>
         ) : (
           <div className="divide-y divide-slate-200">
             {filteredSimulations.map((sim) => {
               const linkedLesson = sim.linkedLessonId
-                ? mathLessons.find((l) => l.id === sim.linkedLessonId)
+                ? subjectLessons.find((l) => l.id === sim.linkedLessonId)
                 : null;
               const isBusy = busyId === sim.id;
 
@@ -1135,7 +1255,9 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block space-y-1">
-                  <span className="text-xs font-bold text-slate-700">Gắn với Bài học Toán</span>
+                  <span className="text-xs font-bold text-slate-700">
+                    Gắn với Bài học {activeSubjectMeta.name}
+                  </span>
                   <select
                     value={editDraft.linkedLessonId}
                     onChange={(e) =>
@@ -1144,7 +1266,7 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"
                   >
                     <option value="">-- Không gắn --</option>
-                    {mathLessons.map((l) => (
+                    {subjectLessons.map((l) => (
                       <option key={l.id} value={l.id}>
                         {l.title}
                       </option>
@@ -1227,7 +1349,13 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
 
       {/* Admin Sandboxed Preview Modal */}
       {previewTarget && (() => {
-        const matchedLesson = resolveLinkedLessonForSimulation(previewTarget.sim, mathLessons);
+        const previewLessons = lessons.filter(
+          (l) => l.subjectId === previewTarget.sim.subjectId,
+        );
+        const matchedLesson = resolveLinkedLessonForSimulation(
+          previewTarget.sim,
+          previewLessons,
+        );
         return (
           <MathSimulationViewer
             simulation={previewTarget.sim}

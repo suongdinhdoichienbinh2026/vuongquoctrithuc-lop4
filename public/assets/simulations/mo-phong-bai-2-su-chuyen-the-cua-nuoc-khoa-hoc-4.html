@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Bài 2. Sự chuyển thể của nước và vòng tuần hoàn của nước · Khoa học 4</title>
+<style>
+  :root{
+    --bg:#eef7fb;--card:#ffffff;--ink:#102a43;--muted:#486581;
+    --teal:#0d9488;--teal-dark:#0f766e;--sky:#0284c7;--amber:#d97706;--rose:#e11d48;--emerald:#059669;
+    --border:#cfe4f2;--radius:18px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  .wrap{max-width:980px;margin:0 auto;padding:16px 16px 36px}
+  header.hero{background:linear-gradient(135deg,#0f766e,#0284c7);color:#fff;border-radius:22px;padding:18px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 10px 26px rgba(2,132,199,.18)}
+  .hero-copy p{margin:0 0 4px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+  .hero-copy h1{margin:0;font-size:clamp(1.2rem,2.6vw,1.65rem);line-height:1.25}
+  nav.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+  .tab-btn{border:2px solid var(--border);background:#fff;color:var(--muted);font:inherit;font-weight:800;font-size:14px;padding:10px 16px;border-radius:14px;cursor:pointer;transition:.18s}
+  .tab-btn:hover{border-color:var(--sky);color:var(--ink)}
+  .tab-btn.active{background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 4px 12px rgba(13,148,136,.25)}
+  .panel{display:none}
+  .panel.active{display:block}
+  .card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:0 4px 14px rgba(16,42,67,.05)}
+  .card h2{margin:0 0 6px;font-size:1.15rem;color:#0f172a}
+  .sub{margin:0 0 14px;font-size:14px;color:var(--muted)}
+  .grid-2{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;align-items:stretch}
+  @media(max-width:760px){.grid-2{grid-template-columns:1fr}}
+  .stage-box{background:linear-gradient(180deg,#f0f9ff,#e0f2fe);border:1.5px solid #bae6fd;border-radius:16px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .controls{display:flex;flex-direction:column;gap:12px}
+  .temp-readout{display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1.5px solid var(--border);border-radius:14px;padding:10px 14px}
+  .temp-val{font-size:1.65rem;font-weight:900;font-variant-numeric:tabular-nums;color:var(--sky)}
+  .state-pill{padding:5px 12px;border-radius:999px;font-size:13px;font-weight:800}
+  .state-solid{background:#dbeafe;color:#1d4ed8}
+  .state-liquid{background:#ccfbf1;color:#0f766e}
+  .state-gas{background:#ffedd5;color:#c2410c}
+  input[type=range]{width:100%;accent-color:var(--teal);height:8px;cursor:pointer}
+  .presets{display:flex;flex-wrap:wrap;gap:8px}
+  .preset-btn{flex:1;min-width:110px;border:1.5px solid var(--border);background:#fff;border-radius:12px;padding:8px 10px;font:inherit;font-size:13px;font-weight:800;color:var(--ink);cursor:pointer;transition:.15s}
+  .preset-btn:hover{border-color:var(--teal);background:#f0fdfa}
+  .explain-box{background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:14px;padding:12px 14px;font-size:14px}
+  .explain-box strong{color:var(--teal-dark)}
+  .trans-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  @media(max-width:640px){.trans-grid{grid-template-columns:repeat(2,1fr)}}
+  .trans-chip{border:1.5px solid var(--border);background:#f8fafc;border-radius:12px;padding:9px 10px;font-size:12.5px;text-align:center;transition:.2s}
+  .trans-chip b{display:block;font-size:13.5px;margin-bottom:2px}
+  .trans-chip.lit{background:#fef3c7;border-color:#f59e0b;color:#92400e;transform:translateY(-2px);box-shadow:0 4px 10px rgba(245,158,11,.2)}
+  .cycle-wrap{display:grid;grid-template-columns:1.25fr .75fr;gap:14px;align-items:center}
+  @media(max-width:760px){.cycle-wrap{grid-template-columns:1fr}}
+  .cycle-steps{display:flex;flex-direction:column;gap:8px}
+  .cycle-btn{text-align:left;border:1.5px solid var(--border);background:#fff;border-radius:13px;padding:10px 12px;cursor:pointer;font:inherit;transition:.15s}
+  .cycle-btn:hover{border-color:var(--sky);background:#f0f9ff}
+  .cycle-btn.active{border-color:var(--teal);background:#ccfbf1;color:#115e59}
+  .cycle-btn b{display:block;font-size:14px}
+  .cycle-btn span{font-size:12.5px;color:var(--muted)}
+  .quiz-box{background:#f8fafc;border:1.5px solid var(--border);border-radius:16px;padding:16px}
+  .quiz-meta{display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:8px}
+  .quiz-q{font-size:1.08rem;font-weight:800;margin:0 0 14px;color:#0f172a}
+  .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media(max-width:560px){.opts{grid-template-columns:1fr}}
+  .opt-btn{border:2px solid var(--border);background:#fff;border-radius:14px;padding:12px 14px;font:inherit;font-size:14px;font-weight:800;color:var(--ink);cursor:pointer;text-align:left;transition:.15s}
+  .opt-btn:hover:not(:disabled){border-color:var(--sky);background:#f0f9ff}
+  .opt-btn.correct{border-color:var(--emerald);background:#d1fae5;color:#065f46}
+  .opt-btn.wrong{border-color:var(--rose);background:#ffe4e6;color:#9f1239}
+  .feedback{margin-top:12px;padding:11px 14px;border-radius:12px;font-size:14px;font-weight:600;display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:#d1fae5;color:#065f46}
+  .feedback.no{background:#ffe4e6;color:#9f1239}
+  .btn-primary{border:0;background:var(--teal);color:#fff;font:inherit;font-weight:800;font-size:14px;padding:10px 18px;border-radius:12px;cursor:pointer}
+  .btn-primary:hover{background:var(--teal-dark)}
+  .btn-outline{border:1.5px solid var(--border);background:#fff;color:var(--ink);font:inherit;font-weight:800;font-size:13.5px;padding:9px 14px;border-radius:12px;cursor:pointer}
+  .sheet-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px dashed var(--border);padding-bottom:12px;margin-bottom:14px}
+  .sheet-item{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #e2e8f0}
+  .sheet-item p{margin:4px 0}
+  .answer-key{margin-top:14px;background:#fefce8;border:1.5px solid #fde047;border-radius:14px;padding:14px}
+  .answer-key summary{font-weight:800;color:#854d0e;cursor:pointer}
+  @keyframes rise{0%{transform:translateY(14px);opacity:0}50%{opacity:.9}100%{transform:translateY(-22px);opacity:0}}
+  .steam-path{animation:rise 2s ease-in-out infinite}
+  @media print{
+    body{background:#fff}
+    header.hero,nav.tabs,.no-print{display:none!important}
+    .panel{display:none!important}
+    #sheet{display:block!important}
+    .card{border:0;box-shadow:none;padding:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-copy">
+      <p>KHOA HỌC 4 · CHỦ ĐỀ CHẤT</p>
+      <h1>Bài 2. Sự chuyển thể của nước và vòng tuần hoàn của nước</h1>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" type="button" data-panel="explore">1. Khám phá thí nghiệm</button>
+    <button class="tab-btn" type="button" data-panel="game">2. Trò chơi phân loại</button>
+    <button class="tab-btn" type="button" data-panel="sheet">3. Phiếu học tập (In A4)</button>
+  </nav>
+
+  <!-- TAB 1: EXPLORE -->
+  <section id="explore" class="panel active">
+    <div class="card">
+      <h2>Thí nghiệm: Đun nóng và làm lạnh nước</h2>
+      <p class="sub">Kéo thanh nhiệt độ để quan sát nước chuyển đổi giữa 3 thể: <strong>Rắn — Lỏng — Khí</strong>.</p>
+
+      <div class="grid-2">
+        <div class="stage-box">
+          <svg id="beakerSvg" viewBox="0 0 300 220" width="100%" style="max-width:300px" aria-label="Cốc nước thí nghiệm">
+            <!-- Steam vapor (visible >= 80C) -->
+            <g id="steamGroup" opacity="0">
+              <path class="steam-path" d="M115 72 Q108 55 118 40" stroke="#64748b" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <path class="steam-path" style="animation-delay:.5s" d="M150 68 Q158 48 148 30" stroke="#64748b" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+              <path class="steam-path" style="animation-delay:1s" d="M185 72 Q192 55 182 40" stroke="#64748b" stroke-width="4" fill="none" stroke-linecap="round"/>
+            </g>
+            <!-- Beaker Glass -->
+            <path d="M82 70 L92 182 Q93 192 104 192 L196 192 Q207 192 208 182 L218 70" fill="#ffffffcc" stroke="#0284c7" stroke-width="4" stroke-linejoin="round"/>
+            <!-- Liquid Water -->
+            <path id="liquidFill" d="M90 120 Q150 112 210 120 L205 182 Q204 189 196 189 L104 189 Q96 189 95 182 Z" fill="#38bdf8" opacity="0.85"/>
+            <!-- Ice Cubes -->
+            <g id="iceGroup" opacity="0">
+              <rect x="106" y="132" width="38" height="36" rx="7" fill="#bae6fd" stroke="#0284c7" stroke-width="2.5"/>
+              <rect x="150" y="138" width="42" height="34" rx="7" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
+              <rect x="128" y="106" width="36" height="32" rx="7" fill="#dbeafe" stroke="#0284c7" stroke-width="2.5"/>
+            </g>
+            <!-- Boiling Bubbles -->
+            <g id="bubbleGroup" opacity="0">
+              <circle cx="122" cy="166" r="5" fill="#ffffffcc"/>
+              <circle cx="152" cy="148" r="6" fill="#ffffffcc"/>
+              <circle cx="176" cy="162" r="4.5" fill="#ffffffcc"/>
+              <circle cx="140" cy="130" r="4" fill="#ffffffcc"/>
+            </g>
+            <!-- Flame under beaker when hot -->
+            <g id="flameGroup" opacity="0">
+              <path d="M135 215 Q150 188 165 215 Z" fill="#f97316"/>
+              <path d="M142 215 Q150 198 158 215 Z" fill="#fde047"/>
+            </g>
+            <!-- Frost snowflakes when freezing -->
+            <g id="frostGroup" opacity="0" fill="#0284c7" font-size="18" font-weight="800">
+              <text x="50" y="130">❄</text>
+              <text x="234" y="120">❄</text>
+              <text x="228" y="176">❄</text>
+            </g>
+          </svg>
+          <p id="stateCaption" style="margin:6px 0 0;font-weight:800;font-size:14px;color:#0f766e">Nước ở thể lỏng (nhiệt độ phòng)</p>
+        </div>
+
+        <div class="controls">
+          <div class="temp-readout">
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--muted)">Nhiệt độ hiện tại</div>
+              <div id="tempText" class="temp-val">25°C</div>
+            </div>
+            <span id="stateBadge" class="state-pill state-liquid">Thể lỏng</span>
+          </div>
+
+          <div>
+            <input id="tempSlider" type="range" min="-10" max="110" value="25" aria-label="Điều chỉnh nhiệt độ nước" />
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--muted);margin-top:4px">
+              <span>-10°C (Đông đá)</span>
+              <span>0°C</span>
+              <span>100°C (Sôi)</span>
+              <span>110°C</span>
+            </div>
+          </div>
+
+          <div class="presets">
+            <button type="button" class="preset-btn" data-temp="-5">❄ Nước đá (-5°C)</button>
+            <button type="button" class="preset-btn" data-temp="25">💧 Nước lỏng (25°C)</button>
+            <button type="button" class="preset-btn" data-temp="100">♨ Nước sôi (100°C)</button>
+          </div>
+
+          <div id="explainBox" class="explain-box">
+            <strong>Quan sát:</strong> Ở 25°C, nước ở <strong>thể lỏng</strong>, có thể chảy lan ra mọi phía và có hình dạng của cốc chứa nó.
+          </div>
+        </div>
+      </div>
+
+      <div class="trans-grid">
+        <div id="trMelt" class="trans-chip"><b>Nóng chảy</b>Rắn → Lỏng (tăng nhiệt)</div>
+        <div id="trFreeze" class="trans-chip"><b>Đông đặc</b>Lỏng → Rắn (hạ xuống ≤ 0°C)</div>
+        <div id="trEvap" class="trans-chip"><b>Bay hơi</b>Lỏng → Khí (nóng lên / sôi)</div>
+        <div id="trCond" class="trans-chip"><b>Ngưng tụ</b>Khí → Lỏng (gặp lạnh)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Vòng tuần hoàn của nước trong tự nhiên</h2>
+      <p class="sub">Bấm vào từng bước để theo dõi hành trình khép kín của giọt nước trong thiên nhiên.</p>
+      <div class="cycle-wrap">
+        <svg viewBox="0 0 420 230" width="100%" style="background:linear-gradient(180deg,#bae6fd 0%,#e0f2fe 65%,#0284c7 65%,#0369a1 100%);border-radius:16px;border:1.5px solid #93c5fd">
+          <!-- Sun -->
+          <circle cx="62" cy="48" r="24" fill="#facc15" stroke="#f59e0b" stroke-width="3"/>
+          <!-- Mountain & River -->
+          <polygon points="240,152 320,62 420,152" fill="#15803d"/>
+          <polygon points="300,152 365,86 420,152" fill="#166534"/>
+          <path d="M320 112 Q285 135 240 152 L272 152 Q305 138 332 118 Z" fill="#38bdf8"/>
+          <!-- Cloud -->
+          <g id="cloudNode">
+            <ellipse cx="220" cy="48" rx="38" ry="18" fill="#ffffff"/>
+            <ellipse cx="248" cy="44" rx="28" ry="16" fill="#ffffff"/>
+            <ellipse cx="195" cy="50" rx="24" ry="14" fill="#f1f5f9"/>
+          </g>
+          <!-- Evaporation Arrows -->
+          <g id="step1Arrow" stroke="#f97316" stroke-width="3.5" fill="none" stroke-linecap="round">
+            <path d="M90 142 Q84 115 94 92"/>
+            <path d="M126 142 Q120 115 130 92"/>
+            <polygon points="94,86 88,97 100,97" fill="#f97316" stroke="none"/>
+            <polygon points="130,86 124,97 136,97" fill="#f97316" stroke="none"/>
+          </g>
+          <!-- Rain Drops -->
+          <g id="step3Rain" fill="#0284c7">
+            <circle cx="290" cy="78" r="4"/>
+            <circle cx="308" cy="88" r="4"/>
+            <circle cx="326" cy="76" r="4"/>
+            <circle cx="298" cy="102" r="4"/>
+          </g>
+          <!-- Labels -->
+          <text x="72" y="182" fill="#fff" font-size="13" font-weight="800">Sông, hồ, biển</text>
+          <text x="192" y="53" fill="#0f172a" font-size="12" font-weight="800">Mây (Ngưng tụ)</text>
+        </svg>
+
+        <div class="cycle-steps">
+          <button type="button" class="cycle-btn active" data-step="0">
+            <b>1. Bay hơi (Lỏng → Khí)</b>
+            <span>Nước sông, hồ, biển được Mặt Trời sưởi nóng nên bay hơi lên cao.</span>
+          </button>
+          <button type="button" class="cycle-btn" data-step="1">
+            <b>2. Ngưng tụ (Khí → Lỏng)</b>
+            <span>Lên cao gặp lạnh, hơi nước ngưng tụ thành hạt nước nhỏ tạo thành mây.</span>
+          </button>
+          <button type="button" class="cycle-btn" data-step="2">
+            <b>3. Mưa rơi xuống mặt đất</b>
+            <span>Các giọt nước trong mây kết hợp nặng dần rồi rơi xuống tạo thành mưa.</span>
+          </button>
+          <button type="button" class="cycle-btn" data-step="3">
+            <b>4. Chảy về sông, biển</b>
+            <span>Nước mưa thấm xuống đất và chảy theo sông suối ra biển, bắt đầu vòng mới.</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: GAME -->
+  <section id="game" class="panel">
+    <div class="card">
+      <h2>Trò chơi: Nhà khoa học nhí phân loại chuyển thể</h2>
+      <p class="sub">Đọc hiện tượng quen thuộc trong đời sống và chọn đúng tên quá trình chuyển thể của nước.</p>
+      <div class="quiz-box">
+        <div class="quiz-meta">
+          <span id="qProgress">Câu 1 / 6</span>
+          <span id="qScore">Điểm: 0 / 6</span>
+        </div>
+        <p id="qText" class="quiz-q"></p>
+        <div id="qOpts" class="opts"></div>
+        <div id="qFeedback" class="feedback"></div>
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+          <button id="nextBtn" type="button" class="btn-primary" style="display:none">Câu tiếp theo →</button>
+          <button id="restartBtn" type="button" class="btn-outline" style="display:none">Chơi lại từ đầu</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: WORKSHEET -->
+  <section id="sheet" class="panel">
+    <div class="card">
+      <div class="sheet-head">
+        <div>
+          <h2 style="margin:0">Phiếu học tập — Khoa học 4 (Bài 2)</h2>
+          <p style="margin:4px 0 0;font-size:13px;color:var(--muted)">Họ và tên: ........................................ Lớp: 4/.......</p>
+        </div>
+        <button type="button" class="btn-primary no-print" onclick="window.print()">🖨 In phiếu A4</button>
+      </div>
+
+      <div class="sheet-item">
+        <p><strong>Câu 1.</strong> Điền tên quá trình chuyển thể thích hợp (<em>nóng chảy, đông đặc, bay hơi, ngưng tụ</em>):</p>
+        <p>a) Nước ở thể rắn chuyển sang thể lỏng gọi là sự ....................................</p>
+        <p>b) Nước ở thể lỏng chuyển sang thể rắn gọi là sự ....................................</p>
+        <p>c) Nước ở thể lỏng chuyển sang thể khí gọi là sự ....................................</p>
+        <p>d) Nước ở thể khí chuyển sang thể lỏng gọi là sự ....................................</p>
+      </div>
+
+      <div class="sheet-item">
+        <p><strong>Câu 2.</strong> Vào buổi sáng sớm trời lạnh, em thấy những giọt nước nhỏ đọng trên lá cây. Đó là kết quả của quá trình nào? Giải thích ngắn gọn.</p>
+        <p>Trả lời: ........................................................................................................................</p>
+      </div>
+
+      <div class="sheet-item" style="border-bottom:0;margin-bottom:0">
+        <p><strong>Câu 3.</strong> Sắp xếp các giai đoạn của vòng tuần hoàn nước theo đúng thứ tự (1 → 4):</p>
+        <p>[ ] Mây nặng dần tạo thành mưa rơi xuống &nbsp;&nbsp; [ ] Hơi nước lên cao gặp lạnh tạo thành mây</p>
+        <p>[ ] Nước mưa chảy về sông, hồ, biển &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; [ ] Nước sông, biển gặp nắng bay hơi lên cao</p>
+      </div>
+
+      <details class="answer-key">
+        <summary>Đáp án dành cho giáo viên / phụ huynh đối chiếu</summary>
+        <p><strong>Câu 1:</strong> a) nóng chảy · b) đông đặc · c) bay hơi · d) ngưng tụ.</p>
+        <p><strong>Câu 2:</strong> Quá trình <strong>ngưng tụ</strong> — hơi nước trong không khí gặp không khí lạnh ban đêm nên chuyển từ thể khí sang thể lỏng, tạo thành giọt sương.</p>
+        <p><strong>Câu 3:</strong> Thứ tự đúng: (1) Nước sông, biển gặp nắng bay hơi lên cao → (2) Hơi nước lên cao gặp lạnh tạo thành mây → (3) Mây nặng dần tạo thành mưa rơi xuống → (4) Nước mưa chảy về sông, hồ, biển.</p>
+      </details>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  // Tab Switching
+  document.querySelectorAll('.tab-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var target = btn.getAttribute('data-panel');
+      document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active')});
+      document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+      btn.classList.add('active');
+      var el = document.getElementById(target);
+      if(el) el.classList.add('active');
+    });
+  });
+
+  // Temperature Simulation
+  var slider = document.getElementById('tempSlider');
+  var tempText = document.getElementById('tempText');
+  var stateBadge = document.getElementById('stateBadge');
+  var stateCaption = document.getElementById('stateCaption');
+  var explainBox = document.getElementById('explainBox');
+  var liquidFill = document.getElementById('liquidFill');
+  var iceGroup = document.getElementById('iceGroup');
+  var bubbleGroup = document.getElementById('bubbleGroup');
+  var steamGroup = document.getElementById('steamGroup');
+  var flameGroup = document.getElementById('flameGroup');
+  var frostGroup = document.getElementById('frostGroup');
+  var prevTemp = 25;
+
+  function clearLit(){
+    ['trMelt','trFreeze','trEvap','trCond'].forEach(function(id){
+      document.getElementById(id).classList.remove('lit');
+    });
+  }
+
+  function renderTemp(val){
+    var t = Number(val);
+    tempText.textContent = t + '°C';
+    clearLit();
+
+    if(t <= 0){
+      stateBadge.textContent = 'Thể rắn (Nước đá)';
+      stateBadge.className = 'state-pill state-solid';
+      stateCaption.textContent = 'Nước đông đặc thành nước đá rắn';
+      liquidFill.setAttribute('opacity','0.25');
+      iceGroup.setAttribute('opacity','1');
+      bubbleGroup.setAttribute('opacity','0');
+      steamGroup.setAttribute('opacity','0');
+      flameGroup.setAttribute('opacity','0');
+      frostGroup.setAttribute('opacity','1');
+      document.getElementById('trFreeze').classList.add('lit');
+      explainBox.innerHTML = '<strong>Đông đặc (≤ 0°C):</strong> Khi làm lạnh đến 0°C hoặc thấp hơn, nước chuyển từ <strong>thể lỏng sang thể rắn</strong> (nước đá) có hình dạng xác định.';
+    } else if(t < 100){
+      stateBadge.textContent = 'Thể lỏng';
+      stateBadge.className = 'state-pill state-liquid';
+      stateCaption.textContent = t >= 65 ? 'Nước nóng dần, bắt đầu bay hơi mạnh hơn' : 'Nước ở thể lỏng trong suốt';
+      liquidFill.setAttribute('opacity','0.88');
+      iceGroup.setAttribute('opacity', t <= 8 ? '0.45' : '0');
+      bubbleGroup.setAttribute('opacity', t >= 82 ? '0.6' : '0');
+      steamGroup.setAttribute('opacity', t >= 65 ? '0.55' : '0');
+      flameGroup.setAttribute('opacity', t >= 55 ? '0.75' : '0');
+      frostGroup.setAttribute('opacity','0');
+      if(prevTemp <= 0 && t > 0){
+        document.getElementById('trMelt').classList.add('lit');
+        explainBox.innerHTML = '<strong>Nóng chảy (Rắn → Lỏng):</strong> Tăng nhiệt độ trên 0°C làm nước đá tan dần thành <strong>nước lỏng</strong>.';
+      } else if(prevTemp >= 100 && t < 100){
+        document.getElementById('trCond').classList.add('lit');
+        explainBox.innerHTML = '<strong>Ngưng tụ (Khí → Lỏng):</strong> Khi hạ nhiệt độ, hơi nước gặp lạnh chuyển ngược trở lại thành <strong>giọt nước lỏng</strong>.';
+      } else {
+        explainBox.innerHTML = '<strong>Thể lỏng (1°C – 99°C):</strong> Nước không có hình dạng nhất định, chảy từ cao xuống thấp và vẫn bay hơi chậm ngay ở nhiệt độ thường.';
+      }
+    } else {
+      stateBadge.textContent = 'Thể khí (Hơi nước)';
+      stateBadge.className = 'state-pill state-gas';
+      stateCaption.textContent = 'Nước sôi ở 100°C và bay hơi rất mạnh!';
+      liquidFill.setAttribute('opacity','0.6');
+      iceGroup.setAttribute('opacity','0');
+      bubbleGroup.setAttribute('opacity','1');
+      steamGroup.setAttribute('opacity','1');
+      flameGroup.setAttribute('opacity','1');
+      frostGroup.setAttribute('opacity','0');
+      document.getElementById('trEvap').classList.add('lit');
+      explainBox.innerHTML = '<strong>Bay hơi mạnh (≥ 100°C):</strong> Đun nóng đến 100°C, nước sôi sùng sục và chuyển nhanh từ <strong>thể lỏng sang thể khí</strong> (hơi nước).';
+    }
+    prevTemp = t;
+  }
+
+  slider.addEventListener('input',function(e){ renderTemp(e.target.value); });
+  document.querySelectorAll('.preset-btn').forEach(function(b){
+    b.addEventListener('click',function(){
+      var v = b.getAttribute('data-temp');
+      slider.value = v;
+      renderTemp(v);
+    });
+  });
+  renderTemp(25);
+
+  // Water Cycle Interactive Highlight
+  document.querySelectorAll('.cycle-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('.cycle-btn').forEach(function(b){b.classList.remove('active')});
+      btn.classList.add('active');
+    });
+  });
+
+  // Mini Quiz Game
+  var questions = [
+    {q:'Phơi quần áo ướt ngoài trời nắng một lúc thì quần áo khô ráo. Đây là quá trình nào?', a:'Bay hơi', exp:'Nước lỏng trong quần áo gặp nắng nóng đã bay hơi thành hơi nước vào không khí.'},
+    {q:'Để khay nước vào ngăn đá tủ lạnh, sau vài giờ nước biến thành viên đá cứng.', a:'Đông đặc', exp:'Nhiệt độ trong ngăn đá dưới 0°C làm nước chuyển từ thể lỏng sang thể rắn (đông đặc).'},
+    {q:'Lấy viên nước đá để ra đĩa ở ngoài trời nắng, một lúc sau thành vũng nước.', a:'Nóng chảy', exp:'Nước đá nhận nhiệt từ môi trường nên nóng chảy từ thể rắn sang thể lỏng.'},
+    {q:'Đậy vung nồi canh đang sôi, khi mở vung thấy nhiều giọt nước đọng ở mặt dưới nắp vung.', a:'Ngưng tụ', exp:'Hơi nước nóng bay lên gặp mặt nắp vung lạnh hơn nên ngưng tụ thành giọt nước lỏng.'},
+    {q:'Buổi sáng sớm trời lạnh, sương đọng thành giọt tròn trên những chiếc lá ngoài vườn.', a:'Ngưng tụ', exp:'Hơi nước trong không khí gặp lạnh ban đêm ngưng tụ thành các giọt sương.'},
+    {q:'Mặt Trời chiếu xuống biển làm nước bốc hơi bay lên cao tạo nguồn hình thành mây.', a:'Bay hơi', exp:'Nhiệt từ Mặt Trời làm nước biển chuyển từ thể lỏng sang thể khí (bay hơi).'}
+  ];
+  var choices = ['Nóng chảy','Đông đặc','Bay hơi','Ngưng tụ'];
+  var idx = 0, score = 0;
+
+  var qProgress = document.getElementById('qProgress');
+  var qScore = document.getElementById('qScore');
+  var qText = document.getElementById('qText');
+  var qOpts = document.getElementById('qOpts');
+  var qFeedback = document.getElementById('qFeedback');
+  var nextBtn = document.getElementById('nextBtn');
+  var restartBtn = document.getElementById('restartBtn');
+
+  function renderQuiz(){
+    var item = questions[idx];
+    qProgress.textContent = 'Câu ' + (idx + 1) + ' / ' + questions.length;
+    qScore.textContent = 'Điểm: ' + score + ' / ' + questions.length;
+    qText.textContent = item.q;
+    qOpts.innerHTML = '';
+    qFeedback.className = 'feedback';
+    qFeedback.textContent = '';
+    nextBtn.style.display = 'none';
+    restartBtn.style.display = 'none';
+
+    choices.forEach(function(ch){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-btn';
+      b.textContent = ch;
+      b.addEventListener('click',function(){
+        var all = qOpts.querySelectorAll('button');
+        all.forEach(function(x){ x.disabled = true; });
+        if(ch === item.a){
+          score += 1;
+          b.classList.add('correct');
+          qFeedback.className = 'feedback show ok';
+          qFeedback.textContent = 'Chính xác! ' + item.exp;
+        } else {
+          b.classList.add('wrong');
+          all.forEach(function(x){ if(x.textContent === item.a) x.classList.add('correct'); });
+          qFeedback.className = 'feedback show no';
+          qFeedback.textContent = 'Chưa đúng rồi — Đáp án đúng là "' + item.a + '". ' + item.exp;
+        }
+        qScore.textContent = 'Điểm: ' + score + ' / ' + questions.length;
+        if(idx < questions.length - 1){
+          nextBtn.style.display = 'inline-block';
+        } else {
+          restartBtn.style.display = 'inline-block';
+        }
+      });
+      qOpts.appendChild(b);
+    });
+  }
+
+  nextBtn.addEventListener('click',function(){ idx += 1; renderQuiz(); });
+  restartBtn.addEventListener('click',function(){ idx = 0; score = 0; renderQuiz(); });
+  renderQuiz();
+})();
+</script>
+</body>
+</html>

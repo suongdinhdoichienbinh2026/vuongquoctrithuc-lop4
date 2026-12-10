@@ -114,7 +114,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     groupTitle: 'Chương trình & Tri thức',
     items: [
       { id: 'lessons', label: 'Quản lý bài học', icon: GraduationCap },
-      { id: 'simulations', label: 'Mô phỏng Toán học', icon: FlaskConical },
+      { id: 'simulations', label: 'Xưởng Mô phỏng', icon: FlaskConical },
       { id: 'topics', label: 'Quản lý chuyên đề', icon: FolderTree },
       { id: 'knowledge_map', label: 'Bản đồ kiến thức', icon: Network },
     ],
