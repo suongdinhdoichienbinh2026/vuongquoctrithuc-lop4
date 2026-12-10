@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDoc,
   limit,
   onSnapshot,
@@ -10,6 +11,7 @@ import {
   setDoc,
   Unsubscribe,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './config';
@@ -472,8 +474,25 @@ export async function bindDeviceAndClaimSession(
 // OWNER / ADMIN MANAGEMENT OPERATIONS
 // ============================================================================
 
+/**
+ * Quota-efficient 1-read pending student count for the Admin sidebar badge.
+ */
+export async function fetchPendingStudentCount(): Promise<number> {
+  try {
+    const q = query(
+      collection(db, STUDENT_ACCESS_COLLECTIONS.enrollments),
+      where('status', '==', 'pending'),
+    );
+    const snap = await getCountFromServer(q);
+    return snap.data().count;
+  } catch {
+    return 0;
+  }
+}
+
 export function subscribeAllStudentEnrollments(
   onUpdate: (records: StudentEnrollmentRecord[]) => void,
+  onError?: (error: Error) => void,
 ): Unsubscribe {
   const q = query(
     collection(db, STUDENT_ACCESS_COLLECTIONS.enrollments),
@@ -488,6 +507,7 @@ export function subscribeAllStudentEnrollments(
       onUpdate(list);
     },
     (error) => {
+      if (onError) onError(error);
       try {
         handleFirestoreError(error, OperationType.LIST, STUDENT_ACCESS_COLLECTIONS.enrollments);
       } catch {
@@ -499,6 +519,7 @@ export function subscribeAllStudentEnrollments(
 
 export function subscribeAllStudentWhitelist(
   onUpdate: (records: StudentWhitelistRecord[]) => void,
+  onError?: (error: Error) => void,
 ): Unsubscribe {
   const q = query(
     collection(db, STUDENT_ACCESS_COLLECTIONS.whitelist),
@@ -513,6 +534,7 @@ export function subscribeAllStudentWhitelist(
       onUpdate(list);
     },
     (error) => {
+      if (onError) onError(error);
       try {
         handleFirestoreError(error, OperationType.LIST, STUDENT_ACCESS_COLLECTIONS.whitelist);
       } catch {

@@ -347,6 +347,10 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const filtered = prev.filter((q) => q.missionId !== quest.missionId);
         return [...filtered, quest];
       });
+      setCloudPublishedQuests((prev) => {
+        const filtered = prev.filter((q) => q.missionId !== quest.missionId);
+        return quest.status === 'published' ? [...filtered, quest] : filtered;
+      });
       await saveQuestDefinitionToCloud(quest);
     },
     [isOwner],
@@ -356,6 +360,7 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     async (missionId: string, title: string) => {
       if (!isOwner) return;
       setCloudAdminQuests((prev) => prev.filter((q) => q.missionId !== missionId));
+      setCloudPublishedQuests((prev) => prev.filter((q) => q.missionId !== missionId));
       await deleteQuestDefinitionInCloud(missionId, title);
     },
     [isOwner],

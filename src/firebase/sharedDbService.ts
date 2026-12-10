@@ -3,8 +3,8 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   limit,
-  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -201,274 +201,342 @@ export interface PublishedCloudSnapshot {
   appSettings: AppSettingsRecord | null;
 }
 
+const PUBLISHED_CACHE_STORAGE_KEY = 'vqtt_published_curriculum_cache_v2';
+const PUBLISHED_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+
+interface CachedPublishedCurriculum {
+  versionKey: string;
+  fetchedAtMs: number;
+  snapshot: PublishedCloudSnapshot;
+}
+
+let inMemoryPublishedCache: CachedPublishedCurriculum | null = null;
+
+function readPublishedCurriculumCache(): CachedPublishedCurriculum | null {
+  if (inMemoryPublishedCache) return inMemoryPublishedCache;
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(PUBLISHED_CACHE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedPublishedCurriculum;
+    if (
+      parsed &&
+      typeof parsed.versionKey === 'string' &&
+      typeof parsed.fetchedAtMs === 'number' &&
+      parsed.snapshot &&
+      typeof parsed.snapshot === 'object'
+    ) {
+      inMemoryPublishedCache = parsed;
+      return parsed;
+    }
+  } catch {
+    // Ignore corrupt localStorage entries
+  }
+  return null;
+}
+
+function writePublishedCurriculumCache(entry: CachedPublishedCurriculum): void {
+  inMemoryPublishedCache = entry;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PUBLISHED_CACHE_STORAGE_KEY, JSON.stringify(entry));
+  } catch {
+    // Ignore localStorage quota exceeded; inMemoryPublishedCache still holds it
+  }
+}
+
+export function invalidatePublishedCurriculumCache(): void {
+  inMemoryPublishedCache = null;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(PUBLISHED_CACHE_STORAGE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+function mapAppSettingsDoc(id: string, d: Record<string, unknown>): AppSettingsRecord {
+  return {
+    id: String(d.id || id),
+    appDisplayName: String(d.appDisplayName || 'Vương Quốc Tri Thức'),
+    defaultShuffleOptions: Boolean(d.defaultShuffleOptions ?? true),
+    defaultSoundEnabled: Boolean(d.defaultSoundEnabled ?? true),
+    allowGuestPractice: Boolean(d.allowGuestPractice ?? true),
+    mockExamLowTimePercent: Number(d.mockExamLowTimePercent ?? 20),
+    mockExamTimers: (d.mockExamTimers as Partial<Record<SubjectId, number>>) || {},
+    announcementBanner: typeof d.announcementBanner === 'string' ? d.announcementBanner : '',
+    hiddenBaselineIds:
+      d.hiddenBaselineIds && typeof d.hiddenBaselineIds === 'object'
+        ? (d.hiddenBaselineIds as HiddenBaselineIds)
+        : undefined,
+    status: (d.status as 'published' | 'draft') || 'published',
+    createdAtIso: timestampToIso(d.createdAt),
+    updatedAtIso: timestampToIso(d.updatedAt),
+  };
+}
+
+/**
+ * Quota-optimized published curriculum loader:
+ * 1. Fetches ONLY `appSettings/global` (1 Firestore read) to check cache freshness.
+ * 2. If the 6-hour local cache matches `appSettings.updatedAtIso`, returns immediately (0 extra reads!).
+ * 3. Otherwise runs one-time `getDocs` across published collections and updates the local cache.
+ */
 export function subscribePublishedCurriculum(
   onUpdate: (partial: Partial<PublishedCloudSnapshot>) => void,
   onLoaded?: () => void,
 ): Unsubscribe {
-  const unsubs: Unsubscribe[] = [];
-  let pendingInitial = 7;
-  const markInitial = () => {
-    pendingInitial -= 1;
-    if (pendingInitial <= 0 && onLoaded) {
-      onLoaded();
-    }
-  };
+  let cancelled = false;
 
-  const listenPublished = <T extends { id: string }>(
+  const fetchPublishedCollection = async <T extends { id: string }>(
     colName: string,
     maxDocs: number,
     mapper: (id: string, data: Record<string, unknown>) => T,
-    apply: (items: T[]) => void,
-    countTowardsReady = false,
-  ) => {
-    let seenFirst = false;
-    const q = query(
-      collection(db, colName),
-      where('status', '==', 'published'),
-      limit(maxDocs),
-    );
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        const list = snap.docs.map((d) => mapper(d.id, d.data() as Record<string, unknown>));
-        apply(list);
-        if (countTowardsReady && !seenFirst) {
-          seenFirst = true;
-          markInitial();
-        }
-      },
-      (err) => {
-        console.warn(`Published subscription warning (${colName}):`, err.message);
-        if (countTowardsReady && !seenFirst) {
-          seenFirst = true;
-          markInitial();
-        }
-      },
-    );
-    unsubs.push(unsub);
+  ): Promise<T[]> => {
+    try {
+      const q = query(
+        collection(db, colName),
+        where('status', '==', 'published'),
+        limit(maxDocs),
+      );
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => mapper(d.id, d.data() as Record<string, unknown>));
+    } catch (err) {
+      console.warn(
+        `Published fetch warning (${colName}):`,
+        err instanceof Error ? err.message : err,
+      );
+      return [];
+    }
   };
 
-  listenPublished<SubjectRecord>(
-    SHARED_COLLECTIONS.subjects,
-    20,
-    (id, d) => ({
-      id: (d.id || id) as SubjectId,
-      name: String(d.name || ''),
-      islandName: String(d.islandName || ''),
-      tagline: typeof d.tagline === 'string' ? d.tagline : undefined,
-      description: typeof d.description === 'string' ? d.description : undefined,
-      imageUrl: typeof d.imageUrl === 'string' ? d.imageUrl : undefined,
-      order: Number(d.order ?? 0),
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (subjects) => onUpdate({ subjects }),
-    true,
-  );
+  void (async () => {
+    const cached = readPublishedCurriculumCache();
+    let appSettings: AppSettingsRecord | null = cached?.snapshot.appSettings ?? null;
+    let versionKey = 'none';
+    let settingsReadFailed = false;
 
-  listenPublished<ChapterRecord>(
-    SHARED_COLLECTIONS.chapters,
-    100,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      title: String(d.title || ''),
-      description: typeof d.description === 'string' ? d.description : undefined,
-      order: Number(d.order ?? 0),
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (chapters) => onUpdate({ chapters }),
-  );
+    // 1. Cheap 1-read freshness probe against appSettings/global
+    try {
+      const settingsSnap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
+      if (settingsSnap.exists()) {
+        const mapped = mapAppSettingsDoc(
+          settingsSnap.id,
+          settingsSnap.data() as Record<string, unknown>,
+        );
+        if (mapped.status === 'published') {
+          appSettings = mapped;
+          versionKey = mapped.updatedAtIso || 'published';
+        }
+      }
+    } catch (err) {
+      settingsReadFailed = true;
+      console.warn(
+        'Published appSettings probe warning:',
+        err instanceof Error ? err.message : err,
+      );
+    }
 
-  listenPublished<TopicRecord>(
-    SHARED_COLLECTIONS.topics,
-    150,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      chapterId: typeof d.chapterId === 'string' ? d.chapterId : undefined,
-      title: String(d.title || ''),
-      description: typeof d.description === 'string' ? d.description : '',
-      order: Number(d.order ?? 0),
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (topics) => onUpdate({ topics }),
-    true,
-  );
+    if (cancelled) return;
 
-  listenPublished<LessonRecord>(
-    SHARED_COLLECTIONS.lessons,
-    300,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      topicId: String(d.topicId || ''),
-      chapterId: typeof d.chapterId === 'string' ? d.chapterId : undefined,
-      title: String(d.title || ''),
-      summary: typeof d.summary === 'string' ? d.summary : '',
-      estimatedMinutes: Number(d.estimatedMinutes ?? 15),
-      order: Number(d.order ?? 0),
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (lessons) => onUpdate({ lessons }),
-    true,
-  );
+    // 2. Serve cached snapshot immediately if still valid (or if Firestore quota/network failed)
+    const cacheFresh =
+      cached &&
+      (settingsReadFailed ||
+        (cached.versionKey === versionKey &&
+          Date.now() - cached.fetchedAtMs < PUBLISHED_CACHE_TTL_MS));
 
-  listenPublished<KnowledgeUnitRecord>(
-    SHARED_COLLECTIONS.knowledgeUnits,
-    300,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      topicId: String(d.topicId || ''),
-      lessonId: String(d.lessonId || ''),
-      title: String(d.title || ''),
-      description: typeof d.description === 'string' ? d.description : undefined,
-      order: Number(d.order ?? 0),
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (knowledgeUnits) => onUpdate({ knowledgeUnits }),
-  );
+    if (cacheFresh && cached) {
+      onUpdate({
+        ...cached.snapshot,
+        appSettings: appSettings ?? cached.snapshot.appSettings,
+      });
+      onLoaded?.();
+      return;
+    }
 
-  listenPublished<ExamSetRecord>(
-    SHARED_COLLECTIONS.examSets,
-    250,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      code: String(d.code || id),
-      title: String(d.title || ''),
-      description: typeof d.description === 'string' ? d.description : '',
-      durationMinutes: Number(d.durationMinutes ?? 40),
-      difficulty: (d.difficulty as 'co_ban' | 'nang_cao') || 'co_ban',
-      questionIds: Array.isArray(d.questionIds) ? (d.questionIds as string[]) : undefined,
-      order: typeof d.order === 'number' ? d.order : undefined,
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (examSets) => onUpdate({ examSets }),
-    true,
-  );
+    // If probe failed and there is no cache, finish cleanly so bundled fallback works immediately
+    if (settingsReadFailed) {
+      onLoaded?.();
+      return;
+    }
 
-  listenPublished<QuestionRecord>(
-    SHARED_COLLECTIONS.questions,
-    1200,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      topicId: String(d.topicId || ''),
-      lessonId: String(d.lessonId || ''),
-      knowledgeUnitId: typeof d.knowledgeUnitId === 'string' ? d.knowledgeUnitId : undefined,
-      examSetIds: Array.isArray(d.examSetIds) ? (d.examSetIds as string[]) : [],
-      mediaAssetId: typeof d.mediaAssetId === 'string' ? d.mediaAssetId : undefined,
-      activeVersionId: typeof d.activeVersionId === 'string' ? d.activeVersionId : undefined,
-      type: d.type as QuestionRecord['type'],
-      difficulty: (d.difficulty as QuestionRecord['difficulty']) || 'co_ban',
-      points: Number(d.points ?? 1),
-      prompt: String(d.prompt || ''),
-      hints: (d.hints as QuestionRecord['hints']) || { step1: '', step2: '', step3: '' },
-      payload: (d.payload as Record<string, unknown>) || {},
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (questions) => onUpdate({ questions }),
-    true,
-  );
+    // 3. Cold load: one-time parallel getDocs (replaces 11 persistent onSnapshot listeners)
+    const [
+      subjects,
+      chapters,
+      topics,
+      lessons,
+      knowledgeUnits,
+      examSets,
+      questions,
+      answerKeys,
+      scoringRubrics,
+      mediaAssets,
+    ] = await Promise.all([
+      fetchPublishedCollection<SubjectRecord>(SHARED_COLLECTIONS.subjects, 20, (id, d) => ({
+        id: (d.id || id) as SubjectId,
+        name: String(d.name || ''),
+        islandName: String(d.islandName || ''),
+        tagline: typeof d.tagline === 'string' ? d.tagline : undefined,
+        description: typeof d.description === 'string' ? d.description : undefined,
+        imageUrl: typeof d.imageUrl === 'string' ? d.imageUrl : undefined,
+        order: Number(d.order ?? 0),
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchPublishedCollection<ChapterRecord>(SHARED_COLLECTIONS.chapters, 100, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        title: String(d.title || ''),
+        description: typeof d.description === 'string' ? d.description : undefined,
+        order: Number(d.order ?? 0),
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchPublishedCollection<TopicRecord>(SHARED_COLLECTIONS.topics, 150, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        chapterId: typeof d.chapterId === 'string' ? d.chapterId : undefined,
+        title: String(d.title || ''),
+        description: typeof d.description === 'string' ? d.description : '',
+        order: Number(d.order ?? 0),
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchPublishedCollection<LessonRecord>(SHARED_COLLECTIONS.lessons, 300, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        topicId: String(d.topicId || ''),
+        chapterId: typeof d.chapterId === 'string' ? d.chapterId : undefined,
+        title: String(d.title || ''),
+        summary: typeof d.summary === 'string' ? d.summary : '',
+        estimatedMinutes: Number(d.estimatedMinutes ?? 15),
+        order: Number(d.order ?? 0),
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchPublishedCollection<KnowledgeUnitRecord>(
+        SHARED_COLLECTIONS.knowledgeUnits,
+        300,
+        (id, d) => ({
+          id: String(d.id || id),
+          subjectId: d.subjectId as SubjectId,
+          topicId: String(d.topicId || ''),
+          lessonId: String(d.lessonId || ''),
+          title: String(d.title || ''),
+          description: typeof d.description === 'string' ? d.description : undefined,
+          order: Number(d.order ?? 0),
+          status: (d.status as ContentStatus) || 'published',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        }),
+      ),
+      fetchPublishedCollection<ExamSetRecord>(SHARED_COLLECTIONS.examSets, 250, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        code: String(d.code || id),
+        title: String(d.title || ''),
+        description: typeof d.description === 'string' ? d.description : '',
+        durationMinutes: Number(d.durationMinutes ?? 40),
+        difficulty: (d.difficulty as 'co_ban' | 'nang_cao') || 'co_ban',
+        questionIds: Array.isArray(d.questionIds) ? (d.questionIds as string[]) : undefined,
+        order: typeof d.order === 'number' ? d.order : undefined,
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchPublishedCollection<QuestionRecord>(SHARED_COLLECTIONS.questions, 1200, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        topicId: String(d.topicId || ''),
+        lessonId: String(d.lessonId || ''),
+        knowledgeUnitId: typeof d.knowledgeUnitId === 'string' ? d.knowledgeUnitId : undefined,
+        examSetIds: Array.isArray(d.examSetIds) ? (d.examSetIds as string[]) : [],
+        mediaAssetId: typeof d.mediaAssetId === 'string' ? d.mediaAssetId : undefined,
+        activeVersionId: typeof d.activeVersionId === 'string' ? d.activeVersionId : undefined,
+        type: d.type as QuestionRecord['type'],
+        difficulty: (d.difficulty as QuestionRecord['difficulty']) || 'co_ban',
+        points: Number(d.points ?? 1),
+        prompt: String(d.prompt || ''),
+        hints: (d.hints as QuestionRecord['hints']) || { step1: '', step2: '', step3: '' },
+        payload: (d.payload as Record<string, unknown>) || {},
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchPublishedCollection<AnswerKeyRecord>(SHARED_COLLECTIONS.answerKeys, 1200, (id, d) => ({
+        id: String(d.id || id),
+        questionId: String(d.questionId || ''),
+        subjectId: d.subjectId as SubjectId,
+        answerSummary: String(d.answerSummary || ''),
+        explanation: typeof d.explanation === 'string' ? d.explanation : undefined,
+        hints: d.hints as AnswerKeyRecord['hints'],
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchPublishedCollection<ScoringRubricRecord>(
+        SHARED_COLLECTIONS.scoringRubrics,
+        1200,
+        (id, d) => ({
+          id: String(d.id || id),
+          questionId: String(d.questionId || ''),
+          subjectId: d.subjectId as SubjectId,
+          maxPoints: Number(d.maxPoints ?? 1),
+          rubricGuide: String(d.rubricGuide || ''),
+          criteria: Array.isArray(d.criteria) ? (d.criteria as string[]) : undefined,
+          status: (d.status as ContentStatus) || 'published',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        }),
+      ),
+      fetchPublishedCollection<MediaAssetRecord>(SHARED_COLLECTIONS.mediaAssets, 300, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        questionId: typeof d.questionId === 'string' ? d.questionId : undefined,
+        title: String(d.title || ''),
+        altText: typeof d.altText === 'string' ? d.altText : undefined,
+        url: String(d.url || ''),
+        storagePath: typeof d.storagePath === 'string' ? d.storagePath : undefined,
+        mimeType: typeof d.mimeType === 'string' ? d.mimeType : undefined,
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+    ]);
 
-  listenPublished<AnswerKeyRecord>(
-    SHARED_COLLECTIONS.answerKeys,
-    1200,
-    (id, d) => ({
-      id: String(d.id || id),
-      questionId: String(d.questionId || ''),
-      subjectId: d.subjectId as SubjectId,
-      answerSummary: String(d.answerSummary || ''),
-      explanation: typeof d.explanation === 'string' ? d.explanation : undefined,
-      hints: d.hints as AnswerKeyRecord['hints'],
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (answerKeys) => onUpdate({ answerKeys }),
-  );
+    if (cancelled) return;
 
-  listenPublished<ScoringRubricRecord>(
-    SHARED_COLLECTIONS.scoringRubrics,
-    1200,
-    (id, d) => ({
-      id: String(d.id || id),
-      questionId: String(d.questionId || ''),
-      subjectId: d.subjectId as SubjectId,
-      maxPoints: Number(d.maxPoints ?? 1),
-      rubricGuide: String(d.rubricGuide || ''),
-      criteria: Array.isArray(d.criteria) ? (d.criteria as string[]) : undefined,
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (scoringRubrics) => onUpdate({ scoringRubrics }),
-  );
+    const fullSnapshot: PublishedCloudSnapshot = {
+      subjects,
+      chapters,
+      topics,
+      lessons,
+      knowledgeUnits,
+      examSets,
+      questions,
+      answerKeys,
+      scoringRubrics,
+      mediaAssets,
+      appSettings,
+    };
 
-  listenPublished<MediaAssetRecord>(
-    SHARED_COLLECTIONS.mediaAssets,
-    300,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      questionId: typeof d.questionId === 'string' ? d.questionId : undefined,
-      title: String(d.title || ''),
-      altText: typeof d.altText === 'string' ? d.altText : undefined,
-      url: String(d.url || ''),
-      storagePath: typeof d.storagePath === 'string' ? d.storagePath : undefined,
-      mimeType: typeof d.mimeType === 'string' ? d.mimeType : undefined,
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (mediaAssets) => onUpdate({ mediaAssets }),
-    true,
-  );
+    writePublishedCurriculumCache({
+      versionKey,
+      fetchedAtMs: Date.now(),
+      snapshot: fullSnapshot,
+    });
 
-  listenPublished<AppSettingsRecord>(
-    SHARED_COLLECTIONS.appSettings,
-    5,
-    (id, d) => ({
-      id: String(d.id || id),
-      appDisplayName: String(d.appDisplayName || 'Vương Quốc Tri Thức'),
-      defaultShuffleOptions: Boolean(d.defaultShuffleOptions ?? true),
-      defaultSoundEnabled: Boolean(d.defaultSoundEnabled ?? true),
-      allowGuestPractice: Boolean(d.allowGuestPractice ?? true),
-      mockExamLowTimePercent: Number(d.mockExamLowTimePercent ?? 20),
-      mockExamTimers: (d.mockExamTimers as Partial<Record<SubjectId, number>>) || {},
-      announcementBanner: typeof d.announcementBanner === 'string' ? d.announcementBanner : '',
-      hiddenBaselineIds:
-        d.hiddenBaselineIds && typeof d.hiddenBaselineIds === 'object'
-          ? (d.hiddenBaselineIds as HiddenBaselineIds)
-          : undefined,
-      status: (d.status as 'published' | 'draft') || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (settingsList) => {
-      const globalDoc = settingsList.find((s) => s.id === 'global') ?? settingsList[0] ?? null;
-      onUpdate({ appSettings: globalDoc });
-    },
-    true,
-  );
+    onUpdate(fullSnapshot);
+    onLoaded?.();
+  })();
 
   return () => {
-    for (const u of unsubs) u();
+    cancelled = true;
   };
 }
 
@@ -493,354 +561,317 @@ export interface AdminCloudCollections {
   studentAnswers: StudentAnswerRecord[];
 }
 
+const ADMIN_CLOUD_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+let adminCloudCache: { fetchedAtMs: number; data: AdminCloudCollections } | null = null;
+
+export function invalidateAdminCollectionsCache(): void {
+  adminCloudCache = null;
+}
+
+/**
+ * Quota-optimized Admin CMS loader:
+ * Uses one-time bounded `getDocs` (instead of 15 persistent `onSnapshot` listeners)
+ * with a 5-minute in-memory cache that resets on manual refresh or after Admin writes.
+ */
 export function subscribeAdminCollections(
   onUpdate: (partial: Partial<AdminCloudCollections>) => void,
+  options?: { forceRefresh?: boolean },
 ): Unsubscribe {
   const currentUser = auth.currentUser;
   if (!currentUser || !currentUser.emailVerified) {
     return () => {};
   }
 
-  const unsubs: Unsubscribe[] = [];
+  if (
+    !options?.forceRefresh &&
+    adminCloudCache &&
+    Date.now() - adminCloudCache.fetchedAtMs < ADMIN_CLOUD_CACHE_TTL_MS
+  ) {
+    onUpdate(adminCloudCache.data);
+    return () => {};
+  }
 
-  const listenAll = <T>(
+  let cancelled = false;
+
+  const fetchAll = async <T>(
     colName: string,
     maxDocs: number,
     mapper: (id: string, data: Record<string, unknown>) => T,
-    apply: (items: T[]) => void,
-  ) => {
-    const q = query(collection(db, colName), limit(maxDocs));
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        apply(snap.docs.map((d) => mapper(d.id, d.data() as Record<string, unknown>)));
-      },
-      (err) => {
-        console.warn(`Admin subscription warning (${colName}):`, err.message);
-      },
-    );
-    unsubs.push(unsub);
+  ): Promise<T[]> => {
+    try {
+      const q = query(collection(db, colName), limit(maxDocs));
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => mapper(d.id, d.data() as Record<string, unknown>));
+    } catch (err) {
+      console.warn(
+        `Admin fetch warning (${colName}):`,
+        err instanceof Error ? err.message : err,
+      );
+      return [];
+    }
   };
 
-  listenAll<SubjectRecord>(
-    SHARED_COLLECTIONS.subjects,
-    30,
-    (id, d) => ({
-      id: (d.id || id) as SubjectId,
-      name: String(d.name || ''),
-      islandName: String(d.islandName || ''),
-      tagline: typeof d.tagline === 'string' ? d.tagline : undefined,
-      description: typeof d.description === 'string' ? d.description : undefined,
-      imageUrl: typeof d.imageUrl === 'string' ? d.imageUrl : undefined,
-      order: Number(d.order ?? 0),
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (allSubjects) => onUpdate({ allSubjects }),
-  );
+  void (async () => {
+    const [
+      allSubjects,
+      allChapters,
+      allTopics,
+      allLessons,
+      allKnowledgeUnits,
+      allExamSets,
+      allQuestions,
+      allMediaAssets,
+      reviewQueue,
+      importJobsRaw,
+      sourceDocumentsRaw,
+      adminLogsRaw,
+      backupsRaw,
+      studentAttemptsRaw,
+      studentAnswersRaw,
+    ] = await Promise.all([
+      fetchAll<SubjectRecord>(SHARED_COLLECTIONS.subjects, 30, (id, d) => ({
+        id: (d.id || id) as SubjectId,
+        name: String(d.name || ''),
+        islandName: String(d.islandName || ''),
+        tagline: typeof d.tagline === 'string' ? d.tagline : undefined,
+        description: typeof d.description === 'string' ? d.description : undefined,
+        imageUrl: typeof d.imageUrl === 'string' ? d.imageUrl : undefined,
+        order: Number(d.order ?? 0),
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<ChapterRecord>(SHARED_COLLECTIONS.chapters, 100, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        title: String(d.title || ''),
+        description: typeof d.description === 'string' ? d.description : undefined,
+        order: Number(d.order ?? 0),
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<TopicRecord>(SHARED_COLLECTIONS.topics, 200, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        chapterId: typeof d.chapterId === 'string' ? d.chapterId : undefined,
+        title: String(d.title || ''),
+        description: typeof d.description === 'string' ? d.description : '',
+        order: Number(d.order ?? 0),
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<LessonRecord>(SHARED_COLLECTIONS.lessons, 400, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        topicId: String(d.topicId || ''),
+        chapterId: typeof d.chapterId === 'string' ? d.chapterId : undefined,
+        title: String(d.title || ''),
+        summary: typeof d.summary === 'string' ? d.summary : '',
+        estimatedMinutes: Number(d.estimatedMinutes ?? 15),
+        order: Number(d.order ?? 0),
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<KnowledgeUnitRecord>(SHARED_COLLECTIONS.knowledgeUnits, 300, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        topicId: String(d.topicId || ''),
+        lessonId: String(d.lessonId || ''),
+        title: String(d.title || ''),
+        description: typeof d.description === 'string' ? d.description : undefined,
+        order: Number(d.order ?? 0),
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<ExamSetRecord>(SHARED_COLLECTIONS.examSets, 300, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        code: String(d.code || id),
+        title: String(d.title || ''),
+        description: typeof d.description === 'string' ? d.description : '',
+        durationMinutes: Number(d.durationMinutes ?? 40),
+        difficulty: (d.difficulty as 'co_ban' | 'nang_cao') || 'co_ban',
+        questionIds: Array.isArray(d.questionIds) ? (d.questionIds as string[]) : undefined,
+        order: typeof d.order === 'number' ? d.order : undefined,
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<QuestionRecord>(SHARED_COLLECTIONS.questions, 1200, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        topicId: String(d.topicId || ''),
+        lessonId: String(d.lessonId || ''),
+        knowledgeUnitId: typeof d.knowledgeUnitId === 'string' ? d.knowledgeUnitId : undefined,
+        examSetIds: Array.isArray(d.examSetIds) ? (d.examSetIds as string[]) : [],
+        mediaAssetId: typeof d.mediaAssetId === 'string' ? d.mediaAssetId : undefined,
+        activeVersionId: typeof d.activeVersionId === 'string' ? d.activeVersionId : undefined,
+        type: d.type as QuestionRecord['type'],
+        difficulty: (d.difficulty as QuestionRecord['difficulty']) || 'co_ban',
+        points: Number(d.points ?? 1),
+        prompt: String(d.prompt || ''),
+        hints: (d.hints as QuestionRecord['hints']) || { step1: '', step2: '', step3: '' },
+        payload: (d.payload as Record<string, unknown>) || {},
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<MediaAssetRecord>(SHARED_COLLECTIONS.mediaAssets, 200, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        questionId: typeof d.questionId === 'string' ? d.questionId : undefined,
+        title: String(d.title || ''),
+        altText: typeof d.altText === 'string' ? d.altText : undefined,
+        url: String(d.url || ''),
+        storagePath: typeof d.storagePath === 'string' ? d.storagePath : undefined,
+        mimeType: typeof d.mimeType === 'string' ? d.mimeType : undefined,
+        status: (d.status as ContentStatus) || 'published',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<ReviewQueueRecord>(SHARED_COLLECTIONS.reviewQueue, 200, (id, d) => ({
+        id: String(d.id || id),
+        questionId: String(d.questionId || id),
+        subjectId: d.subjectId as SubjectId,
+        status: (d.status as ReviewQueueRecord['status']) || 'pending',
+        note: typeof d.note === 'string' ? d.note : undefined,
+        reviewerEmail: typeof d.reviewerEmail === 'string' ? d.reviewerEmail : undefined,
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<ImportJobRecord>(SHARED_COLLECTIONS.importJobs, 60, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        sourceDocumentId:
+          typeof d.sourceDocumentId === 'string' ? d.sourceDocumentId : undefined,
+        targetExamSetId:
+          typeof d.targetExamSetId === 'string' ? d.targetExamSetId : undefined,
+        createdBy: String(d.createdBy || ''),
+        importedCount: Number(d.importedCount ?? 0),
+        createdQuestionIds: Array.isArray(d.createdQuestionIds)
+          ? (d.createdQuestionIds as string[])
+          : [],
+        summary: typeof d.summary === 'string' ? d.summary : undefined,
+        status: (d.status as ImportJobRecord['status']) || 'completed',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<SourceDocumentRecord>(SHARED_COLLECTIONS.sourceDocuments, 60, (id, d) => ({
+        id: String(d.id || id),
+        subjectId: d.subjectId as SubjectId,
+        fileName: String(d.fileName || ''),
+        mimeType: typeof d.mimeType === 'string' ? d.mimeType : undefined,
+        fileSizeBytes: typeof d.fileSizeBytes === 'number' ? d.fileSizeBytes : undefined,
+        storagePath: typeof d.storagePath === 'string' ? d.storagePath : undefined,
+        downloadUrl: typeof d.downloadUrl === 'string' ? d.downloadUrl : undefined,
+        uploadedBy: String(d.uploadedBy || ''),
+        status: (d.status as SourceDocumentRecord['status']) || 'processed',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<AdminLogRecord>(SHARED_COLLECTIONS.adminLogs, 100, (id, d) => ({
+        id: String(d.id || id),
+        actorUid: String(d.actorUid || ''),
+        actorEmail: String(d.actorEmail || ''),
+        section: String(d.section || ''),
+        action: String(d.action || ''),
+        targetCollection:
+          typeof d.targetCollection === 'string' ? d.targetCollection : undefined,
+        targetId: typeof d.targetId === 'string' ? d.targetId : undefined,
+        detail: String(d.detail || ''),
+        status: (d.status as AdminLogRecord['status']) || 'recorded',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<BackupRecord>(SHARED_COLLECTIONS.backups, 40, (id, d) => ({
+        id: String(d.id || id),
+        createdBy: String(d.createdBy || ''),
+        label: String(d.label || ''),
+        totalQuestions: Number(d.totalQuestions ?? 0),
+        totalExamSets: Number(d.totalExamSets ?? 0),
+        totalTopics: Number(d.totalTopics ?? 0),
+        totalLessons: Number(d.totalLessons ?? 0),
+        status: (d.status as BackupRecord['status']) || 'completed',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<StudentAttemptRecord>(SHARED_COLLECTIONS.studentAttempts, 100, (id, d) => ({
+        id: String(d.id || id),
+        userId: String(d.userId || ''),
+        studentName: typeof d.studentName === 'string' ? d.studentName : undefined,
+        mode: (d.mode as StudentAttemptRecord['mode']) || 'exam',
+        studyMode: (d.studyMode as StudentAttemptRecord['studyMode']) || 'practice',
+        subjectId: d.subjectId as SubjectId,
+        targetId: String(d.targetId || ''),
+        targetTitle: String(d.targetTitle || ''),
+        questionIds: Array.isArray(d.questionIds) ? (d.questionIds as string[]) : [],
+        wrongQuestionIds: Array.isArray(d.wrongQuestionIds)
+          ? (d.wrongQuestionIds as string[])
+          : [],
+        score: Number(d.score ?? 0),
+        maxScore: Number(d.maxScore ?? 0),
+        accuracyPercent: Number(d.accuracyPercent ?? 0),
+        elapsedSeconds: Number(d.elapsedSeconds ?? 0),
+        status: (d.status as StudentAttemptRecord['status']) || 'completed',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+      fetchAll<StudentAnswerRecord>(SHARED_COLLECTIONS.studentAnswers, 150, (id, d) => ({
+        id: String(d.id || id),
+        attemptId: String(d.attemptId || ''),
+        userId: String(d.userId || ''),
+        questionId: String(d.questionId || ''),
+        subjectId: d.subjectId as SubjectId,
+        answerPayload: (d.answerPayload as Record<string, unknown>) || {},
+        autoScore: Number(d.autoScore ?? 0),
+        maxPoints: Number(d.maxPoints ?? 0),
+        teacherEarnedPoints:
+          typeof d.teacherEarnedPoints === 'number' ? d.teacherEarnedPoints : undefined,
+        teacherFeedback:
+          typeof d.teacherFeedback === 'string' ? d.teacherFeedback : undefined,
+        gradedBy: typeof d.gradedBy === 'string' ? d.gradedBy : undefined,
+        status: (d.status as StudentAnswerRecord['status']) || 'submitted',
+        createdAtIso: timestampToIso(d.createdAt),
+        updatedAtIso: timestampToIso(d.updatedAt),
+      })),
+    ]);
 
-  listenAll<ChapterRecord>(
-    SHARED_COLLECTIONS.chapters,
-    100,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      title: String(d.title || ''),
-      description: typeof d.description === 'string' ? d.description : undefined,
-      order: Number(d.order ?? 0),
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (allChapters) => onUpdate({ allChapters }),
-  );
+    if (cancelled) return;
 
-  listenAll<TopicRecord>(
-    SHARED_COLLECTIONS.topics,
-    200,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      chapterId: typeof d.chapterId === 'string' ? d.chapterId : undefined,
-      title: String(d.title || ''),
-      description: typeof d.description === 'string' ? d.description : '',
-      order: Number(d.order ?? 0),
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (allTopics) => onUpdate({ allTopics }),
-  );
+    const fullData: AdminCloudCollections = {
+      allSubjects,
+      allChapters,
+      allTopics,
+      allLessons,
+      allKnowledgeUnits,
+      allExamSets,
+      allQuestions,
+      allMediaAssets,
+      reviewQueue,
+      importJobs: importJobsRaw.sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
+      sourceDocuments: sourceDocumentsRaw.sort((a, b) =>
+        b.createdAtIso.localeCompare(a.createdAtIso),
+      ),
+      adminLogs: adminLogsRaw.sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
+      backups: backupsRaw.sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
+      studentAttempts: studentAttemptsRaw.sort((a, b) =>
+        b.updatedAtIso.localeCompare(a.updatedAtIso),
+      ),
+      studentAnswers: studentAnswersRaw.sort((a, b) =>
+        b.updatedAtIso.localeCompare(a.updatedAtIso),
+      ),
+    };
 
-  listenAll<LessonRecord>(
-    SHARED_COLLECTIONS.lessons,
-    400,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      topicId: String(d.topicId || ''),
-      chapterId: typeof d.chapterId === 'string' ? d.chapterId : undefined,
-      title: String(d.title || ''),
-      summary: typeof d.summary === 'string' ? d.summary : '',
-      estimatedMinutes: Number(d.estimatedMinutes ?? 15),
-      order: Number(d.order ?? 0),
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (allLessons) => onUpdate({ allLessons }),
-  );
-
-  listenAll<KnowledgeUnitRecord>(
-    SHARED_COLLECTIONS.knowledgeUnits,
-    300,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      topicId: String(d.topicId || ''),
-      lessonId: String(d.lessonId || ''),
-      title: String(d.title || ''),
-      description: typeof d.description === 'string' ? d.description : undefined,
-      order: Number(d.order ?? 0),
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (allKnowledgeUnits) => onUpdate({ allKnowledgeUnits }),
-  );
-
-  listenAll<ExamSetRecord>(
-    SHARED_COLLECTIONS.examSets,
-    300,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      code: String(d.code || id),
-      title: String(d.title || ''),
-      description: typeof d.description === 'string' ? d.description : '',
-      durationMinutes: Number(d.durationMinutes ?? 40),
-      difficulty: (d.difficulty as 'co_ban' | 'nang_cao') || 'co_ban',
-      questionIds: Array.isArray(d.questionIds) ? (d.questionIds as string[]) : undefined,
-      order: typeof d.order === 'number' ? d.order : undefined,
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (allExamSets) => onUpdate({ allExamSets }),
-  );
-
-  listenAll<QuestionRecord>(
-    SHARED_COLLECTIONS.questions,
-    1200,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      topicId: String(d.topicId || ''),
-      lessonId: String(d.lessonId || ''),
-      knowledgeUnitId: typeof d.knowledgeUnitId === 'string' ? d.knowledgeUnitId : undefined,
-      examSetIds: Array.isArray(d.examSetIds) ? (d.examSetIds as string[]) : [],
-      mediaAssetId: typeof d.mediaAssetId === 'string' ? d.mediaAssetId : undefined,
-      activeVersionId: typeof d.activeVersionId === 'string' ? d.activeVersionId : undefined,
-      type: d.type as QuestionRecord['type'],
-      difficulty: (d.difficulty as QuestionRecord['difficulty']) || 'co_ban',
-      points: Number(d.points ?? 1),
-      prompt: String(d.prompt || ''),
-      hints: (d.hints as QuestionRecord['hints']) || { step1: '', step2: '', step3: '' },
-      payload: (d.payload as Record<string, unknown>) || {},
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (allQuestions) => onUpdate({ allQuestions }),
-  );
-
-  listenAll<MediaAssetRecord>(
-    SHARED_COLLECTIONS.mediaAssets,
-    300,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      questionId: typeof d.questionId === 'string' ? d.questionId : undefined,
-      title: String(d.title || ''),
-      altText: typeof d.altText === 'string' ? d.altText : undefined,
-      url: String(d.url || ''),
-      storagePath: typeof d.storagePath === 'string' ? d.storagePath : undefined,
-      mimeType: typeof d.mimeType === 'string' ? d.mimeType : undefined,
-      status: (d.status as ContentStatus) || 'published',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (allMediaAssets) => onUpdate({ allMediaAssets }),
-  );
-
-  listenAll<ReviewQueueRecord>(
-    SHARED_COLLECTIONS.reviewQueue,
-    500,
-    (id, d) => ({
-      id: String(d.id || id),
-      questionId: String(d.questionId || id),
-      subjectId: d.subjectId as SubjectId,
-      status: (d.status as ReviewQueueRecord['status']) || 'pending',
-      note: typeof d.note === 'string' ? d.note : undefined,
-      reviewerEmail: typeof d.reviewerEmail === 'string' ? d.reviewerEmail : undefined,
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (reviewQueue) => onUpdate({ reviewQueue }),
-  );
-
-  listenAll<ImportJobRecord>(
-    SHARED_COLLECTIONS.importJobs,
-    100,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      sourceDocumentId: typeof d.sourceDocumentId === 'string' ? d.sourceDocumentId : undefined,
-      targetExamSetId: typeof d.targetExamSetId === 'string' ? d.targetExamSetId : undefined,
-      createdBy: String(d.createdBy || ''),
-      importedCount: Number(d.importedCount ?? 0),
-      createdQuestionIds: Array.isArray(d.createdQuestionIds)
-        ? (d.createdQuestionIds as string[])
-        : [],
-      summary: typeof d.summary === 'string' ? d.summary : undefined,
-      status: (d.status as ImportJobRecord['status']) || 'completed',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (importJobs) =>
-      onUpdate({
-        importJobs: importJobs.sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
-      }),
-  );
-
-  listenAll<SourceDocumentRecord>(
-    SHARED_COLLECTIONS.sourceDocuments,
-    100,
-    (id, d) => ({
-      id: String(d.id || id),
-      subjectId: d.subjectId as SubjectId,
-      fileName: String(d.fileName || ''),
-      mimeType: typeof d.mimeType === 'string' ? d.mimeType : undefined,
-      fileSizeBytes: typeof d.fileSizeBytes === 'number' ? d.fileSizeBytes : undefined,
-      storagePath: typeof d.storagePath === 'string' ? d.storagePath : undefined,
-      downloadUrl: typeof d.downloadUrl === 'string' ? d.downloadUrl : undefined,
-      uploadedBy: String(d.uploadedBy || ''),
-      status: (d.status as SourceDocumentRecord['status']) || 'processed',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (sourceDocuments) =>
-      onUpdate({
-        sourceDocuments: sourceDocuments.sort((a, b) =>
-          b.createdAtIso.localeCompare(a.createdAtIso),
-        ),
-      }),
-  );
-
-  listenAll<AdminLogRecord>(
-    SHARED_COLLECTIONS.adminLogs,
-    200,
-    (id, d) => ({
-      id: String(d.id || id),
-      actorUid: String(d.actorUid || ''),
-      actorEmail: String(d.actorEmail || ''),
-      section: String(d.section || ''),
-      action: String(d.action || ''),
-      targetCollection: typeof d.targetCollection === 'string' ? d.targetCollection : undefined,
-      targetId: typeof d.targetId === 'string' ? d.targetId : undefined,
-      detail: String(d.detail || ''),
-      status: (d.status as AdminLogRecord['status']) || 'recorded',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (adminLogs) =>
-      onUpdate({
-        adminLogs: adminLogs.sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
-      }),
-  );
-
-  listenAll<BackupRecord>(
-    SHARED_COLLECTIONS.backups,
-    50,
-    (id, d) => ({
-      id: String(d.id || id),
-      createdBy: String(d.createdBy || ''),
-      label: String(d.label || ''),
-      totalQuestions: Number(d.totalQuestions ?? 0),
-      totalExamSets: Number(d.totalExamSets ?? 0),
-      totalTopics: Number(d.totalTopics ?? 0),
-      totalLessons: Number(d.totalLessons ?? 0),
-      status: (d.status as BackupRecord['status']) || 'completed',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (backups) =>
-      onUpdate({
-        backups: backups.sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
-      }),
-  );
-
-  listenAll<StudentAttemptRecord>(
-    SHARED_COLLECTIONS.studentAttempts,
-    200,
-    (id, d) => ({
-      id: String(d.id || id),
-      userId: String(d.userId || ''),
-      studentName: typeof d.studentName === 'string' ? d.studentName : undefined,
-      mode: (d.mode as StudentAttemptRecord['mode']) || 'exam',
-      studyMode: (d.studyMode as StudentAttemptRecord['studyMode']) || 'practice',
-      subjectId: d.subjectId as SubjectId,
-      targetId: String(d.targetId || ''),
-      targetTitle: String(d.targetTitle || ''),
-      questionIds: Array.isArray(d.questionIds) ? (d.questionIds as string[]) : [],
-      wrongQuestionIds: Array.isArray(d.wrongQuestionIds) ? (d.wrongQuestionIds as string[]) : [],
-      score: Number(d.score ?? 0),
-      maxScore: Number(d.maxScore ?? 0),
-      accuracyPercent: Number(d.accuracyPercent ?? 0),
-      elapsedSeconds: Number(d.elapsedSeconds ?? 0),
-      status: (d.status as StudentAttemptRecord['status']) || 'completed',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (studentAttempts) =>
-      onUpdate({
-        studentAttempts: studentAttempts.sort((a, b) =>
-          b.updatedAtIso.localeCompare(a.updatedAtIso),
-        ),
-      }),
-  );
-
-  listenAll<StudentAnswerRecord>(
-    SHARED_COLLECTIONS.studentAnswers,
-    300,
-    (id, d) => ({
-      id: String(d.id || id),
-      attemptId: String(d.attemptId || ''),
-      userId: String(d.userId || ''),
-      questionId: String(d.questionId || ''),
-      subjectId: d.subjectId as SubjectId,
-      answerPayload: (d.answerPayload as Record<string, unknown>) || {},
-      autoScore: Number(d.autoScore ?? 0),
-      maxPoints: Number(d.maxPoints ?? 0),
-      teacherEarnedPoints:
-        typeof d.teacherEarnedPoints === 'number' ? d.teacherEarnedPoints : undefined,
-      teacherFeedback: typeof d.teacherFeedback === 'string' ? d.teacherFeedback : undefined,
-      gradedBy: typeof d.gradedBy === 'string' ? d.gradedBy : undefined,
-      status: (d.status as StudentAnswerRecord['status']) || 'submitted',
-      createdAtIso: timestampToIso(d.createdAt),
-      updatedAtIso: timestampToIso(d.updatedAt),
-    }),
-    (studentAnswers) =>
-      onUpdate({
-        studentAnswers: studentAnswers.sort((a, b) =>
-          b.updatedAtIso.localeCompare(a.updatedAtIso),
-        ),
-      }),
-  );
+    adminCloudCache = { fetchedAtMs: Date.now(), data: fullData };
+    onUpdate(fullData);
+  })();
 
   return () => {
-    for (const u of unsubs) u();
+    cancelled = true;
   };
 }
 

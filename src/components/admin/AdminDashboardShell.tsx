@@ -36,6 +36,8 @@ import { MockExamTimerConfig } from '../../firebase/progressService';
 import {
   AdminCloudCollections,
   gradeStudentEssayAnswerInCloud,
+  invalidateAdminCollectionsCache,
+  invalidatePublishedCurriculumCache,
   saveAppSettingsToCloud,
   subscribeAdminCollections,
   syncHiddenBaselineIdsInCloud,
@@ -79,7 +81,7 @@ import { AdminQuestManagerSection } from './AdminQuestManagerSection';
 import { AdminMiniGameManagerSection } from './AdminMiniGameManagerSection';
 import { AdminSimulationsSection } from './AdminSimulationsSection';
 import { AdminStudentsSection } from './AdminStudentsSection';
-import { subscribeAllStudentEnrollments } from '../../firebase/studentAccessService';
+import { fetchPendingStudentCount } from '../../firebase/studentAccessService';
 
 interface AdminDashboardShellProps {
   sessions: SavedSession[];
@@ -169,32 +171,52 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
   onExitToStudentApp,
 }) => {
   const { user, isOwner, signOut } = useAuth();
-  const { appSettings } = useSharedCurriculum();
+  const { appSettings, lessons: sharedLessons } = useSharedCurriculum();
   const [activeSection, setActiveSection] = useState<AdminSectionId>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
   const [focusedQuestionId, setFocusedQuestionId] = useState<string | null>(null);
   const [adminCloud, setAdminCloud] = useState<AdminCloudCollections>(EMPTY_ADMIN_CLOUD);
+  const [adminCloudRefreshTick, setAdminCloudRefreshTick] = useState(0);
   const [cloudWriteState, setCloudWriteState] = useState<'idle' | 'saving' | 'error'>('idle');
   const [cloudWriteMessage, setCloudWriteMessage] = useState<string | null>(null);
   const [pendingStudentsCount, setPendingStudentsCount] = useState<number>(0);
 
   const actorEmail = user?.email ?? 'suongdinh1502@gmail.com';
 
-  // Live subscribe to ALL shared Cloud Firestore admin collections (no LocalStorage primary DB)
+  // Sections that manage their own dedicated Firestore collections and don't require the 15-collection CMS dump
+  const sectionNeedsCmsCloud =
+    activeSection !== 'students' &&
+    activeSection !== 'simulations' &&
+    activeSection !== 'quests' &&
+    activeSection !== 'minigames' &&
+    activeSection !== 'gamification';
+
+  // Quota-safe: 1-read pending student count for sidebar badge (replaces reading up to 500 student docs)
   useEffect(() => {
     if (!user || !user.emailVerified || !isOwner) return;
-    const unsubAdmin = subscribeAdminCollections((partial) => {
-      setAdminCloud((prev) => ({ ...prev, ...partial }));
-    });
-    const unsubStudents = subscribeAllStudentEnrollments((list) => {
-      setPendingStudentsCount(list.filter((s) => s.status === 'pending').length);
+    let active = true;
+    void fetchPendingStudentCount().then((cnt) => {
+      if (active) setPendingStudentsCount(cnt);
     });
     return () => {
-      unsubAdmin();
-      unsubStudents();
+      active = false;
     };
-  }, [isOwner, user]);
+  }, [activeSection, isOwner, user]);
+
+  // Quota-safe lazy one-time fetch of Admin CMS collections (cached 5 min, refreshed after CMS writes)
+  useEffect(() => {
+    if (!user || !user.emailVerified || !isOwner || !sectionNeedsCmsCloud) return;
+    const unsubAdmin = subscribeAdminCollections(
+      (partial) => {
+        setAdminCloud((prev) => ({ ...prev, ...partial }));
+      },
+      { forceRefresh: adminCloudRefreshTick > 0 },
+    );
+    return () => {
+      unsubAdmin();
+    };
+  }, [adminCloudRefreshTick, isOwner, sectionNeedsCmsCloud, user]);
 
   const { cms, data: effectiveData } = useMemo(
     () => buildEffectiveAdminDataFromCloud(adminCloud, appSettings),
@@ -514,6 +536,10 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         );
 
         await Promise.all(tasks);
+        // Bump appSettings updatedAt indirectly by invalidating local caches and refreshing Admin CMS snapshot
+        invalidateAdminCollectionsCache();
+        invalidatePublishedCurriculumCache();
+        setAdminCloudRefreshTick((t) => t + 1);
         setCloudWriteState('idle');
       } catch (err) {
         console.error('Cloud Firestore admin write failed:', err);
@@ -761,7 +787,9 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           {activeSection === 'moderation' && <AdminModerationSection {...commonProps} />}
           {activeSection === 'lessons' && <AdminLessonsSection {...commonProps} />}
           {activeSection === 'simulations' && (
-            <AdminSimulationsSection lessons={effectiveData.lessons} />
+            <AdminSimulationsSection
+              lessons={effectiveData.lessons.length > 0 ? effectiveData.lessons : sharedLessons}
+            />
           )}
           {activeSection === 'topics' && <AdminTopicsSection {...commonProps} />}
           {activeSection === 'knowledge_map' && <AdminKnowledgeMapSection {...commonProps} />}

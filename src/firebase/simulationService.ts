@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   query,
@@ -227,34 +228,99 @@ function mergeWithBuiltInSamples(
   return sortSimulations(Array.from(byId.values()));
 }
 
+const PUBLISHED_SIMS_CACHE_KEY = 'vqtt_cache_published_simulations_v1';
+const PUBLISHED_SIMS_TTL_MS = 15 * 60 * 1000; // 15 minutes
+let publishedSimsMemCache: { fetchedAtMs: number; items: MathSimulationMeta[] } | null = null;
+
+function readPublishedSimsCache(): MathSimulationMeta[] | null {
+  if (
+    publishedSimsMemCache &&
+    Date.now() - publishedSimsMemCache.fetchedAtMs < PUBLISHED_SIMS_TTL_MS
+  ) {
+    return publishedSimsMemCache.items;
+  }
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(PUBLISHED_SIMS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { fetchedAtMs: number; items: MathSimulationMeta[] };
+    if (
+      parsed &&
+      Array.isArray(parsed.items) &&
+      Date.now() - parsed.fetchedAtMs < PUBLISHED_SIMS_TTL_MS
+    ) {
+      publishedSimsMemCache = parsed;
+      return parsed.items;
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
+function writePublishedSimsCache(items: MathSimulationMeta[]): void {
+  const entry = { fetchedAtMs: Date.now(), items };
+  publishedSimsMemCache = entry;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PUBLISHED_SIMS_CACHE_KEY, JSON.stringify(entry));
+  } catch {
+    // Ignore
+  }
+}
+
+export function invalidatePublishedSimulationsCache(): void {
+  publishedSimsMemCache = null;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(PUBLISHED_SIMS_CACHE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
 /**
- * Subscribe to published simulations for students (quota-safe bounded list query).
- * Merges bundled starter sample seamlessly if Cloud doesn't already override it.
+ * Quota-safe cached loader for published simulations across all subjects (15-min TTL).
+ * Merges bundled starter samples seamlessly if Cloud doesn't already override them.
  */
 export function subscribePublishedSimulations(
   subjectId: SubjectId,
   onData: (items: MathSimulationMeta[]) => void,
 ): () => void {
+  let cancelled = false;
+  const cached = readPublishedSimsCache();
+  if (cached) {
+    onData(mergeWithBuiltInSamples(cached, subjectId, true));
+    return () => {
+      cancelled = true;
+    };
+  }
+
   const q = query(
     collection(db, 'mathSimulations'),
     where('status', '==', 'published'),
     limit(200),
   );
 
-  return onSnapshot(
-    q,
-    (snapshot) => {
+  void getDocs(q)
+    .then((snapshot) => {
+      if (cancelled) return;
       const cloudItems = snapshot.docs.map((d) =>
         mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
       );
+      writePublishedSimsCache(cloudItems);
       onData(mergeWithBuiltInSamples(cloudItems, subjectId, true));
-    },
-    (error) => {
+    })
+    .catch((error) => {
+      if (cancelled) return;
       console.warn('subscribePublishedSimulations fallback:', error);
-      // Graceful fallback to built-in starter sample if network/rules temporarily fail
+      // Graceful fallback to built-in starter sample if network/quota temporarily fails
       onData(mergeWithBuiltInSamples([], subjectId, true));
-    },
-  );
+    });
+
+  return () => {
+    cancelled = true;
+  };
 }
 
 /**
@@ -427,6 +493,7 @@ export async function saveSimulationWithBody(input: SaveSimulationInput): Promis
     }
 
     await batch.commit();
+    invalidatePublishedSimulationsCache();
 
     if (input.htmlContent !== undefined) {
       simulationBodyCache.set(safeId, input.htmlContent);
@@ -453,6 +520,7 @@ export async function updateSimulationStatus(
     batch.update(doc(db, 'mathSimulations', simId), { status, updatedAt: now });
     batch.update(doc(db, 'mathSimulationBodies', simId), { status, updatedAt: now });
     await batch.commit();
+    invalidatePublishedSimulationsCache();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `mathSimulations/${simId}`);
   }
@@ -467,6 +535,7 @@ export async function deleteSimulationFromCloud(simId: string): Promise<void> {
     batch.delete(doc(db, 'mathSimulations', simId));
     batch.delete(doc(db, 'mathSimulationBodies', simId));
     await batch.commit();
+    invalidatePublishedSimulationsCache();
     simulationBodyCache.delete(simId);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `mathSimulations/${simId}`);

@@ -5,7 +5,6 @@ import {
   getDoc,
   getDocs,
   limit,
-  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -73,51 +72,124 @@ function mapDocToMiniGameConfig(
   };
 }
 
+const MINIGAME_CACHE_KEY = 'vqtt_cache_published_minigames_v1';
+const MINIGAME_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+let adminMiniGameMemCache: { fetchedAtMs: number; data: MiniGameConfigRecord[] } | null = null;
+
+export function invalidateMiniGameConfigCache(): void {
+  adminMiniGameMemCache = null;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(MINIGAME_CACHE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
 /**
- * Subscribes to published Mini Game configurations for all students across devices.
+ * Quota-safe cached loader for published Mini Game configurations.
  */
 export function subscribePublishedMiniGameConfigs(
   onUpdate: (configs: MiniGameConfigRecord[]) => void,
 ): Unsubscribe {
+  let cancelled = false;
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(MINIGAME_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { fetchedAtMs: number; data: MiniGameConfigRecord[] };
+        if (
+          parsed &&
+          Array.isArray(parsed.data) &&
+          Date.now() - parsed.fetchedAtMs < MINIGAME_CACHE_TTL_MS
+        ) {
+          onUpdate(parsed.data);
+          return () => {
+            cancelled = true;
+          };
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
   const q = query(
     collection(db, MINIGAME_COLLECTIONS.configs),
     where('status', '==', 'published'),
     limit(150),
   );
-  return onSnapshot(
-    q,
-    (snap) => {
+  void getDocs(q)
+    .then((snap) => {
+      if (cancelled) return;
       const list = snap.docs
         .map((d) => mapDocToMiniGameConfig(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(
+            MINIGAME_CACHE_KEY,
+            JSON.stringify({ fetchedAtMs: Date.now(), data: list }),
+          );
+        } catch {
+          // Ignore
+        }
+      }
       onUpdate(list);
-    },
-    (err) => {
-      console.warn('MiniGameConfigs snapshot fallback to defaults:', err.message);
+    })
+    .catch((err) => {
+      if (cancelled) return;
+      console.warn(
+        'MiniGameConfigs fetch fallback to defaults:',
+        err instanceof Error ? err.message : err,
+      );
       onUpdate([]);
-    },
-  );
+    });
+
+  return () => {
+    cancelled = true;
+  };
 }
 
 /**
- * Owner-only subscription to ALL Mini Game configs (published, draft, archived).
+ * Quota-safe cached loader for Owner-visible Mini Game configs.
  */
 export function subscribeAdminMiniGameConfigs(
   onUpdate: (configs: MiniGameConfigRecord[]) => void,
 ): Unsubscribe {
+  let cancelled = false;
+  if (
+    adminMiniGameMemCache &&
+    Date.now() - adminMiniGameMemCache.fetchedAtMs < MINIGAME_CACHE_TTL_MS
+  ) {
+    onUpdate(adminMiniGameMemCache.data);
+    return () => {
+      cancelled = true;
+    };
+  }
+
   const q = query(collection(db, MINIGAME_COLLECTIONS.configs), limit(250));
-  return onSnapshot(
-    q,
-    (snap) => {
+  void getDocs(q)
+    .then((snap) => {
+      if (cancelled) return;
       const list = snap.docs
         .map((d) => mapDocToMiniGameConfig(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
+      adminMiniGameMemCache = { fetchedAtMs: Date.now(), data: list };
       onUpdate(list);
-    },
-    (err) => {
-      handleFirestoreError(err, OperationType.LIST, MINIGAME_COLLECTIONS.configs);
-    },
-  );
+    })
+    .catch((err) => {
+      if (cancelled) return;
+      console.warn(
+        'Admin MiniGameConfigs fetch warning:',
+        err instanceof Error ? err.message : err,
+      );
+      onUpdate([]);
+    });
+
+  return () => {
+    cancelled = true;
+  };
 }
 
 /**
@@ -178,6 +250,7 @@ export async function saveMiniGameConfigToCloud(
       });
     }
 
+    invalidateMiniGameConfigCache();
     await writeAdminLogDoc({
       section: 'Quản lý Mini Game',
       action: snap.exists() ? 'Cập nhật cấu hình Mini Game' : 'Tạo cấu hình Mini Game',
@@ -196,6 +269,7 @@ export async function deleteMiniGameConfigInCloud(configId: string): Promise<voi
   const safeId = sanitizeRewardEventId(configId).slice(0, 120);
   try {
     await deleteDoc(doc(db, MINIGAME_COLLECTIONS.configs, safeId));
+    invalidateMiniGameConfigCache();
     await writeAdminLogDoc({
       section: 'Quản lý Mini Game',
       action: 'Xóa cấu hình Mini Game',

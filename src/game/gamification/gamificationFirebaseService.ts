@@ -4,7 +4,6 @@ import {
   getDoc,
   getDocs,
   limit,
-  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -43,17 +42,67 @@ function tsToIso(val: unknown): string {
   return new Date().toISOString();
 }
 
+const GAMIFICATION_CONFIG_TTL_MS = 30 * 60 * 1000; // 30 minutes
+
+function readGamificationCache<T>(key: string): T | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { fetchedAtMs: number; data: T };
+    if (
+      parsed &&
+      typeof parsed.fetchedAtMs === 'number' &&
+      Date.now() - parsed.fetchedAtMs < GAMIFICATION_CONFIG_TTL_MS
+    ) {
+      return parsed.data;
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
+function writeGamificationCache<T>(key: string, data: T): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify({ fetchedAtMs: Date.now(), data }));
+  } catch {
+    // Ignore
+  }
+}
+
+export function invalidateGamificationConfigCache(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem('vqtt_cache_reward_settings_v1');
+    window.localStorage.removeItem('vqtt_cache_level_defs_v1');
+    window.localStorage.removeItem('vqtt_cache_ach_defs_v1');
+  } catch {
+    // Ignore
+  }
+}
+
 /**
- * Subscribe to published global RewardSettings so every student device
- * automatically uses the Owner's live XP amounts, caps, and toggles.
+ * Quota-safe cached loader for published global RewardSettings (1 read per 30 min).
  */
 export function subscribePublishedRewardSettings(
   onUpdate: (settings: RewardSettingsRecord | null) => void,
 ): Unsubscribe {
-  const ref = doc(db, GAMIFICATION_COLLECTIONS.rewardSettings, 'global');
-  return onSnapshot(
-    ref,
-    (snap) => {
+  let cancelled = false;
+  const cached = readGamificationCache<RewardSettingsRecord | null>(
+    'vqtt_cache_reward_settings_v1',
+  );
+  if (cached !== null) {
+    onUpdate(cached);
+    return () => {
+      cancelled = true;
+    };
+  }
+
+  void getDoc(doc(db, GAMIFICATION_COLLECTIONS.rewardSettings, 'global'))
+    .then((snap) => {
+      if (cancelled) return;
       if (!snap.exists()) {
         onUpdate(null);
         return;
@@ -63,7 +112,7 @@ export function subscribePublishedRewardSettings(
         onUpdate(null);
         return;
       }
-      onUpdate({
+      const mapped: RewardSettingsRecord = {
         id: String(d.id ?? 'global'),
         enabled: Boolean(d.enabled),
         xpRewards: d.xpRewards,
@@ -73,28 +122,47 @@ export function subscribePublishedRewardSettings(
         dailyXpCap: Number(d.dailyXpCap ?? 1500),
         status: d.status,
         updatedAtIso: tsToIso(d.updatedAt),
-      });
-    },
-    (err) => {
-      console.warn('RewardSettings snapshot fallback to defaults:', err.message);
+      };
+      writeGamificationCache('vqtt_cache_reward_settings_v1', mapped);
+      onUpdate(mapped);
+    })
+    .catch((err) => {
+      if (cancelled) return;
+      console.warn(
+        'RewardSettings fetch fallback to defaults:',
+        err instanceof Error ? err.message : err,
+      );
       onUpdate(null);
-    },
-  );
+    });
+
+  return () => {
+    cancelled = true;
+  };
 }
 
 /**
- * Subscribe to published 8-level definitions.
+ * Quota-safe cached loader for published level definitions.
  */
 export function subscribePublishedLevelDefinitions(
   onUpdate: (levels: LevelDefinitionRecord[]) => void,
 ): Unsubscribe {
+  let cancelled = false;
+  const cached = readGamificationCache<LevelDefinitionRecord[]>('vqtt_cache_level_defs_v1');
+  if (cached) {
+    onUpdate(cached);
+    return () => {
+      cancelled = true;
+    };
+  }
+
   const q = query(
     collection(db, GAMIFICATION_COLLECTIONS.levelDefinitions),
     where('status', '==', 'published'),
+    limit(30),
   );
-  return onSnapshot(
-    q,
-    (snap) => {
+  void getDocs(q)
+    .then((snap) => {
+      if (cancelled) return;
       const list: LevelDefinitionRecord[] = snap.docs.map((d) => {
         const data = d.data();
         return {
@@ -112,28 +180,48 @@ export function subscribePublishedLevelDefinitions(
           updatedAtIso: tsToIso(data.updatedAt),
         };
       });
+      writeGamificationCache('vqtt_cache_level_defs_v1', list);
       onUpdate(list);
-    },
-    (err) => {
-      console.warn('LevelDefinitions snapshot fallback to defaults:', err.message);
+    })
+    .catch((err) => {
+      if (cancelled) return;
+      console.warn(
+        'LevelDefinitions fetch fallback to defaults:',
+        err instanceof Error ? err.message : err,
+      );
       onUpdate([]);
-    },
-  );
+    });
+
+  return () => {
+    cancelled = true;
+  };
 }
 
 /**
- * Subscribe to published achievement definitions.
+ * Quota-safe cached loader for published achievement definitions.
  */
 export function subscribePublishedAchievementDefinitions(
   onUpdate: (achievements: AchievementDefinitionRecord[]) => void,
 ): Unsubscribe {
+  let cancelled = false;
+  const cached = readGamificationCache<AchievementDefinitionRecord[]>(
+    'vqtt_cache_ach_defs_v1',
+  );
+  if (cached) {
+    onUpdate(cached);
+    return () => {
+      cancelled = true;
+    };
+  }
+
   const q = query(
     collection(db, GAMIFICATION_COLLECTIONS.achievementDefinitions),
     where('status', '==', 'published'),
+    limit(100),
   );
-  return onSnapshot(
-    q,
-    (snap) => {
+  void getDocs(q)
+    .then((snap) => {
+      if (cancelled) return;
       const list: AchievementDefinitionRecord[] = snap.docs.map((d) => {
         const data = d.data();
         return {
@@ -159,13 +247,21 @@ export function subscribePublishedAchievementDefinitions(
         };
       });
       list.sort((a, b) => a.order - b.order);
+      writeGamificationCache('vqtt_cache_ach_defs_v1', list);
       onUpdate(list);
-    },
-    (err) => {
-      console.warn('AchievementDefinitions snapshot fallback to defaults:', err.message);
+    })
+    .catch((err) => {
+      if (cancelled) return;
+      console.warn(
+        'AchievementDefinitions fetch fallback to defaults:',
+        err instanceof Error ? err.message : err,
+      );
       onUpdate([]);
-    },
-  );
+    });
+
+  return () => {
+    cancelled = true;
+  };
 }
 
 /**
@@ -198,6 +294,7 @@ export async function saveRewardSettingsToCloud(
         createdAt: serverTimestamp(),
       });
     }
+    invalidateGamificationConfigCache();
     await writeAdminLogDoc({
       section: 'Cài đặt Gamification',
       action: 'Cập nhật cấu hình XP & Phần thưởng',
@@ -240,6 +337,7 @@ export async function saveLevelDefinitionToCloud(
     } else {
       await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
     }
+    invalidateGamificationConfigCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `levelDefinitions/${safeId}`);
   }
@@ -281,6 +379,7 @@ export async function saveAchievementDefinitionToCloud(
     } else {
       await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
     }
+    invalidateGamificationConfigCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `achievementDefinitions/${safeId}`);
   }

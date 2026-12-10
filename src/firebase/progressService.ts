@@ -11,7 +11,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from './config';
+import { auth, db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
 import { SavedSession, SubjectId } from '../types/curriculum';
 
 const LOCAL_SESSIONS_KEY = 'vqtt_sessions_v1';
@@ -180,6 +180,10 @@ export async function syncSessionToCloud(
     }
     return true;
   } catch (error) {
+    if (isQuotaExceededError(error)) {
+      console.warn('Firestore daily quota reached; session saved locally.');
+      return false;
+    }
     handleFirestoreError(
       error,
       isExistingCloudDoc ? OperationType.UPDATE : OperationType.CREATE,
@@ -212,6 +216,10 @@ export async function syncMasteryToCloud(
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
+    if (isQuotaExceededError(error)) {
+      console.warn('Firestore daily quota reached; mastery saved locally.');
+      return;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
@@ -252,6 +260,10 @@ export async function fetchCloudSessions(): Promise<Partial<SavedSession>[]> {
       };
     });
   } catch (error) {
+    if (isQuotaExceededError(error)) {
+      console.warn('Firestore daily quota reached; using local sessions.');
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
@@ -265,6 +277,10 @@ export async function deleteCloudDraftSession(sessionId: string): Promise<void> 
   try {
     await deleteDoc(doc(db, 'users', uid, 'progress', safeId));
   } catch (error) {
+    if (isQuotaExceededError(error)) {
+      console.warn('Firestore daily quota reached; draft deleted locally.');
+      return;
+    }
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }

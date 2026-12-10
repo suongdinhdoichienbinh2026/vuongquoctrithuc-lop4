@@ -31,6 +31,7 @@ import {
   OWNER_EMAIL,
   OperationType,
   handleFirestoreError,
+  isQuotaExceededError,
   testConnection,
   ConnectionState,
 } from './config';
@@ -228,14 +229,79 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const ensureUserProfile = useCallback(
-    async (firebaseUser: User, role: 'owner' | 'student', preferredName?: string) => {
+    async (
+      firebaseUser: User,
+      role: 'owner' | 'student',
+      preferredName?: string,
+      forceRefresh = false,
+    ) => {
       const uid = firebaseUser.uid;
+      const cacheKey = `vqtt_user_profile_cache_v1_${uid}`;
+      const PROFILE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+
+      const readCachedProfile = (): UserProfileRecord | null => {
+        if (typeof window === 'undefined') return null;
+        try {
+          const raw = window.localStorage.getItem(cacheKey);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw) as {
+            fetchedAtMs: number;
+            data: UserProfileRecord;
+          };
+          if (parsed && parsed.data && parsed.data.uid === uid) {
+            return parsed.data;
+          }
+        } catch {
+          // Ignore storage errors
+        }
+        return null;
+      };
+
+      const writeCachedProfile = (rec: UserProfileRecord) => {
+        if (typeof window === 'undefined') return;
+        try {
+          window.localStorage.setItem(
+            cacheKey,
+            JSON.stringify({ fetchedAtMs: Date.now(), data: rec }),
+          );
+        } catch {
+          // Ignore storage errors
+        }
+      };
+
+      if (!forceRefresh && typeof window !== 'undefined') {
+        try {
+          const raw = window.localStorage.getItem(cacheKey);
+          if (raw) {
+            const parsed = JSON.parse(raw) as {
+              fetchedAtMs: number;
+              data: UserProfileRecord;
+            };
+            if (
+              parsed?.data?.uid === uid &&
+              Date.now() - parsed.fetchedAtMs < PROFILE_CACHE_TTL_MS
+            ) {
+              setProfile(parsed.data);
+              return;
+            }
+          }
+        } catch {
+          // Ignore
+        }
+      }
+
+      const fallbackDisplayName = (
+        preferredName ||
+        firebaseUser.displayName ||
+        (role === 'owner' ? 'Chủ sở hữu' : 'Học sinh lớp 4')
+      ).slice(0, 100);
+
       const userRef = doc(db, 'users', uid);
       try {
         const snap = await getDoc(userRef);
         if (snap.exists()) {
           const data = snap.data();
-          setProfile({
+          const loaded: UserProfileRecord = {
             uid,
             displayName: String(
               data.displayName || preferredName || firebaseUser.displayName || 'Học sinh',
@@ -248,16 +314,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               typeof data.completedSessions === 'number' ? data.completedSessions : 0,
             perfectSessions:
               typeof data.perfectSessions === 'number' ? data.perfectSessions : 0,
-          });
+          };
+          writeCachedProfile(loaded);
+          setProfile(loaded);
         } else {
-          const displayName = (
-            preferredName ||
-            firebaseUser.displayName ||
-            (role === 'owner' ? 'Chủ sở hữu' : 'Học sinh lớp 4')
-          ).slice(0, 100);
           const payload: Record<string, unknown> = {
             uid,
-            displayName,
+            displayName: fallbackDisplayName,
             role,
             gradeLevel: 4,
             totalXp: 0,
@@ -270,18 +333,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             payload.photoUrl = firebaseUser.photoURL;
           }
           await setDoc(userRef, payload);
-          setProfile({
+          const created: UserProfileRecord = {
             uid,
-            displayName,
+            displayName: fallbackDisplayName,
             photoUrl: typeof payload.photoUrl === 'string' ? payload.photoUrl : undefined,
             role,
             gradeLevel: 4,
             totalXp: 0,
             completedSessions: 0,
             perfectSessions: 0,
-          });
+          };
+          writeCachedProfile(created);
+          setProfile(created);
         }
       } catch (error) {
+        if (isQuotaExceededError(error)) {
+          const fallbackProfile: UserProfileRecord = readCachedProfile() ?? {
+            uid,
+            displayName: fallbackDisplayName,
+            photoUrl:
+              firebaseUser.photoURL && firebaseUser.photoURL.length <= 500
+                ? firebaseUser.photoURL
+                : undefined,
+            role,
+            gradeLevel: 4,
+            totalXp: 0,
+            completedSessions: 0,
+            perfectSessions: 0,
+          };
+          setProfile(fallbackProfile);
+          console.warn(
+            'Firestore daily quota reached; using cached/fallback user profile until quota resets.',
+          );
+          return;
+        }
         handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
       }
     },
@@ -654,6 +739,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         auth.currentUser,
         isOwner ? 'owner' : 'student',
         enrollment?.studentName,
+        true,
       );
     }
   }, [enrollment?.studentName, ensureUserProfile, isOwner]);
@@ -701,6 +787,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const nextCompleted = profile.completedSessions + 1;
       const nextPerfect = profile.perfectSessions + (isPerfect ? 1 : 0);
       const userRef = doc(db, 'users', user.uid);
+      const nextProfile: UserProfileRecord = {
+        ...profile,
+        totalXp: nextXp,
+        completedSessions: nextCompleted,
+        perfectSessions: nextPerfect,
+      };
       try {
         await updateDoc(userRef, {
           totalXp: nextXp,
@@ -708,13 +800,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           perfectSessions: nextPerfect,
           updatedAt: serverTimestamp(),
         });
-        setProfile({
-          ...profile,
-          totalXp: nextXp,
-          completedSessions: nextCompleted,
-          perfectSessions: nextPerfect,
-        });
+        setProfile(nextProfile);
+        if (typeof window !== 'undefined') {
+          try {
+            window.localStorage.setItem(
+              `vqtt_user_profile_cache_v1_${user.uid}`,
+              JSON.stringify({ fetchedAtMs: Date.now(), data: nextProfile }),
+            );
+          } catch {
+            // Ignore
+          }
+        }
       } catch (error) {
+        if (isQuotaExceededError(error)) {
+          setProfile(nextProfile);
+          console.warn(
+            'Firestore daily quota reached; learner stats saved locally until quota resets.',
+          );
+          return;
+        }
         handleFirestoreError(error, OperationType.UPDATE, `users/${user.uid}`);
       }
     },

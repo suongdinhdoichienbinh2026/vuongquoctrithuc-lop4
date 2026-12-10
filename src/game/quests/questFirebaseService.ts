@@ -67,51 +67,124 @@ function mapDocToQuestDefinition(
   };
 }
 
+const QUEST_CACHE_KEY = 'vqtt_cache_published_quests_v1';
+const QUEST_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+let adminQuestsMemCache: { fetchedAtMs: number; data: QuestDefinitionRecord[] } | null = null;
+
+export function invalidateQuestDefinitionCache(): void {
+  adminQuestsMemCache = null;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(QUEST_CACHE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
 /**
- * Subscribe to all published quest definitions for students on every device.
+ * Quota-safe cached loader for published quest definitions.
  */
 export function subscribePublishedQuestDefinitions(
   onUpdate: (quests: QuestDefinitionRecord[]) => void,
 ): Unsubscribe {
+  let cancelled = false;
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(QUEST_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { fetchedAtMs: number; data: QuestDefinitionRecord[] };
+        if (
+          parsed &&
+          Array.isArray(parsed.data) &&
+          Date.now() - parsed.fetchedAtMs < QUEST_CACHE_TTL_MS
+        ) {
+          onUpdate(parsed.data);
+          return () => {
+            cancelled = true;
+          };
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
   const q = query(
     collection(db, QUEST_COLLECTIONS.questDefinitions),
     where('status', '==', 'published'),
-    limit(200),
+    limit(150),
   );
-  return onSnapshot(
-    q,
-    (snap) => {
+  void getDocs(q)
+    .then((snap) => {
+      if (cancelled) return;
       const list = snap.docs
         .map((d) => mapDocToQuestDefinition(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(
+            QUEST_CACHE_KEY,
+            JSON.stringify({ fetchedAtMs: Date.now(), data: list }),
+          );
+        } catch {
+          // Ignore
+        }
+      }
       onUpdate(list);
-    },
-    (err) => {
-      console.warn('QuestDefinitions snapshot fallback to defaults:', err.message);
+    })
+    .catch((err) => {
+      if (cancelled) return;
+      console.warn(
+        'QuestDefinitions fetch fallback to defaults:',
+        err instanceof Error ? err.message : err,
+      );
       onUpdate([]);
-    },
-  );
+    });
+
+  return () => {
+    cancelled = true;
+  };
 }
 
 /**
- * Owner-only subscription to ALL quest definitions (published, draft, archived).
+ * Quota-safe cached loader for Owner-visible quest definitions (published, draft, archived).
  */
 export function subscribeAdminQuestDefinitions(
   onUpdate: (quests: QuestDefinitionRecord[]) => void,
 ): Unsubscribe {
-  const q = query(collection(db, QUEST_COLLECTIONS.questDefinitions), limit(300));
-  return onSnapshot(
-    q,
-    (snap) => {
+  let cancelled = false;
+  if (
+    adminQuestsMemCache &&
+    Date.now() - adminQuestsMemCache.fetchedAtMs < QUEST_CACHE_TTL_MS
+  ) {
+    onUpdate(adminQuestsMemCache.data);
+    return () => {
+      cancelled = true;
+    };
+  }
+
+  const q = query(collection(db, QUEST_COLLECTIONS.questDefinitions), limit(250));
+  void getDocs(q)
+    .then((snap) => {
+      if (cancelled) return;
       const list = snap.docs
         .map((d) => mapDocToQuestDefinition(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
+      adminQuestsMemCache = { fetchedAtMs: Date.now(), data: list };
       onUpdate(list);
-    },
-    (err) => {
-      handleFirestoreError(err, OperationType.LIST, QUEST_COLLECTIONS.questDefinitions);
-    },
-  );
+    })
+    .catch((err) => {
+      if (cancelled) return;
+      console.warn(
+        'Admin QuestDefinitions fetch warning:',
+        err instanceof Error ? err.message : err,
+      );
+      onUpdate([]);
+    });
+
+  return () => {
+    cancelled = true;
+  };
 }
 
 /**
@@ -162,6 +235,7 @@ export async function saveQuestDefinitionToCloud(
       await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
     }
 
+    invalidateQuestDefinitionCache();
     await writeAdminLogDoc({
       section: 'Quản lý Nhiệm vụ',
       action: snap.exists() ? 'Cập nhật nhiệm vụ' : 'Tạo nhiệm vụ mới',
@@ -188,6 +262,7 @@ export async function deleteQuestDefinitionInCloud(
   const ref = doc(db, QUEST_COLLECTIONS.questDefinitions, safeId);
   try {
     await deleteDoc(ref);
+    invalidateQuestDefinitionCache();
     await writeAdminLogDoc({
       section: 'Quản lý Nhiệm vụ',
       action: 'Xóa nhiệm vụ tùy chỉnh',

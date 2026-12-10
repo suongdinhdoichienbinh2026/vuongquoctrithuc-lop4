@@ -265,6 +265,14 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
     async (cfg: MiniGameConfigRecord) => {
       if (!isOwner) return;
       await saveMiniGameConfigToCloud(cfg);
+      setCloudAdminConfigs((prev) => {
+        const filtered = prev.filter((c) => c.configId !== cfg.configId);
+        return [...filtered, cfg];
+      });
+      setCloudPublishedConfigs((prev) => {
+        const filtered = prev.filter((c) => c.configId !== cfg.configId);
+        return cfg.status === 'published' ? [...filtered, cfg] : filtered;
+      });
     },
     [isOwner],
   );
@@ -273,6 +281,8 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
     async (configId: string) => {
       if (!isOwner) return;
       await deleteMiniGameConfigInCloud(configId);
+      setCloudAdminConfigs((prev) => prev.filter((c) => c.configId !== configId));
+      setCloudPublishedConfigs((prev) => prev.filter((c) => c.configId !== configId));
     },
     [isOwner],
   );

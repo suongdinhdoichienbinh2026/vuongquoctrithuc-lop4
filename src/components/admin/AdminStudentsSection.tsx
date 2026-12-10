@@ -22,6 +22,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/authContext';
+import { getFirebaseProjectInfo } from '../../firebase/config';
 import {
   buildApprovalEmailPreview,
   computeOneYearExpiryDate,
@@ -107,6 +108,8 @@ function formatDateTimeVi(iso?: string): string {
 
 export const AdminStudentsSection: React.FC = () => {
   const {
+    user,
+    isOwner,
     hasGmailSendToken,
     getGmailAccessToken,
     clearGmailAccessToken,
@@ -116,6 +119,14 @@ export const AdminStudentsSection: React.FC = () => {
   const [subTab, setSubTab] = useState<StudentSubTab>('enrollments');
   const [enrollments, setEnrollments] = useState<StudentEnrollmentRecord[]>([]);
   const [whitelist, setWhitelist] = useState<StudentWhitelistRecord[]>([]);
+  const [enrollLoaded, setEnrollLoaded] = useState(false);
+  const [wlLoaded, setWlLoaded] = useState(false);
+  const [cloudLoadError, setCloudLoadError] = useState<{
+    isQuota: boolean;
+    isPermission: boolean;
+    message: string;
+  } | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [classFilter, setClassFilter] = useState<string>('all');
   const [searchText, setSearchText] = useState('');
@@ -161,14 +172,52 @@ export const AdminStudentsSection: React.FC = () => {
   } | null>(null);
   const [bulkModalError, setBulkModalError] = useState<string | null>(null);
 
+  const firebaseInfo = useMemo(() => getFirebaseProjectInfo(), []);
+  const firebaseConsoleDataUrl = `https://console.firebase.google.com/project/${firebaseInfo.projectId}/firestore/databases/${firebaseInfo.databaseId}/data`;
+  const firebaseConsoleUpgradeUrl = `${firebaseConsoleDataUrl}?openUpgradeDialog=true`;
+
   useEffect(() => {
-    const unsubEnroll = subscribeAllStudentEnrollments(setEnrollments);
-    const unsubWl = subscribeAllStudentWhitelist(setWhitelist);
+    if (!user || !isOwner) return;
+    setEnrollLoaded(false);
+    setWlLoaded(false);
+    setCloudLoadError(null);
+
+    const handleSubError = (err: Error) => {
+      const msg = err?.message || String(err);
+      const lower = msg.toLowerCase();
+      setCloudLoadError({
+        isQuota:
+          lower.includes('quota') ||
+          lower.includes('resource-exhausted') ||
+          lower.includes('resource_exhausted'),
+        isPermission:
+          lower.includes('permission') ||
+          lower.includes('missing or insufficient permissions'),
+        message: msg,
+      });
+      setEnrollLoaded(true);
+      setWlLoaded(true);
+    };
+
+    const unsubEnroll = subscribeAllStudentEnrollments((rows) => {
+      setEnrollments(rows);
+      setEnrollLoaded(true);
+      setCloudLoadError(null);
+    }, handleSubError);
+
+    const unsubWl = subscribeAllStudentWhitelist((rows) => {
+      setWhitelist(rows);
+      setWlLoaded(true);
+      setCloudLoadError(null);
+    }, handleSubError);
+
     return () => {
       unsubEnroll();
       unsubWl();
     };
-  }, []);
+  }, [isOwner, reloadNonce, user]);
+
+  const isLoadingCloud = !enrollLoaded || !wlLoaded;
 
   const enrolledEmailSet = useMemo(() => {
     const map = new Map<string, StudentEnrollmentRecord>();
@@ -882,6 +931,56 @@ export const AdminStudentsSection: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Cloud Read Error Diagnostic Banner (Prevents false "0 students" alarm) */}
+      {cloudLoadError && (
+        <div
+          role="alert"
+          className="rounded-2xl border-2 border-rose-300 bg-rose-50 px-5 py-4 space-y-2.5 text-rose-950"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-display text-sm sm:text-base font-extrabold">
+                  {cloudLoadError.isQuota
+                    ? 'Dữ liệu học sinh KHÔNG bị mất — Firestore đã hết hạn mức đọc miễn phí hôm nay'
+                    : cloudLoadError.isPermission
+                      ? 'Không có quyền đọc danh sách học sinh từ Firestore'
+                      : 'Không thể tải danh sách học sinh từ Cloud Firestore'}
+                </p>
+                <p className="text-xs sm:text-sm text-rose-900 leading-relaxed">
+                  {cloudLoadError.isQuota
+                    ? 'Hạn mức đọc miễn phí mỗi ngày của Firestore sẽ tự động đặt lại vào 14:00–15:00 (giờ Việt Nam). Toàn bộ hồ sơ học sinh vẫn được lưu an toàn trên Cloud.'
+                    : `Chi tiết lỗi: ${cloudLoadError.message}`}
+                </p>
+                <p className="text-[11px] font-mono text-rose-800/90 break-all">
+                  Database: {firebaseInfo.projectId} / {firebaseInfo.databaseId}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setReloadNonce((n) => n + 1)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Thử tải lại</span>
+              </button>
+              <a
+                href={cloudLoadError.isQuota ? firebaseConsoleUpgradeUrl : firebaseConsoleDataUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-rose-300 hover:bg-rose-100 text-rose-900 text-xs font-bold"
+              >
+                <span>Mở Firebase Console</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* KPI Summary Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <button
@@ -1157,7 +1256,27 @@ export const AdminStudentsSection: React.FC = () => {
             </div>
           </div>
 
-          {filteredStudents.length === 0 ? (
+          {isLoadingCloud ? (
+            <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
+              <Clock className="w-8 h-8 text-sky-500 mx-auto animate-pulse" />
+              <p className="text-base font-bold text-slate-800">
+                Đang tải danh sách học sinh từ Cloud...
+              </p>
+              <p className="text-sm text-slate-500 max-w-md mx-auto">
+                Vui lòng chờ giây lát để hệ thống đồng bộ dữ liệu từ Firestore.
+              </p>
+            </div>
+          ) : cloudLoadError ? (
+            <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-10 text-center space-y-2.5">
+              <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
+              <p className="text-base font-bold text-rose-950">
+                Chưa tải được dữ liệu từ Cloud (dữ liệu gốc không bị xóa)
+              </p>
+              <p className="text-sm text-rose-800 max-w-md mx-auto">
+                Xem thông báo lỗi màu đỏ phía trên để biết nguyên nhân cụ thể hoặc bấm thử tải lại.
+              </p>
+            </div>
+          ) : filteredStudents.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
               <Users className="w-8 h-8 text-slate-400 mx-auto" />
               <p className="text-base font-bold text-slate-800">
