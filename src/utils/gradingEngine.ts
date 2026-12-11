@@ -110,10 +110,22 @@ export function shuffleQuestionIdsPreservingParts(
 ): string[] {
   if (questionIds.length <= 1) return [...questionIds];
 
+  // Keep listening questions (tied to an audio recording track) in strict original order
+  // so Questions 1..5 always match the exact sequence spoken in the audio file.
+  const listeningIds: string[] = [];
+  const otherIds: string[] = [];
+  for (const id of questionIds) {
+    if (questionMap[id]?.audioUrl) {
+      listeningIds.push(id);
+    } else {
+      otherIds.push(id);
+    }
+  }
+
   const partBuckets = new Map<number, string[]>();
   const nonPartIds: string[] = [];
 
-  for (const id of questionIds) {
+  for (const id of otherIds) {
     const partNum = extractPartNumber(questionMap[id]);
     if (partNum !== null) {
       const bucket = partBuckets.get(partNum);
@@ -127,13 +139,14 @@ export function shuffleQuestionIdsPreservingParts(
     }
   }
 
-  // No Part markers detected -> standard full shuffle
+  // No Part markers detected -> keep listening intact, shuffle remaining questions
   if (partBuckets.size === 0) {
-    return shuffleIds(questionIds, true);
+    const shuffledRest = otherIds.length > 1 ? shuffleIds(otherIds, true) : otherIds;
+    return [...listeningIds, ...shuffledRest];
   }
 
   const sortedPartNumbers = Array.from(partBuckets.keys()).sort((a, b) => a - b);
-  const result: string[] = [];
+  const result: string[] = [...listeningIds];
 
   for (const partNum of sortedPartNumbers) {
     const bucket = partBuckets.get(partNum)!;

@@ -34,6 +34,7 @@ import {
 } from '../../game/animation/PerfectVictoryOverlay';
 import { CharacterAvatar, CharacterMood } from '../../game/svg/CharacterAvatar';
 import { TreasureChestSvg, Trophy3DSvg } from '../../game/svg/GameArtAssets';
+import { ListeningAudioPlayer } from '../practice/ListeningAudioPlayer';
 
 interface SummaryViewProps {
   session: SavedSession;
@@ -579,18 +580,30 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                   </button>
 
                   {isExpanded && (
-                    <div className="mt-3.5 grid grid-cols-1 md:grid-cols-3 gap-3.5 text-base text-slate-800">
-                      <div className="reading-paper-surface rounded-xl p-4">
-                        <p className="font-bold text-amber-950 mb-1.5">Bước 1: Định hướng</p>
-                        <p className="leading-relaxed">{question.hints.step1}</p>
-                      </div>
-                      <div className="reading-paper-surface rounded-xl p-4">
-                        <p className="font-bold text-amber-950 mb-1.5">Bước 2: Phương pháp</p>
-                        <p className="leading-relaxed">{question.hints.step2}</p>
-                      </div>
-                      <div className="rounded-xl bg-emerald-50 border-2 border-emerald-300 p-4">
-                        <p className="font-bold text-emerald-950 mb-1.5">Bước 3: Lời giải chi tiết</p>
-                        <p className="leading-relaxed">{question.hints.step3}</p>
+                    <div className="mt-3.5 space-y-3.5">
+                      {(question.audioUrl || question.audioScript) && (
+                        <ListeningAudioPlayer
+                          questionId={question.id}
+                          audioUrl={question.audioUrl}
+                          audioScript={question.audioScript}
+                          audioLang={question.audioLang}
+                          caption={question.audioTranscriptCaption}
+                          allowTranscript={true}
+                        />
+                      )}
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-base text-slate-800">
+                        <div className="reading-paper-surface rounded-xl p-4">
+                          <p className="font-bold text-amber-950 mb-1.5">Bước 1: Định hướng</p>
+                          <p className="leading-relaxed">{question.hints.step1}</p>
+                        </div>
+                        <div className="reading-paper-surface rounded-xl p-4">
+                          <p className="font-bold text-amber-950 mb-1.5">Bước 2: Phương pháp</p>
+                          <p className="leading-relaxed">{question.hints.step2}</p>
+                        </div>
+                        <div className="rounded-xl bg-emerald-50 border-2 border-emerald-300 p-4">
+                          <p className="font-bold text-emerald-950 mb-1.5">Bước 3: Lời giải chi tiết</p>
+                          <p className="leading-relaxed">{question.hints.step3}</p>
+                        </div>
                       </div>
                     </div>
                   )}

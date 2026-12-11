@@ -263,6 +263,14 @@ export const IMPORTED_TOPICS: TopicMeta[] = [
     description:
       'Dịch câu giao tiếp Việt–Anh, đọc đoạn văn trả lời câu hỏi, điền từ vào chỗ trống và xác định Đúng/Sai theo bài đọc (Parts 3, 11, 16, 17).',
   },
+  {
+    id: 'ta_cd8_luyen_nghe_thi_thu',
+    subjectId: 'tieng_anh',
+    order: 8,
+    title: 'Chuyên đề 8: Luyện Nghe hiểu (Listening) & Đề thi thử HK1',
+    description:
+      'Rèn luyện kỹ năng nghe tiếng Anh có file âm thanh chuẩn kèm 5 đề thi thử Học kì I (40 phút, thang điểm 10).',
+  },
 ];
 
 export const IMPORTED_LESSONS: LessonMeta[] = [
@@ -1256,6 +1264,24 @@ export const IMPORTED_LESSONS: LessonMeta[] = [
     summary: 'Đọc đoạn văn giới thiệu Alice, Thu Huyền, Jack, Maria và chọn Đúng/Sai cho 5 nhận định.',
     estimatedMinutes: 8,
   },
+  {
+    id: 'ta_b26_luyen_nghe_hk1',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd8_luyen_nghe_thi_thu',
+    order: 26,
+    title: 'Dạng 8A. Luyện Nghe hiểu HK1 (Listening — 5 bài nghe chuẩn)',
+    summary: 'Nghe 5 bài đọc tiếng Anh chuẩn chọn đáp án A/B/C và điền 1 từ còn thiếu vào chỗ trống.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'ta_b27_tong_hop_thi_thu_hk1',
+    subjectId: 'tieng_anh',
+    topicId: 'ta_cd8_luyen_nghe_thi_thu',
+    order: 27,
+    title: 'Dạng 8B. Tổng hợp Ngữ pháp, Đọc hiểu & Viết câu (5 Đề thi thử HK1)',
+    summary: 'Chọn từ khác loại, trắc nghiệm ngữ pháp, đọc hiểu True/False và sắp xếp từ thành câu trong 5 đề thi thử.',
+    estimatedMinutes: 25,
+  },
 ];
 
 // =========================================================================
@@ -1509,6 +1535,66 @@ const TOAN_VIOLYMPIC_EXAMS: ExamMeta[] = [
 ];
 
 const TIENG_ANH_HK1_EXAMS: ExamMeta[] = [
+  {
+    id: 'ta_thi_thu_hk1_101',
+    subjectId: 'tieng_anh',
+    code: 'Đề thi thử 01 · Mã 101',
+    title: 'Đề thi thử HK1 số 01 — Tiếng Anh 4',
+    description:
+      'Đề thi thử cuối học kì I gồm Phần Nghe (có file âm thanh chuẩn), Ngữ pháp – Đọc hiểu và Viết sắp xếp câu (25 câu hỏi · 40 phút · 10 điểm).',
+    durationMinutes: 40,
+    difficulty: 'co_ban',
+    defaultStudyMode: 'mock_exam',
+    hasListeningAudio: true,
+  },
+  {
+    id: 'ta_thi_thu_hk1_102',
+    subjectId: 'tieng_anh',
+    code: 'Đề thi thử 02 · Mã 102',
+    title: 'Đề thi thử HK1 số 02 — Tiếng Anh 4',
+    description:
+      'Đề thi thử cuối học kì I gồm Phần Nghe (có file âm thanh chuẩn), Ngữ pháp – Đọc hiểu về Lucy và Viết câu (25 câu hỏi · 40 phút · 10 điểm).',
+    durationMinutes: 40,
+    difficulty: 'co_ban',
+    defaultStudyMode: 'mock_exam',
+    hasListeningAudio: true,
+  },
+  {
+    id: 'ta_thi_thu_hk1_103',
+    subjectId: 'tieng_anh',
+    code: 'Đề thi thử 03 · Mã 103',
+    title: 'Đề thi thử HK1 số 03 — Tiếng Anh 4',
+    description:
+      'Đề thi thử cuối học kì I gồm Phần Nghe (có file âm thanh chuẩn), Ngữ pháp – Đọc hiểu về Bill và Viết câu (25 câu hỏi · 40 phút · 10 điểm).',
+    durationMinutes: 40,
+    difficulty: 'co_ban',
+    defaultStudyMode: 'mock_exam',
+    hasListeningAudio: true,
+  },
+  {
+    id: 'ta_thi_thu_hk1_104',
+    subjectId: 'tieng_anh',
+    code: 'Đề thi thử 04 · Mã 104',
+    title: 'Đề thi thử HK1 số 04 — Tiếng Anh 4',
+    description:
+      'Đề thi thử cuối học kì I gồm Phần Nghe (có file âm thanh chuẩn), Ngữ pháp – Đọc hiểu về Mai và Viết câu (25 câu hỏi · 40 phút · 10 điểm).',
+    durationMinutes: 40,
+    difficulty: 'nang_cao',
+    defaultStudyMode: 'mock_exam',
+    hasListeningAudio: true,
+  },
+  {
+    id: 'ta_thi_thu_hk1_105',
+    subjectId: 'tieng_anh',
+    code: 'Đề thi thử 05 · Mã 105',
+    title: 'Đề thi thử HK1 số 05 — Tiếng Anh 4',
+    description:
+      'Đề thi thử cuối học kì I gồm Phần Nghe (có file âm thanh chuẩn), Ngữ pháp – Đọc hiểu về Nam và Viết câu (25 câu hỏi · 40 phút · 10 điểm).',
+    durationMinutes: 40,
+    difficulty: 'nang_cao',
+    defaultStudyMode: 'mock_exam',
+    hasListeningAudio: true,
+  },
   {
     id: 'ta_dc_hk1_full',
     subjectId: 'tieng_anh',

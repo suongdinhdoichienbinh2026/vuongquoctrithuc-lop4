@@ -266,6 +266,10 @@ export interface ExamMeta {
   description: string;
   durationMinutes: number;
   difficulty: 'co_ban' | 'nang_cao';
+  /** When set (e.g. 'mock_exam'), launching this exam defaults to that study mode */
+  defaultStudyMode?: StudyMode;
+  /** Highlights that this exam includes a Listening audio track for students */
+  hasListeningAudio?: boolean;
 }
 
 export interface SubjectMeta {

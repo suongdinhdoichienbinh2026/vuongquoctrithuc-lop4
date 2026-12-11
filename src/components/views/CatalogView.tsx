@@ -260,22 +260,33 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return drafts[0] ?? null;
   }, [sessions, subject.id]);
 
-  const findDraftForTarget = (mode: PracticeMode, targetId: string) =>
-    sessions.find(
+  const findDraftForTarget = (
+    mode: PracticeMode,
+    targetId: string,
+    overrideMode?: StudyMode,
+  ) => {
+    const targetMode = overrideMode ?? studyMode;
+    return sessions.find(
       (s) =>
         s.status === 'in_progress' &&
         s.mode === mode &&
         s.targetId === targetId &&
-        (s.studyMode ?? 'practice') === studyMode,
+        (s.studyMode ?? 'practice') === targetMode,
     );
+  };
 
-  const findBestCompleted = (mode: PracticeMode, targetId: string) => {
+  const findBestCompleted = (
+    mode: PracticeMode,
+    targetId: string,
+    overrideMode?: StudyMode,
+  ) => {
+    const targetMode = overrideMode ?? studyMode;
     const matches = sessions.filter(
       (s) =>
         s.status === 'completed' &&
         s.mode === mode &&
         s.targetId === targetId &&
-        (s.studyMode ?? 'practice') === studyMode,
+        (s.studyMode ?? 'practice') === targetMode,
     );
     if (matches.length === 0) return null;
     return matches.reduce((best, cur) =>
@@ -344,17 +355,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     draft: SavedSession | undefined;
     best: SavedSession | null;
     forceFresh?: boolean;
+    overrideStudyMode?: StudyMode;
   }) => {
     if (params.questionIds.length === 0) return;
+    const effectiveMode = params.overrideStudyMode ?? studyMode;
     audioManager.play('portal');
     setPickerMode(null);
     if (params.draft && !params.forceFresh) {
       onResumeSession(params.draft);
       return;
     }
+    if (params.overrideStudyMode && params.overrideStudyMode !== studyMode) {
+      onChangeStudyMode(params.overrideStudyMode);
+    }
     onStartPractice({
       mode: params.mode,
-      studyMode,
+      studyMode: effectiveMode,
       durationMinutes: params.durationMinutes,
       subjectId: subject.id,
       targetId: params.targetId,
@@ -1106,8 +1122,20 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     const qs = getQuestionsByExam(exam.id);
                     const hasQuestions = qs.length > 0;
                     const totalPoints = Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
-                    const draft = findDraftForTarget('exam', exam.id);
-                    const best = findBestCompleted('exam', exam.id);
+                    const isDedicatedMock = exam.defaultStudyMode === 'mock_exam';
+                    const rowStudyMode: StudyMode = isDedicatedMock ? 'mock_exam' : studyMode;
+                    const rowIsMock = rowStudyMode === 'mock_exam';
+                    const hasAudio = Boolean(
+                      exam.hasListeningAudio || qs.some((q) => Boolean(q.audioUrl)),
+                    );
+                    const draft = findDraftForTarget('exam', exam.id, rowStudyMode);
+                    const best = findBestCompleted('exam', exam.id, rowStudyMode);
+                    const practiceDraft = isDedicatedMock
+                      ? findDraftForTarget('exam', exam.id, 'practice')
+                      : undefined;
+                    const practiceBest = isDedicatedMock
+                      ? findBestCompleted('exam', exam.id, 'practice')
+                      : null;
                     const effectiveDuration = adminDurationOverride ?? exam.durationMinutes;
 
                     return (
@@ -1126,6 +1154,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             questionIds: qs.map((q) => q.id),
                             draft,
                             best,
+                            overrideStudyMode: rowStudyMode,
                           });
                         }}
                         onKeyDown={(e) => {
@@ -1140,6 +1169,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               questionIds: qs.map((q) => q.id),
                               draft,
                               best,
+                              overrideStudyMode: rowStudyMode,
                             });
                           }
                         }}
@@ -1165,12 +1195,29 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                   <span>{totalPoints} điểm</span>
                                 </>
                               )}
-                              {hasQuestions && isMockMode && (
+                              {hasQuestions && rowIsMock && (
                                 <>
                                   <span aria-hidden="true">·</span>
                                   <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
                                     <Clock className="w-3.5 h-3.5" />
                                     {effectiveDuration} phút
+                                  </span>
+                                </>
+                              )}
+                              {hasAudio && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="inline-flex items-center gap-1 text-indigo-700 font-semibold">
+                                    <Headphones className="w-3.5 h-3.5" />
+                                    Có file nghe
+                                  </span>
+                                </>
+                              )}
+                              {isDedicatedMock && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="text-amber-800 font-bold">
+                                    Đề thi thử
                                   </span>
                                 </>
                               )}
@@ -1199,6 +1246,27 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         <div className="flex items-center gap-2 shrink-0">
                           {hasQuestions ? (
                             <>
+                              {isDedicatedMock && !draft && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    launchItem({
+                                      mode: 'exam',
+                                      durationMinutes: effectiveDuration,
+                                      targetId: exam.id,
+                                      targetTitle: exam.title,
+                                      questionIds: qs.map((q) => q.id),
+                                      draft: practiceDraft,
+                                      best: practiceBest,
+                                      overrideStudyMode: 'practice',
+                                    });
+                                  }}
+                                  className="hidden sm:inline-flex px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                                >
+                                  Luyện tập
+                                </button>
+                              )}
                               {draft && (
                                 <button
                                   type="button"
@@ -1213,6 +1281,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                       draft,
                                       best,
                                       forceFresh: true,
+                                      overrideStudyMode: rowStudyMode,
                                     });
                                   }}
                                   className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
@@ -1222,11 +1291,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               )}
                               <span
                                 className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
-                                  draft || isMockMode ? 'text-amber-700' : 'text-sky-700'
+                                  draft || rowIsMock ? 'text-amber-700' : 'text-sky-700'
                                 }`}
                               >
                                 <span className="hidden sm:inline">
-                                  {draft ? 'Tiếp tục' : isMockMode ? 'Thi thử' : 'Làm bài'}
+                                  {draft ? 'Tiếp tục' : rowIsMock ? 'Thi thử' : 'Làm bài'}
                                 </span>
                                 <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
                               </span>

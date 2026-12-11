@@ -19,6 +19,7 @@ import {
   SlidersHorizontal,
   ZoomIn,
   FlaskConical,
+  Headphones,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
@@ -910,15 +911,16 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               key={q.id}
               type="button"
               onClick={() => goToIndex(idx)}
-              className={`relative min-w-[46px] h-11 px-3 rounded-xl border-2 font-mono text-sm font-bold tabular-nums transition-all shrink-0 cursor-pointer ${style} ${
+              className={`relative min-w-[46px] h-11 px-3 rounded-xl border-2 font-mono text-sm font-bold tabular-nums transition-all shrink-0 cursor-pointer inline-flex items-center justify-center gap-1 ${style} ${
                 isCurrent ? 'ring-2 ring-offset-2 ring-sky-600' : ''
               }`}
               title={
                 isMockExam
-                  ? `Câu ${idx + 1}${attempted ? ' — Đã làm' : ' — Chưa làm'}${flagged ? ' — Đánh dấu xem lại' : ''}`
-                  : `Câu ${idx + 1}`
+                  ? `Câu ${idx + 1}${q.audioUrl ? ' (Bài nghe)' : ''}${attempted ? ' — Đã làm' : ' — Chưa làm'}${flagged ? ' — Đánh dấu xem lại' : ''}`
+                  : `Câu ${idx + 1}${q.audioUrl ? ' (Bài nghe)' : ''}`
               }
             >
+              {q.audioUrl && <Headphones className="w-3.5 h-3.5 shrink-0 opacity-85" />}
               <span>{idx + 1}</span>
               {isMockExam && flagged && (
                 <span

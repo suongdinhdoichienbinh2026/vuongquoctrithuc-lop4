@@ -256,8 +256,10 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         }
       }
     }
+    const baselineExamById = new Map(EXAMS.map((ex) => [ex.id, ex]));
     for (const ce of cloud.examSets) {
       if (hiddenExams.has(ce.id) || !visibleSubjectIds.has(ce.subjectId)) continue;
+      const baseEx = baselineExamById.get(ce.id);
       examById.set(ce.id, {
         id: ce.id,
         subjectId: ce.subjectId,
@@ -266,6 +268,8 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         durationMinutes: ce.durationMinutes,
         description: ce.description ?? '',
         difficulty: ce.difficulty,
+        defaultStudyMode: baseEx?.defaultStudyMode,
+        hasListeningAudio: baseEx?.hasListeningAudio,
       });
     }
     const exams = Array.from(examById.values());
