@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { trackFirestoreQuotaExceeded, trackFirestoreRead } from './quotaMonitor';
 
 export const OWNER_EMAIL = 'suongdinh1502@gmail.com';
 
@@ -76,12 +77,15 @@ export function isQuotaExceededError(error: unknown): boolean {
   if (!error) return false;
   const code = String((error as { code?: string })?.code ?? '').toLowerCase();
   const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
-  return (
+  const matched =
     code.includes('resource-exhausted') ||
     msg.includes('quota exceeded') ||
     msg.includes('resource-exhausted') ||
-    msg.includes('free daily')
-  );
+    msg.includes('free daily');
+  if (matched) {
+    trackFirestoreQuotaExceeded(error instanceof Error ? error.message : String(error));
+  }
+  return matched;
 }
 
 export function handleFirestoreError(
@@ -89,6 +93,7 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null,
 ): never {
+  isQuotaExceededError(error);
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -126,9 +131,11 @@ export async function testConnection(): Promise<ConnectionState> {
     }
   }
   try {
+    trackFirestoreRead('profile', 1);
     await getDocFromServer(doc(db, 'test', 'connection'));
     cachedConnectionState = 'connected';
   } catch (error) {
+    isQuotaExceededError(error);
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.error('Please check your Firebase configuration.');
       cachedConnectionState = 'offline';

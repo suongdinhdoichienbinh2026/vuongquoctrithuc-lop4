@@ -14,6 +14,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../../firebase/config';
+import { trackFirestoreRead, trackFirestoreWrite } from '../../firebase/quotaMonitor';
 import { writeAdminLogDoc } from '../../firebase/sharedDbService';
 import { sanitizeRewardEventId } from '../gamification/gamificationEngine';
 import {
@@ -122,6 +123,7 @@ export function subscribePublishedMiniGameConfigs(
   void getDocs(q)
     .then((snap) => {
       if (cancelled) return;
+      trackFirestoreRead('quests_games', Math.max(1, snap.size));
       const list = snap.docs
         .map((d) => mapDocToMiniGameConfig(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
@@ -172,6 +174,7 @@ export function subscribeAdminMiniGameConfigs(
   void getDocs(q)
     .then((snap) => {
       if (cancelled) return;
+      trackFirestoreRead('quests_games', Math.max(1, snap.size));
       const list = snap.docs
         .map((d) => mapDocToMiniGameConfig(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
@@ -322,8 +325,10 @@ export async function syncMiniGameRunToCloud(run: MiniGameRunRecord): Promise<vo
 
   try {
     const existing = await getDoc(docRef);
+    trackFirestoreRead('quests_games', 1);
     if (!existing.exists()) {
       await setDoc(docRef, payload);
+      trackFirestoreWrite('quests_games', 1);
     }
   } catch (err) {
     console.warn('MiniGameRun cloud sync warning (local backup kept):', err);

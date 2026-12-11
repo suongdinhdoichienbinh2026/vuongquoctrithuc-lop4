@@ -15,6 +15,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../../firebase/config';
+import { trackFirestoreRead, trackFirestoreWrite } from '../../firebase/quotaMonitor';
 import { writeAdminLogDoc } from '../../firebase/sharedDbService';
 import { sanitizeRewardEventId } from '../gamification/gamificationEngine';
 import { PlayerQuestClaimRecord, QuestDefinitionRecord } from './questTypes';
@@ -117,6 +118,7 @@ export function subscribePublishedQuestDefinitions(
   void getDocs(q)
     .then((snap) => {
       if (cancelled) return;
+      trackFirestoreRead('quests_games', Math.max(1, snap.size));
       const list = snap.docs
         .map((d) => mapDocToQuestDefinition(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
@@ -167,6 +169,7 @@ export function subscribeAdminQuestDefinitions(
   void getDocs(q)
     .then((snap) => {
       if (cancelled) return;
+      trackFirestoreRead('quests_games', Math.max(1, snap.size));
       const list = snap.docs
         .map((d) => mapDocToQuestDefinition(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
@@ -291,6 +294,7 @@ export async function syncPlayerQuestClaimToCloud(
   const ref = doc(db, QUEST_COLLECTIONS.playerQuestClaims, safeClaimId);
   try {
     const snap = await getDoc(ref);
+    trackFirestoreRead('quests_games', 1);
     if (!snap.exists()) {
       await setDoc(ref, {
         id: safeClaimId,
@@ -302,6 +306,7 @@ export async function syncPlayerQuestClaimToCloud(
         starsAwarded: Math.max(0, Math.min(25, Math.round(claim.starsAwarded))),
         createdAt: serverTimestamp(),
       });
+      trackFirestoreWrite('quests_games', 1);
     }
     // Keep cached claim map up to date so page reloads need 0 reads
     if (typeof window !== 'undefined') {
@@ -369,6 +374,7 @@ export function subscribeMyQuestClaims(
   void getDocs(q)
     .then((snap) => {
       if (cancelled) return;
+      trackFirestoreRead('quests_games', Math.max(1, snap.size));
       const map: Record<string, PlayerQuestClaimRecord> = {};
       for (const d of snap.docs) {
         const data = d.data();

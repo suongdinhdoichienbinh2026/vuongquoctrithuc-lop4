@@ -28,9 +28,12 @@ import {
   LogOut,
   Cloud,
   AlertCircle,
+  AlertTriangle,
+  Gauge,
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/authContext';
+import { useQuotaMonitor } from '../../firebase/quotaMonitor';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { MockExamTimerConfig } from '../../firebase/progressService';
 import {
@@ -82,6 +85,7 @@ import { AdminQuestManagerSection } from './AdminQuestManagerSection';
 import { AdminMiniGameManagerSection } from './AdminMiniGameManagerSection';
 import { AdminSimulationsSection } from './AdminSimulationsSection';
 import { AdminStudentsSection } from './AdminStudentsSection';
+import { AdminQuotaMonitorSection } from './AdminQuotaMonitorSection';
 import { fetchPendingStudentCount } from '../../firebase/studentAccessService';
 
 interface AdminDashboardShellProps {
@@ -140,6 +144,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
       { id: 'quests', label: 'Quản lý Nhiệm vụ', icon: Target },
       { id: 'minigames', label: 'Quản lý Mini Game', icon: Gamepad2 },
       { id: 'gamification', label: 'Cài đặt Gamification', icon: Trophy },
+      { id: 'quota_monitor', label: 'Hạn mức & Cảnh báo', icon: Gauge },
       { id: 'settings', label: 'Cài đặt hệ thống', icon: Settings },
     ],
   },
@@ -173,6 +178,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
 }) => {
   const { user, isOwner, signOut } = useAuth();
   const { appSettings, lessons: sharedLessons } = useSharedCurriculum();
+  const quotaHealth = useQuotaMonitor();
   const [activeSection, setActiveSection] = useState<AdminSectionId>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
@@ -191,9 +197,10 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
     activeSection !== 'simulations' &&
     activeSection !== 'quests' &&
     activeSection !== 'minigames' &&
-    activeSection !== 'gamification';
+    activeSection !== 'gamification' &&
+    activeSection !== 'quota_monitor';
 
-  // Quota-safe: 1-read pending student count for sidebar badge (replaces reading up to 500 student docs)
+  // Quota-safe: 1-read pending student count on mount only (no redundant reads on every tab switch)
   useEffect(() => {
     if (!user || !user.emailVerified || !isOwner) return;
     let active = true;
@@ -203,7 +210,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
     return () => {
       active = false;
     };
-  }, [activeSection, isOwner, user]);
+  }, [isOwner, user]);
 
   // Quota-safe lazy one-time fetch of Admin CMS collections (cached 5 min, refreshed after CMS writes)
   useEffect(() => {
@@ -634,6 +641,24 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
                       {pendingStudentsCount}
                     </span>
                   )}
+                  {item.id === 'quota_monitor' && quotaHealth.alertLevel !== 'safe' && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold leading-none ${
+                        quotaHealth.alertLevel === 'warning'
+                          ? 'bg-amber-400 text-slate-950'
+                          : 'bg-rose-500 text-white'
+                      }`}
+                    >
+                      {quotaHealth.alertLevel === 'exceeded'
+                        ? 'HẾT'
+                        : `${Math.round(
+                            Math.max(
+                              quotaHealth.effectiveReadPercent,
+                              quotaHealth.effectiveWritePercent,
+                            ),
+                          )}%`}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -782,6 +807,41 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             </div>
           )}
 
+          {/* Global Firestore Quota Early-Warning Banner */}
+          {quotaHealth.alertLevel !== 'safe' && activeSection !== 'quota_monitor' && (
+            <div
+              role="alert"
+              className={`rounded-xl border px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-3 ${
+                quotaHealth.alertLevel === 'warning'
+                  ? 'bg-amber-50 border-amber-300 text-amber-950'
+                  : 'bg-rose-50 border-rose-300 text-rose-950'
+              }`}
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <AlertTriangle
+                  className={`w-4 h-4 shrink-0 mt-0.5 ${
+                    quotaHealth.alertLevel === 'warning' ? 'text-amber-600' : 'text-rose-600'
+                  }`}
+                />
+                <div className="min-w-0">
+                  <p className="font-bold leading-snug">{quotaHealth.alertHeadline}</p>
+                  <p className="text-xs opacity-90 mt-0.5">{quotaHealth.alertDetail}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectSection('quota_monitor')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer shrink-0 ${
+                  quotaHealth.alertLevel === 'warning'
+                    ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
+                    : 'bg-rose-600 hover:bg-rose-700 text-white'
+                }`}
+              >
+                Xem Hạn mức & Cảnh báo
+              </button>
+            </div>
+          )}
+
           {activeSection === 'overview' && <AdminOverviewSection {...commonProps} />}
           {activeSection === 'students' && <AdminStudentsSection />}
           {activeSection === 'subjects' && <AdminSubjectsSection {...commonProps} />}
@@ -809,6 +869,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           {activeSection === 'quests' && <AdminQuestManagerSection />}
           {activeSection === 'minigames' && <AdminMiniGameManagerSection />}
           {activeSection === 'gamification' && <AdminGamificationSection />}
+          {activeSection === 'quota_monitor' && <AdminQuotaMonitorSection />}
           {activeSection === 'settings' && <AdminSettingsSection {...commonProps} />}
         </main>
       </div>

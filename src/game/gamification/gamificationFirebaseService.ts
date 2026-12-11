@@ -14,6 +14,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../../firebase/config';
+import { trackFirestoreRead, trackFirestoreWrite } from '../../firebase/quotaMonitor';
 import { writeAdminLogDoc } from '../../firebase/sharedDbService';
 import {
   AchievementDefinitionRecord,
@@ -103,6 +104,7 @@ export function subscribePublishedRewardSettings(
   void getDoc(doc(db, GAMIFICATION_COLLECTIONS.rewardSettings, 'global'))
     .then((snap) => {
       if (cancelled) return;
+      trackFirestoreRead('quests_games', 1);
       if (!snap.exists()) {
         onUpdate(null);
         return;
@@ -163,6 +165,7 @@ export function subscribePublishedLevelDefinitions(
   void getDocs(q)
     .then((snap) => {
       if (cancelled) return;
+      trackFirestoreRead('quests_games', Math.max(1, snap.size));
       const list: LevelDefinitionRecord[] = snap.docs.map((d) => {
         const data = d.data();
         return {
@@ -222,6 +225,7 @@ export function subscribePublishedAchievementDefinitions(
   void getDocs(q)
     .then((snap) => {
       if (cancelled) return;
+      trackFirestoreRead('quests_games', Math.max(1, snap.size));
       const list: AchievementDefinitionRecord[] = snap.docs.map((d) => {
         const data = d.data();
         return {
@@ -403,6 +407,7 @@ export async function syncGamificationTransactionToCloud(
 
   try {
     const existingTx = await getDoc(txRef);
+    trackFirestoreRead('quests_games', 1);
     if (!existingTx.exists()) {
       const txDoc: Record<string, unknown> = {
         id: safeEventId,
@@ -419,9 +424,11 @@ export async function syncGamificationTransactionToCloud(
       if (tx.adminNote) txDoc.adminNote = tx.adminNote.slice(0, 400);
       if (tx.actorEmail) txDoc.actorEmail = tx.actorEmail.slice(0, 160);
       await setDoc(txRef, txDoc);
+      trackFirestoreWrite('quests_games', 1);
     }
 
     const existingEvt = await getDoc(evtRef);
+    trackFirestoreRead('quests_games', 1);
     if (!existingEvt.exists()) {
       await setDoc(evtRef, {
         id: safeEventId,
@@ -434,6 +441,7 @@ export async function syncGamificationTransactionToCloud(
         duplicateAttempts: event.duplicateAttempts,
         createdAt: serverTimestamp(),
       });
+      trackFirestoreWrite('quests_games', 1);
     }
   } catch (err) {
     console.warn('Gamification tx cloud sync skipped:', err);
@@ -452,6 +460,7 @@ export async function syncPlayerProfileToCloud(
   const profRef = doc(db, GAMIFICATION_COLLECTIONS.playerProfiles, user.uid);
   try {
     const profSnap = await getDoc(profRef);
+    trackFirestoreRead('quests_games', 1);
     const profPayload = {
       id: user.uid,
       userId: user.uid,
@@ -478,6 +487,7 @@ export async function syncPlayerProfileToCloud(
     } else {
       await setDoc(profRef, { ...profPayload, createdAt: serverTimestamp() });
     }
+    trackFirestoreWrite('quests_games', 1);
   } catch (err) {
     console.warn('PlayerProfile cloud sync skipped:', err);
   }

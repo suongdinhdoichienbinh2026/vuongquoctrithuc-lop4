@@ -12,6 +12,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
+import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import { SavedSession, SubjectId } from '../types/curriculum';
 
 const LOCAL_SESSIONS_KEY = 'vqtt_sessions_v1';
@@ -178,6 +179,7 @@ export async function syncSessionToCloud(
         updatedAt: serverTimestamp(),
       });
     }
+    trackFirestoreWrite('progress', 1);
     return true;
   } catch (error) {
     if (isQuotaExceededError(error)) {
@@ -215,6 +217,7 @@ export async function syncMasteryToCloud(
       totalAttempts: Math.min(100000, Math.max(0, totalAttempts)),
       updatedAt: serverTimestamp(),
     });
+    trackFirestoreWrite('progress', 1);
   } catch (error) {
     if (isQuotaExceededError(error)) {
       console.warn('Firestore daily quota reached; mastery saved locally.');
@@ -238,6 +241,7 @@ export async function fetchCloudSessions(): Promise<Partial<SavedSession>[]> {
       limit(30),
     );
     const snap = await getDocs(q);
+    trackFirestoreRead('progress', Math.max(1, snap.size));
     return snap.docs.map((d) => {
       const data = d.data();
       return {

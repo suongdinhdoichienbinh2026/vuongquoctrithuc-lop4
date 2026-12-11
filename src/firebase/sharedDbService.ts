@@ -24,6 +24,11 @@ import {
   storage,
 } from './config';
 import {
+  trackFirestoreRead,
+  trackFirestoreWrite,
+  updateQuotaMonitorSettings,
+} from './quotaMonitor';
+import {
   AchievementRecord,
   AdminLogRecord,
   AnswerKeyRecord,
@@ -302,8 +307,10 @@ export function subscribePublishedCurriculum(
         limit(maxDocs),
       );
       const snap = await getDocs(q);
+      trackFirestoreRead('curriculum', Math.max(1, snap.size));
       return snap.docs.map((d) => mapper(d.id, d.data() as Record<string, unknown>));
     } catch (err) {
+      isQuotaExceededError(err);
       console.warn(
         `Published fetch warning (${colName}):`,
         err instanceof Error ? err.message : err,
@@ -334,6 +341,7 @@ export function subscribePublishedCurriculum(
     // 1. Cheap 1-read freshness probe against appSettings/global (at most once per 30 min)
     try {
       const settingsSnap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
+      trackFirestoreRead('curriculum', 1);
       if (settingsSnap.exists()) {
         const mapped = mapAppSettingsDoc(
           settingsSnap.id,
@@ -345,6 +353,7 @@ export function subscribePublishedCurriculum(
         }
       }
     } catch (err) {
+      isQuotaExceededError(err);
       settingsReadFailed = true;
       console.warn(
         'Published appSettings probe warning:',
@@ -549,6 +558,19 @@ export function subscribePublishedCurriculum(
       appSettings,
     };
 
+    const totalCloudDocs =
+      subjects.length +
+      chapters.length +
+      topics.length +
+      lessons.length +
+      knowledgeUnits.length +
+      examSets.length +
+      questions.length +
+      answerKeys.length +
+      scoringRubrics.length +
+      mediaAssets.length;
+    updateQuotaMonitorSettings({ cloudCurriculumDocCount: totalCloudDocs });
+
     const nowDone = Date.now();
     writePublishedCurriculumCache({
       versionKey,
@@ -627,8 +649,10 @@ export function subscribeAdminCollections(
     try {
       const q = query(collection(db, colName), limit(maxDocs));
       const snap = await getDocs(q);
+      trackFirestoreRead('admin', Math.max(1, snap.size));
       return snap.docs.map((d) => mapper(d.id, d.data() as Record<string, unknown>));
     } catch (err) {
+      isQuotaExceededError(err);
       console.warn(
         `Admin fetch warning (${colName}):`,
         err instanceof Error ? err.message : err,
@@ -915,8 +939,17 @@ async function upsertWithServerTimestamps(
   const refDoc = doc(db, colName, safeId);
   const cleanFields = stripUndefined(fields);
 
+  const category =
+    colName === SHARED_COLLECTIONS.studentAttempts ||
+    colName === SHARED_COLLECTIONS.studentAnswers ||
+    colName === SHARED_COLLECTIONS.studentProgress ||
+    colName === SHARED_COLLECTIONS.achievements
+      ? 'progress'
+      : 'admin';
+
   try {
     const existingSnap = await getDoc(refDoc);
+    trackFirestoreRead(category, 1);
     if (existingSnap.exists()) {
       const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
       for (const k of updateKeys) {
@@ -925,6 +958,7 @@ async function upsertWithServerTimestamps(
         }
       }
       await updateDoc(refDoc, patch);
+      trackFirestoreWrite(category, 1);
     } else {
       await setDoc(refDoc, {
         ...cleanFields,
@@ -932,6 +966,7 @@ async function upsertWithServerTimestamps(
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      trackFirestoreWrite(category, 1);
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);

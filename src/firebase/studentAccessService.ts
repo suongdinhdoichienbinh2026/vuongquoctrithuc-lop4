@@ -14,7 +14,8 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from './config';
+import { auth, db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
+import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import {
   detectDeviceInfo,
   getOrCreateTabSessionId,
@@ -484,9 +485,29 @@ export async function fetchPendingStudentCount(): Promise<number> {
       where('status', '==', 'pending'),
     );
     const snap = await getCountFromServer(q);
+    trackFirestoreRead('students', 1);
     return snap.data().count;
-  } catch {
+  } catch (err) {
+    isQuotaExceededError(err);
     return 0;
+  }
+}
+
+/**
+ * Quota-efficient 1-read approved student count for the Quota Monitor classroom estimator.
+ */
+export async function fetchApprovedStudentCount(): Promise<number | null> {
+  try {
+    const q = query(
+      collection(db, STUDENT_ACCESS_COLLECTIONS.enrollments),
+      where('status', '==', 'approved'),
+    );
+    const snap = await getCountFromServer(q);
+    trackFirestoreRead('students', 1);
+    return snap.data().count;
+  } catch (err) {
+    isQuotaExceededError(err);
+    return null;
   }
 }
 
@@ -501,6 +522,7 @@ export function subscribeAllStudentEnrollments(
   return onSnapshot(
     q,
     (snap) => {
+      trackFirestoreRead('students', Math.max(1, snap.size));
       const list = snap.docs
         .map((d) => mapEnrollmentDoc(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
@@ -528,6 +550,7 @@ export function subscribeAllStudentWhitelist(
   return onSnapshot(
     q,
     (snap) => {
+      trackFirestoreRead('students', Math.max(1, snap.size));
       const list = snap.docs
         .map((d) => mapWhitelistDoc(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
@@ -615,6 +638,7 @@ export async function adminUpdateStudentEnrollment(
 
   try {
     await updateDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, uid), cleanPatch);
+    trackFirestoreWrite('students', 1);
     if (auditDetail) {
       void writeAdminLogDoc({
         section: 'Quản lý Học sinh',

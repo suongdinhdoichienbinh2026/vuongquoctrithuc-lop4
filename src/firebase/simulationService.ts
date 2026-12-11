@@ -11,7 +11,8 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from './config';
+import { db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
+import { trackFirestoreRead } from './quotaMonitor';
 import { LessonMeta, SubjectId } from '../types/curriculum';
 import {
   MAX_SIMULATION_HTML_BYTES,
@@ -305,6 +306,7 @@ export function subscribePublishedSimulations(
   void getDocs(q)
     .then((snapshot) => {
       if (cancelled) return;
+      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
       const cloudItems = snapshot.docs.map((d) =>
         mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
       );
@@ -313,6 +315,7 @@ export function subscribePublishedSimulations(
     })
     .catch((error) => {
       if (cancelled) return;
+      isQuotaExceededError(error);
       console.warn('subscribePublishedSimulations fallback:', error);
       // Graceful fallback to built-in starter sample if network/quota temporarily fails
       onData(mergeWithBuiltInSamples([], subjectId, true));
@@ -334,6 +337,7 @@ export function subscribeAllSimulationsForAdmin(
   return onSnapshot(
     q,
     (snapshot) => {
+      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
       const cloudItems = snapshot.docs.map((d) =>
         mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
       );
@@ -368,6 +372,7 @@ export async function fetchSimulationHtmlBody(sim: MathSimulationMeta): Promise<
 
   try {
     const snap = await getDoc(doc(db, 'mathSimulationBodies', sim.id));
+    trackFirestoreRead('simulations', 1);
     if (!snap.exists()) {
       throw new Error('Không tìm thấy nội dung HTML của bài mô phỏng này.');
     }

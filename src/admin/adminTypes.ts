@@ -29,6 +29,7 @@ export type AdminSectionId =
   | 'quests'
   | 'minigames'
   | 'gamification'
+  | 'quota_monitor'
   | 'settings';
 
 export type ModerationStatus = 'approved' | 'pending' | 'needs_revision';
