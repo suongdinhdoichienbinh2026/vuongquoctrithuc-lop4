@@ -123,16 +123,40 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
   const renderLoadingCard = () => (
     <div className="bg-white border-2 border-slate-200/90 rounded-3xl p-8 sm:p-10 max-w-md w-full text-center shadow-sm space-y-4">
       <div className="w-14 h-14 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center mx-auto">
-        <RefreshCw className="w-7 h-7 text-sky-600 animate-spin" />
+        {authError ? (
+          <AlertCircle className="w-7 h-7 text-rose-600" />
+        ) : (
+          <RefreshCw className="w-7 h-7 text-sky-600 animate-spin" />
+        )}
       </div>
       <div className="space-y-1.5">
         <h2 className="font-display text-xl font-extrabold text-slate-900">
-          Đang kiểm tra tài khoản học sinh...
+          {authError ? 'Chưa thể kích hoạt thiết bị' : 'Đang kiểm tra tài khoản học sinh...'}
         </h2>
         <p className="text-sm text-slate-600">
-          Hệ thống đang xác nhận danh sách đăng ký và thiết bị học tập của em.
+          {authError || 'Hệ thống đang xác nhận danh sách đăng ký và thiết bị học tập của em.'}
         </p>
       </div>
+      {authError && (
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold cursor-pointer"
+          >
+            <RefreshCw className="w-4 h-4" />
+            <span>Thử tải lại</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-bold cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Đăng xuất</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 
@@ -628,9 +652,15 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
         </div>
       )}
 
-      <div className="rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 text-xs sm:text-sm text-sky-900 leading-relaxed">
-        Nếu em đổi máy mới hoặc lỡ xóa lịch sử trình duyệt, hãy nhắn cô giáo bấm{' '}
-        <strong>&ldquo;Đặt lại thiết bị&rdquo;</strong> trong Trang Quản trị — sau đó màn hình này sẽ tự động mở khóa ngay.
+      <div className="rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 text-xs sm:text-sm text-sky-900 leading-relaxed space-y-1.5">
+        <p>
+          <strong>Lưu ý:</strong> Mở link trực tiếp trong <strong>Zalo/Facebook</strong> rồi lại mở bằng{' '}
+          <strong>Chrome/Safari</strong> (hoặc dùng <strong>Tab ẩn danh</strong>) trên cùng 1 máy sẽ bị tính là 2 thiết bị khác nhau. Hãy luôn học cố định trên 1 trình duyệt (Chrome hoặc Safari).
+        </p>
+        <p>
+          Nếu em đổi máy mới hoặc lỡ xóa lịch sử trình duyệt, hãy nhắn cô giáo bấm{' '}
+          <strong>&ldquo;Đặt lại thiết bị&rdquo;</strong> trong Trang Quản trị — sau đó màn hình này sẽ tự động mở khóa ngay.
+        </p>
       </div>
 
       <button

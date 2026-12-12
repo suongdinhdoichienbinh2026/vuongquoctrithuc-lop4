@@ -48,12 +48,20 @@ function isSafeDeviceId(val: string | null | undefined): val is string {
   return Boolean(val && /^[a-zA-Z0-9_-]{8,100}$/.test(val));
 }
 
+let cachedMemoryDeviceId: string | null = null;
+let cachedMemoryTabSessionId: string | null = null;
+
 /**
  * Returns a stable device ID for this browser profile.
- * Mirrored between localStorage and a first-party cookie for resilience.
+ * Mirrored between localStorage, a first-party cookie, and an in-memory singleton
+ * so blocked storage/cookies never mint multiple device IDs during the same load.
  */
 export function getOrCreateDeviceId(): string {
   if (typeof window === 'undefined') return 'dev_ssr_fallback';
+  if (isSafeDeviceId(cachedMemoryDeviceId)) {
+    return cachedMemoryDeviceId;
+  }
+
   let stored: string | null = null;
   try {
     stored = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY);
@@ -67,6 +75,7 @@ export function getOrCreateDeviceId(): string {
     if (fromCookie !== stored) {
       writeCookie(DEVICE_ID_COOKIE_KEY, stored);
     }
+    cachedMemoryDeviceId = stored;
     return stored;
   }
 
@@ -76,10 +85,12 @@ export function getOrCreateDeviceId(): string {
     } catch {
       // Ignore storage quota errors
     }
+    cachedMemoryDeviceId = fromCookie;
     return fromCookie;
   }
 
   const fresh = `dev_${Date.now().toString(36)}_${randomToken(12)}`;
+  cachedMemoryDeviceId = fresh;
   try {
     window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, fresh);
   } catch {
@@ -91,20 +102,27 @@ export function getOrCreateDeviceId(): string {
 
 /**
  * Returns a unique session ID for the current browser tab.
- * Used to detect when the same student account opens on another device/tab.
+ * Cached in module memory so blocked sessionStorage never regenerates IDs on re-render.
  */
 export function getOrCreateTabSessionId(): string {
   if (typeof window === 'undefined') return 'sess_ssr_fallback';
+  if (cachedMemoryTabSessionId) {
+    return cachedMemoryTabSessionId;
+  }
   try {
     const existing = window.sessionStorage.getItem(TAB_SESSION_STORAGE_KEY);
     if (existing && /^[a-zA-Z0-9_-]{8,100}$/.test(existing)) {
+      cachedMemoryTabSessionId = existing;
       return existing;
     }
     const fresh = `sess_${Date.now().toString(36)}_${randomToken(10)}`;
     window.sessionStorage.setItem(TAB_SESSION_STORAGE_KEY, fresh);
+    cachedMemoryTabSessionId = fresh;
     return fresh;
   } catch {
-    return `sess_${Date.now().toString(36)}_${randomToken(10)}`;
+    const fresh = `sess_${Date.now().toString(36)}_${randomToken(10)}`;
+    cachedMemoryTabSessionId = fresh;
+    return fresh;
   }
 }
 
@@ -129,7 +147,10 @@ export function detectDeviceInfo(): DetectedDeviceInfo {
   const ua = navigator.userAgent || '';
 
   let browser = 'Trình duyệt';
-  if (/coc_coc_browser/i.test(ua)) browser = 'Cốc Cốc';
+  if (/Zalo/i.test(ua)) browser = 'Zalo (trong app)';
+  else if (/FB_IAB|FBAN|FBAV/i.test(ua)) browser = 'Facebook (trong app)';
+  else if (/Messenger/i.test(ua)) browser = 'Messenger (trong app)';
+  else if (/coc_coc_browser/i.test(ua)) browser = 'Cốc Cốc';
   else if (/Edg\//i.test(ua)) browser = 'Edge';
   else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
   else if (/Firefox\//i.test(ua)) browser = 'Firefox';

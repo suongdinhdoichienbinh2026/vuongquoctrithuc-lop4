@@ -187,8 +187,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Strictly in-memory Gmail OAuth access token (never stored in localStorage/sessionStorage)
   const cachedGmailTokenRef = useRef<string | null>(null);
 
-  const currentDeviceId = getOrCreateDeviceId();
-  const currentTabSessionId = getOrCreateTabSessionId();
+  const [currentDeviceId] = useState<string>(() => getOrCreateDeviceId());
+  const [currentTabSessionId] = useState<string>(() => getOrCreateTabSessionId());
 
   // Guards to avoid duplicate writes inside onSnapshot callbacks
   const hasClaimedSessionRef = useRef<boolean>(false);
@@ -558,9 +558,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
 
-        // Device IS bound -> claim single session on initial entry
+        // Device IS bound -> claim single session on initial entry (skip redundant write if this same device already owns activeDeviceId)
         if (!hasClaimedSessionRef.current) {
-          if (rec.activeSessionId === currentTabSessionId) {
+          const alreadyActiveOnThisDevice = rec.activeDeviceId
+            ? rec.activeDeviceId === currentDeviceId
+            : rec.activeSessionId === currentTabSessionId;
+          if (alreadyActiveOnThisDevice) {
             hasClaimedSessionRef.current = true;
             setAccessStatus('approved');
           } else if (!bindingInFlightRef.current) {
@@ -577,6 +580,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               })
               .catch((err) => {
                 console.error('Failed claiming active session:', err);
+                if (!cancelled) {
+                  setAuthError(
+                    'Không thể kích hoạt phiên học trên thiết bị này. Vui lòng thử tải lại trang.',
+                  );
+                }
               })
               .finally(() => {
                 bindingInFlightRef.current = false;
@@ -585,12 +593,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
 
-        // Already claimed session earlier on this tab -> check if another device took over
-        if (
-          rec.enforceSingleSession &&
-          rec.activeSessionId &&
-          rec.activeSessionId !== currentTabSessionId
-        ) {
+        // Already claimed session earlier on this device -> kick only if ANOTHER device took over
+        const kickedByOtherDevice = rec.activeDeviceId
+          ? rec.activeDeviceId !== currentDeviceId
+          : Boolean(rec.activeSessionId && rec.activeSessionId !== currentTabSessionId);
+        if (rec.enforceSingleSession && kickedByOtherDevice) {
           setAccessStatus('session_kicked');
           return;
         }
