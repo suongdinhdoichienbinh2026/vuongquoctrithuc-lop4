@@ -53,6 +53,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
     signOut,
     submitRegistration,
     reclaimActiveSession,
+    retryDeviceBinding,
   } = useAuth();
 
   const [studentName, setStudentName] = useState('');
@@ -141,11 +142,11 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => void retryDeviceBinding()}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
-            <span>Thử tải lại</span>
+            <span>Thử lại</span>
           </button>
           <button
             type="button"

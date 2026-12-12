@@ -102,6 +102,7 @@ interface AuthContextValue {
     parentPhone?: string;
   }) => Promise<void>;
   reclaimActiveSession: () => Promise<void>;
+  retryDeviceBinding: () => Promise<void>;
   updateLearnerStats: (deltaXp: number, isPerfect: boolean) => Promise<void>;
 }
 
@@ -190,11 +191,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [currentDeviceId] = useState<string>(() => getOrCreateDeviceId());
   const [currentTabSessionId] = useState<string>(() => getOrCreateTabSessionId());
 
-  // Guards to avoid duplicate writes inside onSnapshot callbacks
+  // Guards to avoid duplicate writes, optimistic rollback flicker loops, auth-refresh resets, and stale cache kicks
+  const activeAuthUidRef = useRef<string | null>(null);
   const hasClaimedSessionRef = useRef<boolean>(false);
   const bindingInFlightRef = useRef<boolean>(false);
+  const bindingFailedRef = useRef<boolean>(false);
+  const claimGraceUntilMsRef = useRef<number>(0);
+  const previousActiveDeviceIdRef = useRef<string | undefined>(undefined);
   const checkedWhitelistUidRef = useRef<string | null>(null);
   const ensuredProfileUidRef = useRef<string | null>(null);
+  const latestUserRef = useRef<User | null>(null);
+  latestUserRef.current = user;
 
   useEffect(() => {
     void testConnection().then(setConnectionState);
@@ -376,12 +383,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // 1. Firebase Auth state listener
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
-      hasClaimedSessionRef.current = false;
-      bindingInFlightRef.current = false;
-      checkedWhitelistUidRef.current = null;
-      ensuredProfileUidRef.current = null;
-
       if (!nextUser) {
+        activeAuthUidRef.current = null;
+        hasClaimedSessionRef.current = false;
+        bindingInFlightRef.current = false;
+        bindingFailedRef.current = false;
+        claimGraceUntilMsRef.current = 0;
+        previousActiveDeviceIdRef.current = undefined;
+        checkedWhitelistUidRef.current = null;
+        ensuredProfileUidRef.current = null;
         cachedGmailTokenRef.current = null;
         setHasGmailSendToken(false);
         setUser(null);
@@ -394,6 +404,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (!nextUser.emailVerified || !nextUser.email) {
+        activeAuthUidRef.current = null;
+        hasClaimedSessionRef.current = false;
+        bindingInFlightRef.current = false;
+        bindingFailedRef.current = false;
+        claimGraceUntilMsRef.current = 0;
+        previousActiveDeviceIdRef.current = undefined;
         cachedGmailTokenRef.current = null;
         setHasGmailSendToken(false);
         setUser(nextUser);
@@ -409,7 +425,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
+      const isSameVerifiedUser = activeAuthUidRef.current === nextUser.uid;
+      activeAuthUidRef.current = nextUser.uid;
       setUser(nextUser);
+
+      // Avoid resetting active student/owner session if Firebase Auth re-emits the same verified UID
+      if (isSameVerifiedUser) {
+        setAuthReady(true);
+        return;
+      }
+
+      hasClaimedSessionRef.current = false;
+      bindingInFlightRef.current = false;
+      bindingFailedRef.current = false;
+      claimGraceUntilMsRef.current = 0;
+      previousActiveDeviceIdRef.current = undefined;
+      checkedWhitelistUidRef.current = null;
+      ensuredProfileUidRef.current = null;
       setAuthError(null);
       setAuthErrorCode(null);
 
@@ -437,22 +469,168 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return unsubscribe;
   }, [ensureUserProfile]);
 
+  const userUid = user?.uid ?? null;
+  const userEmail = (user?.email || '').trim().toLowerCase();
+  const userEmailVerified = Boolean(user?.emailVerified);
+
   // 2. Live enrollment + whitelist + 2-device lock + single-session lock for students
   useEffect(() => {
-    if (!authReady || !user || !user.emailVerified || isOwner) return;
+    if (!authReady || !userUid || !userEmailVerified || isOwner) return;
 
     let cancelled = false;
-    const uid = user.uid;
-    const email = (user.email || '').trim().toLowerCase();
+    let cacheFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+    const uid = userUid;
+    const email = userEmail;
+
+    const clearCacheFallbackTimer = () => {
+      if (cacheFallbackTimer !== null) {
+        clearTimeout(cacheFallbackTimer);
+        cacheFallbackTimer = null;
+      }
+    };
+
+    const formatBindingFailureMessage = (err: unknown): string => {
+      if (isQuotaExceededError(err)) {
+        return 'Hệ thống tạm đạt hạn mức miễn phí trong ngày của Firestore nên chưa thể lưu thêm thiết bị mới. Vui lòng thử lại sau hoặc báo cô giáo kiểm tra mục Hạn mức.';
+      }
+      const msg = err instanceof Error ? err.message : String(err);
+      const lower = msg.toLowerCase();
+      if (lower.includes('permission') || lower.includes('insufficient')) {
+        return 'Không đủ quyền cập nhật thiết bị cho tài khoản này (Permission denied). Vui lòng bấm "Thử lại" hoặc báo cô giáo đặt lại thiết bị.';
+      }
+      return 'Không thể kết nối máy chủ để đăng ký thiết bị học tập. Vui lòng kiểm tra mạng và bấm "Thử lại".';
+    };
+
+    const ensureProfileOnce = (studentName?: string) => {
+      const currentUser = latestUserRef.current;
+      if (currentUser && ensuredProfileUidRef.current !== uid) {
+        ensuredProfileUidRef.current = uid;
+        void ensureUserProfile(currentUser, 'student', studentName).catch((err) => {
+          console.error('Failed syncing student profile:', err);
+        });
+      }
+    };
+
+    const runTransactionalBind = (rec: StudentEnrollmentRecord, allowQuotaFallback: boolean) => {
+      if (bindingInFlightRef.current || bindingFailedRef.current) {
+        setAccessStatus('loading');
+        return;
+      }
+      previousActiveDeviceIdRef.current = rec.activeDeviceId;
+      bindingInFlightRef.current = true;
+      setAuthError(null);
+      setAccessStatus('loading');
+
+      void bindDeviceAndClaimSession(uid, currentDeviceId, currentTabSessionId)
+        .then((res) => {
+          if (cancelled) return;
+          if (res.record) {
+            setEnrollment(res.record);
+          }
+          if (res.ok) {
+            bindingFailedRef.current = false;
+            hasClaimedSessionRef.current = true;
+            claimGraceUntilMsRef.current = res.skippedWrite ? 0 : Date.now() + 5000;
+            setAccessStatus('approved');
+            ensureProfileOnce(res.record.studentName);
+          } else if (res.reason === 'device_limit_reached') {
+            bindingFailedRef.current = false;
+            hasClaimedSessionRef.current = false;
+            setAccessStatus('device_limit_reached');
+          } else if (res.reason === 'expired') {
+            hasClaimedSessionRef.current = false;
+            setAccessStatus('expired');
+          } else {
+            hasClaimedSessionRef.current = false;
+            const st = res.record?.status;
+            setAccessStatus(
+              st === 'suspended'
+                ? 'suspended'
+                : st === 'rejected'
+                  ? 'rejected'
+                  : st === 'pending'
+                    ? 'pending'
+                    : 'needs_registration',
+            );
+          }
+        })
+        .catch((err) => {
+          console.error('Failed binding device slot / claiming session:', err);
+          if (!cancelled) {
+            if (allowQuotaFallback && isQuotaExceededError(err)) {
+              bindingFailedRef.current = false;
+              hasClaimedSessionRef.current = true;
+              claimGraceUntilMsRef.current = Date.now() + 5000;
+              setAccessStatus('approved');
+              ensureProfileOnce(rec.studentName);
+            } else {
+              bindingFailedRef.current = true;
+              setAuthError(formatBindingFailureMessage(err));
+              setAccessStatus('loading');
+            }
+          }
+        })
+        .finally(() => {
+          bindingInFlightRef.current = false;
+        });
+    };
 
     const unsub = subscribeMyEnrollment(
       uid,
-      (rec) => {
+      (rec, meta) => {
         if (cancelled) return;
+
+        // Never transition access state based on unconfirmed optimistic local writes.
+        if (meta.hasPendingWrites) {
+          return;
+        }
+
+        if (!meta.fromCache) {
+          clearCacheFallbackTimer();
+        }
+
+        const nowMs = Date.now();
+        const inClaimGraceWindow =
+          hasClaimedSessionRef.current && nowMs < claimGraceUntilMsRef.current;
+
+        // Once the server snapshot confirms our device owns activeDeviceId, clear grace window immediately.
+        const serverConfirmedThisDevice = Boolean(
+          rec &&
+            !meta.fromCache &&
+            rec.status === 'approved' &&
+            rec.registeredDevices.some((d) => d.deviceId === currentDeviceId) &&
+            (!rec.enforceSingleSession || rec.activeDeviceId === currentDeviceId),
+        );
+        if (serverConfirmedThisDevice) {
+          claimGraceUntilMsRef.current = 0;
+        }
+
+        // Ignore stale pre-commit or cached snapshots right after our transaction committed
+        // so Machine 2 NEVER flickers approved -> session_kicked / loading while onSnapshot catches up.
+        if (inClaimGraceWindow && !serverConfirmedThisDevice) {
+          const isStalePreCommitEcho =
+            meta.fromCache ||
+            !rec ||
+            rec.activeDeviceId === previousActiveDeviceIdRef.current ||
+            !rec.registeredDevices.some((d) => d.deviceId === currentDeviceId);
+          if (isStalePreCommitEcho) {
+            return;
+          }
+        }
+
         setEnrollment(rec);
 
-        // Case A: No enrollment doc yet -> check Gmail whitelist once
+        // If a write/transaction is in flight and server has not confirmed our device yet, wait cleanly.
+        if (bindingInFlightRef.current && !serverConfirmedThisDevice) {
+          return;
+        }
+
+        // Case A: No enrollment doc yet -> wait for server confirmation before checking whitelist
         if (!rec) {
+          if (meta.fromCache && typeof navigator !== 'undefined' && navigator.onLine) {
+            setAccessStatus('loading');
+            return;
+          }
           hasClaimedSessionRef.current = false;
           if (checkedWhitelistUidRef.current !== uid) {
             checkedWhitelistUidRef.current = uid;
@@ -461,13 +639,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               .then(async (wl) => {
                 if (cancelled) return;
                 if (wl) {
-                  hasClaimedSessionRef.current = true;
-                  await createWhitelistedEnrollment({
-                    uid,
-                    email,
-                    fallbackDisplayName: user.displayName || 'Học sinh lớp 4',
-                    whitelist: wl,
-                  });
+                  bindingInFlightRef.current = true;
+                  try {
+                    await createWhitelistedEnrollment({
+                      uid,
+                      email,
+                      fallbackDisplayName:
+                        latestUserRef.current?.displayName || 'Học sinh lớp 4',
+                      whitelist: wl,
+                      deviceId: currentDeviceId,
+                      tabSessionId: currentTabSessionId,
+                    });
+                    if (!cancelled) {
+                      hasClaimedSessionRef.current = true;
+                      bindingFailedRef.current = false;
+                      claimGraceUntilMsRef.current = Date.now() + 5000;
+                      setAccessStatus('approved');
+                    }
+                  } finally {
+                    bindingInFlightRef.current = false;
+                  }
                 } else {
                   setAccessStatus('needs_registration');
                 }
@@ -486,6 +677,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Case B: Pending or rejected -> check whitelist once in case teacher added Gmail afterwards
         if (rec.status === 'pending' || rec.status === 'rejected') {
           hasClaimedSessionRef.current = false;
+          bindingFailedRef.current = false;
+          claimGraceUntilMsRef.current = 0;
           if (checkedWhitelistUidRef.current !== `${uid}_${rec.status}`) {
             checkedWhitelistUidRef.current = `${uid}_${rec.status}`;
             void fetchMyWhitelistEntry(email)
@@ -511,6 +704,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Case C: Suspended by teacher
         if (rec.status === 'suspended') {
           hasClaimedSessionRef.current = false;
+          bindingFailedRef.current = false;
+          claimGraceUntilMsRef.current = 0;
           setAccessStatus('suspended');
           return;
         }
@@ -518,6 +713,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Case D: Approved -> verify expiry, device slot limit (1-2), and live single session
         if (isEnrollmentExpired(rec.expiresAtIso)) {
           hasClaimedSessionRef.current = false;
+          bindingFailedRef.current = false;
+          claimGraceUntilMsRef.current = 0;
           setAccessStatus('expired');
           return;
         }
@@ -526,104 +723,90 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           (d) => d.deviceId === currentDeviceId,
         );
 
+        // On initial entry while online, wait briefly for server snapshot before binding/claiming;
+        // if WebChannel cache takes >1.8s, fall through to our server-authoritative transaction!
+        if (
+          !hasClaimedSessionRef.current &&
+          meta.fromCache &&
+          typeof navigator !== 'undefined' &&
+          navigator.onLine
+        ) {
+          setAccessStatus('loading');
+          if (cacheFallbackTimer === null && !bindingInFlightRef.current && !bindingFailedRef.current) {
+            cacheFallbackTimer = setTimeout(() => {
+              cacheFallbackTimer = null;
+              if (cancelled || hasClaimedSessionRef.current || bindingInFlightRef.current) {
+                return;
+              }
+              runTransactionalBind(rec, isCurrentDeviceBound);
+            }, 1800);
+          }
+          return;
+        }
+
         // Device not registered yet
         if (!isCurrentDeviceBound) {
           hasClaimedSessionRef.current = false;
           if (rec.registeredDevices.length >= rec.maxDevices) {
+            bindingFailedRef.current = false;
             setAccessStatus('device_limit_reached');
             return;
           }
-          if (!bindingInFlightRef.current) {
-            bindingInFlightRef.current = true;
-            setAccessStatus('loading');
-            void bindDeviceAndClaimSession(rec)
-              .then((res) => {
-                if (cancelled) return;
-                if (res.ok) {
-                  hasClaimedSessionRef.current = true;
-                } else {
-                  setAccessStatus('device_limit_reached');
-                }
-              })
-              .catch((err) => {
-                console.error('Failed binding device slot:', err);
-                if (!cancelled) {
-                  setAuthError('Không thể đăng ký thiết bị học tập. Vui lòng thử tải lại trang.');
-                }
-              })
-              .finally(() => {
-                bindingInFlightRef.current = false;
-              });
-          }
+          runTransactionalBind(rec, false);
           return;
         }
 
-        // Device IS bound -> claim single session on initial entry (skip redundant write if this same device already owns activeDeviceId)
+        // Device IS bound -> claim single session on initial entry (skip write if this same device already owns activeDeviceId)
         if (!hasClaimedSessionRef.current) {
           const alreadyActiveOnThisDevice = rec.activeDeviceId
             ? rec.activeDeviceId === currentDeviceId
             : rec.activeSessionId === currentTabSessionId;
-          if (alreadyActiveOnThisDevice) {
+          if (alreadyActiveOnThisDevice || !rec.enforceSingleSession) {
+            bindingFailedRef.current = false;
             hasClaimedSessionRef.current = true;
             setAccessStatus('approved');
-          } else if (!bindingInFlightRef.current) {
-            bindingInFlightRef.current = true;
-            void bindDeviceAndClaimSession(rec)
-              .then((res) => {
-                if (cancelled) return;
-                if (res.ok) {
-                  hasClaimedSessionRef.current = true;
-                  setAccessStatus('approved');
-                } else {
-                  setAccessStatus('device_limit_reached');
-                }
-              })
-              .catch((err) => {
-                console.error('Failed claiming active session:', err);
-                if (!cancelled) {
-                  setAuthError(
-                    'Không thể kích hoạt phiên học trên thiết bị này. Vui lòng thử tải lại trang.',
-                  );
-                }
-              })
-              .finally(() => {
-                bindingInFlightRef.current = false;
-              });
+          } else {
+            runTransactionalBind(rec, true);
+            return;
           }
-          return;
         }
 
-        // Already claimed session earlier on this device -> kick only if ANOTHER device took over
+        // Already claimed session earlier on this device -> kick ONLY on a server-confirmed takeover by ANOTHER device
         const kickedByOtherDevice = rec.activeDeviceId
           ? rec.activeDeviceId !== currentDeviceId
           : Boolean(rec.activeSessionId && rec.activeSessionId !== currentTabSessionId);
-        if (rec.enforceSingleSession && kickedByOtherDevice) {
+        if (!meta.fromCache && rec.enforceSingleSession && kickedByOtherDevice) {
           setAccessStatus('session_kicked');
           return;
         }
 
         setAccessStatus('approved');
-
-        // Ensure student's /users/{uid} profile doc exists once approved
-        if (ensuredProfileUidRef.current !== uid) {
-          ensuredProfileUidRef.current = uid;
-          void ensureUserProfile(user, 'student', rec.studentName).catch((err) => {
-            console.error('Failed syncing student profile:', err);
-          });
-        }
+        ensureProfileOnce(rec.studentName);
       },
       (err) => {
         if (cancelled) return;
         console.error('Enrollment listener error:', err);
-        setAuthError('Không thể kiểm tra trạng thái đăng ký học sinh. Vui lòng kiểm tra kết nối mạng.');
+        setAuthError(
+          'Không thể kiểm tra trạng thái đăng ký học sinh. Vui lòng kiểm tra kết nối mạng.',
+        );
       },
     );
 
     return () => {
       cancelled = true;
+      clearCacheFallbackTimer();
       unsub();
     };
-  }, [authReady, currentDeviceId, currentTabSessionId, ensureUserProfile, isOwner, user]);
+  }, [
+    authReady,
+    currentDeviceId,
+    currentTabSessionId,
+    ensureUserProfile,
+    isOwner,
+    userEmail,
+    userEmailVerified,
+    userUid,
+  ]);
 
   const clearAuthError = useCallback(() => {
     setAuthError(null);
@@ -733,10 +916,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signOut = useCallback(async () => {
     setAuthError(null);
     setAuthErrorCode(null);
+    activeAuthUidRef.current = null;
     cachedGmailTokenRef.current = null;
     setHasGmailSendToken(false);
     hasClaimedSessionRef.current = false;
     bindingInFlightRef.current = false;
+    bindingFailedRef.current = false;
+    claimGraceUntilMsRef.current = 0;
+    previousActiveDeviceIdRef.current = undefined;
     await firebaseSignOut(auth);
   }, []);
 
@@ -769,20 +956,87 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const reclaimActiveSession = useCallback(async () => {
-    if (!enrollment || enrollment.status !== 'approved') return;
+    const uid = user?.uid || enrollment?.uid;
+    if (!uid) return;
+    previousActiveDeviceIdRef.current = enrollment?.activeDeviceId;
     bindingInFlightRef.current = true;
+    bindingFailedRef.current = false;
+    setAuthError(null);
     try {
-      const res = await bindDeviceAndClaimSession(enrollment);
+      const res = await bindDeviceAndClaimSession(
+        uid,
+        currentDeviceId,
+        currentTabSessionId,
+      );
+      if (res.record) {
+        setEnrollment(res.record);
+      }
       if (res.ok) {
         hasClaimedSessionRef.current = true;
+        claimGraceUntilMsRef.current = res.skippedWrite ? 0 : Date.now() + 5000;
         setAccessStatus('approved');
-      } else {
+      } else if (res.reason === 'device_limit_reached') {
+        hasClaimedSessionRef.current = false;
         setAccessStatus('device_limit_reached');
+      } else if (res.reason === 'expired') {
+        hasClaimedSessionRef.current = false;
+        setAccessStatus('expired');
+      } else {
+        hasClaimedSessionRef.current = false;
+        setAccessStatus(res.record?.status === 'suspended' ? 'suspended' : 'pending');
       }
     } finally {
       bindingInFlightRef.current = false;
     }
-  }, [enrollment]);
+  }, [currentDeviceId, currentTabSessionId, enrollment?.activeDeviceId, enrollment?.uid, user?.uid]);
+
+  const retryDeviceBinding = useCallback(async () => {
+    const uid = user?.uid || enrollment?.uid;
+    if (!uid) {
+      if (typeof window !== 'undefined') window.location.reload();
+      return;
+    }
+    previousActiveDeviceIdRef.current = enrollment?.activeDeviceId;
+    bindingFailedRef.current = false;
+    bindingInFlightRef.current = true;
+    setAuthError(null);
+    setAccessStatus('loading');
+    try {
+      const res = await bindDeviceAndClaimSession(
+        uid,
+        currentDeviceId,
+        currentTabSessionId,
+      );
+      if (res.record) {
+        setEnrollment(res.record);
+      }
+      if (res.ok) {
+        hasClaimedSessionRef.current = true;
+        claimGraceUntilMsRef.current = res.skippedWrite ? 0 : Date.now() + 5000;
+        setAccessStatus('approved');
+      } else if (res.reason === 'device_limit_reached') {
+        hasClaimedSessionRef.current = false;
+        setAccessStatus('device_limit_reached');
+      } else if (res.reason === 'expired') {
+        hasClaimedSessionRef.current = false;
+        setAccessStatus('expired');
+      } else {
+        hasClaimedSessionRef.current = false;
+        setAccessStatus(res.record?.status === 'suspended' ? 'suspended' : 'pending');
+      }
+    } catch (err) {
+      console.error('Retry device binding failed:', err);
+      bindingFailedRef.current = true;
+      setAuthError(
+        isQuotaExceededError(err)
+          ? 'Hệ thống tạm đạt hạn mức miễn phí trong ngày của Firestore nên chưa thể lưu thêm thiết bị mới. Vui lòng thử lại sau hoặc báo cô giáo.'
+          : 'Không thể đăng ký thiết bị học tập. Vui lòng kiểm tra kết nối mạng và thử lại.',
+      );
+      setAccessStatus('loading');
+    } finally {
+      bindingInFlightRef.current = false;
+    }
+  }, [currentDeviceId, currentTabSessionId, enrollment?.activeDeviceId, enrollment?.uid, user?.uid]);
 
   const updateLearnerStats = useCallback(
     async (deltaXp: number, isPerfect: boolean) => {
@@ -863,6 +1117,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshProfile,
         submitRegistration,
         reclaimActiveSession,
+        retryDeviceBinding,
         updateLearnerStats,
       }}
     >

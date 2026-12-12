@@ -7,6 +7,7 @@ import {
   limit,
   onSnapshot,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Unsubscribe,
@@ -218,20 +219,36 @@ export async function fetchMyWhitelistEntry(
   }
 }
 
+export interface EnrollmentSnapshotMeta {
+  hasPendingWrites: boolean;
+  fromCache: boolean;
+}
+
 export function subscribeMyEnrollment(
   uid: string,
-  onUpdate: (record: StudentEnrollmentRecord | null) => void,
+  onUpdate: (
+    record: StudentEnrollmentRecord | null,
+    meta: EnrollmentSnapshotMeta,
+  ) => void,
   onError?: (err: Error) => void,
 ): Unsubscribe {
   const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${uid}`;
   return onSnapshot(
     doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, uid),
+    { includeMetadataChanges: true },
     (snap) => {
+      const meta: EnrollmentSnapshotMeta = {
+        hasPendingWrites: snap.metadata.hasPendingWrites,
+        fromCache: snap.metadata.fromCache,
+      };
       if (!snap.exists()) {
-        onUpdate(null);
+        onUpdate(null, meta);
         return;
       }
-      onUpdate(mapEnrollmentDoc(snap.id, snap.data() as Record<string, unknown>));
+      onUpdate(
+        mapEnrollmentDoc(snap.id, snap.data() as Record<string, unknown>),
+        meta,
+      );
     },
     (error) => {
       if (onError) onError(error);
@@ -253,10 +270,13 @@ export async function createWhitelistedEnrollment(params: {
   email: string;
   fallbackDisplayName: string;
   whitelist: StudentWhitelistRecord;
+  deviceId?: string;
+  tabSessionId?: string;
 }): Promise<void> {
   const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${params.uid}`;
-  const device = detectDeviceInfo();
-  const tabSessionId = getOrCreateTabSessionId();
+  const detected = detectDeviceInfo();
+  const effectiveDeviceId = params.deviceId || detected.deviceId;
+  const tabSessionId = params.tabSessionId || getOrCreateTabSessionId();
   const nowIso = new Date().toISOString();
 
   const studentName = (
@@ -276,17 +296,17 @@ export async function createWhitelistedEnrollment(params: {
     enforceSingleSession: params.whitelist.enforceSingleSession,
     registeredDevices: [
       serializeDeviceEntry({
-        deviceId: device.deviceId,
-        label: device.label,
-        browser: device.browser,
-        platform: device.platform,
+        deviceId: effectiveDeviceId,
+        label: detected.label,
+        browser: detected.browser,
+        platform: detected.platform,
         addedAtIso: nowIso,
         lastSeenAtIso: nowIso,
       }),
     ],
     activeSessionId: tabSessionId,
-    activeDeviceId: device.deviceId,
-    activeSessionLabel: device.label,
+    activeDeviceId: effectiveDeviceId,
+    activeSessionLabel: detected.label,
     approvedBy: 'whitelist',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -301,6 +321,7 @@ export async function createWhitelistedEnrollment(params: {
 
   try {
     await setDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, params.uid), payload);
+    trackFirestoreWrite('students', 1);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -411,61 +432,123 @@ export async function activateEnrollmentFromWhitelist(
   }
 }
 
+export type BindDeviceResult =
+  | { ok: true; record: StudentEnrollmentRecord; skippedWrite?: boolean }
+  | {
+      ok: false;
+      reason: 'device_limit_reached' | 'not_approved' | 'expired';
+      record: StudentEnrollmentRecord | null;
+    };
+
 /**
- * Binds the current device to an approved student's enrollment (up to maxDevices)
- * and claims the single live session token for this tab.
+ * Atomically binds the current device to an approved student's enrollment (up to maxDevices)
+ * and claims the single active device session via a Firestore transaction.
+ *
+ * Why a transaction?
+ * - Always reads the authoritative server `registeredDevices` list (never stale React/cache state),
+ *   so Machine 1 and Machine 2 can never overwrite each other's slot or trip `preservesBoundDevices`.
+ * - Produces zero speculative local-cache writes before server commit, eliminating optimistic-rollback flicker.
+ * - Atomically blocks Machine 3 when server `registeredDevices.length >= maxDevices`.
  */
 export async function bindDeviceAndClaimSession(
-  enrollment: StudentEnrollmentRecord,
-): Promise<{ ok: true } | { ok: false; reason: 'device_limit_reached' }> {
-  const device = detectDeviceInfo();
-  const tabSessionId = getOrCreateTabSessionId();
+  enrollmentOrUid: StudentEnrollmentRecord | string,
+  explicitDeviceId?: string,
+  explicitTabSessionId?: string,
+): Promise<BindDeviceResult> {
+  const uid = typeof enrollmentOrUid === 'string' ? enrollmentOrUid : enrollmentOrUid.uid;
+  const detected = detectDeviceInfo();
+  const effectiveDeviceId = explicitDeviceId || detected.deviceId;
+  const tabSessionId = explicitTabSessionId || getOrCreateTabSessionId();
   const nowIso = new Date().toISOString();
-  const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${enrollment.uid}`;
-
-  const existingIndex = enrollment.registeredDevices.findIndex(
-    (d) => d.deviceId === device.deviceId,
-  );
-
-  let nextDevices: RegisteredDeviceEntry[];
-  if (existingIndex >= 0) {
-    nextDevices = enrollment.registeredDevices.map((d, idx) =>
-      idx === existingIndex
-        ? {
-            ...d,
-            label: device.label,
-            browser: device.browser,
-            platform: device.platform,
-            lastSeenAtIso: nowIso,
-          }
-        : d,
-    );
-  } else {
-    if (enrollment.registeredDevices.length >= enrollment.maxDevices) {
-      return { ok: false, reason: 'device_limit_reached' };
-    }
-    nextDevices = [
-      ...enrollment.registeredDevices,
-      {
-        deviceId: device.deviceId,
-        label: device.label,
-        browser: device.browser,
-        platform: device.platform,
-        addedAtIso: nowIso,
-        lastSeenAtIso: nowIso,
-      },
-    ];
-  }
+  const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${uid}`;
+  const enrollmentRef = doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, uid);
 
   try {
-    await updateDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, enrollment.uid), {
-      registeredDevices: nextDevices.map(serializeDeviceEntry),
-      activeSessionId: tabSessionId,
-      activeDeviceId: device.deviceId,
-      activeSessionLabel: device.label,
-      updatedAt: serverTimestamp(),
+    let didWrite = false;
+    const result = await runTransaction<BindDeviceResult>(db, async (tx) => {
+      const snap = await tx.get(enrollmentRef);
+      if (!snap.exists()) {
+        return { ok: false, reason: 'not_approved', record: null };
+      }
+
+      const live = mapEnrollmentDoc(snap.id, snap.data() as Record<string, unknown>);
+      if (live.status !== 'approved') {
+        return { ok: false, reason: 'not_approved', record: live };
+      }
+      if (isEnrollmentExpired(live.expiresAtIso)) {
+        return { ok: false, reason: 'expired', record: live };
+      }
+
+      const existingIndex = live.registeredDevices.findIndex(
+        (d) => d.deviceId === effectiveDeviceId,
+      );
+
+      // Fast path: device is already bound AND already owns the active device lock (or single-session is off)
+      if (
+        existingIndex >= 0 &&
+        (!live.enforceSingleSession || live.activeDeviceId === effectiveDeviceId)
+      ) {
+        return { ok: true, record: live, skippedWrite: true };
+      }
+
+      let nextDevices: RegisteredDeviceEntry[];
+      if (existingIndex >= 0) {
+        // Preserve every existing device slot index & deviceId verbatim for Firestore rules `preservesBoundDevices`
+        nextDevices = live.registeredDevices.map((d, idx) =>
+          idx === existingIndex
+            ? {
+                ...d,
+                label: detected.label,
+                browser: detected.browser,
+                platform: detected.platform,
+                lastSeenAtIso: nowIso,
+              }
+            : d,
+        );
+      } else {
+        if (live.registeredDevices.length >= live.maxDevices) {
+          return { ok: false, reason: 'device_limit_reached', record: live };
+        }
+        nextDevices = [
+          ...live.registeredDevices,
+          {
+            deviceId: effectiveDeviceId,
+            label: detected.label,
+            browser: detected.browser,
+            platform: detected.platform,
+            addedAtIso: nowIso,
+            lastSeenAtIso: nowIso,
+          },
+        ];
+      }
+
+      tx.update(enrollmentRef, {
+        registeredDevices: nextDevices.map(serializeDeviceEntry),
+        activeSessionId: tabSessionId,
+        activeDeviceId: effectiveDeviceId,
+        activeSessionLabel: detected.label,
+        updatedAt: serverTimestamp(),
+      });
+      didWrite = true;
+
+      return {
+        ok: true,
+        record: {
+          ...live,
+          registeredDevices: nextDevices,
+          activeSessionId: tabSessionId,
+          activeDeviceId: effectiveDeviceId,
+          activeSessionLabel: detected.label,
+          updatedAtIso: nowIso,
+        },
+      };
     });
-    return { ok: true };
+
+    trackFirestoreRead('students', 1);
+    if (didWrite) {
+      trackFirestoreWrite('students', 1);
+    }
+    return result;
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
