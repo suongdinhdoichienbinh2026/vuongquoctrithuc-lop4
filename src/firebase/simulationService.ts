@@ -4,7 +4,6 @@ import {
   getDoc,
   getDocs,
   limit,
-  onSnapshot,
   query,
   serverTimestamp,
   Timestamp,
@@ -12,7 +11,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
-import { trackFirestoreRead } from './quotaMonitor';
+import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import { LessonMeta, SubjectId } from '../types/curriculum';
 import {
   MAX_SIMULATION_HTML_BYTES,
@@ -230,8 +229,26 @@ function mergeWithBuiltInSamples(
 }
 
 const PUBLISHED_SIMS_CACHE_KEY = 'vqtt_cache_published_simulations_v1';
-const PUBLISHED_SIMS_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours (invalidated on admin edits)
+const PUBLISHED_SIMS_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+const ADMIN_SIMS_TTL_MS = 10 * 60 * 1000; // 10 minutes (patched in-place on every Admin edit)
+
 let publishedSimsMemCache: { fetchedAtMs: number; items: MathSimulationMeta[] } | null = null;
+let inflightPublishedSimsFetch: Promise<MathSimulationMeta[]> | null = null;
+
+let adminSimsCache: { fetchedAtMs: number; items: MathSimulationMeta[] } | null = null;
+let inflightAdminSimsFetch: Promise<MathSimulationMeta[]> | null = null;
+const adminSimsListeners = new Set<(items: MathSimulationMeta[]) => void>();
+
+function notifyAdminSimsListeners(items: MathSimulationMeta[]): void {
+  const sorted = sortSimulations(items);
+  for (const fn of adminSimsListeners) {
+    try {
+      fn(sorted);
+    } catch {
+      // Ignore subscriber error
+    }
+  }
+}
 
 function readPublishedSimsCache(): MathSimulationMeta[] | null {
   if (
@@ -272,6 +289,7 @@ function writePublishedSimsCache(items: MathSimulationMeta[]): void {
 
 export function invalidatePublishedSimulationsCache(): void {
   publishedSimsMemCache = null;
+  inflightPublishedSimsFetch = null;
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(PUBLISHED_SIMS_CACHE_KEY);
@@ -280,8 +298,95 @@ export function invalidatePublishedSimulationsCache(): void {
   }
 }
 
+function upsertSimulationInCaches(item: MathSimulationMeta): void {
+  if (adminSimsCache) {
+    const nextAdmin = sortSimulations([
+      ...adminSimsCache.items.filter((s) => s.id !== item.id),
+      item,
+    ]);
+    adminSimsCache = { fetchedAtMs: Date.now(), items: nextAdmin };
+    notifyAdminSimsListeners(nextAdmin);
+  }
+
+  const cachedPub = readPublishedSimsCache();
+  if (cachedPub) {
+    const without = cachedPub.filter((s) => s.id !== item.id);
+    const nextPub = item.status === 'published' ? sortSimulations([...without, item]) : without;
+    writePublishedSimsCache(nextPub);
+  } else {
+    invalidatePublishedSimulationsCache();
+  }
+}
+
+function patchSimulationStatusInCaches(simId: string, status: SimulationPublishStatus): void {
+  const nowIso = new Date().toISOString();
+  let updatedItem: MathSimulationMeta | null = null;
+
+  if (adminSimsCache) {
+    const nextAdmin = adminSimsCache.items.map((s) => {
+      if (s.id === simId) {
+        updatedItem = { ...s, status, updatedAtIso: nowIso };
+        return updatedItem;
+      }
+      return s;
+    });
+    adminSimsCache = { fetchedAtMs: Date.now(), items: nextAdmin };
+    notifyAdminSimsListeners(nextAdmin);
+  }
+
+  const cachedPub = readPublishedSimsCache();
+  if (cachedPub) {
+    const without = cachedPub.filter((s) => s.id !== simId);
+    const nextPub =
+      status === 'published' && updatedItem ? sortSimulations([...without, updatedItem]) : without;
+    writePublishedSimsCache(nextPub);
+  } else {
+    invalidatePublishedSimulationsCache();
+  }
+}
+
+function removeSimulationFromCaches(simId: string): void {
+  if (adminSimsCache) {
+    const nextAdmin = adminSimsCache.items.filter((s) => s.id !== simId);
+    adminSimsCache = { fetchedAtMs: Date.now(), items: nextAdmin };
+    notifyAdminSimsListeners(nextAdmin);
+  }
+
+  const cachedPub = readPublishedSimsCache();
+  if (cachedPub) {
+    writePublishedSimsCache(cachedPub.filter((s) => s.id !== simId));
+  }
+}
+
+async function fetchAllPublishedSimulationsOnce(): Promise<MathSimulationMeta[]> {
+  const cached = readPublishedSimsCache();
+  if (cached) return cached;
+  if (inflightPublishedSimsFetch) return inflightPublishedSimsFetch;
+
+  const q = query(
+    collection(db, 'mathSimulations'),
+    where('status', '==', 'published'),
+    limit(200),
+  );
+
+  inflightPublishedSimsFetch = getDocs(q)
+    .then((snapshot) => {
+      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
+      const cloudItems = snapshot.docs.map((d) =>
+        mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
+      );
+      writePublishedSimsCache(cloudItems);
+      return cloudItems;
+    })
+    .finally(() => {
+      inflightPublishedSimsFetch = null;
+    });
+
+  return inflightPublishedSimsFetch;
+}
+
 /**
- * Quota-safe cached loader for published simulations across all subjects (15-min TTL).
+ * Quota-safe cached loader for published simulations across all subjects (2-hour TTL + in-flight deduplication).
  * Merges bundled starter samples seamlessly if Cloud doesn't already override them.
  */
 export function subscribePublishedSimulations(
@@ -297,20 +402,9 @@ export function subscribePublishedSimulations(
     };
   }
 
-  const q = query(
-    collection(db, 'mathSimulations'),
-    where('status', '==', 'published'),
-    limit(200),
-  );
-
-  void getDocs(q)
-    .then((snapshot) => {
+  void fetchAllPublishedSimulationsOnce()
+    .then((cloudItems) => {
       if (cancelled) return;
-      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
-      const cloudItems = snapshot.docs.map((d) =>
-        mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
-      );
-      writePublishedSimsCache(cloudItems);
       onData(mergeWithBuiltInSamples(cloudItems, subjectId, true));
     })
     .catch((error) => {
@@ -326,31 +420,79 @@ export function subscribePublishedSimulations(
   };
 }
 
+async function fetchAllAdminSimulationsOnce(forceRefresh = false): Promise<MathSimulationMeta[]> {
+  if (
+    !forceRefresh &&
+    adminSimsCache &&
+    Date.now() - adminSimsCache.fetchedAtMs < ADMIN_SIMS_TTL_MS
+  ) {
+    return adminSimsCache.items;
+  }
+  if (!forceRefresh && inflightAdminSimsFetch) {
+    return inflightAdminSimsFetch;
+  }
+
+  const q = query(collection(db, 'mathSimulations'), limit(300));
+  const req = getDocs(q)
+    .then((snapshot) => {
+      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
+      const sorted = sortSimulations(
+        snapshot.docs.map((d) => mapSimulationDoc(d.id, d.data() as Record<string, unknown>)),
+      );
+      adminSimsCache = { fetchedAtMs: Date.now(), items: sorted };
+      notifyAdminSimsListeners(sorted);
+      return sorted;
+    })
+    .finally(() => {
+      if (inflightAdminSimsFetch === req) {
+        inflightAdminSimsFetch = null;
+      }
+    });
+
+  inflightAdminSimsFetch = req;
+  return req;
+}
+
+export function refreshAllSimulationsForAdmin(): Promise<MathSimulationMeta[]> {
+  return fetchAllAdminSimulationsOnce(true);
+}
+
 /**
- * Subscribe to all cloud simulations (draft + published + archived) for Admin management.
+ * Quota-safe cached subscription to all cloud simulations (draft + published + archived) for Admin management.
+ * Avoids re-reading the full collection on every tab switch or single-item edit.
  */
 export function subscribeAllSimulationsForAdmin(
   onData: (items: MathSimulationMeta[]) => void,
   onError?: (err: unknown) => void,
 ): () => void {
-  const q = query(collection(db, 'mathSimulations'), limit(300));
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
-      const cloudItems = snapshot.docs.map((d) =>
-        mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
-      );
-      onData(sortSimulations(cloudItems));
-    },
-    (error) => {
+  let cancelled = false;
+  adminSimsListeners.add(onData);
+
+  if (adminSimsCache && Date.now() - adminSimsCache.fetchedAtMs < ADMIN_SIMS_TTL_MS) {
+    onData(adminSimsCache.items);
+    return () => {
+      cancelled = true;
+      adminSimsListeners.delete(onData);
+    };
+  }
+
+  void fetchAllAdminSimulationsOnce(false)
+    .then((items) => {
+      if (!cancelled) onData(items);
+    })
+    .catch((error) => {
+      if (cancelled) return;
       if (onError) {
         onError(error);
       } else {
         handleFirestoreError(error, OperationType.LIST, 'mathSimulations');
       }
-    },
-  );
+    });
+
+  return () => {
+    cancelled = true;
+    adminSimsListeners.delete(onData);
+  };
 }
 
 /**
@@ -434,6 +576,7 @@ export async function saveSimulationWithBody(input: SaveSimulationInput): Promis
 
   try {
     const existingSnap = await getDoc(metaRef);
+    trackFirestoreRead('simulations', 1);
     const exists = existingSnap.exists();
     const existingData = exists ? (existingSnap.data() as Record<string, unknown>) : null;
 
@@ -472,6 +615,7 @@ export async function saveSimulationWithBody(input: SaveSimulationInput): Promis
 
     if (input.htmlContent !== undefined) {
       const existingBodySnap = exists ? await getDoc(bodyRef) : null;
+      if (exists) trackFirestoreRead('simulations', 1);
       const existingBodyData =
         existingBodySnap && existingBodySnap.exists()
           ? (existingBodySnap.data() as Record<string, unknown>)
@@ -498,7 +642,27 @@ export async function saveSimulationWithBody(input: SaveSimulationInput): Promis
     }
 
     await batch.commit();
-    invalidatePublishedSimulationsCache();
+    trackFirestoreWrite('simulations', 2);
+
+    const nowIso = new Date().toISOString();
+    upsertSimulationInCaches({
+      id: safeId,
+      subjectId: subjectId as SubjectId,
+      title,
+      lessonNumber,
+      topicTitle,
+      semester: input.semester,
+      description,
+      fileName,
+      fileSizeBytes: Math.max(1, Math.min(900000, Math.round(Number(input.fileSizeBytes) || 1024))),
+      xpReward,
+      starReward,
+      order,
+      status: input.status,
+      linkedLessonId,
+      createdAtIso: exists ? toIso(existingData?.createdAt) ?? nowIso : nowIso,
+      updatedAtIso: nowIso,
+    });
 
     if (input.htmlContent !== undefined) {
       simulationBodyCache.set(safeId, input.htmlContent);
@@ -525,7 +689,8 @@ export async function updateSimulationStatus(
     batch.update(doc(db, 'mathSimulations', simId), { status, updatedAt: now });
     batch.update(doc(db, 'mathSimulationBodies', simId), { status, updatedAt: now });
     await batch.commit();
-    invalidatePublishedSimulationsCache();
+    trackFirestoreWrite('simulations', 2);
+    patchSimulationStatusInCaches(simId, status);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `mathSimulations/${simId}`);
   }
@@ -540,7 +705,8 @@ export async function deleteSimulationFromCloud(simId: string): Promise<void> {
     batch.delete(doc(db, 'mathSimulations', simId));
     batch.delete(doc(db, 'mathSimulationBodies', simId));
     await batch.commit();
-    invalidatePublishedSimulationsCache();
+    trackFirestoreWrite('simulations', 2);
+    removeSimulationFromCaches(simId);
     simulationBodyCache.delete(simId);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `mathSimulations/${simId}`);

@@ -9,6 +9,7 @@ export type QuotaCategory =
   | 'progress'
   | 'quests_games'
   | 'simulations'
+  | 'learning_resources'
   | 'admin'
   | 'profile';
 
@@ -17,7 +18,8 @@ export const QUOTA_CATEGORY_LABELS: Record<QuotaCategory, string> = {
   students: 'Học sinh & Thiết bị',
   progress: 'Bài làm & Tiến độ học tập',
   quests_games: 'Nhiệm vụ, Mini Game & XP',
-  simulations: 'Xưởng Mô phỏng',
+  simulations: 'Xưởng Mô phỏng HTML',
+  learning_resources: 'Học liệu & Game Ô chữ',
   admin: 'Trang Quản trị & Nhật ký',
   profile: 'Hồ sơ & Kết nối',
 };
@@ -85,6 +87,7 @@ function emptyCategoryMap(): Record<QuotaCategory, number> {
     progress: 0,
     quests_games: 0,
     simulations: 0,
+    learning_resources: 0,
     admin: 0,
     profile: 0,
   };

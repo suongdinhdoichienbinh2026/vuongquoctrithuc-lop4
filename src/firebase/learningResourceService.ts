@@ -5,7 +5,6 @@ import {
   getDoc,
   getDocs,
   limit,
-  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -268,6 +267,85 @@ export function invalidatePublishedLearningResourcesCache(): void {
   }
 }
 
+const ADMIN_RESOURCES_TTL_MS = 10 * 60 * 1000; // 10 minutes (patched in-place on every Admin edit)
+let adminResourcesCache: { fetchedAtMs: number; items: LearningResourceRecord[] } | null = null;
+let inflightAdminResourcesFetch: Promise<LearningResourceRecord[]> | null = null;
+const adminResourcesListeners = new Set<(items: LearningResourceRecord[]) => void>();
+
+function notifyAdminResourcesListeners(items: LearningResourceRecord[]): void {
+  const sorted = sortLearningResources(items);
+  for (const fn of adminResourcesListeners) {
+    try {
+      fn(sorted);
+    } catch {
+      // Ignore subscriber error
+    }
+  }
+}
+
+function upsertResourceInCaches(item: LearningResourceRecord): void {
+  if (adminResourcesCache) {
+    const nextAdmin = sortLearningResources([
+      ...adminResourcesCache.items.filter((r) => r.id !== item.id),
+      item,
+    ]);
+    adminResourcesCache = { fetchedAtMs: Date.now(), items: nextAdmin };
+    notifyAdminResourcesListeners(nextAdmin);
+  }
+
+  const cachedPub = readPublishedResourcesCache();
+  if (cachedPub) {
+    const without = cachedPub.filter((r) => r.id !== item.id);
+    const nextPub =
+      item.status === 'published' ? sortLearningResources([...without, item]) : without;
+    writePublishedResourcesCache(nextPub);
+  } else {
+    invalidatePublishedLearningResourcesCache();
+  }
+}
+
+function patchResourceStatusInCaches(resourceId: string, status: LearningResourceStatus): void {
+  const nowIso = new Date().toISOString();
+  let updatedItem: LearningResourceRecord | null = null;
+
+  if (adminResourcesCache) {
+    const nextAdmin = adminResourcesCache.items.map((r) => {
+      if (r.id === resourceId) {
+        updatedItem = { ...r, status, updatedAtIso: nowIso };
+        return updatedItem;
+      }
+      return r;
+    });
+    adminResourcesCache = { fetchedAtMs: Date.now(), items: nextAdmin };
+    notifyAdminResourcesListeners(nextAdmin);
+  }
+
+  const cachedPub = readPublishedResourcesCache();
+  if (cachedPub) {
+    const without = cachedPub.filter((r) => r.id !== resourceId);
+    const nextPub =
+      status === 'published' && updatedItem
+        ? sortLearningResources([...without, updatedItem])
+        : without;
+    writePublishedResourcesCache(nextPub);
+  } else {
+    invalidatePublishedLearningResourcesCache();
+  }
+}
+
+function removeResourceFromCaches(resourceId: string): void {
+  if (adminResourcesCache) {
+    const nextAdmin = adminResourcesCache.items.filter((r) => r.id !== resourceId);
+    adminResourcesCache = { fetchedAtMs: Date.now(), items: nextAdmin };
+    notifyAdminResourcesListeners(nextAdmin);
+  }
+
+  const cachedPub = readPublishedResourcesCache();
+  if (cachedPub) {
+    writePublishedResourcesCache(cachedPub.filter((r) => r.id !== resourceId));
+  }
+}
+
 async function fetchAllPublishedResourcesOnce(): Promise<LearningResourceRecord[]> {
   const cached = readPublishedResourcesCache();
   if (cached) return cached;
@@ -281,7 +359,7 @@ async function fetchAllPublishedResourcesOnce(): Promise<LearningResourceRecord[
 
   inflightPublishedFetch = getDocs(q)
     .then((snapshot) => {
-      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
+      trackFirestoreRead('learning_resources', Math.max(1, snapshot.size));
       const cloudItems = snapshot.docs.map((d) =>
         mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),
       );
@@ -329,31 +407,84 @@ export function subscribePublishedLearningResources(
   };
 }
 
+async function fetchAllAdminResourcesOnce(forceRefresh = false): Promise<LearningResourceRecord[]> {
+  if (
+    !forceRefresh &&
+    adminResourcesCache &&
+    Date.now() - adminResourcesCache.fetchedAtMs < ADMIN_RESOURCES_TTL_MS
+  ) {
+    return adminResourcesCache.items;
+  }
+  if (!forceRefresh && inflightAdminResourcesFetch) {
+    return inflightAdminResourcesFetch;
+  }
+
+  const q = query(collection(db, 'learningResources'), limit(300));
+  const req = getDocs(q)
+    .then((snapshot) => {
+      trackFirestoreRead('learning_resources', Math.max(1, snapshot.size));
+      const sorted = sortLearningResources(
+        snapshot.docs.map((d) =>
+          mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),
+        ),
+      );
+      adminResourcesCache = { fetchedAtMs: Date.now(), items: sorted };
+      notifyAdminResourcesListeners(sorted);
+      return sorted;
+    })
+    .finally(() => {
+      if (inflightAdminResourcesFetch === req) {
+        inflightAdminResourcesFetch = null;
+      }
+    });
+
+  inflightAdminResourcesFetch = req;
+  return req;
+}
+
+export function refreshAllLearningResourcesForAdmin(): Promise<LearningResourceRecord[]> {
+  return fetchAllAdminResourcesOnce(true);
+}
+
 /**
- * Real-time subscription for Admin CMS management (all statuses across all 4 subjects).
+ * Quota-safe cached subscription for Admin CMS management (all statuses across all subjects).
+ * Avoids re-reading all documents on every tab switch or single/batch save.
  */
 export function subscribeAllLearningResourcesForAdmin(
   onData: (items: LearningResourceRecord[]) => void,
   onError?: (err: unknown) => void,
 ): () => void {
-  const q = query(collection(db, 'learningResources'), limit(300));
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
-      const cloudItems = snapshot.docs.map((d) =>
-        mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),
-      );
-      onData(sortLearningResources(cloudItems));
-    },
-    (error) => {
+  let cancelled = false;
+  adminResourcesListeners.add(onData);
+
+  if (
+    adminResourcesCache &&
+    Date.now() - adminResourcesCache.fetchedAtMs < ADMIN_RESOURCES_TTL_MS
+  ) {
+    onData(adminResourcesCache.items);
+    return () => {
+      cancelled = true;
+      adminResourcesListeners.delete(onData);
+    };
+  }
+
+  void fetchAllAdminResourcesOnce(false)
+    .then((items) => {
+      if (!cancelled) onData(items);
+    })
+    .catch((error) => {
+      if (cancelled) return;
       if (onError) {
         onError(error);
       } else {
         handleFirestoreError(error, OperationType.LIST, 'learningResources');
       }
-    },
-  );
+    });
+
+  return () => {
+    cancelled = true;
+    adminResourcesListeners.delete(onData);
+  };
 }
 
 /**
@@ -448,6 +579,7 @@ export async function saveLearningResourceToCloud(
 
   try {
     const existingSnap = await getDoc(ref);
+    trackFirestoreRead('learning_resources', 1);
     const exists = existingSnap.exists();
     const existingData = exists ? (existingSnap.data() as Record<string, unknown>) : null;
     const now = serverTimestamp();
@@ -474,8 +606,16 @@ export async function saveLearningResourceToCloud(
     if (sanitizedCrossword) payload.crosswordData = sanitizedCrossword;
 
     await setDoc(ref, payload);
-    trackFirestoreWrite('simulations', 1);
-    invalidatePublishedLearningResourcesCache();
+    trackFirestoreWrite('learning_resources', 1);
+
+    const nowIso = new Date().toISOString();
+    upsertResourceInCaches(
+      mapLearningResourceDoc(safeId, {
+        ...payload,
+        createdAt: exists && existingData?.createdAt ? existingData.createdAt : nowIso,
+        updatedAt: nowIso,
+      }),
+    );
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `learningResources/${safeId}`);
   }
@@ -490,8 +630,8 @@ export async function updateLearningResourceStatus(
       status,
       updatedAt: serverTimestamp(),
     });
-    trackFirestoreWrite('simulations', 1);
-    invalidatePublishedLearningResourcesCache();
+    trackFirestoreWrite('learning_resources', 1);
+    patchResourceStatusInCaches(resourceId, status);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `learningResources/${resourceId}`);
   }
@@ -500,8 +640,8 @@ export async function updateLearningResourceStatus(
 export async function deleteLearningResourceFromCloud(resourceId: string): Promise<void> {
   try {
     await deleteDoc(doc(db, 'learningResources', resourceId));
-    trackFirestoreWrite('simulations', 1);
-    invalidatePublishedLearningResourcesCache();
+    trackFirestoreWrite('learning_resources', 1);
+    removeResourceFromCaches(resourceId);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `learningResources/${resourceId}`);
   }

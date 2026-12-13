@@ -35,6 +35,7 @@ const ORDERED_CATEGORIES: QuotaCategory[] = [
   'progress',
   'quests_games',
   'simulations',
+  'learning_resources',
   'admin',
   'profile',
 ];
