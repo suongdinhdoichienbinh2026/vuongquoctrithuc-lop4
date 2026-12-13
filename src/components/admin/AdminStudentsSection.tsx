@@ -4,6 +4,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  Eye,
   Laptop,
   Lock,
   Mail,
@@ -21,6 +22,10 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import {
+  DeviceLimitNoticeCard,
+  SessionKickedNoticeCard,
+} from '../auth/StudentAccessGate';
 import { useAuth } from '../../firebase/authContext';
 import { getFirebaseProjectInfo } from '../../firebase/config';
 import {
@@ -133,6 +138,10 @@ export const AdminStudentsSection: React.FC = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
   const [bannerMsg, setBannerMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [deviceScreenPreview, setDeviceScreenPreview] = useState<
+    null | 'device_limit' | 'session_kicked'
+  >(null);
+  const [previewActionNote, setPreviewActionNote] = useState<string | null>(null);
 
   // Explicit approval & Gmail confirmation modal state
   const [approvalModal, setApprovalModal] = useState<ApprovalModalState | null>(null);
@@ -1178,6 +1187,18 @@ export const AdminStudentsSection: React.FC = () => {
           >
             <ShieldCheck className="w-4 h-4" />
             <span>Cấu hình Netlify</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setPreviewActionNote(null);
+              setDeviceScreenPreview('device_limit');
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-sm font-bold transition-colors cursor-pointer"
+          >
+            <Eye className="w-4 h-4 text-amber-700" />
+            <span>Xem thử màn hình học sinh</span>
           </button>
         </div>
 
@@ -2631,6 +2652,139 @@ export const AdminStudentsSection: React.FC = () => {
                     : `Xác nhận gửi ${lastBulkTargets.length} email`}
                 </span>
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* STUDENT DEVICE-LIMIT & CONCURRENT-SESSION LIVE PREVIEW MODAL        */}
+      {/* =================================================================== */}
+      {deviceScreenPreview && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Xem thử màn hình học sinh khi bị chặn thiết bị"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+          onClick={() => setDeviceScreenPreview(null)}
+        >
+          <div
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-6xl max-h-[92dvh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                  <MonitorSmartphone className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-950">
+                    Xem thử màn hình hiển thị phía học sinh
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Giao diện thật 100% đồng bộ phong cách trang đăng nhập mà học sinh nhìn thấy khi vượt giới hạn thiết bị hoặc mở cùng lúc 2 máy
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeviceScreenPreview(null)}
+                aria-label="Đóng xem thử"
+                className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Scenario Switcher */}
+            <div className="px-5 sm:px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewActionNote(null);
+                  setDeviceScreenPreview('device_limit');
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                  deviceScreenPreview === 'device_limit'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                1. Đăng nhập quá 2 thiết bị (Máy thứ 3 bị chặn)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewActionNote(null);
+                  setDeviceScreenPreview('session_kicked');
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                  deviceScreenPreview === 'session_kicked'
+                    ? 'bg-sky-600 text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                2. Mở hơn 1 máy tại cùng 1 thời điểm
+              </button>
+            </div>
+
+            {/* Simulated Student Page Stage */}
+            <div className="flex-1 overflow-y-auto bg-[#F6F8FB] flex flex-col">
+              <div className="bg-white/95 border-b border-slate-200 px-5 sm:px-8 h-14 flex items-center justify-between gap-6 shrink-0">
+                <span className="font-display text-base sm:text-lg font-extrabold text-slate-950 whitespace-nowrap">
+                  Vương Quốc Tri Thức
+                </span>
+                <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                  Chế độ xem thử giao diện học sinh
+                </span>
+              </div>
+
+              <div className="flex-1 p-4 sm:p-6 lg:p-8 flex flex-col items-center justify-center gap-4">
+                {previewActionNote && (
+                  <div className="max-w-5xl w-full rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs sm:text-sm font-semibold text-emerald-900 text-center">
+                    {previewActionNote}
+                  </div>
+                )}
+
+                {deviceScreenPreview === 'device_limit' ? (
+                  <DeviceLimitNoticeCard
+                    studentName="Nguyễn Minh Anh"
+                    email="minhanh.lop4a@gmail.com"
+                    maxDevices={2}
+                    registeredDevices={[
+                      {
+                        deviceId: 'preview_dev_1',
+                        label: 'Chrome trên Windows',
+                        lastSeenAtIso: new Date(Date.now() - 15 * 60_000).toISOString(),
+                      },
+                      {
+                        deviceId: 'preview_dev_2',
+                        label: 'Safari trên iPad',
+                        lastSeenAtIso: new Date(Date.now() - 3 * 3600_000).toISOString(),
+                      },
+                    ]}
+                    onSignOut={() =>
+                      setPreviewActionNote(
+                        'Chế độ xem thử: Khi học sinh bấm nút này, hệ thống sẽ đăng xuất tài khoản Google.',
+                      )
+                    }
+                  />
+                ) : (
+                  <SessionKickedNoticeCard
+                    activeSessionLabel="Chrome trên Windows"
+                    onReclaim={() =>
+                      setPreviewActionNote(
+                        'Chế độ xem thử: Khi học sinh bấm nút này, phiên học sẽ chuyển về máy hiện tại và máy kia sẽ tự động hiện màn hình chặn này ngay lập tức.',
+                      )
+                    }
+                    onSignOut={() =>
+                      setPreviewActionNote(
+                        'Chế độ xem thử: Khi học sinh bấm nút này, hệ thống sẽ đăng xuất tài khoản Google.',
+                      )
+                    }
+                  />
+                )}
+              </div>
             </div>
           </div>
         </div>

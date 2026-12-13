@@ -494,7 +494,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       rec?: StudentEnrollmentRecord | null,
     ): string => {
       if (isQuotaExceededError(err)) {
-        return 'Hệ thống tạm đạt hạn mức miễn phí trong ngày của Firestore nên chưa thể lưu thêm thiết bị mới. Vui lòng thử lại sau hoặc báo cô giáo kiểm tra mục Hạn mức.';
+        return 'Hệ thống tạm đạt hạn mức miễn phí trong ngày của Firestore nên chưa thể lưu thêm thiết bị mới. Vui lòng thử lại sau hoặc báo Admin Đội chiến binh kiểm tra mục Hạn mức.';
       }
       const msg = err instanceof Error ? err.message : String(err);
       const lower = msg.toLowerCase();
@@ -502,7 +502,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const diag = rec
           ? ` [Trạng thái: ${rec.status}, thiết bị: ${rec.registeredDevices.length}/${rec.maxDevices}]`
           : '';
-        return `Không đủ quyền cập nhật thiết bị cho tài khoản này (Permission denied)${diag}. Vui lòng bấm "Thử lại" hoặc báo cô giáo đặt lại thiết bị.`;
+        return `Không đủ quyền cập nhật thiết bị cho tài khoản này (Permission denied)${diag}. Vui lòng bấm "Thử lại" hoặc báo Admin Đội chiến binh đặt lại thiết bị.`;
       }
       return 'Không thể kết nối máy chủ để đăng ký thiết bị học tập. Vui lòng kiểm tra mạng và bấm "Thử lại".';
     };
@@ -1035,7 +1035,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       bindingFailedRef.current = true;
       setAuthError(
         isQuotaExceededError(err)
-          ? 'Hệ thống tạm đạt hạn mức miễn phí trong ngày của Firestore nên chưa thể lưu thêm thiết bị mới. Vui lòng thử lại sau hoặc báo cô giáo.'
+          ? 'Hệ thống tạm đạt hạn mức miễn phí trong ngày của Firestore nên chưa thể lưu thêm thiết bị mới. Vui lòng thử lại sau hoặc báo Admin Đội chiến binh.'
           : 'Không thể đăng ký thiết bị học tập. Vui lòng kiểm tra kết nối mạng và thử lại.',
       );
       setAccessStatus('loading');

@@ -218,11 +218,12 @@ function waitWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 function isTransientStatusOrMessage(status: number, message: string, retryableFlag?: boolean): boolean {
-  if (retryableFlag) return true;
-  if (status === 429 || status === 502 || status === 503 || status === 504 || status === 408) {
+  if (retryableFlag === false) return false;
+  if (retryableFlag === true) return true;
+  if (status === 502 || status === 503 || status === 504 || status === 408) {
     return true;
   }
-  return /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|overloaded|quá tải|quá thời gian|timeout|gián đoạn/i.test(
+  return /503|UNAVAILABLE|high demand|overloaded|quá tải|quá thời gian|timeout|gián đoạn/i.test(
     message,
   );
 }

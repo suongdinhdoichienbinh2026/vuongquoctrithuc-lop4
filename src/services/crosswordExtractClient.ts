@@ -223,12 +223,12 @@ export async function extractCrosswordFromUploadedFile(
         const err = new Error(friendlyMsg);
         lastError = err;
         const isTransient =
-          payload.retryable === true ||
-          effectiveStatus === 429 ||
-          effectiveStatus === 502 ||
-          effectiveStatus === 503 ||
-          effectiveStatus === 504 ||
-          /503|429|UNAVAILABLE|high demand|overloaded/i.test(rawMsg);
+          payload.retryable !== false &&
+          (payload.retryable === true ||
+            effectiveStatus === 502 ||
+            effectiveStatus === 503 ||
+            effectiveStatus === 504 ||
+            /503|UNAVAILABLE|high demand|overloaded/i.test(rawMsg));
         if (attempt < MAX_ATTEMPTS && isTransient) continue;
         throw err;
       }

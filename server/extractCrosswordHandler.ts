@@ -357,13 +357,14 @@ export async function handleExtractCrosswordRequest(params: {
         },
       };
     }
-    if (/RESOURCE_EXHAUSTED|429/i.test(msg)) {
+    if (/RESOURCE_EXHAUSTED|429|quota/i.test(msg)) {
       return {
         status: 429,
         body: {
           ok: false,
-          retryable: true,
-          error: 'Hệ thống AI đang bận hoặc vượt hạn mức tạm thời (429). Vui lòng thử lại sau ít giây.',
+          retryable: false,
+          error:
+            'Khóa API AI tạm thời đạt giới hạn lượt miễn phí (429). Vui lòng đợi ít phút hoặc lưu các bài đã trích xuất trước rồi tiếp tục sau.',
         },
       };
     }

@@ -90,6 +90,11 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
+function isQuotaExceededError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /429|RESOURCE_EXHAUSTED|quota/i.test(msg);
+}
+
 function isRetryableGeminiError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err ?? '');
   return /503|502|504|429|UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|overloaded|high demand|AI_CALL_TIMEOUT|fetch failed|ECONNRESET|ETIMEDOUT|socket hang up/i.test(
@@ -100,6 +105,9 @@ function isRetryableGeminiError(err: unknown): boolean {
 function delayMs(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+// Per-model cooldown prevents repeatedly hitting a quota-exhausted (429) or overloaded (503) model
+const modelCooldownUntil = new Map<string, number>();
 
 async function callGenerateContentWithTimeout(
   ai: GoogleGenAI,
@@ -138,8 +146,9 @@ async function callGenerateContentWithTimeout(
 
 /**
  * Resilient Gemini call tailored for Netlify & Cloud Run timeouts:
- * - Caps overall server work under 22s so streaming endpoints ALWAYS emit valid JSON instead of getting cut off.
- * - Retries fast 503/429 high-demand spikes immediately and falls back to gemini-3.5-flash-lite if primary is overloaded.
+ * - Automatically fails over between gemini-4-hydrogen and gemini-3.5-flash-lite without redundant retries on a 429 quota-exhausted model.
+ * - Remembers quota cooldowns briefly in memory so batch uploads switch immediately to the healthy model pool.
+ * - Caps overall server work under 22s so streaming endpoints always emit valid JSON cleanly.
  */
 async function generateCrosswordJsonWithRetry(
   ai: GoogleGenAI,
@@ -148,40 +157,75 @@ async function generateCrosswordJsonWithRetry(
 ): Promise<string> {
   const SERVER_BUDGET_MS = 22_000;
   const startedAt = Date.now();
-  const attempts: Array<{ model: string; maxTimeoutMs: number; waitBeforeMs: number }> = [
-    { model: 'gemini-4-hydrogen', maxTimeoutMs: 16_000, waitBeforeMs: 0 },
-    { model: 'gemini-4-hydrogen', maxTimeoutMs: 13_000, waitBeforeMs: 800 },
-    { model: 'gemini-3.5-flash-lite', maxTimeoutMs: 11_000, waitBeforeMs: 800 },
+  const now = Date.now();
+
+  const primaryModels: Array<{ model: string; maxTimeoutMs: number }> = [
+    { model: 'gemini-4-hydrogen', maxTimeoutMs: 15_000 },
+    { model: 'gemini-3.5-flash-lite', maxTimeoutMs: 14_000 },
   ];
 
+  // Prioritize models that are not currently in cooldown; keep cooled-down models as last resort if all are cooled down
+  const readyModels = primaryModels.filter((m) => (modelCooldownUntil.get(m.model) ?? 0) <= now);
+  const orderedCandidates =
+    readyModels.length > 0
+      ? readyModels
+      : primaryModels.slice().sort((a, b) => (modelCooldownUntil.get(a.model) ?? 0) - (modelCooldownUntil.get(b.model) ?? 0));
+
   let lastError: unknown = null;
-  for (let i = 0; i < attempts.length; i++) {
-    const step = attempts[i];
-    const remainingBeforeWait = SERVER_BUDGET_MS - (Date.now() - startedAt);
-    if (i > 0 && remainingBeforeWait < 6_000) {
-      // Not enough server time left for another full Gemini call; let the client open a fresh retry request cleanly.
+  const nonQuotaTransientModels: string[] = [];
+
+  for (let i = 0; i < orderedCandidates.length; i++) {
+    const candidate = orderedCandidates[i];
+    const remaining = SERVER_BUDGET_MS - (Date.now() - startedAt);
+    if (i > 0 && remaining < 5_000) {
       break;
     }
-    if (step.waitBeforeMs > 0) {
-      await delayMs(step.waitBeforeMs);
-    }
-    const remainingForCall = SERVER_BUDGET_MS - (Date.now() - startedAt);
-    const timeoutMs = Math.max(5_000, Math.min(step.maxTimeoutMs, remainingForCall));
+
     try {
-      return await callGenerateContentWithTimeout(ai, {
-        model: step.model,
+      const text = await callGenerateContentWithTimeout(ai, {
+        model: candidate.model,
         contents,
         responseSchema,
-        timeoutMs,
+        timeoutMs: Math.max(5_000, Math.min(candidate.maxTimeoutMs, remaining)),
       });
+      modelCooldownUntil.delete(candidate.model);
+      return text;
     } catch (err) {
       lastError = err;
-      if (!isRetryableGeminiError(err) || i === attempts.length - 1) {
-        throw err;
+      if (isQuotaExceededError(err)) {
+        // Cool down quota-exhausted model for 10 minutes and immediately fail over to the alternate model pool
+        modelCooldownUntil.set(candidate.model, Date.now() + 10 * 60_000);
+        continue;
       }
-      console.warn(
-        `[crosswordExtractor] attempt ${i + 1} (${step.model}) hit transient error, retrying...`,
-      );
+      if (isRetryableGeminiError(err)) {
+        // Short 30s cooldown on temporary 503/high-demand spikes
+        modelCooldownUntil.set(candidate.model, Date.now() + 30_000);
+        nonQuotaTransientModels.push(candidate.model);
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  // If a model failed with a transient 503/timeout (not 429 quota) and we still have time, do one brief retry
+  if (nonQuotaTransientModels.length > 0) {
+    const remainingBeforeRetry = SERVER_BUDGET_MS - (Date.now() - startedAt);
+    if (remainingBeforeRetry >= 7_000) {
+      await delayMs(900);
+      const retryModel = nonQuotaTransientModels[nonQuotaTransientModels.length - 1];
+      const remainingForRetry = SERVER_BUDGET_MS - (Date.now() - startedAt);
+      try {
+        const text = await callGenerateContentWithTimeout(ai, {
+          model: retryModel,
+          contents,
+          responseSchema,
+          timeoutMs: Math.max(5_000, Math.min(12_000, remainingForRetry)),
+        });
+        modelCooldownUntil.delete(retryModel);
+        return text;
+      } catch (err) {
+        lastError = err;
+      }
     }
   }
 
