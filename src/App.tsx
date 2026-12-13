@@ -1,12 +1,16 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { Suspense, lazy, useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { AlertTriangle, Loader2, Megaphone, X } from 'lucide-react';
 import { AuthProvider, useAuth } from './firebase/authContext';
 import {
   deleteCloudDraftSession,
   deleteLocalSession,
+  fetchCloudSessions,
   loadLocalSessions,
   loadMockExamTimerConfig,
+  mergeLocalAndCloudSessions,
   MockExamTimerConfig,
   saveLocalSession,
+  saveLocalSessionsList,
   saveMockExamTimerConfig,
   syncMasteryToCloud,
   syncSessionToCloud,
@@ -45,6 +49,7 @@ import {
   recordSingleCheckIntoWrongBank,
   removeQuestionFromWrongBank,
   requeueQuestionInBank,
+  setWrongBankStorageUser,
   syncWrongBankWithSessionsAndCurriculum,
   WrongQuestionBankMap,
 } from './utils/wrongQuestionBank';
@@ -68,17 +73,55 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header, AppRoute, NavRoute } from './components/Header';
 import { Footer } from './components/Footer';
 import { WorldMapHome } from './components/views/WorldMapHome';
-import { QuestCenterView } from './components/views/QuestCenterView';
-import { MiniGameWorldView } from './components/views/MiniGameWorldView';
-import { CatalogView } from './components/views/CatalogView';
-import { TrainingValleyView } from './components/views/TrainingValleyView';
-import { PracticeArena } from './components/views/PracticeArena';
-import { SummaryView } from './components/views/SummaryView';
-import { ProgressView } from './components/views/ProgressView';
-import { MathSimulationViewer } from './components/views/MathSimulationViewer';
-import { AdminDashboardShell } from './components/admin/AdminDashboardShell';
-import { AdminLoginGate } from './components/admin/AdminLoginGate';
 import { StudentAccessGate } from './components/auth/StudentAccessGate';
+
+// Route-level code splitting keeps heavy Admin tools (docx/mammoth/pdfjs-dist)
+// and secondary views out of the initial student bundle.
+const QuestCenterView = lazy(() =>
+  import('./components/views/QuestCenterView').then((m) => ({ default: m.QuestCenterView })),
+);
+const MiniGameWorldView = lazy(() =>
+  import('./components/views/MiniGameWorldView').then((m) => ({ default: m.MiniGameWorldView })),
+);
+const CatalogView = lazy(() =>
+  import('./components/views/CatalogView').then((m) => ({ default: m.CatalogView })),
+);
+const TrainingValleyView = lazy(() =>
+  import('./components/views/TrainingValleyView').then((m) => ({ default: m.TrainingValleyView })),
+);
+const PracticeArena = lazy(() =>
+  import('./components/views/PracticeArena').then((m) => ({ default: m.PracticeArena })),
+);
+const SummaryView = lazy(() =>
+  import('./components/views/SummaryView').then((m) => ({ default: m.SummaryView })),
+);
+const ProgressView = lazy(() =>
+  import('./components/views/ProgressView').then((m) => ({ default: m.ProgressView })),
+);
+const MathSimulationViewer = lazy(() =>
+  import('./components/views/MathSimulationViewer').then((m) => ({
+    default: m.MathSimulationViewer,
+  })),
+);
+const AdminDashboardShell = lazy(() =>
+  import('./components/admin/AdminDashboardShell').then((m) => ({
+    default: m.AdminDashboardShell,
+  })),
+);
+const AdminLoginGate = lazy(() =>
+  import('./components/admin/AdminLoginGate').then((m) => ({ default: m.AdminLoginGate })),
+);
+
+const RouteLoadingFallback: React.FC<{ label?: string }> = ({
+  label = 'Đang tải nội dung học tập...',
+}) => (
+  <div className="min-h-[320px] flex flex-col items-center justify-center gap-3 text-slate-700 py-12">
+    <div className="w-11 h-11 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center shadow-xs">
+      <Loader2 className="w-6 h-6 animate-spin" />
+    </div>
+    <p className="text-sm font-bold text-slate-700">{label}</p>
+  </div>
+);
 
 function createSessionId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -144,12 +187,21 @@ const AppShell: React.FC = () => {
   const mockTimerConfig: MockExamTimerConfig =
     Object.keys(cloudMockTimerConfig).length > 0 ? cloudMockTimerConfig : localTimerFallback;
 
-  const [sessions, setSessions] = useState<SavedSession[]>(() => loadLocalSessions());
+  const activeUid = user?.uid ?? null;
+  const activeUidRef = useRef<string | null>(activeUid);
+  activeUidRef.current = activeUid;
+  const hydratedSessionsUidRef = useRef<string | null>(null);
+
+  const [sessions, setSessions] = useState<SavedSession[]>(() => {
+    setWrongBankStorageUser(activeUid);
+    return loadLocalSessions(activeUid);
+  });
   const [publishedSimulations, setPublishedSimulations] = useState<MathSimulationMeta[]>([]);
   const [overlaySimulation, setOverlaySimulation] = useState<MathSimulationMeta | null>(null);
-  const [wrongBank, setWrongBank] = useState<WrongQuestionBankMap>(() =>
-    loadRawWrongBank(),
-  );
+  const [wrongBank, setWrongBank] = useState<WrongQuestionBankMap>(() => {
+    setWrongBankStorageUser(activeUid);
+    return loadRawWrongBank();
+  });
   const [valleyFocusSubjectId, setValleyFocusSubjectId] = useState<SubjectId | undefined>(
     undefined,
   );
@@ -161,10 +213,55 @@ const AppShell: React.FC = () => {
   const [isFreshSummary, setIsFreshSummary] = useState<boolean>(false);
   const [syncedSessionIds, setSyncedSessionIds] = useState<Record<string, boolean>>({});
   const [shuffleOptions, setShuffleOptions] = useState<boolean>(true);
+  const [pendingLeaveRoute, setPendingLeaveRoute] = useState<NavRoute | null>(null);
+  const [isLeavingAndSaving, setIsLeavingAndSaving] = useState(false);
+  const [dismissedBannerText, setDismissedBannerText] = useState<string | null>(null);
   const [portalState, setPortalState] = useState<{
     destination: PortalDestination;
     onArrive: () => void;
   } | null>(null);
+
+  // Switch isolated per-account localStorage cleanly whenever signed-in user changes
+  useEffect(() => {
+    setWrongBankStorageUser(activeUid);
+    setSessions(loadLocalSessions(activeUid));
+    setWrongBank(loadRawWrongBank());
+    setActiveSession(null);
+    setSyncedSessionIds({});
+    setLastValleyUpdate(null);
+    setPendingLeaveRoute(null);
+    if (!activeUid) {
+      hydratedSessionsUidRef.current = null;
+    }
+  }, [activeUid]);
+
+  // One-time-per-login Cloud progress hydration so Device 2 reflects completed stages & accuracy
+  useEffect(() => {
+    if (!canAccessApp || !user || !user.emailVerified) return;
+    if (hydratedSessionsUidRef.current === user.uid) return;
+    hydratedSessionsUidRef.current = user.uid;
+
+    let cancelled = false;
+    void fetchCloudSessions().then((cloudSessions) => {
+      if (cancelled || cloudSessions.length === 0) return;
+      setSyncedSessionIds((prev) => {
+        const next = { ...prev };
+        for (const cs of cloudSessions) {
+          next[cs.sessionId] = true;
+        }
+        return next;
+      });
+      setSessions((prevLocal) => {
+        const merged = mergeLocalAndCloudSessions(prevLocal, cloudSessions);
+        saveLocalSessionsList(merged, user.uid);
+        return merged;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canAccessApp, user]);
 
   useEffect(() => {
     setWrongBank((prev) =>
@@ -370,7 +467,7 @@ const AppShell: React.FC = () => {
       setSelectedSubjectId(params.subjectId);
       setActiveSession(newSession);
       setIsFreshSummary(false);
-      const updatedList = saveLocalSession(newSession);
+      const updatedList = saveLocalSession(newSession, activeUidRef.current);
       setSessions(updatedList);
       setRoute('practice');
     },
@@ -387,13 +484,13 @@ const AppShell: React.FC = () => {
 
   const handleUpdateSession = useCallback((next: SavedSession) => {
     setActiveSession(next);
-    const updatedList = saveLocalSession(next);
+    const updatedList = saveLocalSession(next, activeUidRef.current);
     setSessions(updatedList);
   }, []);
 
   const handleSaveAndExit = useCallback(
     async (snapshot: SavedSession) => {
-      const updatedList = saveLocalSession(snapshot);
+      const updatedList = saveLocalSession(snapshot, activeUidRef.current);
       setSessions(updatedList);
       setActiveSession(snapshot);
 
@@ -439,7 +536,7 @@ const AppShell: React.FC = () => {
       completedSession: SavedSession,
       grades: Record<string, QuestionGradeResult>,
     ) => {
-      const updatedList = saveLocalSession(completedSession);
+      const updatedList = saveLocalSession(completedSession, activeUidRef.current);
       setSessions(updatedList);
       setActiveSession(completedSession);
       setIsFreshSummary(true);
@@ -517,7 +614,7 @@ const AppShell: React.FC = () => {
 
   const handleDeleteDraft = useCallback(
     async (sessionId: string) => {
-      const next = deleteLocalSession(sessionId);
+      const next = deleteLocalSession(sessionId, activeUidRef.current);
       setSessions(next);
       if (user && user.emailVerified && syncedSessionIds[sessionId]) {
         try {
@@ -579,7 +676,7 @@ const AppShell: React.FC = () => {
     });
   }, []);
 
-  const handleNavigate = useCallback((nextRoute: NavRoute) => {
+  const performNavigate = useCallback((nextRoute: NavRoute) => {
     if (nextRoute === 'admin') {
       window.history.pushState(null, '', '/admin');
       setRoute('admin');
@@ -597,18 +694,69 @@ const AppShell: React.FC = () => {
     setRoute(nextRoute);
   }, []);
 
+  const handleNavigate = useCallback(
+    (nextRoute: NavRoute) => {
+      // Guard against accidental clicks away from an active practice/exam session
+      if (route === 'practice' && activeSession?.status === 'in_progress') {
+        setPendingLeaveRoute(nextRoute);
+        return;
+      }
+      performNavigate(nextRoute);
+    },
+    [activeSession?.status, performNavigate, route],
+  );
+
+  const handleConfirmSaveAndLeave = useCallback(async () => {
+    const targetRoute = pendingLeaveRoute;
+    if (!targetRoute) return;
+    setIsLeavingAndSaving(true);
+    try {
+      if (activeSession && activeSession.status === 'in_progress') {
+        const snapshot: SavedSession = {
+          ...activeSession,
+          updatedAtIso: new Date().toISOString(),
+        };
+        const updatedList = saveLocalSession(snapshot, activeUidRef.current);
+        setSessions(updatedList);
+        setActiveSession(snapshot);
+
+        if (user && user.emailVerified) {
+          try {
+            const alreadyCloud = Boolean(syncedSessionIds[snapshot.sessionId]);
+            const ok = await syncSessionToCloud(snapshot, alreadyCloud);
+            if (ok) {
+              setSyncedSessionIds((prev) => ({ ...prev, [snapshot.sessionId]: true }));
+            }
+          } catch (err) {
+            console.error('Cloud draft save before leave failed (local backup preserved):', err);
+          }
+        }
+      }
+    } finally {
+      setIsLeavingAndSaving(false);
+      setPendingLeaveRoute(null);
+      performNavigate(targetRoute);
+    }
+  }, [activeSession, pendingLeaveRoute, performNavigate, syncedSessionIds, user]);
+
   // Dedicated standalone Admin Area (/admin) — completely distinct from student game shell
   if (route === 'admin') {
     if (!user || !isOwner) {
-      return <AdminLoginGate onBackToStudentApp={exitAdminToStudent} />;
+      return (
+        <Suspense fallback={<RouteLoadingFallback label="Đang tải cổng Quản trị..." />}>
+          <AdminLoginGate onBackToStudentApp={exitAdminToStudent} />
+        </Suspense>
+      );
     }
     return (
-      <AdminDashboardShell
-        sessions={sessions}
-        mockTimerConfig={mockTimerConfig}
-        onUpdateMockTimerConfig={handleUpdateMockTimerConfig}
-        onExitToStudentApp={exitAdminToStudent}
-      />
+      <Suspense fallback={<RouteLoadingFallback label="Đang tải Bảng điều khiển Quản trị..." />}>
+        <AdminDashboardShell
+          sessions={sessions}
+          mockTimerConfig={mockTimerConfig}
+          onUpdateMockTimerConfig={handleUpdateMockTimerConfig}
+          onExitToStudentApp={exitAdminToStudent}
+        />
+      </Suspense>
     );
   }
 
@@ -616,6 +764,10 @@ const AppShell: React.FC = () => {
   if (!canAccessApp) {
     return <StudentAccessGate onOpenAdmin={() => handleNavigate('admin')} />;
   }
+
+  const announcementBannerText = appSettings?.announcementBanner?.trim() ?? '';
+  const showAnnouncementBanner =
+    announcementBannerText.length > 0 && dismissedBannerText !== announcementBannerText;
 
   // Student Educational Game Shell
   return (
@@ -654,6 +806,30 @@ const AppShell: React.FC = () => {
         />
 
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+          {showAnnouncementBanner && (
+            <div
+              role="status"
+              className="mb-5 rounded-2xl bg-gradient-to-r from-sky-50 via-indigo-50 to-amber-50 border-2 border-sky-200 px-4 sm:px-5 py-3.5 text-sm text-slate-900 flex items-center justify-between gap-3 shadow-xs"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+                  <Megaphone className="w-4 h-4" />
+                </span>
+                <p className="font-bold text-slate-900 leading-relaxed break-words">
+                  {announcementBannerText}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDismissedBannerText(announcementBannerText)}
+                aria-label="Ẩn thông báo"
+                className="w-8 h-8 rounded-lg hover:bg-white/80 text-slate-600 hover:text-slate-900 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           {authError && (
             <div
               role="alert"
@@ -700,7 +876,8 @@ const AppShell: React.FC = () => {
             />
           )}
 
-          {route === 'minigames' && (
+          <Suspense fallback={<RouteLoadingFallback />}>
+            {route === 'minigames' && (
             <MiniGameWorldView
               sessions={sessions}
               wrongBank={wrongBank}
@@ -875,31 +1052,84 @@ const AppShell: React.FC = () => {
             />
           )}
 
-          {route === 'progress' && (
-            <ProgressView
-              sessions={sessions}
-              wrongBank={wrongBank}
-              pendingWrongCount={wrongBankStats.pendingCount}
-              onResumeSession={handleResumeSession}
-              onViewCompletedSummary={(completedSession) => {
-                setSelectedSubjectId(completedSession.subjectId);
-                setActiveSession(completedSession);
-                setIsFreshSummary(false);
-                setLastValleyUpdate(null);
-                setRoute('summary');
-              }}
-              onDeleteDraft={handleDeleteDraft}
-              onOpenCatalog={() => {
-                setCatalogModeOverride(undefined);
-                setRoute('catalog');
-              }}
-              onOpenValley={() => handleOpenValley()}
-              onBackToMap={() => setRoute('map')}
-            />
-          )}
+            {route === 'progress' && (
+              <ProgressView
+                sessions={sessions}
+                wrongBank={wrongBank}
+                pendingWrongCount={wrongBankStats.pendingCount}
+                onResumeSession={handleResumeSession}
+                onViewCompletedSummary={(completedSession) => {
+                  setSelectedSubjectId(completedSession.subjectId);
+                  setActiveSession(completedSession);
+                  setIsFreshSummary(false);
+                  setLastValleyUpdate(null);
+                  setRoute('summary');
+                }}
+                onDeleteDraft={handleDeleteDraft}
+                onOpenCatalog={() => {
+                  setCatalogModeOverride(undefined);
+                  setRoute('catalog');
+                }}
+                onOpenValley={() => handleOpenValley()}
+                onBackToMap={() => setRoute('map')}
+              />
+            )}
+          </Suspense>
         </main>
 
         <Footer onNavigate={handleNavigate} />
+
+        {/* Leave-Practice Safety Modal: prevents accidental click away during active exercise or mock exam */}
+        {pendingLeaveRoute && activeSession && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="leave-practice-modal-title"
+            className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <div className="max-w-md w-full rounded-3xl bg-white border-2 border-slate-200 shadow-2xl p-6 space-y-5">
+              <div className="flex items-start gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h2
+                    id="leave-practice-modal-title"
+                    className="font-display text-lg font-extrabold text-slate-950"
+                  >
+                    {activeSession.studyMode === 'mock_exam'
+                      ? 'Em đang trong giờ Thi thử!'
+                      : 'Em đang làm dở bài luyện tập!'}
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Nếu chuyển sang trang khác ngay bây giờ, hệ thống sẽ{' '}
+                    <span className="font-bold text-slate-800">lưu lại bài làm dang dở</span> để em
+                    có thể quay lại làm tiếp sau.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={isLeavingAndSaving}
+                  onClick={() => void handleConfirmSaveAndLeave()}
+                  className="px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {isLeavingAndSaving ? 'Đang lưu nháp...' : 'Lưu nháp & chuyển trang'}
+                </button>
+                <button
+                  type="button"
+                  disabled={isLeavingAndSaving}
+                  onClick={() => setPendingLeaveRoute(null)}
+                  className="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold game-btn-primary cursor-pointer disabled:opacity-60"
+                >
+                  Tiếp tục làm bài
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Overlay Simulation Viewer when opened from PracticeArena or SummaryView */}
         {overlaySimulation && (() => {
@@ -916,59 +1146,61 @@ const AppShell: React.FC = () => {
             : false;
 
           return (
-            <MathSimulationViewer
-              simulation={overlaySimulation}
-              allSimulations={publishedSimulations}
-              sessions={sessions}
-              wrongBank={wrongBank}
-              linkedPractice={
-                matchedLesson
-                  ? {
-                      lessonId: matchedLesson.id,
-                      lessonTitle: matchedLesson.title,
-                      lessonNumber: overlaySimulation.lessonNumber,
-                      questionCount: matchedQuestions.length,
-                      hasDraft: hasMatchingDraft,
-                    }
-                  : null
-              }
-              onLaunchLinkedPractice={(lessonId) => {
-                setOverlaySimulation(null);
-                if (
-                  route === 'practice' &&
-                  activeSession?.mode === 'lesson' &&
-                  activeSession.targetId === lessonId
-                ) {
-                  // Already inside this exact lesson's practice session — just return to it
-                  return;
+            <Suspense fallback={null}>
+              <MathSimulationViewer
+                simulation={overlaySimulation}
+                allSimulations={publishedSimulations}
+                sessions={sessions}
+                wrongBank={wrongBank}
+                linkedPractice={
+                  matchedLesson
+                    ? {
+                        lessonId: matchedLesson.id,
+                        lessonTitle: matchedLesson.title,
+                        lessonNumber: overlaySimulation.lessonNumber,
+                        questionCount: matchedQuestions.length,
+                        hasDraft: hasMatchingDraft,
+                      }
+                    : null
                 }
-                const targetLesson = simLessons.find((l) => l.id === lessonId);
-                const qs = getQuestionsByLesson(lessonId);
-                if (!targetLesson || qs.length === 0) return;
-                const existingDraft = sessions.find(
-                  (s) =>
-                    s.status === 'in_progress' &&
-                    s.mode === 'lesson' &&
-                    s.targetId === targetLesson.id,
-                );
-                if (existingDraft) {
-                  handleResumeSession(existingDraft);
-                  return;
-                }
-                const adminOverride = mockTimerConfig[targetLesson.subjectId];
-                handleStartPractice({
-                  mode: 'lesson',
-                  studyMode,
-                  durationMinutes: adminOverride ?? Math.max(5, targetLesson.estimatedMinutes),
-                  subjectId: targetLesson.subjectId,
-                  targetId: targetLesson.id,
-                  targetTitle: targetLesson.title,
-                  questionIds: qs.map((q) => q.id),
-                });
-              }}
-              onSelectSimulation={(nextSim) => setOverlaySimulation(nextSim)}
-              onClose={() => setOverlaySimulation(null)}
-            />
+                onLaunchLinkedPractice={(lessonId) => {
+                  setOverlaySimulation(null);
+                  if (
+                    route === 'practice' &&
+                    activeSession?.mode === 'lesson' &&
+                    activeSession.targetId === lessonId
+                  ) {
+                    // Already inside this exact lesson's practice session — just return to it
+                    return;
+                  }
+                  const targetLesson = simLessons.find((l) => l.id === lessonId);
+                  const qs = getQuestionsByLesson(lessonId);
+                  if (!targetLesson || qs.length === 0) return;
+                  const existingDraft = sessions.find(
+                    (s) =>
+                      s.status === 'in_progress' &&
+                      s.mode === 'lesson' &&
+                      s.targetId === targetLesson.id,
+                  );
+                  if (existingDraft) {
+                    handleResumeSession(existingDraft);
+                    return;
+                  }
+                  const adminOverride = mockTimerConfig[targetLesson.subjectId];
+                  handleStartPractice({
+                    mode: 'lesson',
+                    studyMode,
+                    durationMinutes: adminOverride ?? Math.max(5, targetLesson.estimatedMinutes),
+                    subjectId: targetLesson.subjectId,
+                    targetId: targetLesson.id,
+                    targetTitle: targetLesson.title,
+                    questionIds: qs.map((q) => q.id),
+                  });
+                }}
+                onSelectSimulation={(nextSim) => setOverlaySimulation(nextSim)}
+                onClose={() => setOverlaySimulation(null)}
+              />
+            </Suspense>
           );
         })()}
       </div>

@@ -39,9 +39,14 @@ import { buildPositiveStudyCalendar, isoToVietnamDateKey } from './vietnamTime';
 
 const LOCAL_QUEST_CLAIMS_KEY = 'vqtt_quest_claims_v1';
 
-function loadLocalClaims(): Record<string, PlayerQuestClaimRecord> {
+function getScopedQuestClaimsKey(uid?: string | null): string {
+  const clean = typeof uid === 'string' ? uid.trim() : '';
+  return clean ? `${LOCAL_QUEST_CLAIMS_KEY}_${clean}` : LOCAL_QUEST_CLAIMS_KEY;
+}
+
+function loadLocalClaims(uid?: string | null): Record<string, PlayerQuestClaimRecord> {
   try {
-    const raw = localStorage.getItem(LOCAL_QUEST_CLAIMS_KEY);
+    const raw = localStorage.getItem(getScopedQuestClaimsKey(uid));
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? parsed : {};
@@ -50,9 +55,12 @@ function loadLocalClaims(): Record<string, PlayerQuestClaimRecord> {
   }
 }
 
-function saveLocalClaims(claims: Record<string, PlayerQuestClaimRecord>): void {
+function saveLocalClaims(
+  claims: Record<string, PlayerQuestClaimRecord>,
+  uid?: string | null,
+): void {
   try {
-    localStorage.setItem(LOCAL_QUEST_CLAIMS_KEY, JSON.stringify(claims));
+    localStorage.setItem(getScopedQuestClaimsKey(uid), JSON.stringify(claims));
   } catch {
     // Ignore storage quota issues
   }
@@ -98,8 +106,9 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     QuestDefinitionRecord[]
   >([]);
   const [cloudAdminQuests, setCloudAdminQuests] = useState<QuestDefinitionRecord[]>([]);
+  const activeUid = user?.uid ?? null;
   const [localClaims, setLocalClaims] = useState<Record<string, PlayerQuestClaimRecord>>(
-    () => loadLocalClaims(),
+    () => loadLocalClaims(activeUid),
   );
   const [cloudClaims, setCloudClaims] = useState<Record<string, PlayerQuestClaimRecord>>(
     {},
@@ -109,6 +118,13 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // In-flight single-click lock prevents rapid double-click race conditions
   const claimingIdsRef = useRef<Set<string>>(new Set());
+
+  // Reload isolated per-account local quest claims whenever the signed-in user changes
+  useEffect(() => {
+    setLocalClaims(loadLocalClaims(activeUid));
+    setPendingCelebration(null);
+    claimingIdsRef.current.clear();
+  }, [activeUid]);
 
   // 1. Live published quest definitions for approved student devices & owner
   useEffect(() => {
@@ -310,7 +326,7 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
         setLocalClaims((prev) => {
           const updated = { ...prev, [verified.claimEventId]: newClaim };
-          saveLocalClaims(updated);
+          saveLocalClaims(updated, user?.uid ?? null);
           return updated;
         });
 

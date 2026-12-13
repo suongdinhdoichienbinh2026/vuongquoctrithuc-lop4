@@ -360,7 +360,7 @@ export const HeyzineLessonViewer: React.FC<HeyzineLessonViewerProps> = ({
                   Đường dẫn bài học chưa hợp lệ
                 </h3>
                 <p className="text-sm text-slate-300">
-                  Bài học này chưa có đường dẫn hợp lệ. Vui lòng báo thầy cô cập nhật lại đường dẫn.
+                  Bài học này chưa có đường dẫn hợp lệ. Vui lòng báo Admin Đội chiến binh cập nhật lại đường dẫn.
                 </p>
               </div>
               <button

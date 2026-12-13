@@ -114,15 +114,23 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {user && (
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              className="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors shrink-0 cursor-pointer border border-slate-300"
-              title={`Đăng xuất (${accountLabel})`}
-              aria-label="Đăng xuất tài khoản"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            <div className="hidden md:inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-xl bg-slate-100 border border-slate-200/90 shrink-0">
+              <span
+                className="text-xs font-bold text-slate-700 max-w-[130px] truncate"
+                title={accountLabel}
+              >
+                {accountLabel}
+              </span>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 transition-colors shrink-0 cursor-pointer border border-slate-200"
+                title={`Đăng xuất (${accountLabel})`}
+                aria-label="Đăng xuất tài khoản"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
           )}
 
           <button

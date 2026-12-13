@@ -64,9 +64,14 @@ export function setSoundPreference(enabled: boolean): void {
   }
 }
 
-export function loadLocalSessions(): SavedSession[] {
+function getScopedSessionsKey(uid?: string | null): string {
+  const cleanUid = typeof uid === 'string' ? uid.trim() : '';
+  return cleanUid ? `${LOCAL_SESSIONS_KEY}_${cleanUid}` : LOCAL_SESSIONS_KEY;
+}
+
+export function loadLocalSessions(uid?: string | null): SavedSession[] {
   try {
-    const raw = localStorage.getItem(LOCAL_SESSIONS_KEY);
+    const raw = localStorage.getItem(getScopedSessionsKey(uid));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -76,8 +81,26 @@ export function loadLocalSessions(): SavedSession[] {
   }
 }
 
-export function saveLocalSession(session: SavedSession): SavedSession[] {
-  const existing = loadLocalSessions();
+export function saveLocalSessionsList(
+  sessions: SavedSession[],
+  uid?: string | null,
+): SavedSession[] {
+  const bounded = [...sessions]
+    .sort((a, b) => new Date(b.updatedAtIso).getTime() - new Date(a.updatedAtIso).getTime())
+    .slice(0, 60);
+  try {
+    localStorage.setItem(getScopedSessionsKey(uid), JSON.stringify(bounded));
+  } catch {
+    // ignore storage quota errors
+  }
+  return bounded;
+}
+
+export function saveLocalSession(
+  session: SavedSession,
+  uid?: string | null,
+): SavedSession[] {
+  const existing = loadLocalSessions(uid);
   const idx = existing.findIndex((s) => s.sessionId === session.sessionId);
   const next = [...existing];
   if (idx >= 0) {
@@ -85,26 +108,76 @@ export function saveLocalSession(session: SavedSession): SavedSession[] {
   } else {
     next.unshift(session);
   }
-  // Keep latest 60 sessions locally
-  const bounded = next
-    .sort((a, b) => new Date(b.updatedAtIso).getTime() - new Date(a.updatedAtIso).getTime())
-    .slice(0, 60);
-  try {
-    localStorage.setItem(LOCAL_SESSIONS_KEY, JSON.stringify(bounded));
-  } catch {
-    // ignore
-  }
-  return bounded;
+  return saveLocalSessionsList(next, uid);
 }
 
-export function deleteLocalSession(sessionId: string): SavedSession[] {
-  const next = loadLocalSessions().filter((s) => s.sessionId !== sessionId);
+export function deleteLocalSession(
+  sessionId: string,
+  uid?: string | null,
+): SavedSession[] {
+  const next = loadLocalSessions(uid).filter((s) => s.sessionId !== sessionId);
   try {
-    localStorage.setItem(LOCAL_SESSIONS_KEY, JSON.stringify(next));
+    localStorage.setItem(getScopedSessionsKey(uid), JSON.stringify(next));
   } catch {
     // ignore
   }
   return next;
+}
+
+/**
+ * Merges local browser sessions with Cloud Firestore sessions cleanly by sessionId.
+ * Keeps richer local session fields when available, while promoting newer or completed
+ * Cloud sessions from another device so progress syncs seamlessly across devices.
+ */
+export function mergeLocalAndCloudSessions(
+  localSessions: SavedSession[],
+  cloudSessions: SavedSession[],
+): SavedSession[] {
+  const mergedMap = new Map<string, SavedSession>();
+  for (const local of localSessions) {
+    mergedMap.set(local.sessionId, local);
+  }
+  for (const cloud of cloudSessions) {
+    const existing = mergedMap.get(cloud.sessionId);
+    if (!existing) {
+      mergedMap.set(cloud.sessionId, cloud);
+      continue;
+    }
+    const localTime = new Date(existing.updatedAtIso).getTime() || 0;
+    const cloudTime = new Date(cloud.updatedAtIso).getTime() || 0;
+    const cloudPromotesCompletion =
+      existing.status !== 'completed' && cloud.status === 'completed';
+
+    if (cloudPromotesCompletion || cloudTime > localTime) {
+      mergedMap.set(cloud.sessionId, {
+        ...existing,
+        ...cloud,
+        // Preserve full local questionIds / optionOrderMap if cloud only had partial keys
+        questionIds:
+          existing.questionIds.length >= cloud.questionIds.length
+            ? existing.questionIds
+            : cloud.questionIds,
+        answers:
+          Object.keys(cloud.answers).length > 0 ? cloud.answers : existing.answers,
+        optionOrderMap:
+          Object.keys(existing.optionOrderMap).length > 0
+            ? existing.optionOrderMap
+            : cloud.optionOrderMap,
+        checkedMap:
+          cloud.status === 'completed'
+            ? Object.fromEntries(
+                (existing.questionIds.length >= cloud.questionIds.length
+                  ? existing.questionIds
+                  : cloud.questionIds
+                ).map((qid) => [qid, true]),
+              )
+            : existing.checkedMap,
+      });
+    }
+  }
+  return Array.from(mergedMap.values())
+    .sort((a, b) => new Date(b.updatedAtIso).getTime() - new Date(a.updatedAtIso).getTime())
+    .slice(0, 60);
 }
 
 /**
@@ -227,40 +300,88 @@ export async function syncMasteryToCloud(
   }
 }
 
-export async function fetchCloudSessions(): Promise<Partial<SavedSession>[]> {
+function parseFirestoreAnswersMap(
+  raw: unknown,
+): SavedSession['answers'] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: SavedSession['answers'] = {};
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof val !== 'string') continue;
+    try {
+      result[key] = JSON.parse(val);
+    } catch {
+      // Ignore malformed answer entry safely
+    }
+  }
+  return result;
+}
+
+export async function fetchCloudSessions(): Promise<SavedSession[]> {
   const currentUser = auth.currentUser;
-  if (!currentUser) return [];
+  if (!currentUser || !currentUser.emailVerified) return [];
 
   const uid = currentUser.uid;
-  const path = `users/${uid}/progress`;
   try {
     const q = query(
       collection(db, 'users', uid, 'progress'),
       where('userId', '==', uid),
       orderBy('updatedAt', 'desc'),
-      limit(30),
+      limit(60),
     );
     const snap = await getDocs(q);
     trackFirestoreRead('progress', Math.max(1, snap.size));
     return snap.docs.map((d) => {
       const data = d.data();
+      const answers = parseFirestoreAnswersMap(data.answersMap);
+      const wrongQuestionIds: string[] = Array.isArray(data.wrongQuestionIds)
+        ? data.wrongQuestionIds.filter((id: unknown): id is string => typeof id === 'string')
+        : [];
+      const questionIdSet = new Set<string>([
+        ...Object.keys(answers),
+        ...wrongQuestionIds,
+      ]);
+      const questionIds = Array.from(questionIdSet);
+      const status: SavedSession['status'] =
+        data.status === 'completed' ? 'completed' : 'in_progress';
+      const updatedAtIso =
+        data.updatedAt && typeof data.updatedAt.toDate === 'function'
+          ? data.updatedAt.toDate().toISOString()
+          : new Date().toISOString();
+      const createdAtIso =
+        data.createdAt && typeof data.createdAt.toDate === 'function'
+          ? data.createdAt.toDate().toISOString()
+          : updatedAtIso;
+      const checkedMap: Record<string, boolean> =
+        status === 'completed'
+          ? Object.fromEntries(questionIds.map((qid) => [qid, true]))
+          : {};
+
+      const mode: SavedSession['mode'] =
+        data.mode === 'exam' || data.mode === 'topic' || data.mode === 'lesson'
+          ? data.mode
+          : 'lesson';
+
       return {
         sessionId: String(data.sessionId || d.id),
-        mode: data.mode,
-        subjectId: data.subjectId,
+        mode,
+        subjectId: String(data.subjectId || 'toan') as SubjectId,
         targetId: String(data.targetId || ''),
-        targetTitle: String(data.targetTitle || ''),
-        status: data.status,
+        targetTitle: String(data.targetTitle || 'Bài luyện tập'),
+        questionIds,
+        status,
         currentIndex: Number(data.currentIndex || 0),
+        answers,
+        checkedMap,
+        hintLevels: {},
+        shuffleOptions: true,
+        optionOrderMap: {},
         score: Number(data.score || 0),
         maxScore: Number(data.maxScore || 0),
         accuracyPercent: Number(data.accuracyPercent || 0),
         elapsedSeconds: Number(data.elapsedSeconds || 0),
-        wrongQuestionIds: Array.isArray(data.wrongQuestionIds) ? data.wrongQuestionIds : [],
-        updatedAtIso:
-          data.updatedAt && typeof data.updatedAt.toDate === 'function'
-            ? data.updatedAt.toDate().toISOString()
-            : new Date().toISOString(),
+        wrongQuestionIds,
+        createdAtIso,
+        updatedAtIso,
       };
     });
   } catch (error) {
@@ -268,7 +389,8 @@ export async function fetchCloudSessions(): Promise<Partial<SavedSession>[]> {
       console.warn('Firestore daily quota reached; using local sessions.');
       return [];
     }
-    handleFirestoreError(error, OperationType.LIST, path);
+    console.warn('Cloud sessions hydration skipped:', error);
+    return [];
   }
 }
 

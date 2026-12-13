@@ -108,15 +108,24 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   const hasAutoSubmittedRef = useRef(false);
   const warnedLowRef = useRef(false);
   const warnedCriticalRef = useRef(false);
+  const clockAnchorRef = useRef<{ baseElapsed: number; startedAtMs: number }>({
+    baseElapsed: session.elapsedSeconds,
+    startedAtMs: Date.now(),
+  });
 
-  // Reset local timer/warning refs if session changes
+  // Reset local timer/warning refs and wall-clock anchor if session changes
   useEffect(() => {
+    clockAnchorRef.current = {
+      baseElapsed: session.elapsedSeconds,
+      startedAtMs: Date.now(),
+    };
     setElapsed(session.elapsedSeconds);
     setShowSubmitConfirm(false);
     setSaveNotice(null);
     hasAutoSubmittedRef.current = false;
     warnedLowRef.current = false;
     warnedCriticalRef.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.sessionId]);
 
   const { questionMap, getSubjectMetaById: getSubjectMeta } = useSharedCurriculum();
@@ -185,18 +194,45 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     remainingSeconds > 0 &&
     remainingSeconds <= lowWarnThreshold;
 
-  // Live timer (pauses once submitting)
+  // Wall-clock live timer: stays accurate even when Safari/Chrome tab is backgrounded on iPad/mobile
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      setElapsed((prev) => {
-        if (timeLimitSeconds !== null && prev >= timeLimitSeconds) {
-          return timeLimitSeconds;
-        }
-        return prev + 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [timeLimitSeconds]);
+    const syncWallClock = () => {
+      if (hasAutoSubmittedRef.current) return;
+      const { baseElapsed, startedAtMs } = clockAnchorRef.current;
+      const deltaSeconds = Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000));
+      const nextElapsed = baseElapsed + deltaSeconds;
+      setElapsed(
+        timeLimitSeconds !== null ? Math.min(timeLimitSeconds, nextElapsed) : nextElapsed,
+      );
+    };
+
+    syncWallClock();
+    const interval = window.setInterval(syncWallClock, 1000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncWallClock();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', syncWallClock);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', syncWallClock);
+    };
+  }, [session.sessionId, timeLimitSeconds]);
+
+  // Browser tab-close / refresh guard while actively doing a practice or mock exam session
+  useEffect(() => {
+    if (session.status !== 'in_progress') return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasAutoSubmittedRef.current) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [session.status]);
 
   // Low-time sound warning trigger (once at low threshold, once at 60s)
   useEffect(() => {

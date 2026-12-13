@@ -950,14 +950,20 @@ export function equipCosmeticItem(
   };
 }
 
+function getScopedGamificationKey(uid?: string | null): string {
+  const clean = typeof uid === 'string' ? uid.trim() : '';
+  return clean ? `${GAMIFICATION_STORAGE_KEY}_${clean}` : GAMIFICATION_STORAGE_KEY;
+}
+
 export function loadLocalGamificationState(
   levels: LevelDefinitionRecord[] = DEFAULT_LEVEL_DEFINITIONS,
+  uid?: string | null,
 ): LocalGamificationState {
   if (typeof window === 'undefined') {
     return createInitialGamificationState();
   }
   try {
-    const raw = window.localStorage.getItem(GAMIFICATION_STORAGE_KEY);
+    const raw = window.localStorage.getItem(getScopedGamificationKey(uid));
     if (!raw) return createInitialGamificationState();
     const parsed = JSON.parse(raw) as LocalGamificationState;
     if (!parsed || !parsed.profile) return createInitialGamificationState();
@@ -967,10 +973,13 @@ export function loadLocalGamificationState(
   }
 }
 
-export function saveLocalGamificationState(state: LocalGamificationState): void {
+export function saveLocalGamificationState(
+  state: LocalGamificationState,
+  uid?: string | null,
+): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(GAMIFICATION_STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(getScopedGamificationKey(uid), JSON.stringify(state));
   } catch {
     // Ignore storage quota issues safely
   }

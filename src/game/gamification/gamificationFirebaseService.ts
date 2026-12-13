@@ -493,6 +493,77 @@ export async function syncPlayerProfileToCloud(
   }
 }
 
+/**
+ * Single-read loader for the signed-in learner's Cloud profile (XP, Stars, Level, Cosmetics)
+ * so Device 2 hydrates their real gamification progress automatically on login.
+ */
+export async function fetchCloudPlayerProfile(
+  uid: string,
+): Promise<Partial<PlayerProfileRecord> | null> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified || user.uid !== uid) return null;
+  const profRef = doc(db, GAMIFICATION_COLLECTIONS.playerProfiles, uid);
+  try {
+    const snap = await getDoc(profRef);
+    trackFirestoreRead('quests_games', 1);
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    return {
+      userId: uid,
+      displayName: typeof d.displayName === 'string' && d.displayName.trim() ? d.displayName : undefined,
+      equippedOutfit: d.equippedOutfit,
+      equippedAccessory: d.equippedAccessory,
+      equippedPet: d.equippedPet,
+      unlockedCosmeticIds: Array.isArray(d.unlockedCosmeticIds)
+        ? d.unlockedCosmeticIds.filter((x: unknown): x is string => typeof x === 'string')
+        : undefined,
+      totalXp: typeof d.totalXp === 'number' && Number.isFinite(d.totalXp) ? Math.max(0, d.totalXp) : undefined,
+      totalStarsEarned:
+        typeof d.totalStarsEarned === 'number' && Number.isFinite(d.totalStarsEarned)
+          ? Math.max(0, d.totalStarsEarned)
+          : undefined,
+      starsSpent:
+        typeof d.starsSpent === 'number' && Number.isFinite(d.starsSpent)
+          ? Math.max(0, d.starsSpent)
+          : undefined,
+      currentLevel:
+        typeof d.currentLevel === 'number' && Number.isFinite(d.currentLevel)
+          ? Math.max(1, d.currentLevel)
+          : undefined,
+      highestCelebratedLevel:
+        typeof d.highestCelebratedLevel === 'number' && Number.isFinite(d.highestCelebratedLevel)
+          ? Math.max(1, d.highestCelebratedLevel)
+          : undefined,
+      unlockedAchievementCount:
+        typeof d.unlockedAchievementCount === 'number' && Number.isFinite(d.unlockedAchievementCount)
+          ? Math.max(0, d.unlockedAchievementCount)
+          : undefined,
+      mathLabInteractions:
+        typeof d.mathLabInteractions === 'number' && Number.isFinite(d.mathLabInteractions)
+          ? Math.max(0, d.mathLabInteractions)
+          : undefined,
+      simulationInteractions:
+        typeof d.simulationInteractions === 'number' && Number.isFinite(d.simulationInteractions)
+          ? Math.max(0, d.simulationInteractions)
+          : undefined,
+      exploredKingdomIds: Array.isArray(d.exploredKingdomIds)
+        ? d.exploredKingdomIds.filter((x: unknown): x is string => typeof x === 'string')
+        : undefined,
+      activeStudyDates: Array.isArray(d.activeStudyDates)
+        ? d.activeStudyDates.filter((x: unknown): x is string => typeof x === 'string')
+        : undefined,
+      retriedWrongCount:
+        typeof d.retriedWrongCount === 'number' && Number.isFinite(d.retriedWrongCount)
+          ? Math.max(0, d.retriedWrongCount)
+          : undefined,
+      updatedAtIso: tsToIso(d.updatedAt),
+    };
+  } catch (err) {
+    console.warn('PlayerProfile cloud fetch skipped:', err);
+    return null;
+  }
+}
+
 export async function syncPlayerAchievementToCloud(
   pa: PlayerAchievementRecord,
 ): Promise<void> {

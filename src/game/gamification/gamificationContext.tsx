@@ -34,6 +34,7 @@ import {
   unlockCosmeticWithStars,
 } from './gamificationEngine';
 import {
+  fetchCloudPlayerProfile,
   saveAchievementDefinitionToCloud,
   saveLevelDefinitionToCloud,
   saveRewardSettingsToCloud,
@@ -231,8 +232,12 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
     return Array.from(map.values()).sort((a, b) => a.order - b.order);
   }, [cloudAchievements]);
 
+  const activeUid = user?.uid ?? null;
+  const activeUidRef = useRef<string | null>(activeUid);
+  activeUidRef.current = activeUid;
+
   const [state, setState] = useState<LocalGamificationState>(() =>
-    loadLocalGamificationState(DEFAULT_LEVEL_DEFINITIONS),
+    loadLocalGamificationState(DEFAULT_LEVEL_DEFINITIONS, activeUid),
   );
   const stateRef = useRef<LocalGamificationState>(state);
   stateRef.current = state;
@@ -248,9 +253,117 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
   // Deduplicate rapid interaction clicks per session in-memory
   const trackedMathLabIdsRef = useRef<Set<string>>(new Set());
   const trackedSimulationIdsRef = useRef<Set<string>>(new Set());
+  const hydratedProfileUidRef = useRef<string | null>(null);
 
   const storageMode: 'guest_local' | 'cloud_sync' =
     user && user.emailVerified ? 'cloud_sync' : 'guest_local';
+
+  // Reload isolated per-account gamification state whenever the signed-in user changes
+  useEffect(() => {
+    const loaded = loadLocalGamificationState(levelDefinitions, activeUid);
+    stateRef.current = loaded;
+    setState(loaded);
+    setPendingLevelUp(null);
+    setAchievementQueue([]);
+    setLastSessionReceipt(null);
+    trackedMathLabIdsRef.current.clear();
+    trackedSimulationIdsRef.current.clear();
+    if (!activeUid) {
+      hydratedProfileUidRef.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeUid]);
+
+  // One-time-per-login Cloud playerProfile hydration so Device 2 gets real XP, Stars, Level & Cosmetics
+  useEffect(() => {
+    if (!canAccessApp || !user || !user.emailVerified) return;
+    if (hydratedProfileUidRef.current === user.uid) return;
+    hydratedProfileUidRef.current = user.uid;
+
+    let cancelled = false;
+    void fetchCloudPlayerProfile(user.uid).then((cloudProf) => {
+      if (cancelled || !cloudProf) return;
+      setState((prev) => {
+        const localProf = prev.profile;
+        const cloudHasHigherXp = (cloudProf.totalXp ?? 0) > localProf.totalXp;
+        const mergedUnlockedCosmetics = Array.from(
+          new Set([
+            ...localProf.unlockedCosmeticIds,
+            ...(cloudProf.unlockedCosmeticIds ?? []),
+          ]),
+        );
+        const mergedKingdoms = Array.from(
+          new Set([
+            ...localProf.exploredKingdomIds,
+            ...(cloudProf.exploredKingdomIds ?? []),
+          ]),
+        );
+        const mergedDates = Array.from(
+          new Set([
+            ...localProf.activeStudyDates,
+            ...(cloudProf.activeStudyDates ?? []),
+          ]),
+        ).sort();
+
+        const nextState: LocalGamificationState = {
+          ...prev,
+          profile: {
+            ...localProf,
+            userId: user.uid,
+            displayName:
+              cloudHasHigherXp && cloudProf.displayName
+                ? cloudProf.displayName
+                : localProf.displayName,
+            equippedOutfit:
+              cloudHasHigherXp && cloudProf.equippedOutfit
+                ? cloudProf.equippedOutfit
+                : localProf.equippedOutfit,
+            equippedAccessory:
+              cloudHasHigherXp && cloudProf.equippedAccessory !== undefined
+                ? cloudProf.equippedAccessory
+                : localProf.equippedAccessory,
+            equippedPet:
+              cloudHasHigherXp && cloudProf.equippedPet !== undefined
+                ? cloudProf.equippedPet
+                : localProf.equippedPet,
+            unlockedCosmeticIds: mergedUnlockedCosmetics,
+            totalXp: Math.max(localProf.totalXp, cloudProf.totalXp ?? 0),
+            totalStarsEarned: Math.max(
+              localProf.totalStarsEarned,
+              cloudProf.totalStarsEarned ?? 0,
+            ),
+            starsSpent: Math.max(localProf.starsSpent, cloudProf.starsSpent ?? 0),
+            highestCelebratedLevel: Math.max(
+              localProf.highestCelebratedLevel,
+              cloudProf.highestCelebratedLevel ?? 1,
+            ),
+            mathLabInteractions: Math.max(
+              localProf.mathLabInteractions,
+              cloudProf.mathLabInteractions ?? 0,
+            ),
+            simulationInteractions: Math.max(
+              localProf.simulationInteractions,
+              cloudProf.simulationInteractions ?? 0,
+            ),
+            exploredKingdomIds: mergedKingdoms,
+            activeStudyDates: mergedDates.slice(-90),
+            retriedWrongCount: Math.max(
+              localProf.retriedWrongCount,
+              cloudProf.retriedWrongCount ?? 0,
+            ),
+          },
+        };
+        const reconciled = reconcileGamificationState(nextState, levelDefinitions).state;
+        stateRef.current = reconciled;
+        saveLocalGamificationState(reconciled, user.uid);
+        return reconciled;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canAccessApp, levelDefinitions, user]);
 
   // Live subscriptions to Owner-managed Gamification rules in Firestore (approved learners & owner only)
   useEffect(() => {
@@ -269,7 +382,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     setState((prev) => {
       const { state: reconciled } = reconcileGamificationState(prev, levelDefinitions);
-      saveLocalGamificationState(reconciled);
+      saveLocalGamificationState(reconciled, activeUidRef.current);
       return reconciled;
     });
   }, [levelDefinitions]);
@@ -282,7 +395,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
     ) => {
       stateRef.current = next;
       setState(next);
-      saveLocalGamificationState(next);
+      saveLocalGamificationState(next, activeUidRef.current);
 
       // Sync milestone transactions & profile to Firestore (skip high-frequency per-question clicks to protect quota)
       if (user && user.emailVerified) {

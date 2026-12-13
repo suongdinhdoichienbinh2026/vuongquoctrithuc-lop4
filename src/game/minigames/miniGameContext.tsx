@@ -100,12 +100,19 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
   const [templateEnabledMap, setTemplateEnabledMap] = useState<TemplateToggleMap>(() =>
     loadLocalTemplateToggles(),
   );
+  const activeUid = user?.uid ?? null;
   const [activeRun, setActiveRun] = useState<MiniGameRunSnapshot | null>(() =>
-    loadActiveMiniGameRun(),
+    loadActiveMiniGameRun(activeUid),
   );
   const [recentRuns, setRecentRuns] = useState<MiniGameRunRecord[]>(() =>
-    loadLocalMiniGameRuns(),
+    loadLocalMiniGameRuns(activeUid),
   );
+
+  // Reload isolated per-account mini-game state whenever the signed-in user changes
+  useEffect(() => {
+    setActiveRun(loadActiveMiniGameRun(activeUid));
+    setRecentRuns(loadLocalMiniGameRuns(activeUid));
+  }, [activeUid]);
 
   // Subscribe to published Mini Game configs for approved learners & owner
   useEffect(() => {
@@ -158,14 +165,17 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
       .sort((a, b) => a.order - b.order);
   }, [cloudPublishedConfigs, templateEnabledMap]);
 
-  const persistActiveRun = useCallback((run: MiniGameRunSnapshot | null) => {
-    if (run?.setup.isAdminPreview) {
-      // Never overwrite student's active run during Admin Preview!
-      return;
-    }
-    setActiveRun(run);
-    saveActiveMiniGameRun(run);
-  }, []);
+  const persistActiveRun = useCallback(
+    (run: MiniGameRunSnapshot | null) => {
+      if (run?.setup.isAdminPreview) {
+        // Never overwrite student's active run during Admin Preview!
+        return;
+      }
+      setActiveRun(run);
+      saveActiveMiniGameRun(run, activeUid);
+    },
+    [activeUid],
+  );
 
   const finalizeMiniGameRun = useCallback(
     (params: {
@@ -197,7 +207,7 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!isPreview) {
         // Clear unfinished draft once completed
         setActiveRun(null);
-        saveActiveMiniGameRun(null);
+        saveActiveMiniGameRun(null, activeUid);
 
         const eventId = buildMiniGameRewardEventId(completedRun.runId);
         const rewardRes = awardMiniGameCompleted({
@@ -248,7 +258,7 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
           completedAtIso: finalSummary.completedAtIso,
         };
 
-        const updatedHistory = saveLocalMiniGameRun(runRecord);
+        const updatedHistory = saveLocalMiniGameRun(runRecord, activeUid);
         setRecentRuns(updatedHistory);
 
         if (user && user.emailVerified) {
@@ -258,7 +268,7 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
 
       return finalSummary;
     },
-    [awardMiniGameCompleted, user],
+    [activeUid, awardMiniGameCompleted, user],
   );
 
   const adminSaveConfig = useCallback(

@@ -415,10 +415,20 @@ export function computeMiniGameResult(params: {
   };
 }
 
-export function loadActiveMiniGameRun(): MiniGameRunSnapshot | null {
+function getScopedActiveMiniGameKey(uid?: string | null): string {
+  const clean = typeof uid === 'string' ? uid.trim() : '';
+  return clean ? `${ACTIVE_MINIGAME_RUN_KEY}_${clean}` : ACTIVE_MINIGAME_RUN_KEY;
+}
+
+function getScopedMiniGameRunsKey(uid?: string | null): string {
+  const clean = typeof uid === 'string' ? uid.trim() : '';
+  return clean ? `${LOCAL_MINIGAME_RUNS_KEY}_${clean}` : LOCAL_MINIGAME_RUNS_KEY;
+}
+
+export function loadActiveMiniGameRun(uid?: string | null): MiniGameRunSnapshot | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(ACTIVE_MINIGAME_RUN_KEY);
+    const raw = window.localStorage.getItem(getScopedActiveMiniGameKey(uid));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as MiniGameRunSnapshot;
     if (
@@ -436,23 +446,26 @@ export function loadActiveMiniGameRun(): MiniGameRunSnapshot | null {
   }
 }
 
-export function saveActiveMiniGameRun(run: MiniGameRunSnapshot | null): void {
+export function saveActiveMiniGameRun(
+  run: MiniGameRunSnapshot | null,
+  uid?: string | null,
+): void {
   if (typeof window === 'undefined') return;
   try {
     if (!run || run.setup.isAdminPreview) {
-      if (!run) window.localStorage.removeItem(ACTIVE_MINIGAME_RUN_KEY);
+      if (!run) window.localStorage.removeItem(getScopedActiveMiniGameKey(uid));
       return;
     }
-    window.localStorage.setItem(ACTIVE_MINIGAME_RUN_KEY, JSON.stringify(run));
+    window.localStorage.setItem(getScopedActiveMiniGameKey(uid), JSON.stringify(run));
   } catch {
     // ignore storage quota failures
   }
 }
 
-export function loadLocalMiniGameRuns(): MiniGameRunRecord[] {
+export function loadLocalMiniGameRuns(uid?: string | null): MiniGameRunRecord[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(LOCAL_MINIGAME_RUNS_KEY);
+    const raw = window.localStorage.getItem(getScopedMiniGameRunsKey(uid));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as MiniGameRunRecord[]) : [];
@@ -461,12 +474,15 @@ export function loadLocalMiniGameRuns(): MiniGameRunRecord[] {
   }
 }
 
-export function saveLocalMiniGameRun(record: MiniGameRunRecord): MiniGameRunRecord[] {
-  const existing = loadLocalMiniGameRuns().filter((r) => r.runId !== record.runId);
+export function saveLocalMiniGameRun(
+  record: MiniGameRunRecord,
+  uid?: string | null,
+): MiniGameRunRecord[] {
+  const existing = loadLocalMiniGameRuns(uid).filter((r) => r.runId !== record.runId);
   const next = [record, ...existing].slice(0, 60);
   if (typeof window !== 'undefined') {
     try {
-      window.localStorage.setItem(LOCAL_MINIGAME_RUNS_KEY, JSON.stringify(next));
+      window.localStorage.setItem(getScopedMiniGameRunsKey(uid), JSON.stringify(next));
     } catch {
       // ignore storage quota failures
     }

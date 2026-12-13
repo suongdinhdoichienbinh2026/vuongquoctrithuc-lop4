@@ -232,7 +232,7 @@ export async function handleExtractCrosswordRequest(params: {
     if (!allowedAdmin) {
       return {
         status: 403,
-        body: { error: 'Chỉ tài khoản giáo viên / quản trị viên mới có quyền trích xuất ô chữ.' },
+        body: { error: 'Chỉ tài khoản Admin / quản trị viên mới có quyền trích xuất ô chữ.' },
       };
     }
 

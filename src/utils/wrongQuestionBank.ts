@@ -83,6 +83,25 @@ export interface WrongTopicGroup {
   masteredCount: number;
 }
 
+let activeWrongBankUid: string | null = null;
+
+export function setWrongBankStorageUser(uid: string | null): void {
+  const cleaned = typeof uid === 'string' ? uid.trim() : '';
+  activeWrongBankUid = cleaned.length > 0 ? cleaned : null;
+}
+
+function getScopedWrongBankKey(): string {
+  return activeWrongBankUid
+    ? `${WRONG_BANK_STORAGE_KEY}_${activeWrongBankUid}`
+    : WRONG_BANK_STORAGE_KEY;
+}
+
+function getScopedWrongBankMetaKey(): string {
+  return activeWrongBankUid
+    ? `${WRONG_BANK_META_KEY}_${activeWrongBankUid}`
+    : WRONG_BANK_META_KEY;
+}
+
 function hasStorage(): boolean {
   return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
 }
@@ -90,7 +109,7 @@ function hasStorage(): boolean {
 export function loadRawWrongBank(): WrongQuestionBankMap {
   if (!hasStorage()) return {};
   try {
-    const raw = window.localStorage.getItem(WRONG_BANK_STORAGE_KEY);
+    const raw = window.localStorage.getItem(getScopedWrongBankKey());
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
@@ -103,7 +122,7 @@ export function loadRawWrongBank(): WrongQuestionBankMap {
 export function saveWrongBank(bank: WrongQuestionBankMap): void {
   if (!hasStorage()) return;
   try {
-    window.localStorage.setItem(WRONG_BANK_STORAGE_KEY, JSON.stringify(bank));
+    window.localStorage.setItem(getScopedWrongBankKey(), JSON.stringify(bank));
   } catch (err) {
     console.error('Failed to persist wrong question bank:', err);
   }
@@ -112,7 +131,7 @@ export function saveWrongBank(bank: WrongQuestionBankMap): void {
 function loadMeta(): WrongBankMeta {
   if (!hasStorage()) return { processedSessionIds: [] };
   try {
-    const raw = window.localStorage.getItem(WRONG_BANK_META_KEY);
+    const raw = window.localStorage.getItem(getScopedWrongBankMetaKey());
     if (!raw) return { processedSessionIds: [] };
     const parsed = JSON.parse(raw) as Partial<WrongBankMeta>;
     return {
@@ -129,7 +148,7 @@ function saveMeta(meta: WrongBankMeta): void {
   if (!hasStorage()) return;
   try {
     window.localStorage.setItem(
-      WRONG_BANK_META_KEY,
+      getScopedWrongBankMetaKey(),
       JSON.stringify({
         processedSessionIds: meta.processedSessionIds.slice(-300),
       }),

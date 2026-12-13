@@ -303,12 +303,28 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     wrongBank,
   ]);
 
-  // Real subject completion progress
+  // Real subject completion progress — aligned with KingdomAdventureMap playable targets
+  const playableTargetIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const exam of exams) ids.add(exam.id);
+    for (const topic of topics) {
+      const topicLessons = subjectLessons.filter((l) => l.topicId === topic.id);
+      if (topicLessons.length > 0) {
+        for (const lesson of topicLessons) ids.add(lesson.id);
+      } else {
+        ids.add(topic.id);
+      }
+    }
+    return ids;
+  }, [exams, subjectLessons, topics]);
+
   const subjCompleted = sessions.filter(
     (s) => s.status === 'completed' && s.subjectId === subject.id,
   );
-  const uniqueCompletedTargets = new Set(subjCompleted.map((s) => s.targetId)).size;
-  const totalSubjectTargets = exams.length + topics.length + subjectLessons.length;
+  const uniqueCompletedTargets = new Set(
+    subjCompleted.filter((s) => playableTargetIds.has(s.targetId)).map((s) => s.targetId),
+  ).size;
+  const totalSubjectTargets = playableTargetIds.size;
   const subjectProgressPercent =
     totalSubjectTargets > 0
       ? Math.min(100, Math.round((uniqueCompletedTargets / totalSubjectTargets) * 100))
@@ -505,7 +521,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             Chưa có {scopeLabel} nào cho môn {subject.name}
           </h3>
           <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-            Nội dung môn {subject.name} đang được thầy cô cập nhật thêm. Em có thể chọn môn khác để luyện tập ngay nhé.
+            Nội dung môn {subject.name} đang được Admin Đội chiến binh cập nhật thêm. Em có thể chọn môn khác để luyện tập ngay nhé.
           </p>
         </div>
 
@@ -642,11 +658,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   learningPathCards.push({
     id: 'exam',
-    shortFlowLabel: 'Bộ đề ôn HK1',
-    title: 'Bộ đề ôn tập HK1',
+    shortFlowLabel: 'Bộ đề tổng hợp',
+    title: 'Bộ đề ôn tập tổng hợp',
     countLabel: exams.length > 0 ? `${exams.length} bộ đề` : 'Đang cập nhật',
-    description: 'Làm trọn vẹn bộ đề ôn tập và kiểm tra học kì 1 chuẩn lớp 4.',
-    ctaLabel: 'Chọn bộ đề HK1',
+    description: 'Làm trọn vẹn các bộ đề ôn tập và kiểm tra định kì chuẩn lớp 4.',
+    ctaLabel: 'Chọn bộ đề',
     icon: FileSpreadsheet,
     tone: 'exam',
     disabled: exams.length === 0,
@@ -656,7 +672,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   const pickerTitle =
     pickerMode === 'exam'
-      ? `Chọn Bộ đề ôn tập HK1 — ${subject.name}`
+      ? `Chọn Bộ đề ôn tập tổng hợp — ${subject.name}`
       : pickerMode === 'topic'
         ? `Chọn Chuyên đề — ${subject.name}`
         : `Chọn Bài học — ${subject.name}`;
@@ -1148,7 +1164,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     [
                       { id: 'lesson' as const, label: `Bài học (${subjectLessons.length})` },
                       { id: 'topic' as const, label: `Chuyên đề (${topics.length})` },
-                      { id: 'exam' as const, label: `Bộ đề HK1 (${exams.length})` },
+                      { id: 'exam' as const, label: `Bộ đề (${exams.length})` },
                     ]
                   ).map((tab) => (
                     <button
