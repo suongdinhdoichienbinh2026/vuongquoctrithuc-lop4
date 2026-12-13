@@ -9,6 +9,18 @@
   SECRETS_SCAN_SMART_DETECTION_ENABLED = "false"
   SECRETS_SCAN_OMIT_PATHS = "firebase-applet-config.json"
 
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  included_files = ["firebase-applet-config.json"]
+
+# Route crossword AI extraction API to Netlify Function before SPA fallback
+[[redirects]]
+  from = "/api/admin/extract-crossword"
+  to = "/.netlify/functions/extract-crossword"
+  status = 200
+  force = true
+
 # SPA fallback so /admin and deep routes work cleanly on page reload
 [[redirects]]
   from = "/*"

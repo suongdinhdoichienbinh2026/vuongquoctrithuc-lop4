@@ -31,6 +31,8 @@ const ACCEPTED_MIME_TYPES = new Set<string>([
 ]);
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+const IMAGE_COMPRESS_THRESHOLD_BYTES = 2.8 * 1024 * 1024; // Keep serverless JSON payloads compact (< 4 MB base64)
+const MAX_IMAGE_DIMENSION = 2200;
 
 function inferMimeType(file: File): string {
   const direct = file.type.trim().toLowerCase();
@@ -44,7 +46,7 @@ function inferMimeType(file: File): string {
   return direct;
 }
 
-function readFileAsBase64(file: File): Promise<string> {
+function readFileAsBase64(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -59,6 +61,74 @@ function readFileAsBase64(file: File): Promise<string> {
     reader.onerror = () => reject(new Error('Lỗi khi đọc tệp từ máy của bạn.'));
     reader.readAsDataURL(file);
   });
+}
+
+/**
+ * Downscales very large images client-side while keeping crisp OCR legibility so uploads
+ * stay fast and well within serverless function payload limits (e.g. 6 MB on Netlify).
+ */
+async function prepareUploadPayload(
+  file: File,
+  mimeType: string,
+): Promise<{ fileBase64: string; mimeType: string }> {
+  const isCompressibleImage =
+    mimeType === 'image/png' || mimeType === 'image/jpeg' || mimeType === 'image/webp';
+
+  if (!isCompressibleImage || file.size <= IMAGE_COMPRESS_THRESHOLD_BYTES) {
+    return {
+      fileBase64: await readFileAsBase64(file),
+      mimeType,
+    };
+  }
+
+  try {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Không thể giải mã ảnh.'));
+        el.src = objectUrl;
+      });
+
+      const scale = Math.min(
+        1,
+        MAX_IMAGE_DIMENSION / Math.max(img.naturalWidth || 1, img.naturalHeight || 1),
+      );
+      const targetW = Math.max(1, Math.round(img.naturalWidth * scale));
+      const targetH = Math.max(1, Math.round(img.naturalHeight * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        return { fileBase64: await readFileAsBase64(file), mimeType };
+      }
+      // White background prevents transparent PNG artifacts when encoding JPEG
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      const commaIdx = dataUrl.indexOf(',');
+      if (commaIdx >= 0) {
+        return {
+          fileBase64: dataUrl.slice(commaIdx + 1),
+          mimeType: 'image/jpeg',
+        };
+      }
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch {
+    // Fall back to original file bytes if canvas encoding fails
+  }
+
+  return {
+    fileBase64: await readFileAsBase64(file),
+    mimeType,
+  };
 }
 
 export async function extractCrosswordFromUploadedFile(
@@ -79,7 +149,7 @@ export async function extractCrosswordFromUploadedFile(
   }
 
   const idToken = await user.getIdToken();
-  const fileBase64 = await readFileAsBase64(file);
+  const prepared = await prepareUploadPayload(file, mimeType);
 
   const response = await fetch('/api/admin/extract-crossword', {
     method: 'POST',
@@ -88,8 +158,8 @@ export async function extractCrosswordFromUploadedFile(
       Authorization: `Bearer ${idToken}`,
     },
     body: JSON.stringify({
-      fileBase64,
-      mimeType,
+      fileBase64: prepared.fileBase64,
+      mimeType: prepared.mimeType,
       fileName: file.name,
       subjectId: hintSubjectId,
     }),
@@ -103,6 +173,14 @@ export async function extractCrosswordFromUploadedFile(
   }
 
   if (!response.ok || !payload.ok || !payload.data) {
+    if (response.status === 404) {
+      throw new Error(
+        'Máy chủ web chưa kích hoạt API trích xuất ô chữ (lỗi 404). Hãy deploy lại bản mới lên Netlify kèm biến môi trường GEMINI_API_KEY rồi thử lại.',
+      );
+    }
+    if (response.status === 413) {
+      throw new Error('Tệp tải lên quá lớn so với giới hạn máy chủ. Vui lòng chọn ảnh hoặc PDF gọn hơn (dưới 4 MB).');
+    }
     throw new Error(
       payload.error ||
         `Không thể trích xuất tệp (mã lỗi ${response.status}). Vui lòng thử lại.`,
