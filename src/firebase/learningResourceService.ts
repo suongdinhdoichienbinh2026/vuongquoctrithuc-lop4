@@ -18,7 +18,6 @@ import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import { LessonMeta, SubjectId } from '../types/curriculum';
 import { CrosswordPayload, validateCrosswordPayload } from '../utils/crosswordEngine';
 import { validateHeyzineUrl } from '../utils/heyzineUrl';
-import { BUILTIN_STARTER_LEARNING_RESOURCES } from '../data/starterLearningResources';
 
 export type LearningResourceCategory = 'heyzine_lesson' | 'heyzine_comic' | 'crossword';
 export type LearningResourceSemester = 'hk1' | 'hk2' | 'all';
@@ -159,7 +158,7 @@ export function sortLearningResources(list: LearningResourceRecord[]): LearningR
   });
 }
 
-function mergeWithStarterSamples(
+function filterResourcesForSubject(
   cloudItems: LearningResourceRecord[],
   subjectId?: SubjectId,
   includeOnlyPublished = true,
@@ -169,12 +168,6 @@ function mergeWithStarterSamples(
     if (subjectId && item.subjectId !== subjectId) continue;
     if (includeOnlyPublished && item.status !== 'published') continue;
     byId.set(item.id, item);
-  }
-  for (const starter of BUILTIN_STARTER_LEARNING_RESOURCES) {
-    if (subjectId && starter.subjectId !== subjectId) continue;
-    if (!byId.has(starter.id)) {
-      byId.set(starter.id, starter);
-    }
   }
   return sortLearningResources(Array.from(byId.values()));
 }
@@ -303,8 +296,8 @@ async function fetchAllPublishedResourcesOnce(): Promise<LearningResourceRecord[
 }
 
 /**
- * Quota-safe cached loader for published learning resources (Heyzine + Crosswords).
- * Shares 1 single cached fetch across all 4 subjects and merges built-in starter samples.
+ * Quota-safe cached loader for published learning resources (Theory lessons, Comics & Crosswords).
+ * Shares 1 single cached fetch across all subjects.
  */
 export function subscribePublishedLearningResources(
   subjectId: SubjectId,
@@ -313,7 +306,7 @@ export function subscribePublishedLearningResources(
   let cancelled = false;
   const cached = readPublishedResourcesCache();
   if (cached) {
-    onData(mergeWithStarterSamples(cached, subjectId, true));
+    onData(filterResourcesForSubject(cached, subjectId, true));
     return () => {
       cancelled = true;
     };
@@ -322,13 +315,13 @@ export function subscribePublishedLearningResources(
   void fetchAllPublishedResourcesOnce()
     .then((cloudItems) => {
       if (cancelled) return;
-      onData(mergeWithStarterSamples(cloudItems, subjectId, true));
+      onData(filterResourcesForSubject(cloudItems, subjectId, true));
     })
     .catch((error) => {
       if (cancelled) return;
       isQuotaExceededError(error);
       console.warn('subscribePublishedLearningResources fallback:', error);
-      onData(mergeWithStarterSamples([], subjectId, true));
+      onData([]);
     });
 
   return () => {
@@ -512,27 +505,4 @@ export async function deleteLearningResourceFromCloud(resourceId: string): Promi
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `learningResources/${resourceId}`);
   }
-}
-
-export async function importStarterCrosswordToCloud(subjectId: SubjectId): Promise<void> {
-  const starter = BUILTIN_STARTER_LEARNING_RESOURCES.find((s) => s.subjectId === subjectId);
-  if (!starter) {
-    throw new Error('Không tìm thấy ô chữ mẫu cho môn học này.');
-  }
-  await saveLearningResourceToCloud({
-    id: starter.id,
-    subjectId: starter.subjectId,
-    category: starter.category,
-    title: starter.title,
-    lessonNumber: starter.lessonNumber,
-    topicTitle: starter.topicTitle,
-    semester: starter.semester,
-    description: starter.description,
-    crosswordData: starter.crosswordData,
-    xpReward: starter.xpReward,
-    starReward: starter.starReward,
-    order: starter.order,
-    status: 'published',
-    linkedLessonId: starter.linkedLessonId,
-  });
 }

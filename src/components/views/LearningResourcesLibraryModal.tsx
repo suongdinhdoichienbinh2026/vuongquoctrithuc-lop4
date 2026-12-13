@@ -57,11 +57,17 @@ interface CategorySectionConfig {
   replayLabel: string;
   icon: React.ComponentType<{ className?: string }>;
   tabActiveClass: string;
+  tabInactiveClass: string;
+  tabCountInactiveClass: string;
+  zoneContainerClass: string;
+  zoneDividerClass: string;
   headerIconClass: string;
   headerTitleClass: string;
+  headerSubtitleClass: string;
+  headerCountClass: string;
+  cardClass: string;
   cardIconClass: string;
-  cardHoverClass: string;
-  ctaTextClass: string;
+  ctaButtonClass: string;
 }
 
 const CATEGORY_SECTIONS: CategorySectionConfig[] = [
@@ -73,12 +79,18 @@ const CATEGORY_SECTIONS: CategorySectionConfig[] = [
     actionLabel: 'Đọc bài học',
     replayLabel: 'Đọc lại',
     icon: BookOpen,
-    tabActiveClass: 'bg-sky-600 text-white shadow-xs',
-    headerIconClass: 'bg-sky-100 text-sky-700',
+    tabActiveClass: 'bg-sky-600 text-white border border-sky-600 shadow-xs',
+    tabInactiveClass: 'bg-sky-50 border border-sky-200 text-sky-900 hover:bg-sky-100',
+    tabCountInactiveClass: 'text-sky-600',
+    zoneContainerClass: 'bg-sky-50/75 border-sky-200',
+    zoneDividerClass: 'border-sky-200/80',
+    headerIconClass: 'bg-sky-600 text-white shadow-xs',
     headerTitleClass: 'text-sky-950',
-    cardIconClass: 'bg-sky-50 text-sky-700 border border-sky-200/80',
-    cardHoverClass: 'hover:border-sky-400 hover:bg-sky-50/25',
-    ctaTextClass: 'text-sky-700',
+    headerSubtitleClass: 'text-sky-800/80',
+    headerCountClass: 'text-sky-900',
+    cardClass: 'bg-white border-sky-200/90 hover:border-sky-500 hover:shadow-sm',
+    cardIconClass: 'bg-sky-100 text-sky-700',
+    ctaButtonClass: 'bg-sky-600 text-white group-hover:bg-sky-700',
   },
   {
     id: 'heyzine_comic',
@@ -88,12 +100,18 @@ const CATEGORY_SECTIONS: CategorySectionConfig[] = [
     actionLabel: 'Đọc truyện',
     replayLabel: 'Đọc lại',
     icon: ImageIcon,
-    tabActiveClass: 'bg-rose-600 text-white shadow-xs',
-    headerIconClass: 'bg-rose-100 text-rose-700',
+    tabActiveClass: 'bg-rose-600 text-white border border-rose-600 shadow-xs',
+    tabInactiveClass: 'bg-rose-50 border border-rose-200 text-rose-900 hover:bg-rose-100',
+    tabCountInactiveClass: 'text-rose-600',
+    zoneContainerClass: 'bg-rose-50/75 border-rose-200',
+    zoneDividerClass: 'border-rose-200/80',
+    headerIconClass: 'bg-rose-600 text-white shadow-xs',
     headerTitleClass: 'text-rose-950',
-    cardIconClass: 'bg-rose-50 text-rose-700 border border-rose-200/80',
-    cardHoverClass: 'hover:border-rose-400 hover:bg-rose-50/25',
-    ctaTextClass: 'text-rose-700',
+    headerSubtitleClass: 'text-rose-800/80',
+    headerCountClass: 'text-rose-900',
+    cardClass: 'bg-white border-rose-200/90 hover:border-rose-500 hover:shadow-sm',
+    cardIconClass: 'bg-rose-100 text-rose-700',
+    ctaButtonClass: 'bg-rose-600 text-white group-hover:bg-rose-700',
   },
   {
     id: 'crossword',
@@ -103,12 +121,18 @@ const CATEGORY_SECTIONS: CategorySectionConfig[] = [
     actionLabel: 'Chơi ngay',
     replayLabel: 'Chơi lại',
     icon: Grid3X3,
-    tabActiveClass: 'bg-amber-500 text-slate-950 shadow-xs',
-    headerIconClass: 'bg-amber-100 text-amber-800',
+    tabActiveClass: 'bg-amber-500 text-slate-950 border border-amber-500 shadow-xs',
+    tabInactiveClass: 'bg-amber-50 border border-amber-300 text-amber-950 hover:bg-amber-100',
+    tabCountInactiveClass: 'text-amber-700',
+    zoneContainerClass: 'bg-amber-50/80 border-amber-200',
+    zoneDividerClass: 'border-amber-200/90',
+    headerIconClass: 'bg-amber-500 text-slate-950 shadow-xs',
     headerTitleClass: 'text-amber-950',
-    cardIconClass: 'bg-amber-50 text-amber-800 border border-amber-200/80',
-    cardHoverClass: 'hover:border-amber-400 hover:bg-amber-50/25',
-    ctaTextClass: 'text-amber-700',
+    headerSubtitleClass: 'text-amber-900/80',
+    headerCountClass: 'text-amber-950',
+    cardClass: 'bg-white border-amber-200/90 hover:border-amber-500 hover:shadow-sm',
+    cardIconClass: 'bg-amber-100 text-amber-800',
+    ctaButtonClass: 'bg-amber-400 text-slate-950 group-hover:bg-amber-500',
   },
 ];
 
@@ -353,14 +377,16 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                     setCategoryFilter(cfg.id);
                   }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
-                    active
-                      ? cfg.tabActiveClass
-                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                    active ? cfg.tabActiveClass : cfg.tabInactiveClass
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
                   <span>{cfg.title}</span>
-                  <span className={`text-xs font-extrabold ${active ? 'opacity-85' : 'text-slate-400'}`}>
+                  <span
+                    className={`text-xs font-extrabold ${
+                      active ? 'opacity-85' : cfg.tabCountInactiveClass
+                    }`}
+                  >
                     ({count})
                   </span>
                 </button>
@@ -436,9 +462,9 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
         </div>
 
         {/* Structured 3-Category Content Canvas */}
-        <div className="overflow-y-auto p-5 sm:p-6 flex-1 bg-[#F8FAFC] space-y-7">
+        <div className="overflow-y-auto p-4 sm:p-6 flex-1 bg-white space-y-5">
           {sections.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center space-y-2.5">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-10 text-center space-y-2.5">
               <BookMarked className="w-9 h-9 text-slate-400 mx-auto" />
               <p className="font-display text-base font-extrabold text-slate-900">
                 {resources.length === 0
@@ -468,9 +494,14 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
               const isSingleItem = items.length === 1;
 
               return (
-                <section key={config.id} className="space-y-3.5">
-                  {/* Editorial Section Header */}
-                  <div className="flex flex-wrap items-end justify-between gap-2 pb-2.5 border-b border-slate-200/90">
+                <section
+                  key={config.id}
+                  className={`rounded-2xl border p-4 sm:p-5 space-y-3.5 ${config.zoneContainerClass}`}
+                >
+                  {/* Distinct Color-Coded Section Header */}
+                  <div
+                    className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b ${config.zoneDividerClass}`}
+                  >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${config.headerIconClass}`}
@@ -483,16 +514,22 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                         >
                           {config.title}
                         </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">{config.subtitle}</p>
+                        <p className={`text-xs mt-0.5 ${config.headerSubtitleClass}`}>
+                          {config.subtitle}
+                        </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 tabular-nums whitespace-nowrap">
-                      <span className="font-bold text-slate-700">
+                    <div
+                      className={`flex items-center gap-2 text-xs font-semibold tabular-nums whitespace-nowrap ${config.headerCountClass}`}
+                    >
+                      <span className="font-extrabold">
                         {items.length} {config.unitLabel}
                       </span>
-                      <span aria-hidden="true">·</span>
-                      <span>
+                      <span aria-hidden="true" className="opacity-50">
+                        ·
+                      </span>
+                      <span className="opacity-80">
                         {doneCount}/{items.length} đã xong
                       </span>
                     </div>
@@ -539,10 +576,10 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                                 openItem();
                               }
                             }}
-                            className={`group w-full rounded-2xl border px-4 sm:px-5 py-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                            className={`group w-full rounded-xl border px-4 sm:px-5 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
                               completed
-                                ? 'bg-emerald-50/35 border-emerald-200 hover:border-emerald-400'
-                                : `bg-white border-slate-200 ${config.cardHoverClass}`
+                                ? 'bg-emerald-50/70 border-emerald-300 hover:border-emerald-500'
+                                : config.cardClass
                             }`}
                           >
                             <div className="flex items-center gap-3.5 min-w-0 flex-1">
@@ -622,12 +659,14 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                               )}
 
                               <span
-                                className={`inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold whitespace-nowrap ${
-                                  completed ? 'text-emerald-700' : config.ctaTextClass
+                                className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors ${
+                                  completed
+                                    ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                                    : config.ctaButtonClass
                                 }`}
                               >
                                 <span>{completed ? config.replayLabel : config.actionLabel}</span>
-                                <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                                <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                               </span>
                             </div>
                           </div>
@@ -646,10 +685,10 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                               openItem();
                             }
                           }}
-                          className={`group rounded-2xl border p-4 flex flex-col justify-between gap-3.5 h-full cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                          className={`group rounded-xl border p-4 flex flex-col justify-between gap-3.5 h-full cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
                             completed
-                              ? 'bg-emerald-50/35 border-emerald-200 hover:border-emerald-400'
-                              : `bg-white border-slate-200 ${config.cardHoverClass}`
+                              ? 'bg-emerald-50/70 border-emerald-300 hover:border-emerald-500'
+                              : config.cardClass
                           }`}
                         >
                           <div className="flex items-start gap-3">
@@ -734,12 +773,14 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                             </div>
 
                             <span
-                              className={`inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold whitespace-nowrap ${
-                                completed ? 'text-emerald-700' : config.ctaTextClass
+                              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
+                                completed
+                                  ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                                  : config.ctaButtonClass
                               }`}
                             >
                               <span>{completed ? config.replayLabel : config.actionLabel}</span>
-                              <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                              <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                             </span>
                           </div>
                         </div>

@@ -20,17 +20,14 @@ import {
   Play,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   Upload,
   Wand2,
   X,
 } from 'lucide-react';
 import { extractCrosswordFromUploadedFile } from '../../services/crosswordExtractClient';
-import { BUILTIN_STARTER_LEARNING_RESOURCES } from '../../data/starterLearningResources';
 import {
   deleteLearningResourceFromCloud,
-  importStarterCrosswordToCloud,
   LEARNING_RESOURCE_CATEGORY_LABELS,
   LearningResourceCategory,
   LearningResourceRecord,
@@ -194,7 +191,6 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
   const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [importingStarter, setImportingStarter] = useState(false);
 
   // Modals: Heyzine editor, Crossword builder, Live preview
   const [heyzineDraft, setHeyzineDraft] = useState<HeyzineFormDraft | null>(null);
@@ -268,17 +264,6 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
   const subjectResources = useMemo(
     () => cloudResources.filter((r) => r.subjectId === activeSubject),
     [activeSubject, cloudResources],
-  );
-
-  const currentStarter = useMemo(
-    () => BUILTIN_STARTER_LEARNING_RESOURCES.find((s) => s.subjectId === activeSubject) ?? null,
-    [activeSubject],
-  );
-
-  const hasCloudStarter = useMemo(
-    () =>
-      currentStarter ? cloudResources.some((item) => item.id === currentStarter.id) : true,
-    [cloudResources, currentStarter],
   );
 
   const filteredResources = useMemo(() => {
@@ -843,25 +828,6 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
     }
   };
 
-  const handleImportStarter = async () => {
-    if (importingStarter || !currentStarter) return;
-    setImportingStarter(true);
-    try {
-      await importStarterCrosswordToCloud(activeSubject);
-      setToast({
-        type: 'success',
-        text: `Đã lưu ô chữ mẫu "${currentStarter.title}" lên Cloud để bạn tùy chỉnh bất cứ lúc nào.`,
-      });
-    } catch (err) {
-      setToast({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Không thể lưu ô chữ mẫu lên Cloud.',
-      });
-    } finally {
-      setImportingStarter(false);
-    }
-  };
-
   return (
     <div className="space-y-5">
       {/* Row 1: 4-Subject Switcher & Primary Creation CTAs */}
@@ -970,48 +936,6 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
           >
             Đóng
           </button>
-        </div>
-      )}
-
-      {/* Built-in Starter Crossword Notice (if not yet imported to Cloud) */}
-      {!loadingList && currentStarter && !hasCloudStarter && (
-        <div className="rounded-2xl bg-amber-50/70 border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="font-display text-sm sm:text-base font-extrabold text-amber-950">
-                Ô chữ mẫu tích hợp sẵn môn {subjectMeta.name}: {currentStarter.title}
-              </p>
-              <p className="text-xs sm:text-sm text-amber-900/90 mt-0.5">
-                Học sinh đã có thể chơi thử ngay. Bạn có thể lưu mẫu này lên Cloud để sửa câu hỏi, đáp án hoặc ẩn tạm bất cứ lúc nào.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setPreviewResource(currentStarter)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300 bg-white hover:bg-amber-50 text-amber-950 text-xs font-bold cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5" />
-              <span>Chơi thử</span>
-            </button>
-            <button
-              type="button"
-              disabled={importingStarter}
-              onClick={() => void handleImportStarter()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 text-xs font-extrabold cursor-pointer"
-            >
-              {importingStarter ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <CloudUpload className="w-3.5 h-3.5" />
-              )}
-              <span>Lưu mẫu lên Cloud</span>
-            </button>
-          </div>
         </div>
       )}
 
