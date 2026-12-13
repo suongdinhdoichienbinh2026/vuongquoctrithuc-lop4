@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  BookMarked,
   BookOpen,
   CheckCircle2,
   ChevronRight,
@@ -11,6 +12,7 @@ import {
   FileSpreadsheet,
   FlaskConical,
   GraduationCap,
+  Grid3X3,
   Headphones,
   Image as ImageIcon,
   Layers,
@@ -35,6 +37,11 @@ import {
   subscribePublishedSimulations,
 } from '../../firebase/simulationService';
 import {
+  LearningResourceRecord,
+  resolveLinkedLessonForResource,
+  subscribePublishedLearningResources,
+} from '../../firebase/learningResourceService';
+import {
   PracticeMode,
   SavedSession,
   StudyMode,
@@ -47,7 +54,10 @@ import { getKingdomTheme } from '../../game/kingdomThemes';
 import { GameControlPanelDialog } from '../../game/ui/GameDesignSystem';
 import { useQuests } from '../../game/quests/questContext';
 import { buildKingdomAdventureMap } from '../../game/quests/questEngine';
+import { CrosswordGameViewer } from './CrosswordGameViewer';
+import { HeyzineLessonViewer } from './HeyzineLessonViewer';
 import { KingdomAdventureMap } from './KingdomAdventureMap';
+import { LearningResourcesLibraryModal } from './LearningResourcesLibraryModal';
 import { MathSimulationLibraryModal } from './MathSimulationLibraryModal';
 import { MathSimulationViewer } from './MathSimulationViewer';
 import { SubjectBannerCard } from './SubjectBannerCard';
@@ -114,7 +124,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     getTopicsBySubject,
   } = useSharedCurriculum();
   const { canAccessApp } = useAuth();
-  const { hasExploredSimulation } = useGamification();
+  const { hasExploredSimulation, hasCompletedLearningResource } = useGamification();
   const { evaluateQuests } = useQuests();
 
   // Only open a picker list when the student actively chooses Bộ đề / Chuyên đề / Bài học
@@ -136,6 +146,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const [activeSimulation, setActiveSimulation] = useState<MathSimulationMeta | null>(null);
   const [simOpenedFromLibrary, setSimOpenedFromLibrary] = useState(false);
 
+  // Heyzine Lessons, Comics & Interactive Crosswords across all 4 core subjects
+  const [learningResources, setLearningResources] = useState<LearningResourceRecord[]>([]);
+  const [learningLibraryOpen, setLearningLibraryOpen] = useState(false);
+  const [activeLearningResource, setActiveLearningResource] =
+    useState<LearningResourceRecord | null>(null);
+  const [learningOpenedFromLibrary, setLearningOpenedFromLibrary] = useState(false);
+
   useEffect(() => {
     if (!canAccessApp || publishedSimulations !== undefined) return;
     const unsub = subscribePublishedSimulations(selectedSubjectId, setLocalSimulations);
@@ -143,9 +160,18 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   }, [canAccessApp, publishedSimulations, selectedSubjectId]);
 
   useEffect(() => {
+    if (!canAccessApp) return;
+    const unsub = subscribePublishedLearningResources(selectedSubjectId, setLearningResources);
+    return () => unsub();
+  }, [canAccessApp, selectedSubjectId]);
+
+  useEffect(() => {
     setSimLibraryOpen(false);
     setActiveSimulation(null);
     setSimOpenedFromLibrary(false);
+    setLearningLibraryOpen(false);
+    setActiveLearningResource(null);
+    setLearningOpenedFromLibrary(false);
   }, [selectedSubjectId]);
 
   const exploredSimCount = useMemo(
@@ -153,10 +179,35 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     [hasExploredSimulation, simulations],
   );
 
+  const learningStats = useMemo(() => {
+    const heyzineCount = learningResources.filter(
+      (r) => r.category === 'heyzine_lesson' || r.category === 'heyzine_comic',
+    ).length;
+    const crosswordCount = learningResources.filter((r) => r.category === 'crossword').length;
+    const completedCount = learningResources.filter((r) =>
+      hasCompletedLearningResource(r.id),
+    ).length;
+    return {
+      total: learningResources.length,
+      heyzineCount,
+      crosswordCount,
+      completedCount,
+    };
+  }, [hasCompletedLearningResource, learningResources]);
+
   const showSimulationCard =
     selectedSubjectId === 'toan' ||
     selectedSubjectId === 'khoa_hoc' ||
     simulations.length > 0;
+
+  const showLearningResourceCard =
+    selectedSubjectId === 'toan' ||
+    selectedSubjectId === 'tieng_viet' ||
+    selectedSubjectId === 'tieng_anh' ||
+    selectedSubjectId === 'khoa_hoc' ||
+    selectedSubjectId === 'lich_su_dia_li' ||
+    selectedSubjectId === 'cong_nghe' ||
+    learningResources.length > 0;
 
   useEffect(() => {
     if (initialCatalogMode === 'adventure') {
@@ -210,6 +261,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     }
     return map;
   }, [simulations, subjectLessons]);
+
+  const learningResourceByLinkedLessonId = useMemo(() => {
+    const map = new Map<string, LearningResourceRecord>();
+    for (const res of learningResources) {
+      const matched = resolveLinkedLessonForResource(res, subjectLessons);
+      if (matched && !map.has(matched.id)) {
+        map.set(matched.id, res);
+      }
+    }
+    return map;
+  }, [learningResources, subjectLessons]);
   const subjectQuestions = useMemo(
     () => ALL_QUESTIONS.filter((q) => q.subjectId === subject.id),
     [ALL_QUESTIONS, subject.id],
@@ -476,43 +538,121 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     );
   };
 
-  const entryCards: Array<{
-    mode: PracticeMode;
-    icon: React.ComponentType<{ className?: string }>;
+  type LearningPathCardTone = 'emerald' | 'subject' | 'indigo' | 'teal' | 'exam';
+
+  interface LearningPathCardItem {
+    id: string;
+    shortFlowLabel: string;
     title: string;
     countLabel: string;
+    progressLabel?: string;
     description: string;
     ctaLabel: string;
+    icon: React.ComponentType<{ className?: string }>;
+    tone: LearningPathCardTone;
     disabled: boolean;
-  }> = [
-    {
-      mode: 'lesson',
-      icon: BookOpen,
-      title: 'Theo Bài học',
-      countLabel: subjectLessons.length > 0 ? `${subjectLessons.length} bài học` : 'Đang cập nhật',
-      description: 'Chọn đúng bài theo sách giáo khoa để ôn chắc từng phần kiến thức.',
-      ctaLabel: 'Chọn bài học',
-      disabled: subjectLessons.length === 0,
-    },
-    {
-      mode: 'topic',
-      icon: Layers,
-      title: 'Theo Chuyên đề',
-      countLabel: topics.length > 0 ? `${topics.length} chuyên đề` : 'Đang cập nhật',
-      description: 'Ôn tổng hợp toàn bộ câu hỏi trọng tâm theo từng chủ đề của môn học.',
-      ctaLabel: 'Chọn chuyên đề',
-      disabled: topics.length === 0,
-    },
-    {
-      mode: 'exam',
-      icon: FileSpreadsheet,
-      title: 'Bộ đề ôn tập HK1',
-      countLabel: exams.length > 0 ? `${exams.length} bộ đề` : 'Đang cập nhật',
-      description: 'Làm trọn vẹn bộ đề ôn tập và kiểm tra học kì 1 chuẩn lớp 4.',
-      ctaLabel: 'Chọn bộ đề HK1',
-      disabled: exams.length === 0,
-    },
-  ];
+    isHighlightedExam?: boolean;
+    onClick: () => void;
+  }
+
+  const learningPathCards: LearningPathCardItem[] = [];
+
+  if (showLearningResourceCard) {
+    const summaryText =
+      learningStats.heyzineCount > 0 && learningStats.crosswordCount > 0
+        ? `${learningStats.heyzineCount} bài · ${learningStats.crosswordCount} ô chữ`
+        : learningStats.crosswordCount > 0
+          ? `${learningStats.crosswordCount} game ô chữ`
+          : learningStats.heyzineCount > 0
+            ? `${learningStats.heyzineCount} bài đọc`
+            : 'Sẵn sàng';
+
+    learningPathCards.push({
+      id: 'learning_resources',
+      shortFlowLabel: 'Bài học lý thuyết',
+      title: 'Bài học lý thuyết & Ô chữ',
+      countLabel: summaryText,
+      progressLabel:
+        learningStats.total > 0
+          ? `Đã xong ${learningStats.completedCount}/${learningStats.total}`
+          : undefined,
+      description:
+        'Xem bài học lý thuyết trực quan, truyện tranh kiến thức và giải Game Ô chữ nhận XP.',
+      ctaLabel: 'Mở thư viện bài học',
+      icon: BookMarked,
+      tone: 'emerald',
+      disabled: false,
+      onClick: () => {
+        audioManager.play('click');
+        setLearningLibraryOpen(true);
+      },
+    });
+  }
+
+  learningPathCards.push({
+    id: 'lesson',
+    shortFlowLabel: 'Thực hành Bài tập theo từng Bài học',
+    title: 'Thực hành Bài tập theo từng Bài học',
+    countLabel: subjectLessons.length > 0 ? `${subjectLessons.length} bài học` : 'Đang cập nhật',
+    description: 'Chọn đúng bài theo sách giáo khoa để luyện tập chắc từng phần kiến thức.',
+    ctaLabel: 'Chọn bài học',
+    icon: BookOpen,
+    tone: 'subject',
+    disabled: subjectLessons.length === 0,
+    onClick: () => openPicker('lesson'),
+  });
+
+  learningPathCards.push({
+    id: 'topic',
+    shortFlowLabel: 'Thực hành Bài tập theo Chuyên đề',
+    title: 'Thực hành Bài tập theo Chuyên đề',
+    countLabel: topics.length > 0 ? `${topics.length} chuyên đề` : 'Đang cập nhật',
+    description: 'Ôn tổng hợp toàn bộ câu hỏi trọng tâm theo từng chủ đề của môn học.',
+    ctaLabel: 'Chọn chuyên đề',
+    icon: Layers,
+    tone: 'subject',
+    disabled: topics.length === 0,
+    onClick: () => openPicker('topic'),
+  });
+
+  if (showSimulationCard) {
+    const isScienceSim = selectedSubjectId === 'khoa_hoc';
+    learningPathCards.push({
+      id: 'simulations',
+      shortFlowLabel: 'Xưởng Mô phỏng trực quan',
+      title: 'Xưởng Mô phỏng trực quan',
+      countLabel: `${simulations.length} bài mô phỏng`,
+      progressLabel:
+        simulations.length > 0
+          ? `Đã xem ${exploredSimCount}/${simulations.length}`
+          : undefined,
+      description: isScienceSim
+        ? 'Thí nghiệm ảo trực quan từng bài Khoa học, trò chơi khám phá & phiếu A4.'
+        : 'Khám phá mô phỏng tương tác từng bài học, chơi thử thách & in phiếu A4.',
+      ctaLabel: 'Mở Xưởng mô phỏng trực quan',
+      icon: FlaskConical,
+      tone: isScienceSim ? 'teal' : 'indigo',
+      disabled: false,
+      onClick: () => {
+        audioManager.play('click');
+        setSimLibraryOpen(true);
+      },
+    });
+  }
+
+  learningPathCards.push({
+    id: 'exam',
+    shortFlowLabel: 'Bộ đề ôn HK1',
+    title: 'Bộ đề ôn tập HK1',
+    countLabel: exams.length > 0 ? `${exams.length} bộ đề` : 'Đang cập nhật',
+    description: 'Làm trọn vẹn bộ đề ôn tập và kiểm tra học kì 1 chuẩn lớp 4.',
+    ctaLabel: 'Chọn bộ đề HK1',
+    icon: FileSpreadsheet,
+    tone: 'exam',
+    disabled: exams.length === 0,
+    isHighlightedExam: exams.length > 0,
+    onClick: () => openPicker('exam'),
+  });
 
   const pickerTitle =
     pickerMode === 'exam'
@@ -721,14 +861,25 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           renderEmptyIslandState('chặng hành trình')
         )
       ) : (
-        <section aria-label="Chọn hình thức học" className="space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
+        <section aria-label="Lộ trình học tập" className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-1">
               <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                Chọn cách học phù hợp với em
+                Lộ trình học môn {subject.name}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600">
-                Bấm chọn một mục bên dưới để mở danh sách bài làm ngay.
+              <p className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                {learningPathCards.map((step, idx) => (
+                  <React.Fragment key={step.id}>
+                    <span className="font-semibold text-slate-700 tabular-nums">
+                      {idx + 1}. {step.shortFlowLabel}
+                    </span>
+                    {idx < learningPathCards.length - 1 && (
+                      <span aria-hidden="true" className="text-slate-400">
+                        →
+                      </span>
+                    )}
+                  </React.Fragment>
+                ))}
               </p>
             </div>
 
@@ -745,58 +896,117 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             </button>
           </div>
 
-          {/* Compact Primary Entry Cards (3 cards default, 4 cards with Xưởng Mô phỏng in Toán học) */}
+          {/* Balanced Orphan-Free Learning Pathway Grid (5-card: 3 over 2 Bento | 4-card: 4 cols | 3-card: 3 cols) */}
           <div
             className={`grid grid-cols-1 gap-4 ${
-              showSimulationCard ? 'sm:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3'
+              learningPathCards.length === 5
+                ? 'sm:grid-cols-2 lg:grid-cols-6'
+                : learningPathCards.length === 4
+                  ? 'sm:grid-cols-2 xl:grid-cols-4'
+                  : 'md:grid-cols-3'
             }`}
           >
-            {entryCards.map((card) => {
+            {learningPathCards.map((card, index) => {
               const Icon = card.icon;
-              const isHighlightedExam = card.mode === 'exam' && !card.disabled;
+              const stepNumber = index + 1;
+              const isHighlightedExam = Boolean(card.isHighlightedExam);
+
+              // Span logic for 5-card Bento layout: top row 3 equal cards (col-span-2), bottom row 2 wide cards (col-span-3)
+              const bentoSpanClass =
+                learningPathCards.length === 5
+                  ? index < 3
+                    ? 'lg:col-span-2'
+                    : index === 4
+                      ? 'sm:col-span-2 lg:col-span-3'
+                      : 'lg:col-span-3'
+                  : '';
+
+              const iconBgClass = card.disabled
+                ? 'bg-slate-400'
+                : card.tone === 'emerald'
+                  ? 'bg-emerald-600'
+                  : card.tone === 'indigo'
+                    ? 'bg-indigo-600'
+                    : card.tone === 'teal'
+                      ? 'bg-teal-600'
+                      : isHighlightedExam
+                        ? 'bg-amber-500'
+                        : isMockMode
+                          ? 'bg-amber-600'
+                          : subject.accentBgClass;
+
+              const cardSurfaceClass = isHighlightedExam
+                ? 'bg-gradient-to-b from-amber-50/80 via-white to-white border-2 border-amber-300 shadow-[0_4px_0_0_#fcd34d,0_10px_24px_-12px_rgba(180,83,9,0.16)] hover:border-amber-400 hover:-translate-y-0.5 focus-visible:outline-amber-600'
+                : `game-surface ${
+                    card.disabled
+                      ? 'opacity-80 hover:border-slate-300 focus-visible:outline-slate-500'
+                      : card.tone === 'emerald'
+                        ? 'hover:border-emerald-400 hover:-translate-y-0.5 focus-visible:outline-emerald-600'
+                        : card.tone === 'indigo'
+                          ? 'hover:border-indigo-400 hover:-translate-y-0.5 focus-visible:outline-indigo-600'
+                          : card.tone === 'teal'
+                            ? 'hover:border-teal-400 hover:-translate-y-0.5 focus-visible:outline-teal-600'
+                            : isMockMode
+                              ? 'hover:border-amber-400 hover:-translate-y-0.5 focus-visible:outline-amber-600'
+                              : 'hover:border-sky-400 hover:-translate-y-0.5 focus-visible:outline-sky-600'
+                  }`;
+
+              const stepKickerClass = card.disabled
+                ? 'text-slate-500'
+                : card.tone === 'emerald'
+                  ? 'text-emerald-700'
+                  : card.tone === 'indigo'
+                    ? 'text-indigo-700'
+                    : card.tone === 'teal'
+                      ? 'text-teal-700'
+                      : isHighlightedExam || isMockMode
+                        ? 'text-amber-800'
+                        : 'text-sky-700';
+
+              const ctaTextClass = card.disabled
+                ? 'text-slate-500'
+                : card.tone === 'emerald'
+                  ? 'text-emerald-700'
+                  : card.tone === 'indigo'
+                    ? 'text-indigo-700'
+                    : card.tone === 'teal'
+                      ? 'text-teal-700'
+                      : isHighlightedExam || isMockMode
+                        ? 'text-amber-800'
+                        : 'text-sky-700';
+
+              const arrowBgClass = card.disabled
+                ? 'bg-slate-100 text-slate-400'
+                : card.tone === 'emerald'
+                  ? 'bg-emerald-100 text-emerald-800 group-hover:translate-x-0.5'
+                  : card.tone === 'indigo'
+                    ? 'bg-indigo-100 text-indigo-800 group-hover:translate-x-0.5'
+                    : card.tone === 'teal'
+                      ? 'bg-teal-100 text-teal-800 group-hover:translate-x-0.5'
+                      : isHighlightedExam || isMockMode
+                        ? 'bg-amber-100 text-amber-800 group-hover:translate-x-0.5'
+                        : 'bg-sky-100 text-sky-800 group-hover:translate-x-0.5';
 
               return (
                 <button
-                  key={card.mode}
+                  key={card.id}
                   type="button"
-                  onClick={() => openPicker(card.mode)}
-                  className={`group text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                    isHighlightedExam
-                      ? 'bg-gradient-to-b from-amber-50/80 via-white to-white border-2 border-amber-300 shadow-[0_4px_0_0_#fcd34d,0_10px_24px_-12px_rgba(180,83,9,0.16)] hover:border-amber-400 hover:-translate-y-0.5'
-                      : `game-surface ${
-                          card.disabled
-                            ? 'opacity-80 hover:border-slate-300'
-                            : isMockMode
-                              ? 'hover:border-amber-400 hover:-translate-y-0.5'
-                              : 'hover:border-sky-400 hover:-translate-y-0.5'
-                        }`
-                  }`}
+                  onClick={card.onClick}
+                  className={`group text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 cursor-pointer focus-visible:outline-2 ${bentoSpanClass} ${cardSurfaceClass}`}
                 >
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-start justify-between gap-3">
                       <div
-                        className={`w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-xs shrink-0 ${
-                          card.disabled
-                            ? 'bg-slate-400'
-                            : isHighlightedExam
-                              ? 'bg-amber-500'
-                              : isMockMode
-                                ? 'bg-amber-600'
-                                : subject.accentBgClass
-                        }`}
+                        className={`w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-xs shrink-0 ${iconBgClass}`}
                       >
                         <Icon className="w-5 h-5" />
                       </div>
-                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                        {isHighlightedExam && (
-                          <span className="px-2 py-0.5 rounded-md bg-amber-200/85 text-amber-950 text-[11px] font-extrabold whitespace-nowrap">
-                            Ưu tiên ôn thi
-                          </span>
-                        )}
+
+                      <div className="text-right tabular-nums min-w-0">
                         <span
-                          className={`text-xs sm:text-sm font-extrabold tabular-nums ${
+                          className={`text-xs sm:text-sm font-extrabold block ${
                             card.disabled
-                              ? 'px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-500'
+                              ? 'text-slate-500'
                               : isHighlightedExam
                                 ? 'text-amber-900'
                                 : 'text-slate-700'
@@ -804,11 +1014,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         >
                           {card.countLabel}
                         </span>
+                        {card.progressLabel && (
+                          <span className={`text-[11px] font-bold block mt-0.5 ${stepKickerClass}`}>
+                            {card.progressLabel}
+                          </span>
+                        )}
                       </div>
                     </div>
 
                     <div className="space-y-1">
-                      <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
+                      <p
+                        className={`text-xs font-extrabold tracking-wide tabular-nums ${stepKickerClass}`}
+                      >
+                        Bước {stepNumber}
+                        {isHighlightedExam ? ' · Ưu tiên ôn thi' : ''}
+                      </p>
+                      <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950 leading-snug">
                         {card.title}
                       </h3>
                       <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -822,25 +1043,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       isHighlightedExam ? 'border-amber-200' : 'border-slate-200'
                     }`}
                   >
-                    <span
-                      className={`text-sm font-extrabold ${
-                        card.disabled
-                          ? 'text-slate-500'
-                          : isHighlightedExam || isMockMode
-                            ? 'text-amber-800'
-                            : 'text-sky-700'
-                      }`}
-                    >
+                    <span className={`text-sm font-extrabold ${ctaTextClass}`}>
                       {card.disabled ? 'Chưa có nội dung' : card.ctaLabel}
                     </span>
                     <span
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center transition-transform duration-200 ${
-                        card.disabled
-                          ? 'bg-slate-100 text-slate-400'
-                          : isHighlightedExam || isMockMode
-                            ? 'bg-amber-100 text-amber-800 group-hover:translate-x-0.5'
-                            : 'bg-sky-100 text-sky-800 group-hover:translate-x-0.5'
-                      }`}
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center transition-transform duration-200 shrink-0 ${arrowBgClass}`}
                     >
                       <ArrowRight className="w-4 h-4" />
                     </span>
@@ -848,80 +1055,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 </button>
               );
             })}
-
-            {showSimulationCard && (() => {
-              const isScienceSim = selectedSubjectId === 'khoa_hoc';
-              return (
-                <button
-                  type="button"
-                  onClick={() => {
-                    audioManager.play('click');
-                    setSimLibraryOpen(true);
-                  }}
-                  className={`group game-surface text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 cursor-pointer hover:-translate-y-0.5 focus-visible:outline-2 ${
-                    isScienceSim
-                      ? 'hover:border-teal-400 focus-visible:outline-teal-600'
-                      : 'hover:border-indigo-400 focus-visible:outline-indigo-600'
-                  }`}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div
-                        className={`w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-xs shrink-0 ${
-                          isScienceSim ? 'bg-teal-600' : 'bg-indigo-600'
-                        }`}
-                      >
-                        <FlaskConical className="w-5 h-5" />
-                      </div>
-                      <div className="text-right tabular-nums">
-                        <span className="text-xs sm:text-sm font-extrabold text-slate-700">
-                          {simulations.length} bài mô phỏng
-                        </span>
-                        {simulations.length > 0 && (
-                          <p
-                            className={`text-[11px] font-bold ${
-                              isScienceSim ? 'text-teal-700' : 'text-indigo-700'
-                            }`}
-                          >
-                            Đã xem {exploredSimCount}/{simulations.length}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                        Xưởng Mô phỏng
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        {isScienceSim
-                          ? 'Thí nghiệm ảo trực quan từng bài Khoa học, trò chơi khám phá & phiếu A4.'
-                          : 'Khám phá mô phỏng tương tác từng bài học, chơi thử thách & in phiếu A4.'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
-                    <span
-                      className={`text-sm font-extrabold ${
-                        isScienceSim ? 'text-teal-700' : 'text-indigo-700'
-                      }`}
-                    >
-                      Mở Xưởng mô phỏng
-                    </span>
-                    <span
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5 ${
-                        isScienceSim
-                          ? 'bg-teal-100 text-teal-800'
-                          : 'bg-indigo-100 text-indigo-800'
-                      }`}
-                    >
-                      <ArrowRight className="w-4 h-4" />
-                    </span>
-                  </div>
-                </button>
-              );
-            })()}
           </div>
         </section>
       )}
@@ -1519,6 +1652,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           const draft = findDraftForTarget('lesson', lesson.id);
                           const best = findBestCompleted('lesson', lesson.id);
                           const linkedSim = simulationByLinkedLessonId.get(lesson.id);
+                          const linkedLearningRes = learningResourceByLinkedLessonId.get(lesson.id);
                           const lessonMinutes =
                             adminDurationOverride ?? Math.max(5, lesson.estimatedMinutes);
 
@@ -1558,14 +1692,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               className={`group w-full rounded-2xl bg-white border border-slate-200 px-4 sm:px-5 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
                                 hasQuestions
                                   ? 'hover:border-sky-400 hover:bg-sky-50/50 cursor-pointer'
-                                  : linkedSim
+                                  : linkedSim || linkedLearningRes
                                     ? 'border-indigo-200/80'
                                     : 'opacity-65 cursor-not-allowed'
                               }`}
                             >
                               <div
                                 className={`flex items-center gap-3.5 min-w-0 ${
-                                  !hasQuestions && linkedSim ? 'opacity-75' : ''
+                                  !hasQuestions && (linkedSim || linkedLearningRes) ? 'opacity-75' : ''
                                 }`}
                               >
                                 <span className="font-mono text-sm font-bold text-slate-500 w-7 shrink-0 tabular-nums">
@@ -1615,6 +1749,37 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               </div>
 
                               <div className="flex items-center gap-2 shrink-0 ml-auto">
+                                {linkedLearningRes && (
+                                  <button
+                                    type="button"
+                                    title={`Mở ${linkedLearningRes.title}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      audioManager.play('portal');
+                                      setPickerMode(null);
+                                      setLearningOpenedFromLibrary(false);
+                                      setActiveLearningResource(linkedLearningRes);
+                                    }}
+                                    className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                                      linkedLearningRes.category === 'crossword'
+                                        ? 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900'
+                                        : 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900'
+                                    }`}
+                                  >
+                                    {linkedLearningRes.category === 'crossword' ? (
+                                      <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
+                                    ) : (
+                                      <BookMarked className="w-3.5 h-3.5 shrink-0" />
+                                    )}
+                                    <span>
+                                      {linkedLearningRes.category === 'crossword'
+                                        ? 'Chơi Ô chữ'
+                                        : linkedLearningRes.category === 'heyzine_comic'
+                                          ? 'Truyện tranh'
+                                          : 'Bài học lý thuyết'}
+                                    </span>
+                                  </button>
+                                )}
                                 {linkedSim && (
                                   <button
                                     type="button"
@@ -1777,6 +1942,125 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 setSimLibraryOpen(true);
               }
             }}
+          />
+        );
+      })()}
+
+      {/* Student Library Modal: Heyzine Lessons, Comics & Interactive Crosswords */}
+      <LearningResourcesLibraryModal
+        open={learningLibraryOpen}
+        subjectName={subject.name}
+        resources={learningResources}
+        onOpenResource={(res) => {
+          setLearningLibraryOpen(false);
+          setLearningOpenedFromLibrary(true);
+          setActiveLearningResource(res);
+        }}
+        resolveLinkedPractice={(res) => {
+          const matched = resolveLinkedLessonForResource(res, subjectLessons);
+          if (!matched) return null;
+          const qs = getQuestionsByLesson(matched.id);
+          return {
+            lessonId: matched.id,
+            lessonTitle: matched.title,
+            questionCount: qs.length,
+          };
+        }}
+        onLaunchLinkedLesson={(lessonId) => {
+          const targetLesson = subjectLessons.find((l) => l.id === lessonId);
+          const qs = getQuestionsByLesson(lessonId);
+          if (!targetLesson || qs.length === 0) return;
+          const draft = findDraftForTarget('lesson', targetLesson.id);
+          const best = findBestCompleted('lesson', targetLesson.id);
+          const lessonMinutes = adminDurationOverride ?? Math.max(5, targetLesson.estimatedMinutes);
+          launchItem({
+            mode: 'lesson',
+            durationMinutes: lessonMinutes,
+            targetId: targetLesson.id,
+            targetTitle: targetLesson.title,
+            questionIds: qs.map((q) => q.id),
+            draft,
+            best,
+          });
+        }}
+        onClose={() => setLearningLibraryOpen(false)}
+      />
+
+      {/* Full-Viewport Heyzine Flipbook Reader OR Interactive Crossword Game */}
+      {activeLearningResource && (() => {
+        const matchedLesson = resolveLinkedLessonForResource(
+          activeLearningResource,
+          subjectLessons,
+        );
+        const matchedQuestions = matchedLesson ? getQuestionsByLesson(matchedLesson.id) : [];
+        const matchedDraft = matchedLesson ? findDraftForTarget('lesson', matchedLesson.id) : null;
+        const linkedPractice = matchedLesson
+          ? {
+              lessonId: matchedLesson.id,
+              lessonTitle: matchedLesson.title,
+              lessonNumber: activeLearningResource.lessonNumber,
+              questionCount: matchedQuestions.length,
+              hasDraft: Boolean(matchedDraft),
+            }
+          : null;
+
+        const handleLaunchLinkedPractice = (lessonId: string) => {
+          const targetLesson = subjectLessons.find((l) => l.id === lessonId);
+          const qs = getQuestionsByLesson(lessonId);
+          if (!targetLesson || qs.length === 0) return;
+          const draft = findDraftForTarget('lesson', targetLesson.id);
+          const best = findBestCompleted('lesson', targetLesson.id);
+          const lessonMinutes =
+            adminDurationOverride ?? Math.max(5, targetLesson.estimatedMinutes);
+          setLearningOpenedFromLibrary(false);
+          setActiveLearningResource(null);
+          launchItem({
+            mode: 'lesson',
+            durationMinutes: lessonMinutes,
+            targetId: targetLesson.id,
+            targetTitle: targetLesson.title,
+            questionIds: qs.map((q) => q.id),
+            draft,
+            best,
+          });
+        };
+
+        const handleCloseViewer = () => {
+          const reopenLibrary = learningOpenedFromLibrary;
+          setActiveLearningResource(null);
+          setLearningOpenedFromLibrary(false);
+          if (reopenLibrary) {
+            setLearningLibraryOpen(true);
+          }
+        };
+
+        if (activeLearningResource.category === 'crossword') {
+          return (
+            <CrosswordGameViewer
+              resource={activeLearningResource}
+              allResources={learningResources}
+              backLabel={learningOpenedFromLibrary ? 'Danh sách' : 'Quay lại'}
+              sessions={sessions}
+              wrongBank={wrongBank}
+              linkedPractice={linkedPractice}
+              onLaunchLinkedPractice={handleLaunchLinkedPractice}
+              onSelectResource={(nextRes) => setActiveLearningResource(nextRes)}
+              onClose={handleCloseViewer}
+            />
+          );
+        }
+
+        return (
+          <HeyzineLessonViewer
+            resource={activeLearningResource}
+            allResources={learningResources}
+            backLabel={learningOpenedFromLibrary ? 'Danh sách' : 'Quay lại'}
+            sessions={sessions}
+            wrongBank={wrongBank}
+            linkedPractice={linkedPractice}
+            onLaunchLinkedPractice={handleLaunchLinkedPractice}
+            onSelectResource={(nextRes) => setActiveLearningResource(nextRes)}
+            onClose={handleCloseViewer}
           />
         );
       })()}

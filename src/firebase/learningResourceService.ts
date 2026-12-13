@@ -1,0 +1,538 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import { db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
+import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
+import { LessonMeta, SubjectId } from '../types/curriculum';
+import { CrosswordPayload, validateCrosswordPayload } from '../utils/crosswordEngine';
+import { validateHeyzineUrl } from '../utils/heyzineUrl';
+import { BUILTIN_STARTER_LEARNING_RESOURCES } from '../data/starterLearningResources';
+
+export type LearningResourceCategory = 'heyzine_lesson' | 'heyzine_comic' | 'crossword';
+export type LearningResourceSemester = 'hk1' | 'hk2' | 'all';
+export type LearningResourceStatus = 'draft' | 'published' | 'archived';
+
+export interface LearningResourceRecord {
+  id: string;
+  subjectId: SubjectId;
+  category: LearningResourceCategory;
+  title: string;
+  lessonNumber: number;
+  topicTitle: string;
+  semester: LearningResourceSemester;
+  description?: string;
+  /** Validated https://heyzine.com/... URL for heyzine_lesson & heyzine_comic */
+  heyzineUrl?: string;
+  /** Structured crossword rows & vertical keyword for category === 'crossword' */
+  crosswordData?: CrosswordPayload;
+  xpReward: number;
+  starReward: number;
+  order: number;
+  status: LearningResourceStatus;
+  linkedLessonId?: string;
+  createdAtIso?: string;
+  updatedAtIso?: string;
+  /** True only for bundled starter samples before Admin overrides/saves them to Cloud */
+  isBuiltInSample?: boolean;
+}
+
+export interface SaveLearningResourceInput {
+  id: string;
+  subjectId: SubjectId;
+  category: LearningResourceCategory;
+  title: string;
+  lessonNumber: number;
+  topicTitle: string;
+  semester: LearningResourceSemester;
+  description?: string;
+  heyzineUrl?: string;
+  crosswordData?: CrosswordPayload;
+  xpReward: number;
+  starReward: number;
+  order: number;
+  status: LearningResourceStatus;
+  linkedLessonId?: string;
+}
+
+export const LEARNING_RESOURCE_CATEGORY_LABELS: Record<LearningResourceCategory, string> = {
+  heyzine_lesson: 'Bài học lý thuyết',
+  heyzine_comic: 'Truyện tranh',
+  crossword: 'Game Ô chữ',
+};
+
+function toIso(ts: unknown): string | undefined {
+  if (ts instanceof Timestamp) return ts.toDate().toISOString();
+  if (typeof ts === 'string') return ts;
+  return undefined;
+}
+
+function parseCrosswordData(raw: unknown): CrosswordPayload | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  if (!Array.isArray(obj.rows)) return undefined;
+  const rows = obj.rows
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .slice(0, 15)
+    .map((item, idx) => ({
+      id: typeof item.id === 'string' && item.id ? item.id.slice(0, 40) : `row_${idx + 1}`,
+      clue: typeof item.clue === 'string' ? item.clue.slice(0, 260) : '',
+      answer: typeof item.answer === 'string' ? item.answer.slice(0, 40) : '',
+      keywordIndex: typeof item.keywordIndex === 'number' ? Math.max(0, Math.round(item.keywordIndex)) : 0,
+    }))
+    .filter((r) => r.clue && r.answer);
+
+  if (rows.length === 0) return undefined;
+
+  return {
+    hasVerticalKeyword: Boolean(obj.hasVerticalKeyword),
+    verticalKeyword: typeof obj.verticalKeyword === 'string' ? obj.verticalKeyword.slice(0, 40) : undefined,
+    keywordHint: typeof obj.keywordHint === 'string' ? obj.keywordHint.slice(0, 240) : undefined,
+    strictAccents: Boolean(obj.strictAccents),
+    rows,
+  };
+}
+
+function mapLearningResourceDoc(
+  docId: string,
+  raw: Record<string, unknown>,
+): LearningResourceRecord {
+  const catRaw = raw.category;
+  const category: LearningResourceCategory =
+    catRaw === 'heyzine_lesson' || catRaw === 'heyzine_comic' || catRaw === 'crossword'
+      ? catRaw
+      : 'heyzine_lesson';
+  const semRaw = raw.semester;
+  const semester: LearningResourceSemester =
+    semRaw === 'hk1' || semRaw === 'hk2' || semRaw === 'all' ? semRaw : 'hk1';
+  const statusRaw = raw.status;
+  const status: LearningResourceStatus =
+    statusRaw === 'draft' || statusRaw === 'published' || statusRaw === 'archived'
+      ? statusRaw
+      : 'published';
+
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : docId,
+    subjectId: (typeof raw.subjectId === 'string' && raw.subjectId
+      ? raw.subjectId
+      : 'toan') as SubjectId,
+    category,
+    title: typeof raw.title === 'string' ? raw.title : docId,
+    lessonNumber: typeof raw.lessonNumber === 'number' ? raw.lessonNumber : 0,
+    topicTitle:
+      typeof raw.topicTitle === 'string' && raw.topicTitle
+        ? raw.topicTitle
+        : 'Bài học bổ trợ',
+    semester,
+    description: typeof raw.description === 'string' ? raw.description : undefined,
+    heyzineUrl: typeof raw.heyzineUrl === 'string' ? raw.heyzineUrl : undefined,
+    crosswordData: parseCrosswordData(raw.crosswordData),
+    xpReward: typeof raw.xpReward === 'number' ? raw.xpReward : category === 'crossword' ? 20 : 15,
+    starReward: typeof raw.starReward === 'number' ? raw.starReward : 1,
+    order: typeof raw.order === 'number' ? raw.order : 0,
+    status,
+    linkedLessonId:
+      typeof raw.linkedLessonId === 'string' && raw.linkedLessonId
+        ? raw.linkedLessonId
+        : undefined,
+    createdAtIso: toIso(raw.createdAt),
+    updatedAtIso: toIso(raw.updatedAt),
+  };
+}
+
+export function sortLearningResources(list: LearningResourceRecord[]): LearningResourceRecord[] {
+  return [...list].sort((a, b) => {
+    if (a.order !== b.order) return a.order - b.order;
+    if (a.lessonNumber !== b.lessonNumber) return a.lessonNumber - b.lessonNumber;
+    return a.title.localeCompare(b.title, 'vi');
+  });
+}
+
+function mergeWithStarterSamples(
+  cloudItems: LearningResourceRecord[],
+  subjectId?: SubjectId,
+  includeOnlyPublished = true,
+): LearningResourceRecord[] {
+  const byId = new Map<string, LearningResourceRecord>();
+  for (const item of cloudItems) {
+    if (subjectId && item.subjectId !== subjectId) continue;
+    if (includeOnlyPublished && item.status !== 'published') continue;
+    byId.set(item.id, item);
+  }
+  for (const starter of BUILTIN_STARTER_LEARNING_RESOURCES) {
+    if (subjectId && starter.subjectId !== subjectId) continue;
+    if (!byId.has(starter.id)) {
+      byId.set(starter.id, starter);
+    }
+  }
+  return sortLearningResources(Array.from(byId.values()));
+}
+
+function extractLessonNumberFromText(text: string): number {
+  const match = text.match(/bài\s*0*(\d{1,3})(?!\d)/i);
+  if (!match) return 0;
+  const parsed = Number.parseInt(match[1], 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+/**
+ * Resolves the matching curriculum SGK lesson for a learning resource.
+ */
+export function resolveLinkedLessonForResource(
+  res: Pick<LearningResourceRecord, 'subjectId' | 'linkedLessonId' | 'lessonNumber' | 'title'>,
+  lessons: LessonMeta[],
+): LessonMeta | null {
+  if (lessons.length === 0) return null;
+
+  if (res.linkedLessonId) {
+    const exact = lessons.find((l) => l.id === res.linkedLessonId);
+    if (exact) return exact;
+  }
+
+  const targetNum =
+    res.lessonNumber > 0 ? res.lessonNumber : extractLessonNumberFromText(res.title);
+  if (targetNum <= 0) return null;
+
+  const sameSubjectLessons = lessons.filter((l) => l.subjectId === res.subjectId);
+  const pool = sameSubjectLessons.length > 0 ? sameSubjectLessons : lessons;
+
+  const titleRegex = new RegExp(`(?:^|[^\\p{L}\\d])bài\\s*0*${targetNum}(?!\\d)`, 'iu');
+  const byTitle = pool.find((l) => titleRegex.test(l.title));
+  if (byTitle) return byTitle;
+
+  const idRegex = new RegExp(`(?:^|[_-])b0*${targetNum}$`, 'i');
+  return pool.find((l) => idRegex.test(l.id)) ?? null;
+}
+
+// Quota-minimal 2-hour cache across all 4 subjects (1 fetch per student per 2h)
+const PUBLISHED_RESOURCES_CACHE_KEY = 'vqtt_cache_published_learning_resources_v1';
+const PUBLISHED_RESOURCES_TTL_MS = 2 * 60 * 60 * 1000;
+let publishedResourcesMemCache: {
+  fetchedAtMs: number;
+  items: LearningResourceRecord[];
+} | null = null;
+let inflightPublishedFetch: Promise<LearningResourceRecord[]> | null = null;
+
+function readPublishedResourcesCache(): LearningResourceRecord[] | null {
+  if (
+    publishedResourcesMemCache &&
+    Date.now() - publishedResourcesMemCache.fetchedAtMs < PUBLISHED_RESOURCES_TTL_MS
+  ) {
+    return publishedResourcesMemCache.items;
+  }
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(PUBLISHED_RESOURCES_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      fetchedAtMs: number;
+      items: LearningResourceRecord[];
+    };
+    if (
+      parsed &&
+      Array.isArray(parsed.items) &&
+      Date.now() - parsed.fetchedAtMs < PUBLISHED_RESOURCES_TTL_MS
+    ) {
+      publishedResourcesMemCache = parsed;
+      return parsed.items;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return null;
+}
+
+function writePublishedResourcesCache(items: LearningResourceRecord[]): void {
+  const entry = { fetchedAtMs: Date.now(), items };
+  publishedResourcesMemCache = entry;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PUBLISHED_RESOURCES_CACHE_KEY, JSON.stringify(entry));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function invalidatePublishedLearningResourcesCache(): void {
+  publishedResourcesMemCache = null;
+  inflightPublishedFetch = null;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(PUBLISHED_RESOURCES_CACHE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+async function fetchAllPublishedResourcesOnce(): Promise<LearningResourceRecord[]> {
+  const cached = readPublishedResourcesCache();
+  if (cached) return cached;
+  if (inflightPublishedFetch) return inflightPublishedFetch;
+
+  const q = query(
+    collection(db, 'learningResources'),
+    where('status', '==', 'published'),
+    limit(250),
+  );
+
+  inflightPublishedFetch = getDocs(q)
+    .then((snapshot) => {
+      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
+      const cloudItems = snapshot.docs.map((d) =>
+        mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),
+      );
+      writePublishedResourcesCache(cloudItems);
+      return cloudItems;
+    })
+    .finally(() => {
+      inflightPublishedFetch = null;
+    });
+
+  return inflightPublishedFetch;
+}
+
+/**
+ * Quota-safe cached loader for published learning resources (Heyzine + Crosswords).
+ * Shares 1 single cached fetch across all 4 subjects and merges built-in starter samples.
+ */
+export function subscribePublishedLearningResources(
+  subjectId: SubjectId,
+  onData: (items: LearningResourceRecord[]) => void,
+): () => void {
+  let cancelled = false;
+  const cached = readPublishedResourcesCache();
+  if (cached) {
+    onData(mergeWithStarterSamples(cached, subjectId, true));
+    return () => {
+      cancelled = true;
+    };
+  }
+
+  void fetchAllPublishedResourcesOnce()
+    .then((cloudItems) => {
+      if (cancelled) return;
+      onData(mergeWithStarterSamples(cloudItems, subjectId, true));
+    })
+    .catch((error) => {
+      if (cancelled) return;
+      isQuotaExceededError(error);
+      console.warn('subscribePublishedLearningResources fallback:', error);
+      onData(mergeWithStarterSamples([], subjectId, true));
+    });
+
+  return () => {
+    cancelled = true;
+  };
+}
+
+/**
+ * Real-time subscription for Admin CMS management (all statuses across all 4 subjects).
+ */
+export function subscribeAllLearningResourcesForAdmin(
+  onData: (items: LearningResourceRecord[]) => void,
+  onError?: (err: unknown) => void,
+): () => void {
+  const q = query(collection(db, 'learningResources'), limit(300));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
+      const cloudItems = snapshot.docs.map((d) =>
+        mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),
+      );
+      onData(sortLearningResources(cloudItems));
+    },
+    (error) => {
+      if (onError) {
+        onError(error);
+      } else {
+        handleFirestoreError(error, OperationType.LIST, 'learningResources');
+      }
+    },
+  );
+}
+
+/**
+ * Generates a clean Firestore-safe ID from a Vietnamese title.
+ */
+export function slugifyLearningResourceId(
+  subjectId: SubjectId,
+  category: LearningResourceCategory,
+  title: string,
+): string {
+  const prefix =
+    category === 'crossword'
+      ? `cw_${subjectId}`
+      : category === 'heyzine_comic'
+        ? `comic_${subjectId}`
+        : `hz_${subjectId}`;
+  const ascii = title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 56);
+  const suffix = Math.random().toString(36).slice(2, 6);
+  return `${prefix}_${ascii || 'item'}_${suffix}`.slice(0, 120);
+}
+
+/**
+ * Creates or updates a LearningResourceRecord in Firestore with strict schema & URL sanitization.
+ */
+export async function saveLearningResourceToCloud(
+  input: SaveLearningResourceInput,
+): Promise<void> {
+  const safeId = input.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+  if (!safeId) {
+    throw new Error('Mã học liệu không hợp lệ.');
+  }
+
+  const subjectId = input.subjectId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+  const title = input.title.trim().slice(0, 200);
+  if (!title) {
+    throw new Error('Tên bài học / ô chữ không được để trống.');
+  }
+  const topicTitle = (input.topicTitle.trim() || 'Bài học bổ trợ').slice(0, 160);
+  const lessonNumber = Math.max(0, Math.min(500, Math.round(Number(input.lessonNumber) || 0)));
+  const xpReward = Math.max(0, Math.min(100, Math.round(Number(input.xpReward) || 0)));
+  const starReward = Math.max(0, Math.min(10, Math.round(Number(input.starReward) || 0)));
+  const order = Math.max(0, Math.min(5000, Math.round(Number(input.order) || 0)));
+  const description = input.description?.trim().slice(0, 400);
+  const linkedLessonId = input.linkedLessonId?.trim().slice(0, 128);
+
+  let validatedHeyzineUrl: string | undefined;
+  let sanitizedCrossword: Record<string, unknown> | undefined;
+
+  if (input.category === 'heyzine_lesson' || input.category === 'heyzine_comic') {
+    const urlCheck = validateHeyzineUrl(input.heyzineUrl ?? '');
+    if (!urlCheck.ok) {
+      throw new Error(urlCheck.error ?? 'Link Heyzine không hợp lệ.');
+    }
+    validatedHeyzineUrl = urlCheck.url;
+  } else if (input.category === 'crossword') {
+    if (!input.crosswordData) {
+      throw new Error('Thiếu dữ liệu hàng ngang cho Game Ô chữ.');
+    }
+    const cwCheck = validateCrosswordPayload(input.crosswordData);
+    if (!cwCheck.ok) {
+      throw new Error(cwCheck.error ?? 'Dữ liệu Game Ô chữ chưa hợp lệ.');
+    }
+    sanitizedCrossword = {
+      hasVerticalKeyword: Boolean(input.crosswordData.hasVerticalKeyword),
+      strictAccents: Boolean(input.crosswordData.strictAccents),
+      rows: input.crosswordData.rows.slice(0, 15).map((r, idx) => ({
+        id: (r.id || `row_${idx + 1}`).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40),
+        clue: r.clue.trim().slice(0, 260),
+        answer: r.answer.trim().toUpperCase().slice(0, 40),
+        keywordIndex: Math.max(0, Math.min(25, Math.round(Number(r.keywordIndex) || 0))),
+      })),
+    };
+    if (input.crosswordData.verticalKeyword?.trim()) {
+      sanitizedCrossword.verticalKeyword = input.crosswordData.verticalKeyword
+        .trim()
+        .toUpperCase()
+        .slice(0, 40);
+    }
+    if (input.crosswordData.keywordHint?.trim()) {
+      sanitizedCrossword.keywordHint = input.crosswordData.keywordHint.trim().slice(0, 240);
+    }
+  }
+
+  const ref = doc(db, 'learningResources', safeId);
+
+  try {
+    const existingSnap = await getDoc(ref);
+    const exists = existingSnap.exists();
+    const existingData = exists ? (existingSnap.data() as Record<string, unknown>) : null;
+    const now = serverTimestamp();
+
+    const payload: Record<string, unknown> = {
+      id: safeId,
+      subjectId,
+      category: input.category,
+      title,
+      lessonNumber,
+      topicTitle,
+      semester: input.semester,
+      xpReward,
+      starReward,
+      order,
+      status: input.status,
+      createdAt: exists && existingData?.createdAt ? existingData.createdAt : now,
+      updatedAt: now,
+    };
+
+    if (description) payload.description = description;
+    if (linkedLessonId) payload.linkedLessonId = linkedLessonId;
+    if (validatedHeyzineUrl) payload.heyzineUrl = validatedHeyzineUrl;
+    if (sanitizedCrossword) payload.crosswordData = sanitizedCrossword;
+
+    await setDoc(ref, payload);
+    trackFirestoreWrite('simulations', 1);
+    invalidatePublishedLearningResourcesCache();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `learningResources/${safeId}`);
+  }
+}
+
+export async function updateLearningResourceStatus(
+  resourceId: string,
+  status: LearningResourceStatus,
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'learningResources', resourceId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+    trackFirestoreWrite('simulations', 1);
+    invalidatePublishedLearningResourcesCache();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `learningResources/${resourceId}`);
+  }
+}
+
+export async function deleteLearningResourceFromCloud(resourceId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'learningResources', resourceId));
+    trackFirestoreWrite('simulations', 1);
+    invalidatePublishedLearningResourcesCache();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `learningResources/${resourceId}`);
+  }
+}
+
+export async function importStarterCrosswordToCloud(subjectId: SubjectId): Promise<void> {
+  const starter = BUILTIN_STARTER_LEARNING_RESOURCES.find((s) => s.subjectId === subjectId);
+  if (!starter) {
+    throw new Error('Không tìm thấy ô chữ mẫu cho môn học này.');
+  }
+  await saveLearningResourceToCloud({
+    id: starter.id,
+    subjectId: starter.subjectId,
+    category: starter.category,
+    title: starter.title,
+    lessonNumber: starter.lessonNumber,
+    topicTitle: starter.topicTitle,
+    semester: starter.semester,
+    description: starter.description,
+    crosswordData: starter.crosswordData,
+    xpReward: starter.xpReward,
+    starReward: starter.starReward,
+    order: starter.order,
+    status: 'published',
+    linkedLessonId: starter.linkedLessonId,
+  });
+}

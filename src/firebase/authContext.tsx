@@ -489,14 +489,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
 
-    const formatBindingFailureMessage = (err: unknown): string => {
+    const formatBindingFailureMessage = (
+      err: unknown,
+      rec?: StudentEnrollmentRecord | null,
+    ): string => {
       if (isQuotaExceededError(err)) {
         return 'Hệ thống tạm đạt hạn mức miễn phí trong ngày của Firestore nên chưa thể lưu thêm thiết bị mới. Vui lòng thử lại sau hoặc báo cô giáo kiểm tra mục Hạn mức.';
       }
       const msg = err instanceof Error ? err.message : String(err);
       const lower = msg.toLowerCase();
       if (lower.includes('permission') || lower.includes('insufficient')) {
-        return 'Không đủ quyền cập nhật thiết bị cho tài khoản này (Permission denied). Vui lòng bấm "Thử lại" hoặc báo cô giáo đặt lại thiết bị.';
+        const diag = rec
+          ? ` [Trạng thái: ${rec.status}, thiết bị: ${rec.registeredDevices.length}/${rec.maxDevices}]`
+          : '';
+        return `Không đủ quyền cập nhật thiết bị cho tài khoản này (Permission denied)${diag}. Vui lòng bấm "Thử lại" hoặc báo cô giáo đặt lại thiết bị.`;
       }
       return 'Không thể kết nối máy chủ để đăng ký thiết bị học tập. Vui lòng kiểm tra mạng và bấm "Thử lại".';
     };
@@ -565,7 +571,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               ensureProfileOnce(rec.studentName);
             } else {
               bindingFailedRef.current = true;
-              setAuthError(formatBindingFailureMessage(err));
+              setAuthError(formatBindingFailureMessage(err, rec));
               setAccessStatus('loading');
             }
           }

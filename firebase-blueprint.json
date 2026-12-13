@@ -822,6 +822,31 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "subjectId", "htmlContent", "status", "createdAt", "updatedAt"]
+    },
+    "LearningResourceRecord": {
+      "title": "LearningResourceRecord",
+      "description": "Compact metadata and payload for flipbook theory lessons/comics and interactive classroom crossword puzzles across Grade 4 subjects (Toán, Tiếng Việt, Tiếng Anh, Khoa học, Lịch sử & Địa lí, Công nghệ).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["heyzine_lesson", "heyzine_comic", "crossword"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "lessonNumber": { "type": "number" },
+        "topicTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "semester": { "type": "string", "enum": ["hk1", "hk2", "all"] },
+        "description": { "type": "string", "maxLength": 400 },
+        "heyzineUrl": { "type": "string", "minLength": 16, "maxLength": 500, "pattern": "^https://([-a-zA-Z0-9]+\\.)?(heyzine\\.com|aflip\\.in)/.*$" },
+        "crosswordData": { "type": "object" },
+        "xpReward": { "type": "number" },
+        "starReward": { "type": "number" },
+        "order": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "linkedLessonId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "subjectId", "category", "title", "lessonNumber", "topicTitle", "semester", "xpReward", "starReward", "order", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -988,6 +1013,10 @@
     "/mathSimulationBodies/{simId}": {
       "schema": { "$ref": "#/entities/MathSimulationBodyRecord" },
       "description": "On-demand HTML simulation payload fetched only when opening a specific simulation, keeping list queries fast and quota-efficient."
+    },
+    "/learningResources/{resourceId}": {
+      "schema": { "$ref": "#/entities/LearningResourceRecord" },
+      "description": "Heyzine flipbook lessons/comics and interactive crossword games across Toán, Tiếng Việt, Tiếng Anh, and Khoa học; published records are readable by approved students and admins."
     }
   }
 }

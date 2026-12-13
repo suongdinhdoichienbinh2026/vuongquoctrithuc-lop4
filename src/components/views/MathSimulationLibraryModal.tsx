@@ -162,7 +162,7 @@ export const MathSimulationLibraryModal: React.FC<MathSimulationLibraryModalProp
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Xưởng Mô phỏng ${subjectName}`}
+      aria-label={`Xưởng Mô phỏng trực quan ${subjectName}`}
       className="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
       onClick={onClose}
     >
@@ -179,7 +179,7 @@ export const MathSimulationLibraryModal: React.FC<MathSimulationLibraryModalProp
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950 leading-tight">
-                  Xưởng Mô phỏng {subjectName}
+                  Xưởng Mô phỏng trực quan {subjectName}
                 </h2>
                 <span className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
                   Đã khám phá{' '}

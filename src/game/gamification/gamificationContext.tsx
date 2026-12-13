@@ -137,6 +137,24 @@ interface GamificationContextValue {
     blockedReason?: string;
   };
   hasExploredSimulation: (simulationId: string) => boolean;
+  awardLearningResourceCompleted: (params: {
+    resourceId: string;
+    category: 'heyzine_lesson' | 'heyzine_comic' | 'crossword';
+    title: string;
+    xpAmount: number;
+    starAmount: number;
+    subjectId: SubjectId;
+    allSessions: SavedSession[];
+    wrongBank: WrongQuestionBankMap;
+    isAdminPreview?: boolean;
+  }) => {
+    granted: boolean;
+    alreadyClaimed: boolean;
+    xpAwarded: number;
+    starsAwarded: number;
+    blockedReason?: string;
+  };
+  hasCompletedLearningResource: (resourceId: string) => boolean;
   reevaluateProgress: (
     allSessions: SavedSession[],
     wrongBank: WrongQuestionBankMap,
@@ -945,6 +963,104 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
     ],
   );
 
+  const hasCompletedLearningResource = useCallback(
+    (resourceId: string): boolean => {
+      const eventId = sanitizeRewardEventId(`lr_done_${resourceId}`);
+      if (state.rewardEvents[eventId]?.status === 'granted') return true;
+      return state.transactions.some((tx) => tx.eventId === eventId);
+    },
+    [state.rewardEvents, state.transactions],
+  );
+
+  const awardLearningResourceCompleted = useCallback(
+    (params: {
+      resourceId: string;
+      category: 'heyzine_lesson' | 'heyzine_comic' | 'crossword';
+      title: string;
+      xpAmount: number;
+      starAmount: number;
+      subjectId: SubjectId;
+      allSessions: SavedSession[];
+      wrongBank: WrongQuestionBankMap;
+      isAdminPreview?: boolean;
+    }) => {
+      const eventId = sanitizeRewardEventId(`lr_done_${params.resourceId}`);
+      const isCrossword = params.category === 'crossword';
+      const reasonPrefix = isCrossword
+        ? 'Hoàn thành Game Ô chữ'
+        : params.category === 'heyzine_comic'
+          ? 'Đọc truyện tranh kiến thức'
+          : 'Xem bài học lý thuyết';
+
+      const outcome = grantRewardTransaction(
+        stateRef.current,
+        {
+          eventId,
+          type: isCrossword ? 'mini_game_complete' : 'simulation_explore',
+          xpAmount: Math.max(0, Math.min(100, Math.round(params.xpAmount))),
+          starAmount: Math.max(0, Math.min(10, Math.round(params.starAmount))),
+          reason: `${reasonPrefix}: ${params.title}`,
+          sourceId: params.resourceId,
+          subjectId: params.subjectId,
+          isAdminPreview: params.isAdminPreview,
+        },
+        rewardSettings,
+        levelDefinitions,
+      );
+
+      if (!outcome.granted) {
+        return {
+          granted: false,
+          alreadyClaimed: outcome.status === 'blocked_duplicate',
+          xpAwarded: 0,
+          starsAwarded: 0,
+          blockedReason: outcome.status,
+        };
+      }
+
+      let working = outcome.nextState;
+      const evalRes = evaluateAchievementsAndMissions({
+        state: working,
+        sessions: params.allSessions,
+        wrongBank: params.wrongBank,
+        settings: rewardSettings,
+        levels: levelDefinitions,
+        achievements: achievementDefinitions,
+        isAdminPreview: params.isAdminPreview,
+      });
+      working = evalRes.nextState;
+
+      commitState(
+        working,
+        [outcome.eventId],
+        evalRes.newlyUnlockedAchievements.map((a) => a.id),
+      );
+
+      if (evalRes.newlyUnlockedAchievements.length > 0) {
+        enqueueAchievementToasts(evalRes.newlyUnlockedAchievements);
+      }
+      if (outcome.leveledUp) {
+        setPendingLevelUp(outcome.leveledUp);
+      } else if (evalRes.leveledUp) {
+        setPendingLevelUp(evalRes.leveledUp);
+      }
+
+      return {
+        granted: true,
+        alreadyClaimed: false,
+        xpAwarded: outcome.xpAwarded,
+        starsAwarded: outcome.starsAwarded,
+      };
+    },
+    [
+      achievementDefinitions,
+      commitState,
+      enqueueAchievementToasts,
+      levelDefinitions,
+      rewardSettings,
+    ],
+  );
+
   const unlockCosmetic = useCallback(
     (cosmeticId: string) => {
       const res = unlockCosmeticWithStars(
@@ -1085,6 +1201,8 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       awardMiniGameCompleted,
       awardSimulationExplored,
       hasExploredSimulation,
+      awardLearningResourceCompleted,
+      hasCompletedLearningResource,
       reevaluateProgress,
       computeMetrics,
       getMissions,
@@ -1103,6 +1221,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       adminSaveLevelDefinition,
       adminSaveRewardSettings,
       availableStars,
+      awardLearningResourceCompleted,
       awardMiniGameCompleted,
       awardQuestionChecked,
       awardSessionCompleted,
@@ -1111,6 +1230,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       computeMetrics,
       equipCosmetic,
       getMissions,
+      hasCompletedLearningResource,
       hasExploredSimulation,
       lastSessionReceipt,
       levelDefinitions,

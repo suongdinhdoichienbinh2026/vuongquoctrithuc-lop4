@@ -72,7 +72,7 @@ service cloud.firestore {
     }
 
     function isValidOptString(data, key, maxLen) {
-      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
     }
 
     function isValidContentStatus(status) {
@@ -866,7 +866,7 @@ service cloud.firestore {
         && item.keys().hasAll(['deviceId', 'label', 'addedAtIso', 'lastSeenAtIso'])
         && item.keys().hasOnly(['deviceId', 'label', 'browser', 'platform', 'addedAtIso', 'lastSeenAtIso'])
         && item.deviceId is string && item.deviceId.size() >= 1 && item.deviceId.size() <= 128
-        && item.deviceId.matches('^[a-zA-Z0-9_\\-]+$')
+        && item.deviceId.matches('^[-a-zA-Z0-9_]+$')
         && item.label is string && item.label.size() >= 1 && item.label.size() <= 120
         && isValidOptString(item, 'browser', 60)
         && isValidOptString(item, 'platform', 60)
@@ -886,12 +886,14 @@ service cloud.firestore {
     }
 
     function preservesBoundDevices(nextList, prevList) {
-      return nextList.size() >= prevList.size()
+      return !(prevList is list) || (
+        nextList.size() >= prevList.size()
         && (prevList.size() < 1 || nextList[0].deviceId == prevList[0].deviceId)
         && (prevList.size() < 2 || nextList[1].deviceId == prevList[1].deviceId)
         && (prevList.size() < 3 || nextList[2].deviceId == prevList[2].deviceId)
         && (prevList.size() < 4 || nextList[3].deviceId == prevList[3].deviceId)
-        && (prevList.size() < 5 || nextList[4].deviceId == prevList[4].deviceId);
+        && (prevList.size() < 5 || nextList[4].deviceId == prevList[4].deviceId)
+      );
     }
 
     function isValidStudentWhitelistRecord(data, emailKey) {
@@ -988,6 +990,74 @@ service cloud.firestore {
         && isValidId(data.subjectId) && data.subjectId.size() <= 64
         && data.htmlContent is string && data.htmlContent.size() >= 1 && data.htmlContent.size() <= 900000
         && isValidContentStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCrosswordRowItem(row) {
+      return row is map
+        && row.keys().hasAll(['id', 'clue', 'answer', 'keywordIndex'])
+        && row.keys().hasOnly(['id', 'clue', 'answer', 'keywordIndex'])
+        && row.id is string && row.id.size() >= 1 && row.id.size() <= 40
+        && row.clue is string && row.clue.size() >= 1 && row.clue.size() <= 260
+        && row.answer is string && row.answer.size() >= 2 && row.answer.size() <= 40
+        && row.keywordIndex is number && row.keywordIndex >= 0 && row.keywordIndex <= 25;
+    }
+
+    function isValidCrosswordPayload(cw) {
+      return cw is map
+        && cw.keys().hasAll(['hasVerticalKeyword', 'rows'])
+        && cw.keys().hasOnly(['hasVerticalKeyword', 'verticalKeyword', 'keywordHint', 'strictAccents', 'rows'])
+        && cw.hasVerticalKeyword is bool
+        && isValidOptString(cw, 'verticalKeyword', 40)
+        && isValidOptString(cw, 'keywordHint', 240)
+        && (!('strictAccents' in cw) || cw.strictAccents is bool)
+        && cw.rows is list
+        && cw.rows.size() >= 2
+        && cw.rows.size() <= 15
+        && isValidCrosswordRowItem(cw.rows[0])
+        && isValidCrosswordRowItem(cw.rows[1]);
+    }
+
+    function isValidLearningResourceRecord(data, resourceId) {
+      return data.keys().hasAll([
+          'id', 'subjectId', 'category', 'title', 'lessonNumber', 'topicTitle',
+          'semester', 'xpReward', 'starReward', 'order', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'subjectId', 'category', 'title', 'lessonNumber', 'topicTitle',
+          'semester', 'description', 'heyzineUrl', 'crosswordData',
+          'xpReward', 'starReward', 'order', 'status', 'linkedLessonId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == resourceId
+        && isValidId(data.id)
+        && isValidId(data.subjectId) && data.subjectId.size() <= 64
+        && data.category in ['heyzine_lesson', 'heyzine_comic', 'crossword']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.lessonNumber is number && data.lessonNumber >= 0 && data.lessonNumber <= 500
+        && data.topicTitle is string && data.topicTitle.size() >= 1 && data.topicTitle.size() <= 160
+        && data.semester in ['hk1', 'hk2', 'all']
+        && isValidOptString(data, 'description', 400)
+        && (
+          (
+            data.category in ['heyzine_lesson', 'heyzine_comic']
+            && 'heyzineUrl' in data
+            && data.heyzineUrl is string
+            && data.heyzineUrl.size() >= 16
+            && data.heyzineUrl.size() <= 500
+            && data.heyzineUrl.matches('^https://([-a-zA-Z0-9]+\\.)?(heyzine\\.com|aflip\\.in)/.*$')
+          ) || (
+            data.category == 'crossword'
+            && 'crosswordData' in data
+            && isValidCrosswordPayload(data.crosswordData)
+          )
+        )
+        && data.xpReward is number && data.xpReward >= 0 && data.xpReward <= 100
+        && data.starReward is number && data.starReward >= 0 && data.starReward <= 10
+        && data.order is number && data.order >= 0 && data.order <= 5000
+        && isValidContentStatus(data.status)
+        && isValidOptString(data, 'linkedLessonId', 128)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -2180,57 +2250,69 @@ service cloud.firestore {
 
       allow update: if isVerified()
         && isValidId(userId)
-        && isValidStudentEnrollmentRecord(incoming(), userId)
-        && incoming().uid == existing().uid
-        && incoming().email == existing().email
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
         && (
-          // Tier 1: Owner / Admin full management (approve, suspend, set maxDevices, reset devices)
-          (
-            isAdmin()
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'studentName', 'className', 'parentPhone', 'status',
-              'maxDevices', 'enforceSingleSession', 'registeredDevices',
-              'activeSessionId', 'activeDeviceId', 'activeSessionLabel',
-              'expiresAtIso', 'note', 'approvedBy', 'updatedAt'
-            ])
-          ) ||
-          // Tier 2a: Student updates registration info while pending or rejected (cannot self-approve)
-          (
-            isOwner(userId)
-            && existing().status in ['pending', 'rejected']
-            && incoming().status == 'pending'
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'studentName', 'className', 'parentPhone', 'status', 'updatedAt'
-            ])
-          ) ||
-          // Tier 2b: Pending/rejected student auto-activates after teacher adds email to whitelist
-          (
-            isOwner(userId)
-            && existing().status in ['pending', 'rejected']
-            && incoming().status == 'approved'
-            && isWhitelistedEmail()
-            && incoming().approvedBy == 'whitelist'
-            && incoming().maxDevices == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.maxDevices
-            && incoming().enforceSingleSession == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.enforceSingleSession
-            && (!('expiresAtIso' in get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data)
-              || incoming().expiresAtIso == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.expiresAtIso)
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'approvedBy', 'maxDevices', 'enforceSingleSession', 'expiresAtIso', 'updatedAt'
-            ])
-          ) ||
-          // Tier 2c: Approved student binds current device (up to maxDevices, cannot delete/swap old slots) and claims live session
+          // Tier 2c (fast path, zero admin lookup): Approved student binds device (up to existing maxDevices,
+          // cannot delete/swap previously bound slots) and claims live single session.
           (
             isOwner(userId)
             && existing().status == 'approved'
             && incoming().status == 'approved'
-            && incoming().maxDevices == existing().maxDevices
-            && incoming().enforceSingleSession == existing().enforceSingleSession
-            && preservesBoundDevices(incoming().registeredDevices, existing().registeredDevices)
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'registeredDevices', 'activeSessionId', 'activeDeviceId', 'activeSessionLabel', 'updatedAt'
             ])
+            && incoming().maxDevices == existing().maxDevices
+            && incoming().enforceSingleSession == existing().enforceSingleSession
+            && isValidDeviceList(incoming().registeredDevices, existing().maxDevices)
+            && preservesBoundDevices(incoming().registeredDevices, existing().registeredDevices)
+            && isValidOptString(incoming(), 'activeSessionId', 128)
+            && isValidOptString(incoming(), 'activeDeviceId', 128)
+            && isValidOptString(incoming(), 'activeSessionLabel', 120)
+            && incoming().updatedAt is timestamp
+            && incoming().updatedAt >= request.time - duration.value(60, 's')
+            && incoming().updatedAt <= request.time + duration.value(60, 's')
+          ) ||
+          (
+            isValidStudentEnrollmentRecord(incoming(), userId)
+            && incoming().uid == existing().uid
+            && incoming().email == existing().email
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              // Tier 1: Owner / Admin full management (approve, suspend, set maxDevices, reset devices)
+              (
+                isAdmin()
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'studentName', 'className', 'parentPhone', 'status',
+                  'maxDevices', 'enforceSingleSession', 'registeredDevices',
+                  'activeSessionId', 'activeDeviceId', 'activeSessionLabel',
+                  'expiresAtIso', 'note', 'approvedBy', 'updatedAt'
+                ])
+              ) ||
+              // Tier 2a: Student updates registration info while pending or rejected (cannot self-approve)
+              (
+                isOwner(userId)
+                && existing().status in ['pending', 'rejected']
+                && incoming().status == 'pending'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'studentName', 'className', 'parentPhone', 'status', 'updatedAt'
+                ])
+              ) ||
+              // Tier 2b: Pending/rejected student auto-activates after teacher adds email to whitelist
+              (
+                isOwner(userId)
+                && existing().status in ['pending', 'rejected']
+                && incoming().status == 'approved'
+                && isWhitelistedEmail()
+                && incoming().approvedBy == 'whitelist'
+                && incoming().maxDevices == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.maxDevices
+                && incoming().enforceSingleSession == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.enforceSingleSession
+                && (!('expiresAtIso' in get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data)
+                  || incoming().expiresAtIso == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.expiresAtIso)
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'approvedBy', 'maxDevices', 'enforceSingleSession', 'expiresAtIso', 'updatedAt'
+                ])
+              )
+            )
           )
         );
 
@@ -2294,6 +2376,37 @@ service cloud.firestore {
         ]);
 
       allow delete: if isAdmin() && isValidId(simId);
+    }
+
+    // =========================================================================
+    // 38. /learningResources/{resourceId} (Heyzine Lessons, Comics & Crosswords)
+    // =========================================================================
+    match /learningResources/{resourceId} {
+      allow get: if isValidId(resourceId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(resourceId)
+        && isValidLearningResourceRecord(incoming(), resourceId)
+        && isAdmin()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(resourceId)
+        && isValidLearningResourceRecord(incoming(), resourceId)
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'subjectId', 'category', 'title', 'lessonNumber', 'topicTitle',
+          'semester', 'description', 'heyzineUrl', 'crosswordData',
+          'xpReward', 'starReward', 'order', 'status', 'linkedLessonId',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(resourceId);
     }
   }
 }

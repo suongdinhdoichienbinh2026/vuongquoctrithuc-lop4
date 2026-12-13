@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   LayoutDashboard,
+  BookMarked,
   BookOpen,
   FileStack,
   FlaskConical,
@@ -84,6 +85,7 @@ import { AdminGamificationSection } from './AdminGamificationSection';
 import { AdminQuestManagerSection } from './AdminQuestManagerSection';
 import { AdminMiniGameManagerSection } from './AdminMiniGameManagerSection';
 import { AdminSimulationsSection } from './AdminSimulationsSection';
+import { AdminLearningResourcesSection } from './AdminLearningResourcesSection';
 import { AdminStudentsSection } from './AdminStudentsSection';
 import { AdminQuotaMonitorSection } from './AdminQuotaMonitorSection';
 import { fetchPendingStudentCount } from '../../firebase/studentAccessService';
@@ -121,6 +123,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     groupTitle: 'Chương trình & Tri thức',
     items: [
       { id: 'lessons', label: 'Quản lý bài học', icon: GraduationCap },
+      { id: 'learning_resources', label: 'Bài học & Ô chữ', icon: BookMarked },
       { id: 'simulations', label: 'Xưởng Mô phỏng', icon: FlaskConical },
       { id: 'topics', label: 'Quản lý chuyên đề', icon: FolderTree },
       { id: 'knowledge_map', label: 'Bản đồ kiến thức', icon: Network },
@@ -195,6 +198,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
   const sectionNeedsCmsCloud =
     activeSection !== 'students' &&
     activeSection !== 'simulations' &&
+    activeSection !== 'learning_resources' &&
     activeSection !== 'quests' &&
     activeSection !== 'minigames' &&
     activeSection !== 'gamification' &&
@@ -850,6 +854,11 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           {activeSection === 'import_docs' && <AdminImportDocsSection {...commonProps} />}
           {activeSection === 'moderation' && <AdminModerationSection {...commonProps} />}
           {activeSection === 'lessons' && <AdminLessonsSection {...commonProps} />}
+          {activeSection === 'learning_resources' && (
+            <AdminLearningResourcesSection
+              lessons={effectiveData.lessons.length > 0 ? effectiveData.lessons : sharedLessons}
+            />
+          )}
           {activeSection === 'simulations' && (
             <AdminSimulationsSection
               lessons={effectiveData.lessons.length > 0 ? effectiveData.lessons : sharedLessons}
