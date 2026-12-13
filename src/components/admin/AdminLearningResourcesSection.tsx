@@ -14,6 +14,7 @@ import {
   Grid3X3,
   Image as ImageIcon,
   KeyRound,
+  Layers,
   Link2,
   Loader2,
   Pencil,
@@ -26,6 +27,8 @@ import {
   X,
 } from 'lucide-react';
 import { extractCrosswordFromUploadedFile } from '../../services/crosswordExtractClient';
+import { getPdfPageCount, isPdfFile } from '../../services/pdfCrosswordBatchClient';
+import { BatchPdfCrosswordModal } from './BatchPdfCrosswordModal';
 import {
   deleteLearningResourceFromCloud,
   LEARNING_RESOURCE_CATEGORY_LABELS,
@@ -207,6 +210,8 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
   const [extractedWarnings, setExtractedWarnings] = useState<string[]>([]);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
 
+  const [batchModalOpen, setBatchModalOpen] = useState(false);
+  const [batchInitialFiles, setBatchInitialFiles] = useState<File[]>([]);
   const [previewResource, setPreviewResource] = useState<LearningResourceRecord | null>(null);
 
   useEffect(() => {
@@ -495,6 +500,36 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
             }))
           : createEmptyCrosswordRows(),
     });
+  };
+
+  const handleExtractCrosswordFiles = async (files: File[]) => {
+    if (!crosswordDraft || extractingFile || files.length === 0) return;
+
+    // If user selects/drops multiple files (e.g. multiple crossword images), launch batch mode automatically
+    if (files.length > 1) {
+      setCrosswordDraft(null);
+      setBatchInitialFiles(files);
+      setBatchModalOpen(true);
+      return;
+    }
+
+    const singleFile = files[0];
+    // If user uploads a multi-page PDF into the single builder, switch seamlessly to batch mode
+    if (isPdfFile(singleFile)) {
+      try {
+        const pageCount = await getPdfPageCount(singleFile);
+        if (pageCount > 1) {
+          setCrosswordDraft(null);
+          setBatchInitialFiles([singleFile]);
+          setBatchModalOpen(true);
+          return;
+        }
+      } catch {
+        // Fall back to standard single-file extraction if page count check fails
+      }
+    }
+
+    await handleExtractCrosswordFile(singleFile);
   };
 
   const handleExtractCrosswordFile = async (file: File) => {
@@ -877,6 +912,19 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
           >
             <Grid3X3 className="w-4 h-4" />
             <span>Tạo Game Ô chữ</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setToast(null);
+              setBatchInitialFiles([]);
+              setBatchModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs sm:text-sm font-extrabold cursor-pointer shadow-xs transition-colors"
+          >
+            <Layers className="w-4 h-4 text-amber-700" />
+            <span>Nhập hàng loạt (PDF / Nhiều ảnh)</span>
           </button>
         </div>
       </div>
@@ -1603,9 +1651,9 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                 onDrop={(e) => {
                   e.preventDefault();
                   setIsDraggingFile(false);
-                  const dropped = e.dataTransfer.files?.[0];
-                  if (dropped && !extractingFile) {
-                    void handleExtractCrosswordFile(dropped);
+                  const dropped = Array.from(e.dataTransfer.files || []);
+                  if (dropped.length > 0 && !extractingFile) {
+                    void handleExtractCrosswordFiles(dropped);
                   }
                 }}
                 className={`rounded-2xl border-2 border-dashed p-4 transition-colors ${
@@ -1642,7 +1690,7 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                           ? 'Hệ thống đang đếm số ô, nhận diện vị trí ô màu vàng, đọc câu hỏi gợi ý và tự điền đáp án tương ứng.'
                           : extractedSourceName
                             ? `Đã đọc từ tệp: ${extractedSourceName}. Bạn có thể tải ảnh/PDF khác để thay thế hoặc chỉnh trực tiếp bên dưới.`
-                            : 'Tải lên ảnh (PNG, JPG, WebP) hoặc PDF phiếu bài tập ô chữ (có sẵn đáp án hoặc phiếu trống). Hệ thống sẽ tự tạo lưới, câu hỏi và từ khóa dọc.'}
+                            : 'Tải 1 ảnh/PDF để tạo nhanh 1 bài, hoặc chọn nhiều ảnh cùng lúc / 1 PDF nhiều trang để tự động chuyển sang trích xuất hàng loạt.'}
                       </p>
                     </div>
                   </div>
@@ -1661,13 +1709,14 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                       <span>{extractingFile ? 'Đang trích xuất...' : 'Chọn Ảnh / PDF'}</span>
                       <input
                         type="file"
+                        multiple
                         accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf,.png,.jpg,.jpeg,.webp"
                         disabled={extractingFile}
                         onChange={(e) => {
-                          const picked = e.target.files?.[0];
+                          const picked = Array.from(e.target.files || []);
                           e.target.value = '';
-                          if (picked) {
-                            void handleExtractCrosswordFile(picked);
+                          if (picked.length > 0) {
+                            void handleExtractCrosswordFiles(picked);
                           }
                         }}
                         className="sr-only"
@@ -2219,6 +2268,29 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
           </div>
         </div>
       )}
+
+      {/* =================================================================== */}
+      {/* BATCH CROSSWORD IMPORTER (MULTI-PAGE PDF OR MULTIPLE IMAGES)        */}
+      {/* =================================================================== */}
+      <BatchPdfCrosswordModal
+        open={batchModalOpen}
+        defaultSubjectId={activeSubject}
+        initialFiles={batchInitialFiles}
+        lessons={lessons}
+        startingOrder={subjectResources.length + 1}
+        onPreviewCrossword={(rec) => setPreviewResource(rec)}
+        onSavedBatch={(savedCount, savedSubject) => {
+          setActiveSubject(savedSubject);
+          setToast({
+            type: 'success',
+            text: `Đã lưu hàng loạt thành công ${savedCount} Game Ô chữ lên Cloud (môn ${SUBJECT_CONFIG[savedSubject].name}).`,
+          });
+        }}
+        onClose={() => {
+          setBatchModalOpen(false);
+          setBatchInitialFiles([]);
+        }}
+      />
 
       {/* =================================================================== */}
       {/* LIVE PREVIEW VIEWERS (Heyzine or Interactive Crossword)             */}

@@ -1,7 +1,10 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { extractCrosswordFromDocument } from './crosswordExtractor.ts';
+import {
+  extractCrosswordFromDocument,
+  extractCrosswordsFromPageImages,
+} from './crosswordExtractor.ts';
 
 const BOOTSTRAPPED_OWNER_EMAIL = 'suongdinh1502@gmail.com';
 const FIREBASE_CERTS_URL =
@@ -234,12 +237,69 @@ export async function handleExtractCrosswordRequest(params: {
     }
 
     const body = params.body ?? {};
-    const rawBase64 = typeof body.fileBase64 === 'string' ? body.fileBase64.trim() : '';
-    const mimeType = typeof body.mimeType === 'string' ? body.mimeType.trim().toLowerCase() : '';
+    const batchMode = body.batchMode === true;
     const fileName =
       typeof body.fileName === 'string' ? body.fileName.trim().slice(0, 160) : 'crossword';
     const hintSubjectId =
       typeof body.subjectId === 'string' ? body.subjectId.trim().slice(0, 64) : undefined;
+    const pageLabel =
+      typeof body.pageLabel === 'string' ? body.pageLabel.trim().slice(0, 80) : undefined;
+
+    if (batchMode) {
+      const rawImages = Array.isArray(body.images) ? body.images.slice(0, 2) : [];
+      if (rawImages.length === 0) {
+        return {
+          status: 400,
+          body: { ok: false, error: 'Thiếu dữ liệu ảnh trang PDF cần trích xuất.' },
+        };
+      }
+
+      const validatedImages: Array<{ fileBase64: string; mimeType: string }> = [];
+      let totalDecodedBytes = 0;
+
+      for (const entry of rawImages) {
+        const imgObj = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+        const rawB64 = typeof imgObj.fileBase64 === 'string' ? imgObj.fileBase64.trim() : '';
+        const imgMime = typeof imgObj.mimeType === 'string' ? imgObj.mimeType.trim().toLowerCase() : '';
+        if (!ALLOWED_MIME_TYPES.has(imgMime)) {
+          return {
+            status: 400,
+            body: { ok: false, error: 'Định dạng trang ảnh chưa được hỗ trợ.' },
+          };
+        }
+        const cleanB64 = rawB64.replace(/^data:[^;]+;base64,/i, '').replace(/\s+/g, '');
+        if (!cleanB64 || !/^[A-Za-z0-9+/=]+$/.test(cleanB64)) {
+          return {
+            status: 400,
+            body: { ok: false, error: 'Nội dung trang ảnh không hợp lệ.' },
+          };
+        }
+        totalDecodedBytes += Math.floor((cleanB64.length * 3) / 4);
+        validatedImages.push({ fileBase64: cleanB64, mimeType: imgMime });
+      }
+
+      if (totalDecodedBytes > MAX_UPLOAD_BYTES) {
+        return {
+          status: 413,
+          body: { ok: false, error: 'Dung lượng trang PDF vượt quá giới hạn 10 MB.' },
+        };
+      }
+
+      const items = await extractCrosswordsFromPageImages({
+        images: validatedImages,
+        fileName,
+        hintSubjectId,
+        pageLabel,
+      });
+
+      return {
+        status: 200,
+        body: { ok: true, items },
+      };
+    }
+
+    const rawBase64 = typeof body.fileBase64 === 'string' ? body.fileBase64.trim() : '';
+    const mimeType = typeof body.mimeType === 'string' ? body.mimeType.trim().toLowerCase() : '';
 
     if (!ALLOWED_MIME_TYPES.has(mimeType)) {
       return {
