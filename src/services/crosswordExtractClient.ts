@@ -31,8 +31,8 @@ const ACCEPTED_MIME_TYPES = new Set<string>([
 ]);
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
-const IMAGE_COMPRESS_THRESHOLD_BYTES = 2.8 * 1024 * 1024; // Keep serverless JSON payloads compact (< 4 MB base64)
-const MAX_IMAGE_DIMENSION = 2200;
+const IMAGE_COMPRESS_THRESHOLD_BYTES = 1.2 * 1024 * 1024; // Keep serverless uploads & vision OCR fast (< 2 MB)
+const MAX_IMAGE_DIMENSION = 1800;
 
 function inferMimeType(file: File): string {
   const direct = file.type.trim().toLowerCase();
@@ -165,25 +165,31 @@ export async function extractCrosswordFromUploadedFile(
     }),
   });
 
-  let payload: { ok?: boolean; data?: ExtractedCrosswordClientResult; error?: string } = {};
+  let payload: {
+    ok?: boolean;
+    httpStatus?: number;
+    data?: ExtractedCrosswordClientResult;
+    error?: string;
+  } = {};
   try {
     payload = (await response.json()) as typeof payload;
   } catch {
     // Non-JSON response fallback
   }
 
+  const effectiveStatus = payload.httpStatus ?? response.status;
   if (!response.ok || !payload.ok || !payload.data) {
-    if (response.status === 404) {
+    if (effectiveStatus === 404) {
       throw new Error(
         'Máy chủ web chưa kích hoạt API trích xuất ô chữ (lỗi 404). Hãy deploy lại bản mới lên Netlify kèm biến môi trường GEMINI_API_KEY rồi thử lại.',
       );
     }
-    if (response.status === 413) {
+    if (effectiveStatus === 413) {
       throw new Error('Tệp tải lên quá lớn so với giới hạn máy chủ. Vui lòng chọn ảnh hoặc PDF gọn hơn (dưới 4 MB).');
     }
     throw new Error(
       payload.error ||
-        `Không thể trích xuất tệp (mã lỗi ${response.status}). Vui lòng thử lại.`,
+        `Không thể trích xuất tệp (mã lỗi ${effectiveStatus}). Vui lòng thử lại.`,
     );
   }
 

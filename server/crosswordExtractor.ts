@@ -154,7 +154,7 @@ export async function extractCrosswordFromDocument(params: {
     },
     config: {
       thinkingConfig: {
-        thinkingLevel: ThinkingLevel.HIGH,
+        thinkingLevel: ThinkingLevel.LOW,
       },
       responseMimeType: 'application/json',
       responseSchema: {

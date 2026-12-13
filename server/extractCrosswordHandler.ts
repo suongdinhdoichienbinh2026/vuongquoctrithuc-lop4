@@ -1,11 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { extractCrosswordFromDocument } from './crosswordExtractor.ts';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const BOOTSTRAPPED_OWNER_EMAIL = 'suongdinh1502@gmail.com';
 const FIREBASE_CERTS_URL =
@@ -31,12 +27,19 @@ let cachedFirebaseConfig: FirebaseAppletConfig | null = null;
 function loadFirebaseAppletConfig(): FirebaseAppletConfig {
   if (cachedFirebaseConfig) return cachedFirebaseConfig;
 
-  const candidates = [
-    path.resolve(process.cwd(), 'firebase-applet-config.json'),
-    path.resolve(__dirname, '../firebase-applet-config.json'),
-    path.resolve(__dirname, '../../firebase-applet-config.json'),
-    path.resolve(__dirname, 'firebase-applet-config.json'),
-  ];
+  const baseDirs: string[] = [process.cwd()];
+  if (typeof __dirname === 'string' && __dirname) {
+    baseDirs.push(__dirname);
+  }
+
+  const candidates: string[] = [];
+  for (const dir of baseDirs) {
+    candidates.push(
+      path.resolve(dir, 'firebase-applet-config.json'),
+      path.resolve(dir, '../firebase-applet-config.json'),
+      path.resolve(dir, '../../firebase-applet-config.json'),
+    );
+  }
 
   for (const candidate of candidates) {
     try {
