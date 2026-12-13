@@ -1090,7 +1090,14 @@ service cloud.firestore {
           isAdmin() ||
           (
             isOwner(userId)
+            && isApprovedStudent()
             && incoming().role == existing().role
+            && incoming().totalXp >= existing().totalXp
+            && incoming().totalXp <= existing().totalXp + 2000
+            && incoming().completedSessions >= existing().completedSessions
+            && incoming().completedSessions <= existing().completedSessions + 1
+            && incoming().perfectSessions >= existing().perfectSessions
+            && incoming().perfectSessions <= existing().perfectSessions + 1
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'photoUrl', 'gradeLevel',
               'totalXp', 'completedSessions', 'perfectSessions', 'updatedAt'
@@ -1110,7 +1117,7 @@ service cloud.firestore {
           && isValidId(userId)
           && isValidId(sessionId)
           && isValidPracticeProgress(incoming(), userId, sessionId)
-          && (isOwner(userId) || isAdmin())
+          && ((isOwner(userId) && isApprovedStudent()) || isAdmin())
           && exists(/databases/$(database)/documents/users/$(userId))
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -1127,6 +1134,7 @@ service cloud.firestore {
             isAdmin() ||
             (
               isOwner(userId)
+              && isApprovedStudent()
               && existing().status == 'in_progress'
               && exists(/databases/$(database)/documents/users/$(userId))
               && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -1138,7 +1146,7 @@ service cloud.firestore {
           );
 
         allow delete: if isVerified() && isValidId(userId) && isValidId(sessionId)
-          && (isAdmin() || (isOwner(userId) && existing().status == 'in_progress'));
+          && (isAdmin() || (isOwner(userId) && isApprovedStudent() && existing().status == 'in_progress'));
       }
 
       match /mastery/{subjectId} {
@@ -1151,12 +1159,13 @@ service cloud.firestore {
           && isValidId(userId)
           && isValidId(subjectId)
           && isValidSubjectMastery(incoming(), userId, subjectId)
-          && (isOwner(userId) || isAdmin())
+          && ((isOwner(userId) && isApprovedStudent()) || isAdmin())
           && exists(/databases/$(database)/documents/users/$(userId))
           && incoming().updatedAt == request.time;
 
         allow update: if isVerified()
           && isValidId(userId)
+          && isValidId(subjectId)
           && isValidSubjectMastery(incoming(), userId, subjectId)
           && incoming().userId == existing().userId
           && incoming().subjectId == existing().subjectId
@@ -1165,6 +1174,7 @@ service cloud.firestore {
             isAdmin() ||
             (
               isOwner(userId)
+              && isApprovedStudent()
               && exists(/databases/$(database)/documents/users/$(userId))
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'completedIds', 'bestPercent', 'totalAttempts', 'updatedAt'
@@ -1639,7 +1649,7 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(attemptId)
         && isValidStudentAttemptRecord(incoming(), attemptId)
-        && (incoming().userId == request.auth.uid || isAdmin())
+        && ((incoming().userId == request.auth.uid && isApprovedStudent()) || isAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -1654,6 +1664,7 @@ service cloud.firestore {
           isAdmin() ||
           (
             existing().userId == request.auth.uid
+            && isApprovedStudent()
             && existing().status == 'in_progress'
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'wrongQuestionIds', 'score', 'maxScore', 'accuracyPercent',
@@ -1663,7 +1674,7 @@ service cloud.firestore {
         );
 
       allow delete: if isVerified() && isValidId(attemptId)
-        && (isAdmin() || (existing().userId == request.auth.uid && existing().status == 'in_progress'));
+        && (isAdmin() || (existing().userId == request.auth.uid && isApprovedStudent() && existing().status == 'in_progress'));
     }
 
     // =========================================================================
@@ -1684,6 +1695,7 @@ service cloud.firestore {
           isAdmin() ||
           (
             incoming().userId == request.auth.uid
+            && isApprovedStudent()
             && incoming().status in ['submitted', 'auto_graded']
             && !('teacherEarnedPoints' in incoming())
             && !('teacherFeedback' in incoming())
@@ -1704,6 +1716,7 @@ service cloud.firestore {
           isAdmin() ||
           (
             existing().userId == request.auth.uid
+            && isApprovedStudent()
             && existing().status != 'teacher_graded'
             && incoming().status in ['submitted', 'auto_graded']
             && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -1727,7 +1740,7 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(progressId)
         && isValidStudentProgressRecord(incoming(), progressId)
-        && (incoming().userId == request.auth.uid || isAdmin())
+        && ((incoming().userId == request.auth.uid && isApprovedStudent()) || isAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -1743,6 +1756,7 @@ service cloud.firestore {
           isAdmin() ||
           (
             existing().userId == request.auth.uid
+            && isApprovedStudent()
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'completedTargetIds', 'bestPercent', 'totalAttempts', 'updatedAt'
             ])
@@ -1764,7 +1778,7 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(achievementId)
         && isValidAchievementRecord(incoming(), achievementId)
-        && (incoming().userId == request.auth.uid || isAdmin())
+        && ((incoming().userId == request.auth.uid && isApprovedStudent()) || isAdmin())
         && incoming().status == 'unlocked'
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
@@ -1877,8 +1891,17 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(userId)
         && isValidPlayerProfileRecord(incoming(), userId)
-        && (isOwner(userId) || isAdmin())
-        && (isAdmin() || (incoming().totalXp == 0 && incoming().totalStarsEarned == 0 && incoming().starsSpent == 0 && incoming().currentLevel == 1))
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && isApprovedStudent()
+            && incoming().totalXp >= 0 && incoming().totalXp <= 2000
+            && incoming().totalStarsEarned >= 0 && incoming().totalStarsEarned <= 50
+            && incoming().starsSpent >= 0 && incoming().starsSpent <= incoming().totalStarsEarned
+            && incoming().currentLevel >= 1 && incoming().currentLevel <= 5
+          )
+        )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -1893,15 +1916,20 @@ service cloud.firestore {
           isAdmin() ||
           (
             isOwner(userId)
-            // Students cannot arbitrarily edit totalXp or totalStarsEarned directly
-            && incoming().totalXp == existing().totalXp
-            && incoming().totalStarsEarned == existing().totalStarsEarned
-            && incoming().currentLevel == existing().currentLevel
+            && isApprovedStudent()
+            // Bounded monotonic progression for cross-device sync (blocks arbitrary XP/Star injection)
+            && incoming().totalXp >= existing().totalXp
+            && incoming().totalXp <= existing().totalXp + 1500
+            && incoming().totalStarsEarned >= existing().totalStarsEarned
+            && incoming().totalStarsEarned <= existing().totalStarsEarned + 50
+            && incoming().currentLevel >= existing().currentLevel
+            && incoming().currentLevel <= 20
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'equippedOutfit', 'equippedAccessory', 'equippedPet',
-              'unlockedCosmeticIds', 'starsSpent', 'highestCelebratedLevel',
-              'unlockedAchievementCount', 'mathLabInteractions', 'simulationInteractions',
-              'exploredKingdomIds', 'activeStudyDates', 'retriedWrongCount', 'updatedAt'
+              'unlockedCosmeticIds', 'totalXp', 'totalStarsEarned', 'starsSpent',
+              'currentLevel', 'highestCelebratedLevel', 'unlockedAchievementCount',
+              'mathLabInteractions', 'simulationInteractions', 'exploredKingdomIds',
+              'activeStudyDates', 'retriedWrongCount', 'updatedAt'
             ])
           )
         );
@@ -1926,6 +1954,7 @@ service cloud.firestore {
           isAdmin() ||
           (
             incoming().userId == request.auth.uid
+            && isApprovedStudent()
             && incoming().type != 'admin_adjustment'
             && !('adminNote' in incoming())
             && !('actorEmail' in incoming())
@@ -2010,7 +2039,7 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(paId)
         && isValidPlayerAchievementRecord(incoming(), paId)
-        && (incoming().userId == request.auth.uid || isAdmin())
+        && ((incoming().userId == request.auth.uid && isApprovedStudent()) || isAdmin())
         && incoming().createdAt == request.time;
 
       allow update: if false;
@@ -2034,6 +2063,7 @@ service cloud.firestore {
           isAdmin() ||
           (
             incoming().userId == request.auth.uid
+            && isApprovedStudent()
             && incoming().type != 'admin_adjustment'
           )
         );
@@ -2114,7 +2144,7 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(claimId)
         && isValidPlayerQuestClaimRecord(incoming(), claimId)
-        && (incoming().userId == request.auth.uid || isAdmin())
+        && ((incoming().userId == request.auth.uid && isApprovedStudent()) || isAdmin())
         && incoming().createdAt == request.time;
 
       // Single-claim guarantee: claims can never be edited or replayed
@@ -2166,7 +2196,7 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(runDocId)
         && isValidMiniGameRunRecord(incoming(), runDocId)
-        && (incoming().userId == request.auth.uid || isAdmin())
+        && ((incoming().userId == request.auth.uid && isApprovedStudent()) || isAdmin())
         && incoming().createdAt == request.time;
 
       // Append-only integrity: completed game runs cannot be tampered with

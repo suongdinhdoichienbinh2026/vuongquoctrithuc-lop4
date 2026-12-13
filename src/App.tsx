@@ -72,6 +72,7 @@ import {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header, AppRoute, NavRoute } from './components/Header';
 import { Footer } from './components/Footer';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { WorldMapHome } from './components/views/WorldMapHome';
 import { StudentAccessGate } from './components/auth/StudentAccessGate';
 
@@ -1203,6 +1204,8 @@ const AppShell: React.FC = () => {
             </Suspense>
           );
         })()}
+
+        <OfflineIndicator />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Award, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../firebase/authContext';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export type AppRoute =
   | 'map'
@@ -98,8 +99,11 @@ export const Header: React.FC<HeaderProps> = ({
           })}
         </nav>
 
-        {/* Zone 3: Balanced Primary Action (Hồ sơ Thành tích) + Owner Sign-out + Mobile Toggle */}
+        {/* Zone 3: Balanced Primary Action (Hồ sơ Thành tích) + Install PWA + Account + Mobile Toggle */}
         <div className="flex items-center gap-2.5 shrink-0">
+          <div className="hidden lg:inline-flex">
+            <PWAInstallButton compact />
+          </div>
           <button
             type="button"
             onClick={() => handleNavClick('progress')}
@@ -166,6 +170,9 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             );
           })}
+          <div className="pt-2">
+            <PWAInstallButton fullWidth />
+          </div>
           {user && (
             <div className="pt-2.5 border-t border-slate-200">
               <button

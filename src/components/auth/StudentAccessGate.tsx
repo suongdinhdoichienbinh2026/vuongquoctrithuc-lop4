@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   AlertCircle,
   ArrowUpRight,
-  CheckCircle2,
   Clock,
   ExternalLink,
   Laptop,
@@ -12,7 +11,6 @@ import {
   MonitorSmartphone,
   RefreshCw,
   ShieldCheck,
-  UserCheck,
   UserPlus,
 } from 'lucide-react';
 import { WORLD_MAP_BACKDROP_URL } from '../../data/subjects';
@@ -323,63 +321,12 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({ onOpenAdmi
     signInWithGoogle,
     signInWithGoogleRedirect,
     signOut,
-    submitRegistration,
     reclaimActiveSession,
     retryDeviceBinding,
   } = useAuth();
 
-  const [studentName, setStudentName] = useState('');
-  const [className, setClassName] = useState('');
-  const [parentPhone, setParentPhone] = useState('');
-  const [isEditingPending, setIsEditingPending] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isReclaiming, setIsReclaiming] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [formSuccess, setFormSuccess] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (enrollment) {
-      setStudentName(enrollment.studentName || user?.displayName || '');
-      setClassName(enrollment.className || '');
-      setParentPhone(enrollment.parentPhone || '');
-    } else if (user?.displayName) {
-      setStudentName((prev) => prev || user.displayName || '');
-    }
-  }, [enrollment, user]);
-
-  const handleSubmitRegistration = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    setFormSuccess(null);
-
-    if (!studentName.trim()) {
-      setFormError('Vui lòng nhập họ và tên học sinh.');
-      return;
-    }
-    if (!className.trim()) {
-      setFormError('Vui lòng nhập lớp của em (ví dụ: 4A1).');
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      await submitRegistration({
-        studentName: studentName.trim(),
-        className: className.trim(),
-        parentPhone: parentPhone.trim(),
-      });
-      setIsEditingPending(false);
-      setFormSuccess('Đã gửi thông tin đăng ký thành công!');
-    } catch (err) {
-      setFormError(
-        err instanceof Error
-          ? err.message
-          : 'Không thể gửi đăng ký. Vui lòng kiểm tra kết nối mạng và thử lại.',
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   const handleReclaim = async () => {
     setIsReclaiming(true);
@@ -553,290 +500,195 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({ onOpenAdmi
     </StudentGateSplitShell>
   );
 
-  const renderRegistrationForm = (title: string, subtitle: string, buttonLabel: string) => (
+  const renderUnapprovedCard = () => (
     <StudentGateSplitShell
-      heroTitle="Đăng ký tài khoản học sinh"
-      heroSubtitle="Điền đầy đủ thông tin để Admin Đội chiến binh xác nhận và mở quyền vào lớp học."
+      heroTitle="Gmail này chưa được duyệt vào lớp học"
+      heroSubtitle="Vương Quốc Tri Thức chỉ mở cho các tài khoản Gmail đã đăng ký qua Google Form và được Admin Đội chiến binh phê duyệt."
       policyIcon={<UserPlus className="w-4 h-4" />}
-      policyTitle="Duyệt tài khoản nhanh chóng"
-      policyDescription="Ngay khi Admin duyệt Gmail của em, màn hình sẽ tự động mở vào lớp học."
+      policyTitle="Đăng ký tập trung qua Google Form"
+      policyDescription="Ngay khi Admin Đội chiến binh duyệt Gmail của em, màn hình sẽ tự động mở vào lớp học."
     >
-      <section className="space-y-2">
-        <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight">
-          {title}
-        </h2>
-        <p className="text-sm text-slate-600 leading-relaxed">{subtitle}</p>
+      <section className="space-y-3">
+        <div className="flex items-center gap-2 text-xs font-bold text-amber-700">
+          <Clock className="w-4 h-4 shrink-0" />
+          <span>Trạng thái · Gmail chưa có trong danh sách duyệt</span>
+        </div>
+
+        <div className="space-y-1.5">
+          <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight text-balance">
+            Tài khoản chưa được cấp quyền truy cập
+          </h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Gmail đang đăng nhập hiện chưa nằm trong danh sách học sinh được duyệt. Em hãy điền{' '}
+            <strong className="text-slate-900">Google Form đăng ký</strong> để{' '}
+            <strong className="text-slate-900">Admin Đội chiến binh</strong> xác nhận, hoặc đổi sang
+            đúng Gmail đã được duyệt trước đó.
+          </p>
+        </div>
       </section>
 
       <div className="py-3.5 border-y border-slate-200 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-slate-500">Tài khoản Google đang đăng nhập</p>
-          <p className="text-sm font-bold text-slate-900 truncate">{user?.email}</p>
+          <p className="text-sm sm:text-base font-bold text-slate-900 truncate">
+            {user?.email || '—'}
+          </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>Đổi Gmail</span>
-        </button>
       </div>
 
-      {formError && (
-        <div
-          role="alert"
-          className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-900 font-semibold flex items-start gap-2.5"
-        >
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-          <span>{formError}</span>
-        </div>
-      )}
-
-      <form onSubmit={(e) => void handleSubmitRegistration(e)} className="space-y-4">
-        <div className="space-y-1.5">
-          <label htmlFor="reg-student-name" className="block text-sm font-bold text-slate-800">
-            Họ và tên học sinh <span className="text-rose-600">*</span>
-          </label>
-          <input
-            id="reg-student-name"
-            type="text"
-            required
-            maxLength={100}
-            value={studentName}
-            onChange={(e) => setStudentName(e.target.value)}
-            placeholder="Ví dụ: Nguyễn Minh An"
-            className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-sm font-medium text-slate-900"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label htmlFor="reg-class-name" className="block text-sm font-bold text-slate-800">
-              Lớp <span className="text-rose-600">*</span>
-            </label>
-            <input
-              id="reg-class-name"
-              type="text"
-              required
-              maxLength={40}
-              value={className}
-              onChange={(e) => setClassName(e.target.value)}
-              placeholder="Ví dụ: 4A1"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-sm font-medium text-slate-900"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="reg-parent-phone" className="block text-sm font-bold text-slate-800">
-              SĐT phụ huynh <span className="text-slate-400 font-normal">(tùy chọn)</span>
-            </label>
-            <input
-              id="reg-parent-phone"
-              type="tel"
-              maxLength={30}
-              value={parentPhone}
-              onChange={(e) => setParentPhone(e.target.value)}
-              placeholder="Ví dụ: 0912 345 678"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-sky-600 focus:outline-none text-sm font-medium text-slate-900"
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 pt-2">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="flex-1 inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <a
+            href={NEW_STUDENT_FORM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
           >
-            <UserCheck className="w-4 h-4 shrink-0" />
-            <span>{isSubmitting ? 'Đang gửi đăng ký...' : buttonLabel}</span>
-          </button>
+            <UserPlus className="w-4 h-4 shrink-0" />
+            <span>Mở Google Form đăng ký</span>
+            <ArrowUpRight className="w-4 h-4 shrink-0" />
+          </a>
 
-          {isEditingPending && (
-            <button
-              type="button"
-              onClick={() => {
-                setIsEditingPending(false);
-                setFormError(null);
-              }}
-              className="min-h-[48px] px-5 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-bold text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              Hủy
-            </button>
-          )}
-        </div>
-
-        {!isEditingPending && (
-          <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-            <span>Hoặc đăng ký qua biểu mẫu chính thức:</span>
-            <a
-              href={NEW_STUDENT_FORM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:text-emerald-800 hover:underline whitespace-nowrap"
-            >
-              <span>Mở Google Form đăng ký</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </a>
-          </div>
-        )}
-      </form>
-    </StudentGateSplitShell>
-  );
-
-  const renderPendingCard = () => {
-    if (isEditingPending) {
-      return renderRegistrationForm(
-        'Cập nhật thông tin đăng ký',
-        'Chỉnh sửa lại họ tên, lớp hoặc số điện thoại phụ huynh để Admin Đội chiến binh dễ đối chiếu và duyệt nhanh hơn.',
-        'Lưu thông tin đăng ký',
-      );
-    }
-
-    return (
-      <StudentGateSplitShell
-        heroTitle="Đang chờ Admin duyệt tài khoản"
-        heroSubtitle="Thông tin đăng ký của em đã được gửi đến hệ thống quản trị lớp học."
-        policyIcon={<Clock className="w-4 h-4" />}
-        policyTitle="Tự động mở vào lớp"
-        policyDescription="Ngay khi Admin Đội chiến binh bấm Duyệt, trang học sẽ tự động mở mà không cần tải lại."
-      >
-        <section className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-amber-700">
-            <Clock className="w-4 h-4 shrink-0" />
-            <span>Trạng thái · Chờ Admin phê duyệt</span>
-          </div>
-
-          <div className="space-y-1.5">
-            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight">
-              Yêu cầu đăng ký đang được chờ duyệt
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Hệ thống đã ghi nhận yêu cầu đăng ký của em. Ngay khi{' '}
-              <strong className="text-slate-900">Admin Đội chiến binh</strong> bấm{' '}
-              <strong className="text-slate-900">Duyệt</strong>, màn hình này sẽ tự động mở vào
-              trang học.
-            </p>
-          </div>
-        </section>
-
-        {formSuccess && (
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-semibold text-emerald-900 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{formSuccess}</span>
-          </div>
-        )}
-
-        <dl className="divide-y divide-slate-200 border-y border-slate-200 text-sm">
-          <div className="py-2.5 flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Học sinh</dt>
-            <dd className="font-bold text-slate-900 text-right">{enrollment?.studentName}</dd>
-          </div>
-          <div className="py-2.5 flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Lớp</dt>
-            <dd className="font-bold text-slate-900 text-right">{enrollment?.className || '—'}</dd>
-          </div>
-          <div className="py-2.5 flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Gmail đăng nhập</dt>
-            <dd className="font-semibold text-slate-800 truncate text-right">{enrollment?.email}</dd>
-          </div>
-          {enrollment?.parentPhone && (
-            <div className="py-2.5 flex items-center justify-between gap-4">
-              <dt className="text-slate-500">SĐT phụ huynh</dt>
-              <dd className="font-semibold text-slate-800 tabular-nums text-right">
-                {enrollment.parentPhone}
-              </dd>
-            </div>
-          )}
-        </dl>
-
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-          <button
-            type="button"
-            onClick={() => {
-              setFormSuccess(null);
-              setIsEditingPending(true);
-            }}
-            className="flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-sm font-bold text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <span>Sửa thông tin</span>
-          </button>
           <button
             type="button"
             onClick={() => void signOut()}
-            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
             <LogOut className="w-4 h-4 shrink-0" />
             <span>Đổi tài khoản</span>
           </button>
         </div>
-      </StudentGateSplitShell>
-    );
-  };
 
-  const renderRejectedCard = () => {
-    if (isEditingPending) {
-      return renderRegistrationForm(
-        'Gửi lại yêu cầu đăng ký',
-        'Kiểm tra lại đúng họ tên học sinh, lớp và số điện thoại phụ huynh rồi gửi lại để Admin Đội chiến binh duyệt.',
-        'Gửi lại yêu cầu duyệt',
-      );
-    }
+        <p className="text-xs text-slate-500 leading-relaxed">
+          Nếu em đã điền Google Form đăng ký, vui lòng chờ{' '}
+          <strong className="text-slate-700">Admin Đội chiến binh</strong> kiểm tra và kích hoạt
+          Gmail. Sau khi được duyệt, em chỉ cần mở lại ứng dụng bằng đúng Gmail này.
+        </p>
+      </section>
+    </StudentGateSplitShell>
+  );
 
-    return (
-      <StudentGateSplitShell
-        heroTitle="Yêu cầu đăng ký chưa được duyệt"
-        heroSubtitle="Em có thể cập nhật lại chính xác thông tin học sinh và gửi lại yêu cầu cho Admin."
-        policyIcon={<AlertCircle className="w-4 h-4" />}
-        policyTitle="Hỗ trợ xác nhận tài khoản"
-        policyDescription="Kiểm tra đúng họ tên, lớp và Gmail đăng ký hoặc nhắn trực tiếp Admin Đội chiến binh."
-      >
-        <section className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-rose-700">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>Trạng thái · Chưa được chấp nhận</span>
-          </div>
-
-          <div className="space-y-1.5">
-            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight">
-              Tài khoản chưa được duyệt vào lớp
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Tài khoản <strong className="text-slate-900">{enrollment?.email}</strong> hiện chưa
-              được chấp nhận vào lớp. Em có thể kiểm tra lại thông tin học sinh rồi gửi lại hoặc
-              liên hệ trực tiếp <strong className="text-slate-900">Admin Đội chiến binh</strong>.
-            </p>
-          </div>
-        </section>
-
-        {enrollment?.note && (
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-900 space-y-1">
-            <p className="text-xs font-bold text-rose-700">Ghi chú từ Admin</p>
-            <p className="font-medium leading-relaxed">{enrollment.note}</p>
-          </div>
-        )}
-
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-          <button
-            type="button"
-            onClick={() => setIsEditingPending(true)}
-            className="flex-1 inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <span>Cập nhật &amp; gửi lại</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            <span>Đăng xuất</span>
-          </button>
+  const renderPendingCard = () => (
+    <StudentGateSplitShell
+      heroTitle="Đang chờ Admin duyệt tài khoản"
+      heroSubtitle="Yêu cầu của em đang chờ Admin Đội chiến binh xác nhận và kích hoạt vào lớp học."
+      policyIcon={<Clock className="w-4 h-4" />}
+      policyTitle="Tự động mở vào lớp"
+      policyDescription="Ngay khi Admin Đội chiến binh bấm Duyệt, trang học sẽ tự động mở mà không cần tải lại."
+    >
+      <section className="space-y-3">
+        <div className="flex items-center gap-2 text-xs font-bold text-amber-700">
+          <Clock className="w-4 h-4 shrink-0" />
+          <span>Trạng thái · Chờ Admin phê duyệt</span>
         </div>
-      </StudentGateSplitShell>
-    );
-  };
+
+        <div className="space-y-1.5">
+          <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight">
+            Tài khoản đang được chờ duyệt
+          </h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Ngay khi <strong className="text-slate-900">Admin Đội chiến binh</strong> xác nhận và
+            duyệt Gmail của em, màn hình này sẽ tự động mở vào trang học.
+          </p>
+        </div>
+      </section>
+
+      <dl className="divide-y divide-slate-200 border-y border-slate-200 text-sm">
+        <div className="py-2.5 flex items-center justify-between gap-4">
+          <dt className="text-slate-500">Học sinh</dt>
+          <dd className="font-bold text-slate-900 text-right">{enrollment?.studentName || '—'}</dd>
+        </div>
+        <div className="py-2.5 flex items-center justify-between gap-4">
+          <dt className="text-slate-500">Lớp</dt>
+          <dd className="font-bold text-slate-900 text-right">{enrollment?.className || '—'}</dd>
+        </div>
+        <div className="py-2.5 flex items-center justify-between gap-4">
+          <dt className="text-slate-500">Gmail đăng nhập</dt>
+          <dd className="font-semibold text-slate-800 truncate text-right">
+            {enrollment?.email || user?.email || '—'}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+        <a
+          href={NEW_STUDENT_FORM_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition-colors whitespace-nowrap"
+        >
+          <UserPlus className="w-4 h-4 shrink-0" />
+          <span>Mở Google Form đăng ký</span>
+          <ArrowUpRight className="w-4 h-4 shrink-0" />
+        </a>
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+        >
+          <LogOut className="w-4 h-4 shrink-0" />
+          <span>Đổi tài khoản</span>
+        </button>
+      </div>
+    </StudentGateSplitShell>
+  );
+
+  const renderRejectedCard = () => (
+    <StudentGateSplitShell
+      heroTitle="Tài khoản chưa được duyệt vào lớp"
+      heroSubtitle="Vui lòng điền lại chính xác thông tin qua Google Form đăng ký hoặc liên hệ Admin Đội chiến binh."
+      policyIcon={<AlertCircle className="w-4 h-4" />}
+      policyTitle="Hỗ trợ xác nhận tài khoản"
+      policyDescription="Kiểm tra đúng họ tên, lớp và Gmail đăng ký trong Google Form hoặc nhắn trực tiếp Admin Đội chiến binh."
+    >
+      <section className="space-y-3">
+        <div className="flex items-center gap-2 text-xs font-bold text-rose-700">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>Trạng thái · Chưa được chấp nhận</span>
+        </div>
+
+        <div className="space-y-1.5">
+          <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight">
+            Tài khoản chưa được duyệt vào lớp
+          </h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Tài khoản <strong className="text-slate-900">{enrollment?.email || user?.email}</strong>{' '}
+            hiện chưa được chấp nhận vào lớp. Em hãy điền lại đúng thông tin qua{' '}
+            <strong className="text-slate-900">Google Form đăng ký</strong> hoặc liên hệ trực tiếp{' '}
+            <strong className="text-slate-900">Admin Đội chiến binh</strong>.
+          </p>
+        </div>
+      </section>
+
+      {enrollment?.note && (
+        <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-900 space-y-1">
+          <p className="text-xs font-bold text-rose-700">Ghi chú từ Admin</p>
+          <p className="font-medium leading-relaxed">{enrollment.note}</p>
+        </div>
+      )}
+
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+        <a
+          href={NEW_STUDENT_FORM_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex-1 inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition-colors whitespace-nowrap"
+        >
+          <UserPlus className="w-4 h-4 shrink-0" />
+          <span>Mở Google Form đăng ký</span>
+          <ArrowUpRight className="w-4 h-4 shrink-0" />
+        </a>
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+        >
+          <LogOut className="w-4 h-4 shrink-0" />
+          <span>Đổi tài khoản</span>
+        </button>
+      </div>
+    </StudentGateSplitShell>
+  );
 
   const renderBlockedCard = (kind: 'suspended' | 'expired') => (
     <StudentGateSplitShell
@@ -949,11 +801,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({ onOpenAdmi
           : accessStatus === 'signed_out'
             ? renderSignedOutCard()
             : accessStatus === 'needs_registration'
-              ? renderRegistrationForm(
-                  'Đăng ký vào lớp học',
-                  'Tài khoản Google này chưa có trong danh sách duyệt sẵn. Em hãy điền thông tin bên dưới để Admin Đội chiến binh duyệt vào học nhé!',
-                  'Gửi đăng ký chờ Admin duyệt',
-                )
+              ? renderUnapprovedCard()
               : accessStatus === 'pending'
                 ? renderPendingCard()
                 : accessStatus === 'rejected'

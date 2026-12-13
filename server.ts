@@ -15,6 +15,16 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 async function startServer(): Promise<void> {
   const app = express();
   app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  // Security headers (COOP allows Firebase Google signInWithPopup; no X-Frame-Options DENY so preview iframe works)
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    next();
+  });
 
   // Parse JSON bodies up to 16MB for base64 image/PDF uploads
   app.use(express.json({ limit: '16mb' }));
@@ -35,10 +45,36 @@ async function startServer(): Promise<void> {
 
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
+    const isHmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ...(isHmrDisabled ? { hmr: false, ws: false } : {}),
+      },
       appType: 'spa',
     });
+
+    if (isHmrDisabled) {
+      app.get('/@vite/client', async (_req, res, next) => {
+        try {
+          const result = await vite.transformRequest('/@vite/client');
+          if (!result?.code) {
+            next();
+            return;
+          }
+          const noOpTransport =
+            'const transport = { async connect() {}, async disconnect() {}, async send() {}, async invoke() { return undefined; } };';
+          const patchedCode = result.code.replace(
+            /const transport = normalizeModuleRunnerTransport\(\(\(\) => \{[\s\S]*?\}\)\(\)\);/,
+            noOpTransport,
+          );
+          res.status(200).type('application/javascript').send(patchedCode);
+        } catch (err) {
+          next(err);
+        }
+      });
+    }
+
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');

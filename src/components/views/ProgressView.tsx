@@ -18,11 +18,16 @@ import {
   BookOpen,
   ShieldCheck,
   Target,
+  MessageSquareText,
+  CheckCircle2,
+  Clock,
 } from 'lucide-react';
 import { PROGRESS_HALL_HERO_URL } from '../../data/subjects';
 import { useAuth } from '../../firebase/authContext';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { fetchCloudSessions } from '../../firebase/progressService';
+import { fetchMyStudentAnswers } from '../../firebase/sharedDbService';
+import { StudentAnswerRecord } from '../../firebase/sharedDbTypes';
 import { SavedSession } from '../../types/curriculum';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
 import { useGameSettings } from '../../game/gameSettingsContext';
@@ -60,6 +65,7 @@ type ProfileTabId =
   | 'wardrobe'
   | 'missions_levels'
   | 'subjects_exams'
+  | 'essay_feedback'
   | 'xp_history'
   | 'sessions';
 
@@ -77,6 +83,50 @@ function formatDateTime(iso: string): string {
   }
 }
 
+function getEssayKindLabel(payload: Record<string, unknown>): string {
+  const kind = typeof payload.kind === 'string' ? payload.kind : '';
+  if (kind === 'word_problem') return 'Giải toán có lời văn';
+  if (kind === 'convenient_calc') return 'Tính bằng cách thuận tiện';
+  return 'Bài viết tự luận';
+}
+
+function formatStudentAnswerPayload(payload: Record<string, unknown>): string {
+  const kind = typeof payload.kind === 'string' ? payload.kind : '';
+  if (kind === 'essay') {
+    const text = typeof payload.text === 'string' ? payload.text.trim() : '';
+    return text || '(Học sinh chưa nhập nội dung)';
+  }
+  if (kind === 'word_problem') {
+    const parts: string[] = [];
+    if (typeof payload.solutionText === 'string' && payload.solutionText.trim()) {
+      parts.push(`Lời giải:\n${payload.solutionText.trim()}`);
+    }
+    if (typeof payload.finalAnswer === 'string' && payload.finalAnswer.trim()) {
+      parts.push(`Đáp số: ${payload.finalAnswer.trim()}`);
+    }
+    return parts.join('\n\n') || '(Chưa nhập lời giải)';
+  }
+  if (kind === 'convenient_calc') {
+    const parts: string[] = [];
+    if (Array.isArray(payload.steps)) {
+      const steps = payload.steps
+        .map((s) => String(s ?? '').trim())
+        .filter(Boolean);
+      if (steps.length > 0) {
+        parts.push(steps.map((s, idx) => `Bước ${idx + 1}: ${s}`).join('\n'));
+      }
+    }
+    if (typeof payload.finalAnswer === 'string' && payload.finalAnswer.trim()) {
+      parts.push(`Kết quả cuối: ${payload.finalAnswer.trim()}`);
+    }
+    return parts.join('\n') || '(Chưa nhập các bước tính)';
+  }
+  if (typeof payload.text === 'string' && payload.text.trim()) {
+    return payload.text.trim();
+  }
+  return '(Đã nộp bài trên hệ thống)';
+}
+
 export const ProgressView: React.FC<ProgressViewProps> = ({
   sessions,
   wrongBank,
@@ -88,7 +138,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   onOpenValley,
   onBackToMap,
 }) => {
-  const { user, isOwner } = useAuth();
+  const { user, enrollment } = useAuth();
   const { settings } = useGameSettings();
   const {
     state: gState,
@@ -106,6 +156,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const {
     subjects: SUBJECTS,
     exams: EXAMS,
+    questionMap,
     getSubjectMetaById: getSubjectMeta,
   } = useSharedCurriculum();
 
@@ -115,6 +166,9 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const [shopFeedback, setShopFeedback] = useState<string | null>(null);
   const [cloudCount, setCloudCount] = useState<number | null>(null);
   const [isRefreshingCloud, setIsRefreshingCloud] = useState(false);
+  const [myEssayAnswers, setMyEssayAnswers] = useState<StudentAnswerRecord[]>([]);
+  const [loadingEssays, setLoadingEssays] = useState(false);
+  const [essayFilter, setEssayFilter] = useState<'all' | 'graded' | 'pending'>('all');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   useEffect(() => {
@@ -185,27 +239,49 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     return Array.from(byTarget.entries()).map(([id, info]) => ({ id, ...info }));
   }, [completed]);
 
+  const gradedEssayCount = useMemo(
+    () => myEssayAnswers.filter((a) => a.status === 'teacher_graded').length,
+    [myEssayAnswers],
+  );
+  const pendingEssayCount = myEssayAnswers.length - gradedEssayCount;
+  const filteredEssayAnswers = useMemo(() => {
+    if (essayFilter === 'graded') {
+      return myEssayAnswers.filter((a) => a.status === 'teacher_graded');
+    }
+    if (essayFilter === 'pending') {
+      return myEssayAnswers.filter((a) => a.status !== 'teacher_graded');
+    }
+    return myEssayAnswers;
+  }, [essayFilter, myEssayAnswers]);
+
   const refreshCloud = async () => {
-    if (!user || !isOwner) return;
+    if (!user || !user.emailVerified) return;
     setIsRefreshingCloud(true);
+    setLoadingEssays(true);
     try {
-      const list = await fetchCloudSessions();
+      const [list, essays] = await Promise.all([
+        fetchCloudSessions(),
+        fetchMyStudentAnswers(user.uid),
+      ]);
       setCloudCount(list.length);
+      setMyEssayAnswers(essays);
     } catch {
       setCloudCount(null);
     } finally {
       setIsRefreshingCloud(false);
+      setLoadingEssays(false);
     }
   };
 
   useEffect(() => {
-    if (user && isOwner) {
+    if (user && user.emailVerified) {
       void refreshCloud();
     } else {
       setCloudCount(null);
+      setMyEssayAnswers([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid, isOwner]);
+  }, [user?.uid, user?.emailVerified]);
 
   const handleSaveNickname = (e: React.FormEvent) => {
     e.preventDefault();
@@ -231,6 +307,14 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     { id: 'wardrobe', label: 'Kho Sao & Trang trí', count: `${availableStars} ★` },
     { id: 'missions_levels', label: 'Nhiệm vụ & 8 Cấp bậc' },
     { id: 'subjects_exams', label: 'Môn học & Bộ đề', count: `${conqueredExams.length}` },
+    {
+      id: 'essay_feedback',
+      label: 'Nhận xét tự luận',
+      count:
+        gradedEssayCount > 0
+          ? `${gradedEssayCount} đã chấm`
+          : `${myEssayAnswers.length}`,
+    },
     { id: 'xp_history', label: 'Nhật ký XP', count: `${gState.transactions.length}` },
     { id: 'sessions', label: 'Bài dở & Lịch sử', count: `${drafts.length + completed.length}` },
   ];
@@ -397,6 +481,16 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                       : 'Thung lũng Rèn luyện'}
                   </span>
                 </button>
+                {gradedEssayCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('essay_feedback')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-sm font-bold cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    <MessageSquareText className="w-4 h-4 text-amber-300" />
+                    <span>{gradedEssayCount} bài tự luận đã chấm</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -405,7 +499,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           <div className="rounded-2xl border-2 border-white/85 bg-white/95 backdrop-blur-xs p-5 xl:w-[330px] shrink-0 space-y-3 shadow-lg">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm sm:text-[15px] font-extrabold text-slate-900">
-                {storageMode === 'cloud_sync' && user && isOwner ? (
+                {storageMode === 'cloud_sync' && user ? (
                   <>
                     <Cloud className="w-5 h-5 text-emerald-600 shrink-0" />
                     <span>Đồng bộ đám mây (Đã đăng nhập)</span>
@@ -427,10 +521,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
               </span>
             </div>
 
-            {storageMode === 'cloud_sync' && user && isOwner ? (
+            {storageMode === 'cloud_sync' && user ? (
               <div className="space-y-2 pt-2 border-t border-slate-200">
                 <p className="text-sm text-slate-800">
-                  Tài khoản: <strong className="text-slate-950">{user.displayName}</strong>
+                  Tài khoản:{' '}
+                  <strong className="text-slate-950">
+                    {enrollment?.studentName || user.displayName || user.email || 'Học sinh'}
+                  </strong>
                   {cloudCount !== null ? ` · ${cloudCount} bản ghi bài làm` : ''}
                 </p>
                 <button
@@ -445,7 +542,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
               </div>
             ) : (
               <p className="text-sm text-slate-700 leading-relaxed pt-2 border-t border-slate-200">
-                Học sinh học ngay không cần đăng nhập. XP, Sao, Huy hiệu và lịch sử bài làm được lưu tự động ngay trên trình duyệt của thiết bị này.
+                Tiến độ học tập, XP, Sao thưởng và Huy hiệu đang được lưu an toàn ngay trên trình duyệt của thiết bị này.
               </p>
             )}
           </div>
@@ -941,6 +1038,181 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             )}
           </section>
         </div>
+      )}
+
+      {/* TAB 4B: ADMIN ESSAY GRADING & FEEDBACK */}
+      {activeTab === 'essay_feedback' && (
+        <section className="space-y-5">
+          <div className="game-surface rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gradient-to-br from-sky-50/70 via-white to-emerald-50/40 border-sky-200">
+            <div className="space-y-1.5">
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 flex items-center gap-2">
+                <MessageSquareText className="w-5 h-5 text-sky-700" />
+                <span>Bài Tự luận &amp; Nhận xét từ Admin Đội chiến binh</span>
+              </h2>
+              <p className="text-sm text-slate-700 leading-relaxed max-w-2xl">
+                Tất cả bài viết tự luận, giải toán có lời văn và bài tính thuận tiện con đã nộp sẽ hiển thị tại đây cùng điểm chấm và lời nhận xét chi tiết từ <strong>Admin Đội chiến binh</strong>.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                disabled={loadingEssays || !user}
+                onClick={() => void refreshCloud()}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-sm font-bold text-slate-800 cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-4 h-4 ${loadingEssays ? 'animate-spin' : ''}`} />
+                <span>Cập nhật nhận xét</span>
+              </button>
+            </div>
+          </div>
+
+          {!user ? (
+            <div className="game-surface rounded-2xl p-6 text-sm sm:text-base text-slate-700">
+              Hãy đăng nhập tài khoản học sinh để đồng bộ và xem điểm chấm, nhận xét tự luận từ Admin Đội chiến binh.
+            </div>
+          ) : loadingEssays && myEssayAnswers.length === 0 ? (
+            <div className="game-surface rounded-2xl p-6 text-sm sm:text-base text-slate-700 flex items-center gap-2.5">
+              <RefreshCw className="w-4 h-4 animate-spin text-sky-700" />
+              <span>Đang tải danh sách bài tự luận và nhận xét từ Cloud...</span>
+            </div>
+          ) : myEssayAnswers.length === 0 ? (
+            <div className="game-surface rounded-2xl p-6 text-sm sm:text-base text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <span>
+                Con chưa nộp bài tự luận, giải toán có lời văn hoặc tính thuận tiện nào lên Cloud. Hãy hoàn thành một bài học hoặc bộ đề có câu tự luận để nhận góp ý từ Admin Đội chiến binh nhé!
+              </span>
+              <button
+                type="button"
+                onClick={onOpenCatalog}
+                className="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold w-fit shrink-0 cursor-pointer"
+              >
+                Vào Bài học ngay
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {/* Filter bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex flex-wrap items-center gap-2">
+                  {[
+                    { id: 'all' as const, label: `Tất cả (${myEssayAnswers.length})` },
+                    { id: 'graded' as const, label: `Đã chấm (${gradedEssayCount})` },
+                    { id: 'pending' as const, label: `Chờ chấm (${pendingEssayCount})` },
+                  ].map((f) => {
+                    const active = essayFilter === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setEssayFilter(f.id)}
+                        className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-sky-700 text-white'
+                            : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs sm:text-sm font-semibold text-slate-600">
+                  Hiển thị {filteredEssayAnswers.length} bài gần nhất
+                </p>
+              </div>
+
+              {filteredEssayAnswers.length === 0 ? (
+                <div className="game-surface rounded-2xl p-6 text-sm text-slate-700">
+                  Không có bài tự luận nào trong mục lọc này.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredEssayAnswers.map((ans) => {
+                    const subj = getSubjectMeta(ans.subjectId);
+                    const qObj = questionMap[ans.questionId];
+                    const isGraded = ans.status === 'teacher_graded';
+                    const displayedScore =
+                      typeof ans.teacherEarnedPoints === 'number'
+                        ? ans.teacherEarnedPoints
+                        : ans.autoScore;
+                    const studentText = formatStudentAnswerPayload(ans.answerPayload);
+
+                    return (
+                      <article
+                        key={ans.id}
+                        className={`game-surface rounded-2xl p-5 sm:p-6 space-y-4 ${
+                          isGraded ? 'border-emerald-300 bg-white' : 'border-slate-200 bg-white'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="space-y-1 min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold">
+                              <span className={subj.accentTextClass}>{subj.name}</span>
+                              <span className="text-slate-300">·</span>
+                              <span className="text-slate-600">
+                                {getEssayKindLabel(ans.answerPayload)}
+                              </span>
+                              <span className="text-slate-300">·</span>
+                              <span className="text-slate-500 font-medium tabular-nums">
+                                {formatDateTime(ans.updatedAtIso)}
+                              </span>
+                            </div>
+                            <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-950 leading-snug">
+                              {qObj?.prompt || `Câu hỏi mã ${ans.questionId}`}
+                            </h3>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                            {isGraded ? (
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-extrabold">
+                                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                                <span>Admin đã chấm</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs sm:text-sm font-extrabold">
+                                <Clock className="w-4 h-4 text-amber-700" />
+                                <span>Chờ Admin chấm</span>
+                              </span>
+                            )}
+                            <span className="font-mono text-sm sm:text-base font-extrabold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-950 tabular-nums">
+                              {displayedScore}/{ans.maxPoints} điểm
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1.5">
+                          <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                            Bài làm của con
+                          </p>
+                          <p className="text-sm sm:text-[15px] text-slate-900 leading-relaxed whitespace-pre-wrap">
+                            {studentText}
+                          </p>
+                        </div>
+
+                        {isGraded ? (
+                          <div className="rounded-xl bg-emerald-50/85 border-2 border-emerald-200 p-4 space-y-1.5">
+                            <p className="text-xs sm:text-sm font-extrabold text-emerald-900 flex items-center gap-1.5">
+                              <MessageSquareText className="w-4 h-4 text-emerald-700" />
+                              <span>Nhận xét của Admin Đội chiến binh</span>
+                            </p>
+                            <p className="text-sm sm:text-[15px] text-emerald-950 leading-relaxed whitespace-pre-wrap">
+                              {ans.teacherFeedback?.trim()
+                                ? ans.teacherFeedback.trim()
+                                : 'Admin Đội chiến binh đã xem và xác nhận điểm cho bài làm này.'}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="text-xs sm:text-sm font-medium text-slate-600">
+                            Bài làm đã được gửi lên Cloud. Khi Admin Đội chiến binh chấm điểm và ghi nhận xét, kết quả sẽ xuất hiện ngay tại đây.
+                          </p>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
       )}
 
       {/* TAB 5: XP & REWARD TRANSACTION HISTORY */}

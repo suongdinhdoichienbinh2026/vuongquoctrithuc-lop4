@@ -2208,3 +2208,48 @@ export async function fetchStudentProgressDocs(): Promise<StudentProgressRecord[
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
+
+export async function fetchMyStudentAnswers(uid: string): Promise<StudentAnswerRecord[]> {
+  if (!uid) return [];
+  const path = SHARED_COLLECTIONS.studentAnswers;
+  try {
+    const q = query(
+      collection(db, path),
+      where('userId', '==', uid),
+      limit(40),
+    );
+    const snap = await getDocs(q);
+    trackFirestoreRead('progress', Math.max(1, snap.size));
+    return snap.docs
+      .map((d) => {
+        const data = d.data() as Record<string, unknown>;
+        return {
+          id: String(data.id || d.id),
+          attemptId: String(data.attemptId || ''),
+          userId: String(data.userId || uid),
+          questionId: String(data.questionId || ''),
+          subjectId: data.subjectId as SubjectId,
+          answerPayload: (data.answerPayload as Record<string, unknown>) || {},
+          autoScore: Number(data.autoScore ?? 0),
+          maxPoints: Number(data.maxPoints ?? 0),
+          teacherEarnedPoints:
+            typeof data.teacherEarnedPoints === 'number' ? data.teacherEarnedPoints : undefined,
+          teacherFeedback:
+            typeof data.teacherFeedback === 'string' ? data.teacherFeedback : undefined,
+          gradedBy: typeof data.gradedBy === 'string' ? data.gradedBy : undefined,
+          status: (data.status as StudentAnswerRecord['status']) || 'submitted',
+          createdAtIso: timestampToIso(data.createdAt),
+          updatedAtIso: timestampToIso(data.updatedAt),
+        };
+      })
+      .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+  } catch (error) {
+    if (isQuotaExceededError(error)) {
+      console.warn('Firestore daily quota reached; skipping studentAnswers fetch.');
+      return [];
+    }
+    console.warn('Unable to load studentAnswers for feedback view:', error);
+    return [];
+  }
+}
+
