@@ -63,6 +63,18 @@ function stripDiacritics(str: string): string {
     .toUpperCase();
 }
 
+function cleanExtractedTitle(rawTitle: string): string {
+  const trimmed = rawTitle.trim();
+  if (!trimmed) return '';
+  const cleaned = trimmed
+    .replace(
+      /^(?:(?:game|trò\s+chơi)\s+)?(?:ô\s*chữ|english\s+crossword|crossword)(?:\s+(?:môn\s+)?(?:công\s*nghệ|khoa\s*học|toán\s*học|toán|tiếng\s*việt|tiếng\s*anh|lịch\s*sử\s*(?:&|và)\s*địa\s*l[íý]|lịch\s*sử|địa\s*l[íý]|tự\s*nhiên))?(?:\s*(?:lớp\s*)?\d+)?\s*[:\-–—]\s*/iu,
+      '',
+    )
+    .trim();
+  return cleaned || trimmed;
+}
+
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -150,7 +162,8 @@ export async function extractCrosswordFromDocument(params: {
         properties: {
           title: {
             type: Type.STRING,
-            description: 'Tên Game Ô chữ ngắn gọn, rõ ràng (vd: Ô chữ Khoa học 4 - Bài 19: Đặc điểm chung của nấm)',
+            description:
+              'Tiêu đề bài học hoặc chủ đề ngắn gọn, KHÔNG cần ghi tiền tố "Ô chữ" hay tên môn học (vd: Bài 19: Đặc điểm chung của nấm)',
           },
           subjectId: {
             type: Type.STRING,
@@ -319,10 +332,10 @@ export async function extractCrosswordFromDocument(params: {
       ? Math.max(0, Math.min(500, Math.round(parsed.lessonNumber)))
       : 0;
 
-  const fallbackTitle = params.fileName.replace(/\.[^.]+$/, '').slice(0, 120) || 'Game Ô chữ mới';
+  const fallbackTitle = params.fileName.replace(/\.[^.]+$/, '').slice(0, 120) || 'Ô chữ bài học';
   const title =
     typeof parsed.title === 'string' && parsed.title.trim()
-      ? parsed.title.trim().slice(0, 200)
+      ? cleanExtractedTitle(parsed.title).slice(0, 200)
       : fallbackTitle;
   const topicTitle =
     typeof parsed.topicTitle === 'string' && parsed.topicTitle.trim()

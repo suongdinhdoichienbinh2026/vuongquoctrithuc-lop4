@@ -1763,7 +1763,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
                                       linkedLearningRes.category === 'crossword'
                                         ? 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900'
-                                        : 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900'
+                                        : linkedLearningRes.category === 'heyzine_comic'
+                                          ? 'border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-900'
+                                          : 'border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900'
                                     }`}
                                   >
                                     {linkedLearningRes.category === 'crossword' ? (
@@ -1775,7 +1777,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                       {linkedLearningRes.category === 'crossword'
                                         ? 'Chơi Ô chữ'
                                         : linkedLearningRes.category === 'heyzine_comic'
-                                          ? 'Truyện tranh'
+                                          ? 'Truyện tranh kiến thức'
                                           : 'Bài học lý thuyết'}
                                     </span>
                                   </button>

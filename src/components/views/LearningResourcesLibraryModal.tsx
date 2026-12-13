@@ -12,13 +12,13 @@ import {
   X,
 } from 'lucide-react';
 import {
-  LEARNING_RESOURCE_CATEGORY_LABELS,
   LearningResourceCategory,
   LearningResourceRecord,
   LearningResourceSemester,
 } from '../../firebase/learningResourceService';
 import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
+import { cleanCrosswordDisplayTitle } from '../../utils/crosswordEngine';
 
 interface LearningResourcesLibraryModalProps {
   open: boolean;
@@ -36,8 +36,7 @@ type CategoryFilter = 'all' | LearningResourceCategory;
 type SemesterFilter = 'all_filter' | 'hk1' | 'hk2';
 type StatusFilter = 'all' | 'todo' | 'done';
 
-const SEMESTER_LABELS: Record<'all_filter' | LearningResourceSemester, string> = {
-  all_filter: 'Tất cả',
+const SEMESTER_LABELS: Record<LearningResourceSemester, string> = {
   hk1: 'Học kì 1',
   hk2: 'Học kì 2',
   all: 'Cả năm',
@@ -48,6 +47,104 @@ const SEMESTER_ORDER: Record<LearningResourceSemester, number> = {
   hk2: 2,
   all: 3,
 };
+
+interface CategorySectionConfig {
+  id: LearningResourceCategory;
+  title: string;
+  subtitle: string;
+  unitLabel: string;
+  actionLabel: string;
+  replayLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+  tabActiveClass: string;
+  headerIconClass: string;
+  headerTitleClass: string;
+  cardIconClass: string;
+  cardHoverClass: string;
+  ctaTextClass: string;
+}
+
+const CATEGORY_SECTIONS: CategorySectionConfig[] = [
+  {
+    id: 'heyzine_lesson',
+    title: 'Bài học lý thuyết',
+    subtitle: 'Tóm tắt kiến thức trọng tâm trực quan, dễ ghi nhớ',
+    unitLabel: 'bài',
+    actionLabel: 'Đọc bài học',
+    replayLabel: 'Đọc lại',
+    icon: BookOpen,
+    tabActiveClass: 'bg-sky-600 text-white shadow-xs',
+    headerIconClass: 'bg-sky-100 text-sky-700',
+    headerTitleClass: 'text-sky-950',
+    cardIconClass: 'bg-sky-50 text-sky-700 border border-sky-200/80',
+    cardHoverClass: 'hover:border-sky-400 hover:bg-sky-50/25',
+    ctaTextClass: 'text-sky-700',
+  },
+  {
+    id: 'heyzine_comic',
+    title: 'Truyện tranh kiến thức',
+    subtitle: 'Khám phá bài học qua câu chuyện minh họa sinh động',
+    unitLabel: 'truyện',
+    actionLabel: 'Đọc truyện',
+    replayLabel: 'Đọc lại',
+    icon: ImageIcon,
+    tabActiveClass: 'bg-rose-600 text-white shadow-xs',
+    headerIconClass: 'bg-rose-100 text-rose-700',
+    headerTitleClass: 'text-rose-950',
+    cardIconClass: 'bg-rose-50 text-rose-700 border border-rose-200/80',
+    cardHoverClass: 'hover:border-rose-400 hover:bg-rose-50/25',
+    ctaTextClass: 'text-rose-700',
+  },
+  {
+    id: 'crossword',
+    title: 'Game Ô chữ',
+    subtitle: 'Giải ô chữ tương tác ôn chắc từ khóa theo từng bài học',
+    unitLabel: 'trò chơi',
+    actionLabel: 'Chơi ngay',
+    replayLabel: 'Chơi lại',
+    icon: Grid3X3,
+    tabActiveClass: 'bg-amber-500 text-slate-950 shadow-xs',
+    headerIconClass: 'bg-amber-100 text-amber-800',
+    headerTitleClass: 'text-amber-950',
+    cardIconClass: 'bg-amber-50 text-amber-800 border border-amber-200/80',
+    cardHoverClass: 'hover:border-amber-400 hover:bg-amber-50/25',
+    ctaTextClass: 'text-amber-700',
+  },
+];
+
+const GENERIC_TOPIC_TITLES = new Set([
+  'bài học lý thuyết',
+  'truyện tranh',
+  'truyện tranh kiến thức',
+  'game ô chữ',
+  'game ô chữ ôn tập',
+  'bài học bổ trợ',
+  'ôn tập kiến thức',
+]);
+
+function getCleanSubtitleMeta(item: LearningResourceRecord, displayTitle: string): string | null {
+  const topic = item.topicTitle?.trim();
+  if (!topic) return null;
+  const lowerTopic = topic.toLowerCase();
+  if (GENERIC_TOPIC_TITLES.has(lowerTopic)) return null;
+  const lowerTitle = displayTitle.trim().toLowerCase();
+  // Skip when the topic string is already contained inside the item's title
+  if (lowerTitle.includes(lowerTopic) || lowerTopic.includes(lowerTitle)) return null;
+  // Also skip if stripped lesson prefix matches (e.g. "Bài 1: ..." already in title)
+  const strippedTopic = lowerTopic.replace(/^bài\s*\d+\s*[:.-]\s*/i, '').trim();
+  if (strippedTopic.length >= 6 && lowerTitle.includes(strippedTopic)) return null;
+  return topic;
+}
+
+function sortResourcesWithinCategory(items: LearningResourceRecord[]): LearningResourceRecord[] {
+  return [...items].sort((a, b) => {
+    const semDiff = (SEMESTER_ORDER[a.semester] ?? 3) - (SEMESTER_ORDER[b.semester] ?? 3);
+    if (semDiff !== 0) return semDiff;
+    const lessonDiff = (a.lessonNumber || 0) - (b.lessonNumber || 0);
+    if (lessonDiff !== 0) return lessonDiff;
+    return (a.order || 0) - (b.order || 0);
+  });
+}
 
 export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryModalProps> = ({
   open,
@@ -98,6 +195,11 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
     [hasCompletedLearningResource, resources],
   );
 
+  const hasMultipleSemesters = useMemo(() => {
+    const sems = new Set(resources.map((r) => r.semester).filter((s) => s !== 'all'));
+    return sems.size > 1;
+  }, [resources]);
+
   const completedPercent =
     resources.length > 0 ? Math.round((counts.completed / resources.length) * 100) : 0;
 
@@ -133,29 +235,31 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
     statusFilter,
   ]);
 
-  const grouped = useMemo(() => {
-    const semMap = new Map<LearningResourceSemester, Map<string, LearningResourceRecord[]>>();
-    for (const item of filtered) {
-      if (!semMap.has(item.semester)) {
-        semMap.set(item.semester, new Map<string, LearningResourceRecord[]>());
-      }
-      const topicMap = semMap.get(item.semester)!;
-      const key = item.topicTitle || 'Bài học bổ trợ';
-      if (!topicMap.has(key)) topicMap.set(key, []);
-      topicMap.get(key)!.push(item);
-    }
+  const sections = useMemo(() => {
+    return CATEGORY_SECTIONS.map((cfg) => {
+      const items = sortResourcesWithinCategory(filtered.filter((r) => r.category === cfg.id));
+      const doneCount = items.filter((r) => hasCompletedLearningResource(r.id)).length;
+      return {
+        config: cfg,
+        items,
+        doneCount,
+      };
+    }).filter((sec) => sec.items.length > 0);
+  }, [filtered, hasCompletedLearningResource]);
 
-    return Array.from(semMap.entries())
-      .sort(([a], [b]) => SEMESTER_ORDER[a] - SEMESTER_ORDER[b])
-      .map(([semester, topicMap]) => ({
-        semester,
-        semesterLabel: SEMESTER_LABELS[semester],
-        topics: Array.from(topicMap.entries()).map(([topicTitle, items]) => ({
-          topicTitle,
-          items,
-        })),
-      }));
-  }, [filtered]);
+  const hasActiveFilters =
+    categoryFilter !== 'all' ||
+    semesterFilter !== 'all_filter' ||
+    statusFilter !== 'all' ||
+    searchQuery.trim().length > 0;
+
+  const resetFilters = () => {
+    audioManager.play('click');
+    setCategoryFilter('all');
+    setSemesterFilter('all_filter');
+    setStatusFilter('all');
+    setSearchQuery('');
+  };
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -168,29 +272,29 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(88dvh,calc(100dvh-2.5rem))] flex flex-col overflow-hidden animate-page-reveal"
+        className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(90dvh,calc(100dvh-2.5rem))] flex flex-col overflow-hidden animate-page-reveal"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header with Progress Bar */}
-        <div className="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4 shrink-0 bg-gradient-to-r from-sky-50/70 via-white to-white">
-          <div className="flex items-start gap-3 min-w-0 flex-1">
+        {/* Clean Header with Completion Meter */}
+        <div className="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0 bg-white">
+          <div className="flex items-center gap-3.5 min-w-0 flex-1">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-sky-600 text-white flex items-center justify-center shrink-0">
               <BookMarked className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950 leading-tight">
                   Thư viện Bài học &amp; Ô chữ — {subjectName}
                 </h2>
-                <span className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
+                <span className="text-xs sm:text-sm font-semibold text-slate-500 tabular-nums whitespace-nowrap">
                   Đã hoàn thành{' '}
-                  <strong className="text-sky-700">
+                  <strong className="font-extrabold text-slate-900">
                     {counts.completed}/{resources.length}
                   </strong>
                 </span>
               </div>
               {resources.length > 0 && (
-                <div className="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
+                <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
                   <div
                     className="h-full rounded-full bg-sky-600 transition-all duration-300"
                     style={{ width: `${completedPercent}%` }}
@@ -210,164 +314,219 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
           </button>
         </div>
 
-        {/* Category Tabs + Filters */}
-        <div className="px-5 sm:px-6 py-3 border-b border-slate-200 bg-slate-50/80 space-y-2.5 shrink-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* Primary Category Filter Tabs */}
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-200/75">
-              {(
-                [
-                  { id: 'all', label: `Tất cả (${counts.all})` },
-                  { id: 'heyzine_lesson', label: `Bài học lý thuyết (${counts.heyzine_lesson})` },
-                  { id: 'heyzine_comic', label: `Truyện tranh (${counts.heyzine_comic})` },
-                  { id: 'crossword', label: `Game Ô chữ (${counts.crossword})` },
-                ] as const
-              ).map((tab) => {
-                const active = categoryFilter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      audioManager.play('click');
-                      setCategoryFilter(tab.id);
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
-                      active
-                        ? 'bg-white text-slate-950 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-950'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
+        {/* Distinct Category Tabs + Slim Utility Row */}
+        <div className="px-5 sm:px-6 py-3 border-b border-slate-200 bg-slate-50/90 space-y-2.5 shrink-0">
+          {/* Row 1: Primary 3-Category Navigation */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.play('click');
+                setCategoryFilter('all');
+              }}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
+                categoryFilter === 'all'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <span>Tất cả</span>
+              <span
+                className={`text-xs font-extrabold ${
+                  categoryFilter === 'all' ? 'text-slate-300' : 'text-slate-400'
+                }`}
+              >
+                ({counts.all})
+              </span>
+            </button>
 
-            {/* Search Box */}
-            <div className="relative w-full sm:w-56">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            {CATEGORY_SECTIONS.map((cfg) => {
+              const active = categoryFilter === cfg.id;
+              const Icon = cfg.icon;
+              const count = counts[cfg.id];
+              return (
+                <button
+                  key={cfg.id}
+                  type="button"
+                  onClick={() => {
+                    audioManager.play('click');
+                    setCategoryFilter(cfg.id);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
+                    active
+                      ? cfg.tabActiveClass
+                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{cfg.title}</span>
+                  <span className={`text-xs font-extrabold ${active ? 'opacity-85' : 'text-slate-400'}`}>
+                    ({count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Row 2: Compact Search + Inline Filter Selects */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="relative flex-1 min-w-[200px] sm:max-w-xs">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm tên bài, chủ đề..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-sky-500"
+                className="w-full pl-8 pr-8 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
               />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-200/75">
-              {(['all_filter', 'hk1', 'hk2'] as const).map((sem) => (
+              {searchQuery && (
                 <button
-                  key={sem}
                   type="button"
-                  onClick={() => {
-                    audioManager.play('click');
-                    setSemesterFilter(sem);
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                    semesterFilter === sem
-                      ? 'bg-white text-slate-950 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-950'
-                  }`}
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
-                  {SEMESTER_LABELS[sem]}
+                  <X className="w-3.5 h-3.5" />
                 </button>
-              ))}
+              )}
             </div>
 
-            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-200/75">
-              {(
-                [
-                  { id: 'all', label: 'Mọi trạng thái' },
-                  { id: 'todo', label: 'Chưa xong' },
-                  { id: 'done', label: 'Đã xong' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
+            <div className="flex flex-wrap items-center gap-2">
+              {hasMultipleSemesters && (
+                <select
+                  aria-label="Lọc theo học kì"
+                  value={semesterFilter}
+                  onChange={(e) => {
                     audioManager.play('click');
-                    setStatusFilter(tab.id);
+                    setSemesterFilter(e.target.value as SemesterFilter);
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                    statusFilter === tab.id
-                      ? 'bg-white text-slate-950 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-950'
-                  }`}
+                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 cursor-pointer focus:outline-none focus:border-sky-500"
                 >
-                  {tab.label}
+                  <option value="all_filter">Tất cả học kì</option>
+                  <option value="hk1">Học kì 1</option>
+                  <option value="hk2">Học kì 2</option>
+                </select>
+              )}
+
+              <select
+                aria-label="Lọc theo trạng thái hoàn thành"
+                value={statusFilter}
+                onChange={(e) => {
+                  audioManager.play('click');
+                  setStatusFilter(e.target.value as StatusFilter);
+                }}
+                className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 cursor-pointer focus:outline-none focus:border-sky-500"
+              >
+                <option value="all">Mọi trạng thái</option>
+                <option value="todo">Chưa hoàn thành</option>
+                <option value="done">Đã hoàn thành</option>
+              </select>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs font-bold text-sky-700 hover:text-sky-900 hover:underline px-1.5 py-1 whitespace-nowrap cursor-pointer"
+                >
+                  Đặt lại
                 </button>
-              ))}
+              )}
             </div>
           </div>
         </div>
 
-        {/* Grouped Resource List */}
-        <div className="overflow-y-auto p-4 sm:p-6 flex-1 space-y-6">
-          {filtered.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center space-y-2">
+        {/* Structured 3-Category Content Canvas */}
+        <div className="overflow-y-auto p-5 sm:p-6 flex-1 bg-[#F8FAFC] space-y-7">
+          {sections.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center space-y-2.5">
               <BookMarked className="w-9 h-9 text-slate-400 mx-auto" />
               <p className="font-display text-base font-extrabold text-slate-900">
                 {resources.length === 0
                   ? `Chưa có bài học hay ô chữ nào cho môn ${subjectName}`
-                  : 'Không tìm thấy nội dung phù hợp với bộ lọc'}
+                  : 'Không tìm thấy nội dung phù hợp'}
               </p>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-slate-600 max-w-md mx-auto">
                 {resources.length === 0
-                  ? 'Thầy cô có thể thêm bài học lý thuyết, truyện tranh và tạo Game Ô chữ trong mục Quản trị.'
-                  : 'Em thử chuyển sang tab "Tất cả" hoặc xóa từ khóa tìm kiếm nhé.'}
+                  ? 'Thầy cô có thể thêm Bài học lý thuyết, Truyện tranh kiến thức và tạo Game Ô chữ trong mục Quản trị.'
+                  : 'Em thử chọn tab "Tất cả" hoặc xóa bộ lọc đang áp dụng nhé.'}
               </p>
+              {hasActiveFilters && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="inline-flex items-center px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    Xem tất cả nội dung
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
-            grouped.map((semGroup) => (
-              <div key={semGroup.semester} className="space-y-4">
-                {grouped.length > 1 && (
-                  <div className="border-b border-slate-200 pb-1.5">
-                    <h3 className="font-display text-sm font-extrabold text-sky-700">
-                      {semGroup.semesterLabel}
-                    </h3>
-                  </div>
-                )}
+            sections.map(({ config, items, doneCount }) => {
+              const SectionIcon = config.icon;
+              const isSingleItem = items.length === 1;
 
-                {semGroup.topics.map((topicGroup) => (
-                  <div
-                    key={`${semGroup.semester}_${topicGroup.topicTitle}`}
-                    className="space-y-2.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 px-1">
-                      <h4 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                        {topicGroup.topicTitle}
-                      </h4>
-                      <span className="text-xs font-bold text-slate-500 tabular-nums">
-                        {topicGroup.items.length} mục
-                      </span>
+              return (
+                <section key={config.id} className="space-y-3.5">
+                  {/* Editorial Section Header */}
+                  <div className="flex flex-wrap items-end justify-between gap-2 pb-2.5 border-b border-slate-200/90">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${config.headerIconClass}`}
+                      >
+                        <SectionIcon className="w-4.5 h-4.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3
+                          className={`font-display text-base sm:text-lg font-extrabold leading-tight ${config.headerTitleClass}`}
+                        >
+                          {config.title}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">{config.subtitle}</p>
+                      </div>
                     </div>
 
-                    <div className="space-y-2.5">
-                      {topicGroup.items.map((item) => {
-                        const completed = hasCompletedLearningResource(item.id);
-                        const isCrossword = item.category === 'crossword';
-                        const isComic = item.category === 'heyzine_comic';
-                        const Icon = isCrossword
-                          ? Grid3X3
-                          : isComic
-                            ? ImageIcon
-                            : BookOpen;
-                        const resolvedPractice = resolveLinkedPractice?.(item) ?? null;
-                        const canPracticeLinked =
-                          Boolean(resolvedPractice) &&
-                          (resolvedPractice?.questionCount ?? 0) > 0 &&
-                          Boolean(onLaunchLinkedLesson);
+                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 tabular-nums whitespace-nowrap">
+                      <span className="font-bold text-slate-700">
+                        {items.length} {config.unitLabel}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {doneCount}/{items.length} đã xong
+                      </span>
+                    </div>
+                  </div>
 
-                        const openItem = () => {
-                          audioManager.play('portal');
-                          onOpenResource(item);
-                        };
+                  {/* Balanced Responsive Cards Grid (1-col when 1 item, 2-col on desktop when 2+) */}
+                  <div
+                    className={`grid gap-3 ${
+                      isSingleItem ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'
+                    }`}
+                  >
+                    {items.map((item) => {
+                      const completed = hasCompletedLearningResource(item.id);
+                      const isCrossword = item.category === 'crossword';
+                      const resolvedPractice = resolveLinkedPractice?.(item) ?? null;
+                      const canPracticeLinked =
+                        Boolean(resolvedPractice) &&
+                        (resolvedPractice?.questionCount ?? 0) > 0 &&
+                        Boolean(onLaunchLinkedLesson);
+                      const displayTitle = isCrossword
+                        ? cleanCrosswordDisplayTitle(item.title)
+                        : item.title;
+                      const extraTopic = getCleanSubtitleMeta(item, displayTitle);
+                      const showLessonMeta =
+                        item.lessonNumber > 0 &&
+                        !displayTitle.toLowerCase().includes(`bài ${item.lessonNumber}`);
 
+                      const openItem = () => {
+                        audioManager.play('portal');
+                        onOpenResource(item);
+                      };
+
+                      // Single-item sections use a clean horizontal layout; multi-item grids use balanced vertical cards
+                      if (isSingleItem) {
                         return (
                           <div
                             key={item.id}
@@ -380,43 +539,54 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                                 openItem();
                               }
                             }}
-                            className={`group w-full rounded-2xl border px-4 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                            className={`group w-full rounded-2xl border px-4 sm:px-5 py-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
                               completed
-                                ? 'bg-emerald-50/35 border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50/60'
-                                : 'bg-white border-slate-200 hover:border-sky-400 hover:bg-sky-50/25'
+                                ? 'bg-emerald-50/35 border-emerald-200 hover:border-emerald-400'
+                                : `bg-white border-slate-200 ${config.cardHoverClass}`
                             }`}
                           >
                             <div className="flex items-center gap-3.5 min-w-0 flex-1">
                               <div
-                                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
                                   completed
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : isCrossword
-                                      ? 'bg-amber-100 text-amber-800'
-                                      : isComic
-                                        ? 'bg-rose-100 text-rose-700'
-                                        : 'bg-sky-100 text-sky-700'
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                    : config.cardIconClass
                                 }`}
                               >
-                                <Icon className="w-5 h-5" />
+                                <SectionIcon className="w-5 h-5" />
                               </div>
 
-                              <div className="min-w-0 flex-1">
-                                <p className="font-display text-sm sm:text-base font-extrabold text-slate-950 leading-snug group-hover:text-sky-900 truncate">
-                                  {item.title}
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <p className="font-display text-sm sm:text-base font-extrabold text-slate-950 leading-snug line-clamp-2">
+                                  {displayTitle}
                                 </p>
-                                {/* Clean unboxed metadata with typographic separators */}
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600 mt-0.5 tabular-nums">
-                                  <span className="font-bold text-slate-700">
-                                    {LEARNING_RESOURCE_CATEGORY_LABELS[item.category]}
-                                  </span>
-                                  {isCrossword && item.crosswordData && (
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 tabular-nums">
+                                  {showLessonMeta && (
                                     <>
+                                      <span className="font-semibold text-slate-700">
+                                        Bài {item.lessonNumber}
+                                      </span>
                                       <span aria-hidden="true">·</span>
-                                      <span>{item.crosswordData.rows.length} hàng ngang</span>
                                     </>
                                   )}
-                                  <span aria-hidden="true">·</span>
+                                  {extraTopic && (
+                                    <>
+                                      <span>{extraTopic}</span>
+                                      <span aria-hidden="true">·</span>
+                                    </>
+                                  )}
+                                  {item.semester !== 'all' && (
+                                    <>
+                                      <span>{SEMESTER_LABELS[item.semester]}</span>
+                                      <span aria-hidden="true">·</span>
+                                    </>
+                                  )}
+                                  {isCrossword && item.crosswordData && (
+                                    <>
+                                      <span>{item.crosswordData.rows.length} hàng ngang</span>
+                                      <span aria-hidden="true">·</span>
+                                    </>
+                                  )}
                                   {completed ? (
                                     <span className="inline-flex items-center gap-1 font-bold text-emerald-700 whitespace-nowrap">
                                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
@@ -433,7 +603,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2 shrink-0 ml-auto">
+                            <div className="flex items-center gap-2.5 shrink-0 ml-auto">
                               {canPracticeLinked && resolvedPractice && onLaunchLinkedLesson && (
                                 <button
                                   type="button"
@@ -444,7 +614,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                                     onClose();
                                     onLaunchLinkedLesson(resolvedPractice.lessonId);
                                   }}
-                                  className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors tabular-nums"
+                                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors tabular-nums"
                                 >
                                   <BookOpen className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                                   <span>Bài tập ({resolvedPractice.questionCount})</span>
@@ -452,34 +622,133 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                               )}
 
                               <span
-                                className={`inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold whitespace-nowrap pl-1 ${
-                                  completed
-                                    ? 'text-emerald-700'
-                                    : isCrossword
-                                      ? 'text-amber-700'
-                                      : 'text-sky-700'
+                                className={`inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold whitespace-nowrap ${
+                                  completed ? 'text-emerald-700' : config.ctaTextClass
                                 }`}
                               >
-                                <span className="hidden sm:inline">
-                                  {isCrossword
-                                    ? completed
-                                      ? 'Chơi lại'
-                                      : 'Chơi ngay'
-                                    : completed
-                                      ? 'Đọc lại'
-                                      : 'Đọc ngay'}
-                                </span>
+                                <span>{completed ? config.replayLabel : config.actionLabel}</span>
                                 <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                               </span>
                             </div>
                           </div>
                         );
-                      })}
-                    </div>
+                      }
+
+                      return (
+                        <div
+                          key={item.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={openItem}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              openItem();
+                            }
+                          }}
+                          className={`group rounded-2xl border p-4 flex flex-col justify-between gap-3.5 h-full cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                            completed
+                              ? 'bg-emerald-50/35 border-emerald-200 hover:border-emerald-400'
+                              : `bg-white border-slate-200 ${config.cardHoverClass}`
+                          }`}
+                        >
+                          <div className="flex items-start gap-3">
+                            <div
+                              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                                completed
+                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                  : config.cardIconClass
+                              }`}
+                            >
+                              <SectionIcon className="w-5 h-5" />
+                            </div>
+
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <p className="font-display text-sm sm:text-[15px] font-extrabold text-slate-950 leading-snug line-clamp-2">
+                                {displayTitle}
+                              </p>
+
+                              {/* Quiet Unboxed Metadata */}
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 tabular-nums">
+                                {showLessonMeta && (
+                                  <>
+                                    <span className="font-semibold text-slate-700">
+                                      Bài {item.lessonNumber}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                {extraTopic && (
+                                  <>
+                                    <span className="truncate max-w-[200px]">{extraTopic}</span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                {isCrossword && item.crosswordData && (
+                                  <>
+                                    <span>{item.crosswordData.rows.length} hàng ngang</span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                {item.semester !== 'all' && (
+                                  <>
+                                    <span>{SEMESTER_LABELS[item.semester]}</span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                {completed ? (
+                                  <span className="inline-flex items-center gap-1 font-bold text-emerald-700 whitespace-nowrap">
+                                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                    Đã hoàn thành
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 font-bold text-amber-700 whitespace-nowrap">
+                                    <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400 shrink-0" />
+                                    +{item.xpReward} XP
+                                    {item.starReward > 0 ? ` · +${item.starReward} Sao` : ''}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Card Footer Action Row */}
+                          <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <div>
+                              {canPracticeLinked && resolvedPractice && onLaunchLinkedLesson && (
+                                <button
+                                  type="button"
+                                  title={`Làm bài tập: ${resolvedPractice.lessonTitle} (${resolvedPractice.questionCount} câu)`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    audioManager.play('click');
+                                    onClose();
+                                    onLaunchLinkedLesson(resolvedPractice.lessonId);
+                                  }}
+                                  className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors tabular-nums"
+                                >
+                                  <BookOpen className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                                  <span>Bài tập ({resolvedPractice.questionCount})</span>
+                                </button>
+                              )}
+                            </div>
+
+                            <span
+                              className={`inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold whitespace-nowrap ${
+                                completed ? 'text-emerald-700' : config.ctaTextClass
+                              }`}
+                            >
+                              <span>{completed ? config.replayLabel : config.actionLabel}</span>
+                              <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                ))}
-              </div>
-            ))
+                </section>
+              );
+            })
           )}
         </div>
       </div>

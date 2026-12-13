@@ -51,6 +51,22 @@ export interface ComputedCrosswordGrid {
 }
 
 /**
+ * Strips redundant prefixes like "Ô chữ Công nghệ 4 - ", "Ô chữ Khoa học: ",
+ * or "English Crossword: " when crosswords are shown inside a subject's Game Ô chữ section.
+ */
+export function cleanCrosswordDisplayTitle(rawTitle: string): string {
+  const trimmed = rawTitle.trim();
+  if (!trimmed) return '';
+  const cleaned = trimmed
+    .replace(
+      /^(?:(?:game|trò\s+chơi)\s+)?(?:ô\s*chữ|english\s+crossword|crossword)(?:\s+(?:môn\s+)?(?:công\s*nghệ|khoa\s*học|toán\s*học|toán|tiếng\s*việt|tiếng\s*anh|lịch\s*sử\s*(?:&|và)\s*địa\s*l[íý]|lịch\s*sử|địa\s*l[íý]|tự\s*nhiên))?(?:\s*(?:lớp\s*)?\d+)?\s*[:\-–—]\s*/iu,
+      '',
+    )
+    .trim();
+  return cleaned || trimmed;
+}
+
+/**
  * Strips spaces and punctuation, keeping only Unicode letters and digits in uppercase.
  */
 export function extractCrosswordLetters(rawAnswer: string): string[] {

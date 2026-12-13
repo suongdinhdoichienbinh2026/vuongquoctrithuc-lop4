@@ -20,6 +20,7 @@ import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
 import { SavedSession } from '../../types/curriculum';
 import {
+  cleanCrosswordDisplayTitle,
   computeCrosswordGrid,
   extractCrosswordLetters,
   isCellLetterMatch,
@@ -434,7 +435,7 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
           </button>
 
           <h2 className="font-display text-xs sm:text-sm md:text-base font-extrabold text-white truncate">
-            {resource.title}
+            {cleanCrosswordDisplayTitle(resource.title)}
           </h2>
         </div>
 

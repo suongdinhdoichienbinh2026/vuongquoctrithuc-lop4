@@ -68,7 +68,7 @@ export interface SaveLearningResourceInput {
 
 export const LEARNING_RESOURCE_CATEGORY_LABELS: Record<LearningResourceCategory, string> = {
   heyzine_lesson: 'Bài học lý thuyết',
-  heyzine_comic: 'Truyện tranh',
+  heyzine_comic: 'Truyện tranh kiến thức',
   crossword: 'Game Ô chữ',
 };
 
