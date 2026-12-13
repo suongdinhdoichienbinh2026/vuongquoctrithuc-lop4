@@ -124,7 +124,9 @@ interface BatchPdfCrosswordModalProps {
   onClose: () => void;
 }
 
-const CONCURRENCY_LIMIT = 2;
+// Sequential execution with brief pacing avoids bursting Gemini free-tier rate limits / 503 high-demand spikes
+const CONCURRENCY_LIMIT = 1;
+const BETWEEN_UNITS_PAUSE_MS = 500;
 
 function shortenFileName(name: string, maxLen = 22): string {
   const withoutExt = name.replace(/\.[^.]+$/, '');
@@ -165,6 +167,7 @@ export const BatchPdfCrosswordModal: React.FC<BatchPdfCrosswordModalProps> = ({
 
   // Review & bulk save state
   const [items, setItems] = useState<BatchExtractedItemDraft[]>([]);
+  const resultsByUnitKeyRef = useRef<Map<string, BatchExtractedItemDraft[]>>(new Map());
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [savingAll, setSavingAll] = useState(false);
   const [savedProgressCount, setSavedProgressCount] = useState(0);
@@ -431,30 +434,58 @@ export const BatchPdfCrosswordModal: React.FC<BatchPdfCrosswordModalProps> = ({
     throw new Error(`Không thể đọc dữ liệu nguồn của ${entry.label}.`);
   };
 
-  const handleStartExtraction = async () => {
+  const rebuildSortedItemsFromMap = () => {
+    const ordered: BatchExtractedItemDraft[] = [];
+    for (const u of plannedUnits) {
+      const unitDrafts = resultsByUnitKeyRef.current.get(u.unitKey);
+      if (unitDrafts && unitDrafts.length > 0) {
+        ordered.push(...unitDrafts);
+      }
+    }
+    setItems(ordered);
+  };
+
+  const runExtractionUnits = async (retryOnlyFailed: boolean) => {
     if (plannedUnits.length === 0) return;
+
+    const targetIndices: number[] = retryOnlyFailed
+      ? unitLogs
+          .map((log, idx) => (log.status === 'error' ? idx : -1))
+          .filter((idx) => idx >= 0 && idx < plannedUnits.length)
+      : plannedUnits.map((_, idx) => idx);
+
+    if (targetIndices.length === 0) return;
 
     cancelledRef.current = false;
     setIsStopping(false);
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
-    const initialLogs: UnitProgressLog[] = plannedUnits.map((u) => ({
-      unitKey: u.unitKey,
-      pageLabel: u.pageLabel,
-      status: 'pending',
-      foundCount: 0,
-    }));
+    if (!retryOnlyFailed) {
+      resultsByUnitKeyRef.current.clear();
+      setItems([]);
+      setUnitLogs(
+        plannedUnits.map((u) => ({
+          unitKey: u.unitKey,
+          pageLabel: u.pageLabel,
+          status: 'pending',
+          foundCount: 0,
+        })),
+      );
+      setCompletedUnits(0);
+    } else {
+      const retryIndexSet = new Set(targetIndices);
+      setUnitLogs((prev) =>
+        prev.map((log, i) =>
+          retryIndexSet.has(i)
+            ? { ...log, status: 'pending', message: 'Đang chờ thử lại...' }
+            : log,
+        ),
+      );
+      setCompletedUnits(plannedUnits.length - targetIndices.length);
+    }
 
-    setUnitLogs(initialLogs);
-    setCompletedUnits(0);
-    setItems([]);
     setStage('extracting');
-
-    const resultsByUnitIdx: BatchExtractedItemDraft[][] = Array.from(
-      { length: plannedUnits.length },
-      () => [],
-    );
 
     let cursor = 0;
 
@@ -463,7 +494,11 @@ export const BatchPdfCrosswordModal: React.FC<BatchPdfCrosswordModalProps> = ({
       if (!unit || cancelledRef.current) return;
 
       setUnitLogs((prev) =>
-        prev.map((log, i) => (i === unitIdx ? { ...log, status: 'processing' } : log)),
+        prev.map((log, i) =>
+          i === unitIdx
+            ? { ...log, status: 'processing', message: 'Đang phân tích bằng AI...' }
+            : log,
+        ),
       );
 
       try {
@@ -483,6 +518,19 @@ export const BatchPdfCrosswordModal: React.FC<BatchPdfCrosswordModalProps> = ({
           hintSubjectId: subjectId,
           pageLabel: unit.pageLabel,
           signal: controller.signal,
+          onRetry: (attempt, maxAttempts) => {
+            setUnitLogs((prev) =>
+              prev.map((log, i) =>
+                i === unitIdx
+                  ? {
+                      ...log,
+                      status: 'processing',
+                      message: `AI đang bận, tự động thử lại lần ${attempt}/${maxAttempts}...`,
+                    }
+                  : log,
+              ),
+            );
+          },
         });
 
         const drafts: BatchExtractedItemDraft[] = extractedList.map((res, itemIdx) => {
@@ -522,10 +570,9 @@ export const BatchPdfCrosswordModal: React.FC<BatchPdfCrosswordModalProps> = ({
           };
         });
 
-        resultsByUnitIdx[unitIdx] = drafts;
+        resultsByUnitKeyRef.current.set(unit.unitKey, drafts);
+        rebuildSortedItemsFromMap();
 
-        // Keep live review list sorted in original page / natural filename order
-        setItems(resultsByUnitIdx.flat());
         setUnitLogs((prev) =>
           prev.map((log, i) =>
             i === unitIdx
@@ -553,19 +600,23 @@ export const BatchPdfCrosswordModal: React.FC<BatchPdfCrosswordModalProps> = ({
         );
       } finally {
         if (!cancelledRef.current) {
-          setCompletedUnits((c) => c + 1);
+          setCompletedUnits((c) => Math.min(plannedUnits.length, c + 1));
         }
       }
     };
 
     const workers = Array.from(
-      { length: Math.min(CONCURRENCY_LIMIT, plannedUnits.length) },
+      { length: Math.min(CONCURRENCY_LIMIT, targetIndices.length) },
       async () => {
         while (!cancelledRef.current) {
-          const nextIdx = cursor;
+          const listIdx = cursor;
           cursor += 1;
-          if (nextIdx >= plannedUnits.length) break;
-          await processUnit(nextIdx);
+          if (listIdx >= targetIndices.length) break;
+          if (listIdx > 0 && BETWEEN_UNITS_PAUSE_MS > 0) {
+            await new Promise((resolve) => setTimeout(resolve, BETWEEN_UNITS_PAUSE_MS));
+            if (cancelledRef.current) break;
+          }
+          await processUnit(targetIndices[listIdx]);
         }
       },
     );
@@ -575,6 +626,9 @@ export const BatchPdfCrosswordModal: React.FC<BatchPdfCrosswordModalProps> = ({
     setIsStopping(false);
     setStage('review');
   };
+
+  const handleStartExtraction = () => runExtractionUnits(false);
+  const handleRetryFailedUnits = () => runExtractionUnits(true);
 
   const handleStopExtraction = () => {
     cancelledRef.current = true;
@@ -1099,9 +1153,9 @@ export const BatchPdfCrosswordModal: React.FC<BatchPdfCrosswordModalProps> = ({
                       {log.status === 'error' && <AlertCircle className="w-3.5 h-3.5" />}
                       <span>
                         {log.status === 'pending'
-                          ? 'Đang chờ...'
+                          ? log.message || 'Đang chờ...'
                           : log.status === 'processing'
-                            ? 'Đang phân tích bằng AI...'
+                            ? log.message || 'Đang phân tích bằng AI...'
                             : log.message}
                       </span>
                     </span>
@@ -1157,17 +1211,34 @@ export const BatchPdfCrosswordModal: React.FC<BatchPdfCrosswordModalProps> = ({
                 </div>
               )}
 
-              {/* Unit error summary if any page/image failed */}
+              {/* Unit error summary with one-click retry for failed pages/images */}
               {unitLogs.some((l) => l.status === 'error') && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950 space-y-1">
-                  <p className="font-extrabold">Một số trang / ảnh không đọc được:</p>
-                  {unitLogs
-                    .filter((l) => l.status === 'error')
-                    .map((l) => (
-                      <p key={l.unitKey}>
-                        · <strong>{l.pageLabel}</strong>: {l.message}
-                      </p>
-                    ))}
+                <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-extrabold">
+                      Một số trang / ảnh chưa đọc được ({unitLogs.filter((l) => l.status === 'error').length} mục):
+                    </p>
+                    <button
+                      type="button"
+                      disabled={savingAll}
+                      onClick={() => void handleRetryFailedUnits()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-45 text-slate-950 text-xs font-extrabold cursor-pointer transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>
+                        Thử lại {unitLogs.filter((l) => l.status === 'error').length} mục bị lỗi
+                      </span>
+                    </button>
+                  </div>
+                  <div className="space-y-1">
+                    {unitLogs
+                      .filter((l) => l.status === 'error')
+                      .map((l) => (
+                        <p key={l.unitKey}>
+                          · <strong>{l.pageLabel}</strong>: {l.message}
+                        </p>
+                      ))}
+                  </div>
                 </div>
               )}
 

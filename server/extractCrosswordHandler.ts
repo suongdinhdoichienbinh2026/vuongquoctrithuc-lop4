@@ -361,7 +361,19 @@ export async function handleExtractCrosswordRequest(params: {
       return {
         status: 429,
         body: {
-          error: 'Hệ thống trích xuất đang bận hoặc vượt hạn mức tạm thời. Vui lòng thử lại sau ít phút.',
+          ok: false,
+          retryable: true,
+          error: 'Hệ thống AI đang bận hoặc vượt hạn mức tạm thời (429). Vui lòng thử lại sau ít giây.',
+        },
+      };
+    }
+    if (/503|UNAVAILABLE|high demand|overloaded|AI_CALL_TIMEOUT|DEADLINE_EXCEEDED/i.test(msg)) {
+      return {
+        status: 503,
+        body: {
+          ok: false,
+          retryable: true,
+          error: 'Máy chủ AI đang quá tải tạm thời (503). Hãy bấm "Thử lại các ảnh lỗi" sau vài giây.',
         },
       };
     }
@@ -369,6 +381,7 @@ export async function handleExtractCrosswordRequest(params: {
     return {
       status: 500,
       body: {
+        ok: false,
         error: msg || 'Không thể trích xuất ô chữ từ tệp này. Vui lòng thử lại với ảnh rõ nét hơn.',
       },
     };

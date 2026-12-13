@@ -2180,40 +2180,60 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                   </div>
 
                   {liveCrosswordGrid && liveCrosswordGrid.rows.length > 0 ? (
-                    <div className="overflow-x-auto pb-2">
-                      <div className="inline-flex flex-col gap-1.5 min-w-max">
-                        {liveCrosswordGrid.rows.map((row) => (
-                          <div key={row.id} className="flex items-center gap-1">
-                            <span className="w-5 text-[11px] font-mono font-bold text-slate-500 text-right shrink-0 tabular-nums">
-                              {row.rowIndex + 1}
-                            </span>
-                            {Array.from({ length: liveCrosswordGrid.totalCols }).map((_, colIdx) => {
-                              const letterOffset = colIdx - row.startCol;
-                              const isCell =
-                                letterOffset >= 0 && letterOffset < row.displayLetters.length;
-                              if (!isCell) {
-                                return <span key={colIdx} className="w-7 h-7 shrink-0" />;
-                              }
-                              const isKw =
-                                crosswordDraft.hasVerticalKeyword &&
-                                colIdx === liveCrosswordGrid.keywordCol;
-                              return (
-                                <span
-                                  key={colIdx}
-                                  className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-extrabold shrink-0 border ${
-                                    isKw
-                                      ? 'bg-amber-300 border-amber-500 text-slate-950 shadow-xs'
-                                      : 'bg-white border-slate-300 text-slate-800'
-                                  }`}
-                                >
-                                  {row.displayLetters[letterOffset]}
+                    (() => {
+                      const cols = liveCrosswordGrid.totalCols;
+                      const previewCellClass =
+                        cols <= 11
+                          ? 'w-7 h-7 text-xs rounded-md'
+                          : cols <= 15
+                            ? 'w-6 h-6 text-[11px] rounded'
+                            : 'w-5 h-5 text-[10px] rounded';
+                      const previewGapClass = cols <= 13 ? 'gap-1' : 'gap-0.5';
+                      return (
+                        <div className="w-full overflow-x-auto pb-1">
+                          <div className="flex flex-col gap-1.5 w-fit mx-auto">
+                            {liveCrosswordGrid.rows.map((row) => (
+                              <div key={row.id} className={`flex items-center ${previewGapClass}`}>
+                                <span className="w-5 text-[11px] font-mono font-bold text-slate-500 text-right shrink-0 tabular-nums">
+                                  {row.rowIndex + 1}
                                 </span>
-                              );
-                            })}
+                                {Array.from({ length: liveCrosswordGrid.totalCols }).map(
+                                  (_, colIdx) => {
+                                    const letterOffset = colIdx - row.startCol;
+                                    const isCell =
+                                      letterOffset >= 0 &&
+                                      letterOffset < row.displayLetters.length;
+                                    if (!isCell) {
+                                      return (
+                                        <span
+                                          key={colIdx}
+                                          className={`${previewCellClass} shrink-0`}
+                                        />
+                                      );
+                                    }
+                                    const isKw =
+                                      crosswordDraft.hasVerticalKeyword &&
+                                      colIdx === liveCrosswordGrid.keywordCol;
+                                    return (
+                                      <span
+                                        key={colIdx}
+                                        className={`${previewCellClass} flex items-center justify-center font-extrabold shrink-0 border ${
+                                          isKw
+                                            ? 'bg-amber-300 border-amber-500 text-slate-950 shadow-xs'
+                                            : 'bg-white border-slate-300 text-slate-800'
+                                        }`}
+                                      >
+                                        {row.displayLetters[letterOffset]}
+                                      </span>
+                                    );
+                                  },
+                                )}
+                              </div>
+                            ))}
                           </div>
-                        ))}
-                      </div>
-                    </div>
+                        </div>
+                      );
+                    })()
                   ) : (
                     <div className="py-10 text-center text-xs text-slate-500">
                       Nhập đáp án ở các hàng bên trái để xem bảng ô chữ tự động căn hàng.

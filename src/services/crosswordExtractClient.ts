@@ -148,50 +148,99 @@ export async function extractCrosswordFromUploadedFile(
     throw new Error('Vui lòng đăng nhập tài khoản quản trị trước khi tải tệp lên.');
   }
 
-  const idToken = await user.getIdToken();
   const prepared = await prepareUploadPayload(file, mimeType);
+  const MAX_ATTEMPTS = 3;
+  const BACKOFF_MS = [0, 2_000, 4_000];
+  let lastError: Error | null = null;
 
-  const response = await fetch('/api/admin/extract-crossword', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${idToken}`,
-    },
-    body: JSON.stringify({
-      fileBase64: prepared.fileBase64,
-      mimeType: prepared.mimeType,
-      fileName: file.name,
-      subjectId: hintSubjectId,
-    }),
-  });
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    if (attempt > 1) {
+      await new Promise((resolve) => setTimeout(resolve, BACKOFF_MS[attempt - 1] ?? 3_000));
+    }
 
-  let payload: {
-    ok?: boolean;
-    httpStatus?: number;
-    data?: ExtractedCrosswordClientResult;
-    error?: string;
-  } = {};
-  try {
-    payload = (await response.json()) as typeof payload;
-  } catch {
-    // Non-JSON response fallback
+    try {
+      const idToken = await user.getIdToken();
+      const response = await fetch('/api/admin/extract-crossword', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          fileBase64: prepared.fileBase64,
+          mimeType: prepared.mimeType,
+          fileName: file.name,
+          subjectId: hintSubjectId,
+        }),
+      });
+
+      const rawText = (await response.text()).trim();
+      if (!rawText || rawText.startsWith('<')) {
+        const err = new Error(
+          response.status === 404
+            ? 'Máy chủ web chưa kích hoạt API trích xuất ô chữ (lỗi 404). Hãy deploy lại bản mới lên Netlify kèm biến môi trường GEMINI_API_KEY rồi thử lại.'
+            : 'Máy chủ AI đang bận hoặc xử lý quá thời gian chờ tạm thời. Vui lòng thử lại.',
+        );
+        lastError = err;
+        if (response.status !== 404 && attempt < MAX_ATTEMPTS) continue;
+        throw err;
+      }
+
+      let payload: {
+        ok?: boolean;
+        httpStatus?: number;
+        retryable?: boolean;
+        data?: ExtractedCrosswordClientResult;
+        error?: string;
+      } = {};
+      try {
+        payload = JSON.parse(rawText) as typeof payload;
+      } catch {
+        const err = new Error('Phản hồi máy chủ bị gián đoạn tạm thời. Vui lòng thử lại.');
+        lastError = err;
+        if (attempt < MAX_ATTEMPTS) continue;
+        throw err;
+      }
+
+      const effectiveStatus = payload.httpStatus ?? response.status;
+      if (!response.ok || !payload.ok || !payload.data) {
+        if (effectiveStatus === 404) {
+          throw new Error(
+            'Máy chủ web chưa kích hoạt API trích xuất ô chữ (lỗi 404). Hãy deploy lại bản mới lên Netlify kèm biến môi trường GEMINI_API_KEY rồi thử lại.',
+          );
+        }
+        if (effectiveStatus === 413) {
+          throw new Error(
+            'Tệp tải lên quá lớn so với giới hạn máy chủ. Vui lòng chọn ảnh hoặc PDF gọn hơn (dưới 4 MB).',
+          );
+        }
+        const rawMsg =
+          payload.error ||
+          `Không thể trích xuất tệp (mã lỗi ${effectiveStatus}). Vui lòng thử lại.`;
+        const friendlyMsg = /"code"\s*:\s*503|high demand|UNAVAILABLE/i.test(rawMsg)
+          ? 'Máy chủ AI đang quá tải tạm thời (503). Vui lòng thử lại sau vài giây.'
+          : rawMsg;
+        const err = new Error(friendlyMsg);
+        lastError = err;
+        const isTransient =
+          payload.retryable === true ||
+          effectiveStatus === 429 ||
+          effectiveStatus === 502 ||
+          effectiveStatus === 503 ||
+          effectiveStatus === 504 ||
+          /503|429|UNAVAILABLE|high demand|overloaded/i.test(rawMsg);
+        if (attempt < MAX_ATTEMPTS && isTransient) continue;
+        throw err;
+      }
+
+      return payload.data;
+    } catch (err) {
+      const errorObj = err instanceof Error ? err : new Error('Lỗi kết nối tới máy chủ trích xuất.');
+      lastError = errorObj;
+      if (attempt < MAX_ATTEMPTS && err instanceof TypeError) continue;
+      throw errorObj;
+    }
   }
 
-  const effectiveStatus = payload.httpStatus ?? response.status;
-  if (!response.ok || !payload.ok || !payload.data) {
-    if (effectiveStatus === 404) {
-      throw new Error(
-        'Máy chủ web chưa kích hoạt API trích xuất ô chữ (lỗi 404). Hãy deploy lại bản mới lên Netlify kèm biến môi trường GEMINI_API_KEY rồi thử lại.',
-      );
-    }
-    if (effectiveStatus === 413) {
-      throw new Error('Tệp tải lên quá lớn so với giới hạn máy chủ. Vui lòng chọn ảnh hoặc PDF gọn hơn (dưới 4 MB).');
-    }
-    throw new Error(
-      payload.error ||
-        `Không thể trích xuất tệp (mã lỗi ${effectiveStatus}). Vui lòng thử lại.`,
-    );
-  }
-
-  return payload.data;
+  throw lastError ?? new Error('Không thể trích xuất tệp. Vui lòng thử lại.');
 }

@@ -90,6 +90,104 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
+function isRetryableGeminiError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /503|502|504|429|UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|overloaded|high demand|AI_CALL_TIMEOUT|fetch failed|ECONNRESET|ETIMEDOUT|socket hang up/i.test(
+    msg,
+  );
+}
+
+function delayMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function callGenerateContentWithTimeout(
+  ai: GoogleGenAI,
+  params: {
+    model: string;
+    contents: unknown;
+    responseSchema: unknown;
+    timeoutMs: number;
+  },
+): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    const response = await Promise.race([
+      ai.models.generateContent({
+        model: params.model,
+        contents: params.contents as never,
+        config: {
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.LOW,
+          },
+          responseMimeType: 'application/json',
+          responseSchema: params.responseSchema as never,
+        },
+      }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error('AI_CALL_TIMEOUT'));
+        }, params.timeoutMs);
+      }),
+    ]);
+    return (response.text ?? '').trim();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * Resilient Gemini call tailored for Netlify & Cloud Run timeouts:
+ * - Caps overall server work under 22s so streaming endpoints ALWAYS emit valid JSON instead of getting cut off.
+ * - Retries fast 503/429 high-demand spikes immediately and falls back to gemini-3.5-flash-lite if primary is overloaded.
+ */
+async function generateCrosswordJsonWithRetry(
+  ai: GoogleGenAI,
+  contents: unknown,
+  responseSchema: unknown,
+): Promise<string> {
+  const SERVER_BUDGET_MS = 22_000;
+  const startedAt = Date.now();
+  const attempts: Array<{ model: string; maxTimeoutMs: number; waitBeforeMs: number }> = [
+    { model: 'gemini-4-hydrogen', maxTimeoutMs: 16_000, waitBeforeMs: 0 },
+    { model: 'gemini-4-hydrogen', maxTimeoutMs: 13_000, waitBeforeMs: 800 },
+    { model: 'gemini-3.5-flash-lite', maxTimeoutMs: 11_000, waitBeforeMs: 800 },
+  ];
+
+  let lastError: unknown = null;
+  for (let i = 0; i < attempts.length; i++) {
+    const step = attempts[i];
+    const remainingBeforeWait = SERVER_BUDGET_MS - (Date.now() - startedAt);
+    if (i > 0 && remainingBeforeWait < 6_000) {
+      // Not enough server time left for another full Gemini call; let the client open a fresh retry request cleanly.
+      break;
+    }
+    if (step.waitBeforeMs > 0) {
+      await delayMs(step.waitBeforeMs);
+    }
+    const remainingForCall = SERVER_BUDGET_MS - (Date.now() - startedAt);
+    const timeoutMs = Math.max(5_000, Math.min(step.maxTimeoutMs, remainingForCall));
+    try {
+      return await callGenerateContentWithTimeout(ai, {
+        model: step.model,
+        contents,
+        responseSchema,
+        timeoutMs,
+      });
+    } catch (err) {
+      lastError = err;
+      if (!isRetryableGeminiError(err) || i === attempts.length - 1) {
+        throw err;
+      }
+      console.warn(
+        `[crosswordExtractor] attempt ${i + 1} (${step.model}) hit transient error, retrying...`,
+      );
+    }
+  }
+
+  throw lastError ?? new Error('AI_CALL_TIMEOUT');
+}
+
 function sanitizeSubjectId(
   raw: unknown,
   fallback: SupportedCrosswordSubjectId,
@@ -329,9 +427,9 @@ export async function extractCrosswordFromDocument(params: {
     '   - Tối thiểu 2 hàng ngang, tối đa 15 hàng ngang.',
   ].join('\n');
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
-    contents: {
+  const rawText = await generateCrosswordJsonWithRetry(
+    ai,
+    {
       parts: [
         {
           inlineData: {
@@ -344,16 +442,8 @@ export async function extractCrosswordFromDocument(params: {
         },
       ],
     },
-    config: {
-      thinkingConfig: {
-        thinkingLevel: ThinkingLevel.LOW,
-      },
-      responseMimeType: 'application/json',
-      responseSchema: SINGLE_CROSSWORD_SCHEMA,
-    },
-  });
-
-  const rawText = (response.text ?? '').trim();
+    SINGLE_CROSSWORD_SCHEMA,
+  );
   if (!rawText) {
     throw new Error('Không nhận được kết quả trích xuất từ hệ thống AI. Vui lòng thử lại.');
   }
@@ -421,30 +511,22 @@ export async function extractCrosswordsFromPageImages(params: {
     { text: prompt },
   ];
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
-    contents: { parts },
-    config: {
-      thinkingConfig: {
-        thinkingLevel: ThinkingLevel.LOW,
-      },
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          items: {
-            type: Type.ARRAY,
-            description:
-              'Danh sách các Game Ô chữ trích xuất được từ trang này (trả về mảng rỗng [] nếu là trang bìa/mục lục/không có ô chữ)',
-            items: SINGLE_CROSSWORD_SCHEMA,
-          },
+  const rawText = await generateCrosswordJsonWithRetry(
+    ai,
+    { parts },
+    {
+      type: Type.OBJECT,
+      properties: {
+        items: {
+          type: Type.ARRAY,
+          description:
+            'Danh sách các Game Ô chữ trích xuất được từ trang này (trả về mảng rỗng [] nếu là trang bìa/mục lục/không có ô chữ)',
+          items: SINGLE_CROSSWORD_SCHEMA,
         },
-        required: ['items'],
       },
+      required: ['items'],
     },
-  });
-
-  const rawText = (response.text ?? '').trim();
+  );
   if (!rawText) {
     return [];
   }

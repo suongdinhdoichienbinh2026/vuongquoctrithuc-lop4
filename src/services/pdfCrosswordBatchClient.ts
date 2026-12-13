@@ -13,7 +13,7 @@ function ensurePdfWorker(): void {
 
 export const MAX_BATCH_ITEMS = 40;
 export const MAX_BATCH_PDF_PAGES = MAX_BATCH_ITEMS;
-const OCR_MAX_DIMENSION = 1700;
+const OCR_MAX_DIMENSION = 1400;
 const THUMB_MAX_WIDTH = 220;
 
 const SUPPORTED_IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|gif)$/i;
@@ -199,9 +199,37 @@ export async function renderImageFileForOcr(
   };
 }
 
+function waitWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+function isTransientStatusOrMessage(status: number, message: string, retryableFlag?: boolean): boolean {
+  if (retryableFlag) return true;
+  if (status === 429 || status === 502 || status === 503 || status === 504 || status === 408) {
+    return true;
+  }
+  return /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|overloaded|quá tải|quá thời gian|timeout|gián đoạn/i.test(
+    message,
+  );
+}
+
 /**
  * Sends 1 or 2 rendered page/worksheet images to /api/admin/extract-crossword in batchMode
- * and returns 0..N normalized crosswords found on those pages/images.
+ * with automatic exponential-backoff retry for transient AI 503/429 spikes or dropped streams.
  */
 export async function extractCrosswordsFromPdfPagesApi(params: {
   images: Array<{ fileBase64: string; mimeType: string }>;
@@ -209,53 +237,132 @@ export async function extractCrosswordsFromPdfPagesApi(params: {
   hintSubjectId: string;
   pageLabel: string;
   signal?: AbortSignal;
+  onRetry?: (attempt: number, maxAttempts: number, reason: string) => void;
 }): Promise<ExtractedCrosswordClientResult[]> {
   const user = auth.currentUser;
   if (!user) {
     throw new Error('Vui lòng đăng nhập tài khoản quản trị trước khi trích xuất ô chữ hàng loạt.');
   }
 
-  const idToken = await user.getIdToken();
+  const MAX_ATTEMPTS = 3;
+  const BACKOFF_MS = [0, 2_500, 5_000];
+  let lastError: Error | null = null;
 
-  const response = await fetch('/api/admin/extract-crossword', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${idToken}`,
-    },
-    signal: params.signal,
-    body: JSON.stringify({
-      batchMode: true,
-      images: params.images,
-      fileName: params.fileName,
-      subjectId: params.hintSubjectId,
-      pageLabel: params.pageLabel,
-    }),
-  });
-
-  let payload: {
-    ok?: boolean;
-    httpStatus?: number;
-    items?: ExtractedCrosswordClientResult[];
-    error?: string;
-  } = {};
-  try {
-    payload = (await response.json()) as typeof payload;
-  } catch {
-    // Non-JSON response fallback
-  }
-
-  const effectiveStatus = payload.httpStatus ?? response.status;
-  if (!response.ok || !payload.ok || !Array.isArray(payload.items)) {
-    if (effectiveStatus === 404) {
-      throw new Error(
-        'Máy chủ chưa kích hoạt API trích xuất ô chữ (404). Hãy deploy lại bản mới kèm GEMINI_API_KEY.',
-      );
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    if (params.signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError');
     }
-    throw new Error(
-      payload.error || `Không thể trích xuất ${params.pageLabel} (mã lỗi ${effectiveStatus}).`,
-    );
+
+    if (attempt > 1) {
+      params.onRetry?.(
+        attempt,
+        MAX_ATTEMPTS,
+        lastError?.message || 'AI đang bận tạm thời, đang tự động thử lại...',
+      );
+      await waitWithAbort(BACKOFF_MS[attempt - 1] ?? 4_000, params.signal);
+    }
+
+    try {
+      const idToken = await user.getIdToken();
+
+      const response = await fetch('/api/admin/extract-crossword', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        signal: params.signal,
+        body: JSON.stringify({
+          batchMode: true,
+          images: params.images,
+          fileName: params.fileName,
+          subjectId: params.hintSubjectId,
+          pageLabel: params.pageLabel,
+        }),
+      });
+
+      const rawText = await response.text();
+      const trimmedText = rawText.trim();
+
+      if (!trimmedText) {
+        const err = new Error(
+          'Máy chủ AI phản hồi chậm hoặc ngắt kết nối giữa chừng (timeout).',
+        );
+        lastError = err;
+        if (attempt < MAX_ATTEMPTS) continue;
+        throw err;
+      }
+
+      if (trimmedText.startsWith('<')) {
+        const err = new Error(
+          response.status === 404
+            ? 'Máy chủ chưa kích hoạt API trích xuất ô chữ (404). Hãy deploy lại bản mới kèm GEMINI_API_KEY.'
+            : `Kết nối máy chủ bị gián đoạn tạm thời (HTTP ${response.status}).`,
+        );
+        lastError = err;
+        if (response.status !== 404 && attempt < MAX_ATTEMPTS) continue;
+        throw err;
+      }
+
+      let payload: {
+        ok?: boolean;
+        httpStatus?: number;
+        retryable?: boolean;
+        items?: ExtractedCrosswordClientResult[];
+        error?: string;
+      } = {};
+      try {
+        payload = JSON.parse(trimmedText) as typeof payload;
+      } catch {
+        const err = new Error('Phản hồi từ máy chủ bị cắt ngang khi đang xử lý.');
+        lastError = err;
+        if (attempt < MAX_ATTEMPTS) continue;
+        throw err;
+      }
+
+      const effectiveStatus = payload.httpStatus ?? response.status;
+      if (!response.ok || !payload.ok || !Array.isArray(payload.items)) {
+        if (effectiveStatus === 404) {
+          throw new Error(
+            'Máy chủ chưa kích hoạt API trích xuất ô chữ (404). Hãy deploy lại bản mới kèm GEMINI_API_KEY.',
+          );
+        }
+        const rawMsg =
+          payload.error ||
+          `Không thể trích xuất ${params.pageLabel} (mã lỗi ${effectiveStatus}).`;
+        const friendlyMsg = /"code"\s*:\s*503|high demand|UNAVAILABLE/i.test(rawMsg)
+          ? 'Máy chủ AI đang quá tải tạm thời (503). Hãy thử lại sau vài giây.'
+          : rawMsg;
+
+        const err = new Error(friendlyMsg);
+        lastError = err;
+        if (
+          attempt < MAX_ATTEMPTS &&
+          isTransientStatusOrMessage(effectiveStatus, rawMsg, payload.retryable)
+        ) {
+          continue;
+        }
+        throw err;
+      }
+
+      return payload.items;
+    } catch (err) {
+      if (params.signal?.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+        throw err;
+      }
+      const errorObj =
+        err instanceof Error
+          ? err
+          : new Error(`Không thể kết nối tới máy chủ khi xử lý ${params.pageLabel}.`);
+      lastError = errorObj;
+      const isNetworkOrTransient =
+        err instanceof TypeError || isTransientStatusOrMessage(0, errorObj.message);
+      if (attempt < MAX_ATTEMPTS && isNetworkOrTransient) {
+        continue;
+      }
+      throw errorObj;
+    }
   }
 
-  return payload.items;
+  throw lastError ?? new Error(`Không thể trích xuất ${params.pageLabel}.`);
 }

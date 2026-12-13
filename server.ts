@@ -24,6 +24,8 @@ async function startServer(): Promise<void> {
   });
 
   app.post('/api/admin/extract-crossword', async (req, res) => {
+    req.setTimeout(120_000);
+    res.setTimeout(120_000);
     const result = await handleExtractCrosswordRequest({
       authorizationHeader: req.headers.authorization,
       body: (req.body ?? {}) as Record<string, unknown>,
