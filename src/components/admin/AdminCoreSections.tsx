@@ -91,15 +91,27 @@ function getModerationLabel(status: ModerationStatus | undefined): {
 export const AdminOverviewSection: React.FC<AdminSectionCommonProps> = ({
   cms,
   data,
+  adminCloud,
   sessions,
   onSelectSection,
 }) => {
-  const completedSessions = sessions.filter((s) => s.status === 'completed');
-  const avgAccuracy =
-    completedSessions.length > 0
+  const cloudCompletedAttempts = adminCloud.studentAttempts.filter(
+    (a) => a.status === 'completed',
+  );
+  const localCompletedSessions = sessions.filter((s) => s.status === 'completed');
+  const usingCloudAttempts = cloudCompletedAttempts.length > 0;
+  const totalRecordedCompleted = usingCloudAttempts
+    ? cloudCompletedAttempts.length
+    : localCompletedSessions.length;
+  const avgAccuracy = usingCloudAttempts
+    ? Math.round(
+        cloudCompletedAttempts.reduce((sum, a) => sum + a.accuracyPercent, 0) /
+          cloudCompletedAttempts.length,
+      )
+    : localCompletedSessions.length > 0
       ? Math.round(
-          completedSessions.reduce((sum, s) => sum + s.accuracyPercent, 0) /
-            completedSessions.length,
+          localCompletedSessions.reduce((sum, s) => sum + s.accuracyPercent, 0) /
+            localCompletedSessions.length,
         )
       : 0;
   const pendingModCount = Object.values(cms.moderationMap).filter(
@@ -146,12 +158,12 @@ export const AdminOverviewSection: React.FC<AdminSectionCommonProps> = ({
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <p className="text-xs font-semibold text-slate-500">Lượt làm bài ghi nhận</p>
           <p className="font-mono text-3xl font-bold text-slate-950 tabular-nums mt-1.5">
-            {completedSessions.length}
+            {totalRecordedCompleted}
           </p>
           <p className="text-xs text-slate-500 mt-1 tabular-nums">
-            {completedSessions.length > 0
-              ? `Độ chính xác trung bình: ${avgAccuracy}%`
-              : 'Chưa có lượt hoàn thành trên thiết bị này'}
+            {totalRecordedCompleted > 0
+              ? `Độ chính xác TB: ${avgAccuracy}%${usingCloudAttempts ? ' (Cloud)' : ''}`
+              : 'Chưa có lượt hoàn thành nào được ghi nhận'}
           </p>
         </div>
       </div>
@@ -163,7 +175,7 @@ export const AdminOverviewSection: React.FC<AdminSectionCommonProps> = ({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <div className="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <h2 className="font-display text-base font-bold text-slate-900">
-            Thao tác nhanh cho giáo viên
+            Thao tác nhanh cho Admin
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[

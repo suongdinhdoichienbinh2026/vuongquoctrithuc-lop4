@@ -489,3 +489,31 @@ export function saveLocalMiniGameRun(
   }
   return next;
 }
+
+export function mergeLocalMiniGameRuns(
+  incomingRuns: MiniGameRunRecord[],
+  uid?: string | null,
+): MiniGameRunRecord[] {
+  const existing = loadLocalMiniGameRuns(uid);
+  const byRunId = new Map<string, MiniGameRunRecord>();
+  for (const r of existing) {
+    byRunId.set(r.runId, r);
+  }
+  for (const r of incomingRuns) {
+    if (!byRunId.has(r.runId)) {
+      byRunId.set(r.runId, r);
+    }
+  }
+  const merged = Array.from(byRunId.values())
+    .sort((a, b) => b.completedAtIso.localeCompare(a.completedAtIso))
+    .slice(0, 60);
+
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(getScopedMiniGameRunsKey(uid), JSON.stringify(merged));
+    } catch {
+      // ignore storage quota failures
+    }
+  }
+  return merged;
+}

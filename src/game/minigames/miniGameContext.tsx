@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useAuth } from '../../firebase/authContext';
@@ -15,11 +16,13 @@ import {
   computeMiniGameResult,
   loadActiveMiniGameRun,
   loadLocalMiniGameRuns,
+  mergeLocalMiniGameRuns,
   saveActiveMiniGameRun,
   saveLocalMiniGameRun,
 } from './miniGameEngine';
 import {
   deleteMiniGameConfigInCloud,
+  fetchMyCloudMiniGameRuns,
   saveMiniGameConfigToCloud,
   subscribeAdminMiniGameConfigs,
   subscribePublishedMiniGameConfigs,
@@ -108,11 +111,34 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
     loadLocalMiniGameRuns(activeUid),
   );
 
+  const hydratedRunsUidRef = useRef<string | null>(null);
+
   // Reload isolated per-account mini-game state whenever the signed-in user changes
   useEffect(() => {
     setActiveRun(loadActiveMiniGameRun(activeUid));
     setRecentRuns(loadLocalMiniGameRuns(activeUid));
+    if (!activeUid) {
+      hydratedRunsUidRef.current = null;
+    }
   }, [activeUid]);
+
+  // One-time-per-login Cloud miniGameRuns hydration (6-hour cached, 0 reads on reload)
+  useEffect(() => {
+    if (!canAccessApp || !user || !user.emailVerified) return;
+    if (hydratedRunsUidRef.current === user.uid) return;
+    hydratedRunsUidRef.current = user.uid;
+
+    let cancelled = false;
+    void fetchMyCloudMiniGameRuns(user.uid).then((cloudRuns) => {
+      if (cancelled || cloudRuns.length === 0) return;
+      const merged = mergeLocalMiniGameRuns(cloudRuns, user.uid);
+      setRecentRuns(merged);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canAccessApp, user]);
 
   // Subscribe to published Mini Game configs for approved learners & owner
   useEffect(() => {

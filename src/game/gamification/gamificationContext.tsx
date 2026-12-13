@@ -35,6 +35,7 @@ import {
 } from './gamificationEngine';
 import {
   fetchCloudPlayerProfile,
+  fetchMyCloudXpTransactions,
   saveAchievementDefinitionToCloud,
   saveLevelDefinitionToCloud,
   saveRewardSettingsToCloud,
@@ -274,84 +275,127 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeUid]);
 
-  // One-time-per-login Cloud playerProfile hydration so Device 2 gets real XP, Stars, Level & Cosmetics
+  // One-time-per-login Cloud playerProfile + milestone xpTransactions hydration
+  // so Device 2 restores XP, Stars, Level, Cosmetics, completed Simulations, Learning Resources & XP history
   useEffect(() => {
     if (!canAccessApp || !user || !user.emailVerified) return;
     if (hydratedProfileUidRef.current === user.uid) return;
     hydratedProfileUidRef.current = user.uid;
 
     let cancelled = false;
-    void fetchCloudPlayerProfile(user.uid).then((cloudProf) => {
-      if (cancelled || !cloudProf) return;
+    void Promise.all([
+      fetchCloudPlayerProfile(user.uid),
+      fetchMyCloudXpTransactions(user.uid),
+    ]).then(([cloudProf, cloudTxs]) => {
+      if (cancelled || (!cloudProf && cloudTxs.length === 0)) return;
       setState((prev) => {
         const localProf = prev.profile;
-        const cloudHasHigherXp = (cloudProf.totalXp ?? 0) > localProf.totalXp;
-        const mergedUnlockedCosmetics = Array.from(
-          new Set([
-            ...localProf.unlockedCosmeticIds,
-            ...(cloudProf.unlockedCosmeticIds ?? []),
-          ]),
+        const nextProfile = cloudProf
+          ? (() => {
+              const cloudHasHigherXp = (cloudProf.totalXp ?? 0) > localProf.totalXp;
+              const mergedUnlockedCosmetics = Array.from(
+                new Set([
+                  ...localProf.unlockedCosmeticIds,
+                  ...(cloudProf.unlockedCosmeticIds ?? []),
+                ]),
+              );
+              const mergedKingdoms = Array.from(
+                new Set([
+                  ...localProf.exploredKingdomIds,
+                  ...(cloudProf.exploredKingdomIds ?? []),
+                ]),
+              );
+              const mergedDates = Array.from(
+                new Set([
+                  ...localProf.activeStudyDates,
+                  ...(cloudProf.activeStudyDates ?? []),
+                ]),
+              ).sort();
+
+              return {
+                ...localProf,
+                userId: user.uid,
+                displayName:
+                  cloudHasHigherXp && cloudProf.displayName
+                    ? cloudProf.displayName
+                    : localProf.displayName,
+                equippedOutfit:
+                  cloudHasHigherXp && cloudProf.equippedOutfit
+                    ? cloudProf.equippedOutfit
+                    : localProf.equippedOutfit,
+                equippedAccessory:
+                  cloudHasHigherXp && cloudProf.equippedAccessory !== undefined
+                    ? cloudProf.equippedAccessory
+                    : localProf.equippedAccessory,
+                equippedPet:
+                  cloudHasHigherXp && cloudProf.equippedPet !== undefined
+                    ? cloudProf.equippedPet
+                    : localProf.equippedPet,
+                unlockedCosmeticIds: mergedUnlockedCosmetics,
+                totalXp: Math.max(localProf.totalXp, cloudProf.totalXp ?? 0),
+                totalStarsEarned: Math.max(
+                  localProf.totalStarsEarned,
+                  cloudProf.totalStarsEarned ?? 0,
+                ),
+                starsSpent: Math.max(localProf.starsSpent, cloudProf.starsSpent ?? 0),
+                highestCelebratedLevel: Math.max(
+                  localProf.highestCelebratedLevel,
+                  cloudProf.highestCelebratedLevel ?? 1,
+                ),
+                mathLabInteractions: Math.max(
+                  localProf.mathLabInteractions,
+                  cloudProf.mathLabInteractions ?? 0,
+                ),
+                simulationInteractions: Math.max(
+                  localProf.simulationInteractions,
+                  cloudProf.simulationInteractions ?? 0,
+                ),
+                exploredKingdomIds: mergedKingdoms,
+                activeStudyDates: mergedDates.slice(-90),
+                retriedWrongCount: Math.max(
+                  localProf.retriedWrongCount,
+                  cloudProf.retriedWrongCount ?? 0,
+                ),
+              };
+            })()
+          : { ...localProf, userId: user.uid };
+
+        // Merge cloud milestone transactions & rewardEvents without re-adding XP
+        const mergedTxByEvent = new Map(
+          prev.transactions.map((tx) => [sanitizeRewardEventId(tx.eventId), tx]),
         );
-        const mergedKingdoms = Array.from(
-          new Set([
-            ...localProf.exploredKingdomIds,
-            ...(cloudProf.exploredKingdomIds ?? []),
-          ]),
-        );
-        const mergedDates = Array.from(
-          new Set([
-            ...localProf.activeStudyDates,
-            ...(cloudProf.activeStudyDates ?? []),
-          ]),
-        ).sort();
+        const mergedRewardEvents = { ...prev.rewardEvents };
+
+        for (const tx of cloudTxs) {
+          const safeEventId = sanitizeRewardEventId(tx.eventId);
+          if (!mergedTxByEvent.has(safeEventId)) {
+            mergedTxByEvent.set(safeEventId, tx);
+          }
+          if (!mergedRewardEvents[safeEventId]) {
+            mergedRewardEvents[safeEventId] = {
+              id: tx.id,
+              eventId: safeEventId,
+              userId: user.uid,
+              type: tx.type,
+              status: 'granted',
+              xpDelta: tx.xpDelta,
+              starDelta: tx.starDelta,
+              duplicateAttempts: 0,
+              createdAtIso: tx.createdAtIso,
+              lastAttemptAtIso: tx.createdAtIso,
+            };
+          }
+        }
+
+        const mergedTransactions = Array.from(mergedTxByEvent.values())
+          .sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso))
+          .slice(0, 250);
 
         const nextState: LocalGamificationState = {
           ...prev,
-          profile: {
-            ...localProf,
-            userId: user.uid,
-            displayName:
-              cloudHasHigherXp && cloudProf.displayName
-                ? cloudProf.displayName
-                : localProf.displayName,
-            equippedOutfit:
-              cloudHasHigherXp && cloudProf.equippedOutfit
-                ? cloudProf.equippedOutfit
-                : localProf.equippedOutfit,
-            equippedAccessory:
-              cloudHasHigherXp && cloudProf.equippedAccessory !== undefined
-                ? cloudProf.equippedAccessory
-                : localProf.equippedAccessory,
-            equippedPet:
-              cloudHasHigherXp && cloudProf.equippedPet !== undefined
-                ? cloudProf.equippedPet
-                : localProf.equippedPet,
-            unlockedCosmeticIds: mergedUnlockedCosmetics,
-            totalXp: Math.max(localProf.totalXp, cloudProf.totalXp ?? 0),
-            totalStarsEarned: Math.max(
-              localProf.totalStarsEarned,
-              cloudProf.totalStarsEarned ?? 0,
-            ),
-            starsSpent: Math.max(localProf.starsSpent, cloudProf.starsSpent ?? 0),
-            highestCelebratedLevel: Math.max(
-              localProf.highestCelebratedLevel,
-              cloudProf.highestCelebratedLevel ?? 1,
-            ),
-            mathLabInteractions: Math.max(
-              localProf.mathLabInteractions,
-              cloudProf.mathLabInteractions ?? 0,
-            ),
-            simulationInteractions: Math.max(
-              localProf.simulationInteractions,
-              cloudProf.simulationInteractions ?? 0,
-            ),
-            exploredKingdomIds: mergedKingdoms,
-            activeStudyDates: mergedDates.slice(-90),
-            retriedWrongCount: Math.max(
-              localProf.retriedWrongCount,
-              cloudProf.retriedWrongCount ?? 0,
-            ),
-          },
+          profile: nextProfile,
+          transactions: mergedTransactions,
+          rewardEvents: mergedRewardEvents,
         };
         const reconciled = reconcileGamificationState(nextState, levelDefinitions).state;
         stateRef.current = reconciled;

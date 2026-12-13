@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  BarChart3,
   Calendar,
   CheckCircle2,
   Clock,
@@ -22,6 +23,10 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import {
+  AdminStudentProgressModal,
+  AdminStudentProgressTarget,
+} from './AdminStudentProgressModal';
 import {
   DeviceLimitNoticeCard,
   SessionKickedNoticeCard,
@@ -180,6 +185,8 @@ export const AdminStudentsSection: React.FC = () => {
     failed: string[];
   } | null>(null);
   const [bulkModalError, setBulkModalError] = useState<string | null>(null);
+  const [progressModalTarget, setProgressModalTarget] =
+    useState<AdminStudentProgressTarget | null>(null);
 
   const firebaseInfo = useMemo(() => getFirebaseProjectInfo(), []);
   const firebaseConsoleDataUrl = `https://console.firebase.google.com/project/${firebaseInfo.projectId}/firestore/databases/${firebaseInfo.databaseId}/data`;
@@ -1451,6 +1458,25 @@ export const AdminStudentsSection: React.FC = () => {
                                 ? 'Mở khóa & Gửi email'
                                 : 'Duyệt (1 năm) & Gửi email'}
                             </span>
+                          </button>
+                        )}
+
+                        {student && student.uid && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() =>
+                              setProgressModalTarget({
+                                uid: student.uid,
+                                studentName: student.studentName,
+                                email: student.email,
+                                className: student.className,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-800 text-xs font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            <BarChart3 className="w-3.5 h-3.5" />
+                            <span>Xem tiến độ</span>
                           </button>
                         )}
 
@@ -2789,6 +2815,12 @@ export const AdminStudentsSection: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Quota-optimal On-Demand Student Progress Detail Modal */}
+      <AdminStudentProgressModal
+        target={progressModalTarget}
+        onClose={() => setProgressModalTarget(null)}
+      />
     </div>
   );
 };

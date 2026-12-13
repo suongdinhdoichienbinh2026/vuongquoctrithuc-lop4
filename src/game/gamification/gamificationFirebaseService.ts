@@ -389,6 +389,63 @@ export async function saveAchievementDefinitionToCloud(
   }
 }
 
+function getMyXpTransactionsCacheKey(uid: string): string {
+  return `vqtt_cache_my_xp_txs_v1_${sanitizeRewardEventId(uid)}`;
+}
+
+/**
+ * Quota-safe cached loader for the signed-in student's milestone xpTransactions
+ * (simulations, learning resources, mini-games, quests, completed sessions).
+ * Restores completed simulations, learning resources & XP ledger on Device 2 with
+ * 1 bounded query per 6 hours (0 reads on reloads).
+ */
+export async function fetchMyCloudXpTransactions(
+  uid: string,
+): Promise<XpTransactionRecord[]> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified || user.uid !== uid) return [];
+
+  const cacheKey = getMyXpTransactionsCacheKey(uid);
+  const cached = readGamificationCache<XpTransactionRecord[]>(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const q = query(
+      collection(db, GAMIFICATION_COLLECTIONS.xpTransactions),
+      where('userId', '==', uid),
+      limit(120),
+    );
+    const snap = await getDocs(q);
+    trackFirestoreRead('quests_games', Math.max(1, snap.size));
+
+    const list: XpTransactionRecord[] = snap.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          eventId: String(data.eventId ?? d.id),
+          userId: String(data.userId ?? uid),
+          type: data.type ?? 'first_time_correct',
+          xpDelta: Number(data.xpDelta ?? 0),
+          starDelta: Number(data.starDelta ?? 0),
+          reason: String(data.reason ?? ''),
+          sourceId: typeof data.sourceId === 'string' ? data.sourceId : undefined,
+          subjectId: typeof data.subjectId === 'string' ? data.subjectId : undefined,
+          adminNote: typeof data.adminNote === 'string' ? data.adminNote : undefined,
+          actorEmail: typeof data.actorEmail === 'string' ? data.actorEmail : undefined,
+          createdAtIso: tsToIso(data.createdAt),
+        };
+      })
+      .sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso));
+
+    writeGamificationCache(cacheKey, list);
+    return list;
+  } catch (err) {
+    console.warn('My xpTransactions cloud fetch skipped:', err);
+    return [];
+  }
+}
+
 /**
  * Authenticated sync: append-only create for milestone XpTransaction & RewardEvent (doc ID = eventId).
  * Caller should invoke syncPlayerProfileToCloud ONCE per batch rather than per transaction.
@@ -425,6 +482,18 @@ export async function syncGamificationTransactionToCloud(
       if (tx.actorEmail) txDoc.actorEmail = tx.actorEmail.slice(0, 160);
       await setDoc(txRef, txDoc);
       trackFirestoreWrite('quests_games', 1);
+    }
+
+    // Update local per-UID xpTransactions cache in-place so reloads cost 0 reads
+    const cacheKey = getMyXpTransactionsCacheKey(user.uid);
+    const cachedTxs = readGamificationCache<XpTransactionRecord[]>(cacheKey);
+    if (cachedTxs) {
+      const normalizedEventId = sanitizeRewardEventId(tx.eventId);
+      const next = [
+        { ...tx, id: safeEventId, eventId: normalizedEventId, userId: user.uid },
+        ...cachedTxs.filter((item) => item.eventId !== normalizedEventId && item.eventId !== tx.eventId),
+      ].slice(0, 120);
+      writeGamificationCache(cacheKey, next);
     }
 
     const existingEvt = await getDoc(evtRef);

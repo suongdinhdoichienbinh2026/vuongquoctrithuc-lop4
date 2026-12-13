@@ -287,6 +287,97 @@ export async function deleteMiniGameConfigInCloud(configId: string): Promise<voi
   }
 }
 
+function getMyMiniGameRunsCacheKey(uid: string): string {
+  return `vqtt_cache_my_minigame_runs_v1_${sanitizeRewardEventId(uid)}`;
+}
+
+function readMyMiniGameRunsCache(uid: string): MiniGameRunRecord[] | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(getMyMiniGameRunsCacheKey(uid));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { fetchedAtMs: number; data: MiniGameRunRecord[] };
+    if (
+      parsed &&
+      Array.isArray(parsed.data) &&
+      typeof parsed.fetchedAtMs === 'number' &&
+      Date.now() - parsed.fetchedAtMs < MINIGAME_CACHE_TTL_MS
+    ) {
+      return parsed.data;
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
+function writeMyMiniGameRunsCache(uid: string, runs: MiniGameRunRecord[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      getMyMiniGameRunsCacheKey(uid),
+      JSON.stringify({ fetchedAtMs: Date.now(), data: runs.slice(0, 40) }),
+    );
+  } catch {
+    // Ignore
+  }
+}
+
+/**
+ * Quota-safe cached loader for the signed-in student's Mini Game runs (1 bounded query per 6 hours).
+ */
+export async function fetchMyCloudMiniGameRuns(
+  uid: string,
+): Promise<MiniGameRunRecord[]> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified || user.uid !== uid) return [];
+
+  const cached = readMyMiniGameRunsCache(uid);
+  if (cached) return cached;
+
+  try {
+    const q = query(
+      collection(db, MINIGAME_COLLECTIONS.runs),
+      where('userId', '==', uid),
+      limit(30),
+    );
+    const snap = await getDocs(q);
+    trackFirestoreRead('quests_games', Math.max(1, snap.size));
+
+    const list: MiniGameRunRecord[] = snap.docs
+      .map((d) => {
+        const data = d.data() as Record<string, unknown>;
+        return {
+          id: String(data.id ?? d.id),
+          runId: String(data.runId ?? d.id),
+          userId: String(data.userId ?? uid),
+          gameTemplateId:
+            (data.gameTemplateId as LiveMiniGameTemplateId) ?? 'racing_knowledge',
+          configId: typeof data.configId === 'string' ? data.configId : undefined,
+          subjectId: String(data.subjectId ?? 'toan'),
+          title: String(data.title ?? ''),
+          gameScore: Number(data.gameScore ?? 0),
+          correctCount: Number(data.correctCount ?? 0),
+          wrongCount: Number(data.wrongCount ?? 0),
+          totalCount: Number(data.totalCount ?? 1),
+          knowledgeAccuracyPercent: Number(data.knowledgeAccuracyPercent ?? 0),
+          achievedVictory: Boolean(data.achievedVictory ?? false),
+          xpAwarded: Number(data.xpAwarded ?? 0),
+          starsAwarded: Number(data.starsAwarded ?? 0),
+          elapsedSeconds: Number(data.elapsedSeconds ?? 0),
+          completedAtIso: tsToIso(data.createdAt),
+        };
+      })
+      .sort((a, b) => b.completedAtIso.localeCompare(a.completedAtIso));
+
+    writeMyMiniGameRunsCache(uid, list);
+    return list;
+  } catch (err) {
+    console.warn('My miniGameRuns cloud fetch skipped:', err);
+    return [];
+  }
+}
+
 /**
  * Append-only sync of a completed Mini Game run for authenticated learners.
  */
@@ -329,6 +420,16 @@ export async function syncMiniGameRunToCloud(run: MiniGameRunRecord): Promise<vo
     if (!existing.exists()) {
       await setDoc(docRef, payload);
       trackFirestoreWrite('quests_games', 1);
+    }
+
+    // Update per-UID cache in-place so reloads cost 0 reads
+    const cachedRuns = readMyMiniGameRunsCache(user.uid);
+    if (cachedRuns) {
+      const next = [
+        { ...run, id: safeDocId, userId: user.uid },
+        ...cachedRuns.filter((item) => item.runId !== run.runId),
+      ];
+      writeMyMiniGameRunsCache(user.uid, next);
     }
   } catch (err) {
     console.warn('MiniGameRun cloud sync warning (local backup kept):', err);
