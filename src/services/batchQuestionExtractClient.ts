@@ -353,6 +353,162 @@ export async function compressDataUrlForQuestion(rawDataUrl: string): Promise<st
   }
 }
 
+export async function readAndCompressImageBlob(blob: Blob | null): Promise<string | null> {
+  if (!blob) return null;
+  const raw = await new Promise<string>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(blob);
+  });
+  if (!raw || !raw.startsWith('data:image/')) return null;
+  return (await compressDataUrlForQuestion(raw)) ?? raw;
+}
+
+function extractImgSrcFromHtmlSnippet(html: string): string | null {
+  if (!html || !/<img\b/i.test(html)) return null;
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const img = doc.querySelector('img');
+    const src = img?.getAttribute('src')?.trim() ?? '';
+    if (src.startsWith('data:image/') || /^https?:\/\//i.test(src)) {
+      return src;
+    }
+  } catch {
+    // Ignore malformed HTML fragments
+  }
+  return null;
+}
+
+/**
+ * Synchronous check used inside React onPaste handlers so preventDefault/stopPropagation
+ * only run when the clipboard actually holds an image (leaving normal text paste untouched).
+ */
+export function clipboardDataHasImage(data: DataTransfer | null | undefined): boolean {
+  if (!data) return false;
+  if (data.items) {
+    for (let i = 0; i < data.items.length; i += 1) {
+      const item = data.items[i];
+      if (item.type && item.type.startsWith('image/')) return true;
+    }
+  }
+  if (data.files) {
+    for (let i = 0; i < data.files.length; i += 1) {
+      const file = data.files[i];
+      if (file.type && file.type.startsWith('image/')) return true;
+    }
+  }
+  const plain = data.getData('text/plain')?.trim() ?? '';
+  if (!plain) {
+    const html = data.getData('text/html') ?? '';
+    if (extractImgSrcFromHtmlSnippet(html)) return true;
+  }
+  return false;
+}
+
+/**
+ * Extracts and compresses an image pasted via Ctrl+V / Cmd+V from screenshots,
+ * Word, browser "Copy Image", or local file clipboard.
+ */
+export async function extractImageDataUrlFromClipboardData(
+  data: DataTransfer | null | undefined,
+): Promise<string | null> {
+  if (!data) return null;
+
+  if (data.items) {
+    for (let i = 0; i < data.items.length; i += 1) {
+      const item = data.items[i];
+      if (item.type && item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        const compressed = await readAndCompressImageBlob(file);
+        if (compressed) return compressed;
+      }
+    }
+  }
+
+  if (data.files) {
+    for (let i = 0; i < data.files.length; i += 1) {
+      const file = data.files[i];
+      if (file.type && file.type.startsWith('image/')) {
+        const compressed = await readAndCompressImageBlob(file);
+        if (compressed) return compressed;
+      }
+    }
+  }
+
+  const plain = data.getData('text/plain')?.trim() ?? '';
+  if (!plain) {
+    const html = data.getData('text/html') ?? '';
+    const src = extractImgSrcFromHtmlSnippet(html);
+    if (src) {
+      if (src.startsWith('data:image/')) {
+        return (await compressDataUrlForQuestion(src)) ?? src;
+      }
+      return src;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Reads an image directly from the OS clipboard when Admin clicks the "Dán ảnh" button.
+ * Gracefully falls back with a Vietnamese hint if browser/iframe policy blocks navigator.clipboard.read().
+ */
+export async function readImageDataUrlFromClipboard(): Promise<{
+  dataUrl?: string;
+  error?: string;
+}> {
+  if (
+    typeof navigator === 'undefined' ||
+    !navigator.clipboard ||
+    typeof navigator.clipboard.read !== 'function'
+  ) {
+    return {
+      error:
+        'Trình duyệt không hỗ trợ đọc ảnh bằng nút bấm — hãy bấm vào khung ảnh rồi nhấn trực tiếp Ctrl+V (hoặc Cmd+V).',
+    };
+  }
+
+  try {
+    const clipboardItems = await navigator.clipboard.read();
+    for (const item of clipboardItems) {
+      const imageType = item.types.find((t) => t.startsWith('image/'));
+      if (imageType) {
+        const blob = await item.getType(imageType);
+        const compressed = await readAndCompressImageBlob(blob);
+        if (compressed) return { dataUrl: compressed };
+      }
+    }
+
+    for (const item of clipboardItems) {
+      if (item.types.includes('text/html')) {
+        const htmlBlob = await item.getType('text/html');
+        const htmlText = await htmlBlob.text();
+        const src = extractImgSrcFromHtmlSnippet(htmlText);
+        if (src) {
+          if (src.startsWith('data:image/')) {
+            return { dataUrl: (await compressDataUrlForQuestion(src)) ?? src };
+          }
+          return { dataUrl: src };
+        }
+      }
+    }
+
+    return {
+      error:
+        'Bộ nhớ tạm hiện chưa có hình ảnh. Hãy sao chép ảnh (Ctrl+C / chụp màn hình) trước rồi dán.',
+    };
+  } catch {
+    return {
+      error:
+        'Trình duyệt chặn nút đọc bộ nhớ tạm — bạn chỉ cần bấm vào khung ảnh rồi nhấn trực tiếp Ctrl+V (hoặc Cmd+V) để dán ảnh!',
+    };
+  }
+}
+
+
 /**
  * Crops a normalized [ymin, xmin, ymax, xmax] (0..1000) illustration box out of a rendered
  * PDF page or uploaded worksheet photo into a crisp, compact JPEG data URL.

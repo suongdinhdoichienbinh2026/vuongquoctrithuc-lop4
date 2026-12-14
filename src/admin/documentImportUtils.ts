@@ -20,6 +20,7 @@ import {
   SubjectMeta,
   TopicMeta,
 } from '../types/curriculum';
+import { compressDataUrlForQuestion } from '../services/batchQuestionExtractClient';
 
 // Configure local bundled PDF.js worker (zero external CDN dependency)
 if (typeof pdfWorkerUrl === 'string' && pdfWorkerUrl.length > 0) {
@@ -114,20 +115,229 @@ function matchByIdOrTitle<T extends { id: string; title: string }>(
   });
 }
 
+type PdfMatrix = [number, number, number, number, number, number];
+
+function multiplyPdfMatrices(m1: PdfMatrix, m2: PdfMatrix): PdfMatrix {
+  return [
+    m1[0] * m2[0] + m1[2] * m2[1],
+    m1[1] * m2[0] + m1[3] * m2[1],
+    m1[0] * m2[2] + m1[2] * m2[3],
+    m1[1] * m2[2] + m1[3] * m2[3],
+    m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+    m1[1] * m2[4] + m1[3] * m2[5] + m1[5],
+  ];
+}
+
+function transformPdfPoint(m: PdfMatrix, x: number, y: number): [number, number] {
+  return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+}
+
+interface DetectedPdfImageRect {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+async function extractEmbeddedImagesFromPdfPage(
+  page: Awaited<ReturnType<pdfjsLib.PDFDocumentProxy['getPage']>>,
+  pageNum: number,
+): Promise<Array<{ refId: string; dataUrl: string; x: number; y: number }>> {
+  const results: Array<{ refId: string; dataUrl: string; x: number; y: number }> = [];
+  if (typeof document === 'undefined') return results;
+
+  try {
+    const opList = await page.getOperatorList();
+    const OPS = pdfjsLib.OPS;
+    const baseViewport = page.getViewport({ scale: 1 });
+    const pageW = Math.max(1, baseViewport.width);
+    const pageH = Math.max(1, baseViewport.height);
+    const pageArea = pageW * pageH;
+
+    let ctm: PdfMatrix = [1, 0, 0, 1, 0, 0];
+    const stack: PdfMatrix[] = [];
+    const rawRects: DetectedPdfImageRect[] = [];
+
+    for (let i = 0; i < opList.fnArray.length; i += 1) {
+      const fn = opList.fnArray[i];
+      const args = opList.argsArray[i];
+      if (fn === OPS.save) {
+        stack.push([...ctm]);
+      } else if (fn === OPS.restore) {
+        ctm = stack.pop() ?? [1, 0, 0, 1, 0, 0];
+      } else if (fn === OPS.transform && Array.isArray(args) && args.length >= 6) {
+        const nextM: PdfMatrix = [
+          Number(args[0]) || 0,
+          Number(args[1]) || 0,
+          Number(args[2]) || 0,
+          Number(args[3]) || 0,
+          Number(args[4]) || 0,
+          Number(args[5]) || 0,
+        ];
+        ctm = multiplyPdfMatrices(ctm, nextM);
+      } else if (
+        fn === OPS.paintImageXObject ||
+        fn === OPS.paintInlineImageXObject ||
+        fn === OPS.paintImageXObjectRepeat
+      ) {
+        const corners = [
+          transformPdfPoint(ctm, 0, 0),
+          transformPdfPoint(ctm, 1, 0),
+          transformPdfPoint(ctm, 0, 1),
+          transformPdfPoint(ctm, 1, 1),
+        ];
+        const xs = corners.map((c) => c[0]);
+        const ys = corners.map((c) => c[1]);
+        const minX = Math.min(...xs);
+        const maxX = Math.max(...xs);
+        const minY = Math.min(...ys);
+        const maxY = Math.max(...ys);
+        const w = maxX - minX;
+        const h = maxY - minY;
+        const area = w * h;
+
+        // Ignore tiny bullets/lines (< 26pt) and full-page scanned backgrounds (> 90% of page)
+        if (w >= 26 && h >= 26 && area < pageArea * 0.9) {
+          rawRects.push({ minX, minY, maxX, maxY });
+        }
+      }
+    }
+
+    if (rawRects.length === 0) return results;
+
+    // Deduplicate overlapping image paint calls (e.g. image + soft mask painted at identical coordinates)
+    const uniqueRects: DetectedPdfImageRect[] = [];
+    for (const rect of rawRects) {
+      const dup = uniqueRects.some(
+        (u) =>
+          Math.abs(u.minX - rect.minX) < 6 &&
+          Math.abs(u.minY - rect.minY) < 6 &&
+          Math.abs(u.maxX - rect.maxX) < 6 &&
+          Math.abs(u.maxY - rect.maxY) < 6,
+      );
+      if (!dup) uniqueRects.push(rect);
+    }
+
+    // Render the page once at crisp scale (clamped to <= 1700px) and crop each exact image rectangle
+    const scale = Math.min(2, 1700 / Math.max(pageW, pageH));
+    const renderViewport = page.getViewport({ scale });
+    const pageCanvas = document.createElement('canvas');
+    pageCanvas.width = Math.max(1, Math.round(renderViewport.width));
+    pageCanvas.height = Math.max(1, Math.round(renderViewport.height));
+    const pageCtx = pageCanvas.getContext('2d');
+    if (!pageCtx) return results;
+
+    pageCtx.fillStyle = '#FFFFFF';
+    pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+    await page.render({ canvasContext: pageCtx, viewport: renderViewport, canvas: pageCanvas }).promise;
+
+    let imgIdx = 0;
+    const vpMatrix = renderViewport.transform as PdfMatrix;
+    for (const rect of uniqueRects) {
+      const [vx1, vy1] = transformPdfPoint(vpMatrix, rect.minX, rect.minY);
+      const [vx2, vy2] = transformPdfPoint(vpMatrix, rect.maxX, rect.maxY);
+      const pad = 4;
+      const sx = Math.max(0, Math.floor(Math.min(vx1, vx2)) - pad);
+      const sy = Math.max(0, Math.floor(Math.min(vy1, vy2)) - pad);
+      const ex = Math.min(pageCanvas.width, Math.ceil(Math.max(vx1, vx2)) + pad);
+      const ey = Math.min(pageCanvas.height, Math.ceil(Math.max(vy1, vy2)) + pad);
+      const cw = ex - sx;
+      const ch = ey - sy;
+      if (cw < 24 || ch < 24) continue;
+
+      const cropCanvas = document.createElement('canvas');
+      cropCanvas.width = cw;
+      cropCanvas.height = ch;
+      const cropCtx = cropCanvas.getContext('2d');
+      if (!cropCtx) continue;
+      cropCtx.fillStyle = '#FFFFFF';
+      cropCtx.fillRect(0, 0, cw, ch);
+      cropCtx.drawImage(pageCanvas, sx, sy, cw, ch, 0, 0, cw, ch);
+
+      const compressed = await compressDataUrlForQuestion(cropCanvas.toDataURL('image/png'));
+      if (compressed) {
+        imgIdx += 1;
+        results.push({
+          refId: `PDF_IMG_${pageNum}_${imgIdx}`,
+          dataUrl: compressed,
+          x: rect.minX,
+          // Use the visual midpoint Y so images next to or just below a question stay attached to it
+          y: (rect.minY + rect.maxY) / 2,
+        });
+      }
+    }
+  } catch {
+    // Non-fatal: still return extracted text even if a PDF page uses unsupported image streams
+  }
+
+  return results;
+}
+
 /**
- * Extracts readable plain text from .docx (Word), .pdf (PDF), or .txt/.md files in the browser.
+ * Extracts readable plain text AND embedded illustrations from .docx (Word), .pdf (PDF),
+ * or .txt/.md files directly in the browser, inserting [HÌNH_ẢNH: REF_ID] placeholders
+ * in-place so parseStructuredQuestions attaches each image to the right question/option.
  */
 export async function extractTextFromUploadedFile(
   file: File,
-): Promise<{ text: string; formatLabel: string }> {
+): Promise<{
+  text: string;
+  formatLabel: string;
+  imageMap: Record<string, string>;
+  imageCount: number;
+}> {
   const lower = file.name.toLowerCase();
+  const imageMap: Record<string, string> = {};
 
   if (lower.endsWith('.docx')) {
     const arrayBuffer = await file.arrayBuffer();
-    const res = await mammoth.extractRawText({ arrayBuffer });
+    let extractedText = '';
+    try {
+      const htmlRes = await mammoth.convertToHtml({ arrayBuffer });
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlRes.value || '', 'text/html');
+      const imgElements = Array.from(doc.querySelectorAll('img'));
+      let imgCounter = 0;
+
+      for (const imgEl of imgElements) {
+        const src = imgEl.getAttribute('src') || '';
+        if (src.startsWith('data:image/')) {
+          const compressed = await compressDataUrlForQuestion(src);
+          if (compressed) {
+            imgCounter += 1;
+            const refId = `DOCX_IMG_${imgCounter}`;
+            imageMap[refId] = compressed;
+            const markerNode = doc.createTextNode(` [HÌNH_ẢNH: ${refId}] `);
+            imgEl.replaceWith(markerNode);
+            continue;
+          }
+        }
+        imgEl.remove();
+      }
+
+      doc.querySelectorAll('p, div, li, tr, h1, h2, h3, h4, h5, h6, br').forEach((el) => {
+        if (el.tagName === 'BR') {
+          el.replaceWith(doc.createTextNode('\n'));
+        } else {
+          el.appendChild(doc.createTextNode('\n'));
+        }
+      });
+      extractedText = (doc.body.textContent ?? '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    } catch {
+      const res = await mammoth.extractRawText({ arrayBuffer });
+      extractedText = (res.value || '').replace(/\r\n/g, '\n').trim();
+    }
+
+    const imageCount = Object.keys(imageMap).length;
     return {
-      text: (res.value || '').replace(/\r\n/g, '\n').trim(),
-      formatLabel: 'Word (.docx)',
+      text: extractedText,
+      formatLabel:
+        imageCount > 0 ? `Word (.docx) · ${imageCount} hình ảnh` : 'Word (.docx)',
+      imageMap,
+      imageCount,
     };
   }
 
@@ -164,6 +374,16 @@ export async function extractTextFromUploadedFile(
         targetLine.items.push({ x, str: text });
       }
 
+      // Extract embedded raster images on this PDF page and interleave them at their exact Y positions
+      const pageImages = await extractEmbeddedImagesFromPdfPage(page, p);
+      for (const pImg of pageImages) {
+        imageMap[pImg.refId] = pImg.dataUrl;
+        linesByY.push({
+          y: pImg.y,
+          items: [{ x: pImg.x, str: `[HÌNH_ẢNH: ${pImg.refId}]` }],
+        });
+      }
+
       linesByY.sort((a, b) => b.y - a.y);
       const pageLines = linesByY.map((line) =>
         line.items
@@ -176,9 +396,15 @@ export async function extractTextFromUploadedFile(
       pageTexts.push(pageLines.join('\n'));
     }
 
+    const imageCount = Object.keys(imageMap).length;
     return {
       text: pageTexts.join('\n\n').trim(),
-      formatLabel: `PDF (${pdf.numPages} trang)`,
+      formatLabel:
+        imageCount > 0
+          ? `PDF (${pdf.numPages} trang · ${imageCount} hình ảnh)`
+          : `PDF (${pdf.numPages} trang)`,
+      imageMap,
+      imageCount,
     };
   }
 
@@ -186,6 +412,8 @@ export async function extractTextFromUploadedFile(
   return {
     text: plain.replace(/\r\n/g, '\n').trim(),
     formatLabel: 'Văn bản (.txt)',
+    imageMap,
+    imageCount: 0,
   };
 }
 
@@ -222,6 +450,8 @@ export function parseStructuredQuestions(
     sourceFileName?: string;
     /** If true and no explicit exam heading/line exists, infer an exam set from sourceFileName */
     autoInferExamFromFileName?: boolean;
+    /** Map of [HÌNH_ẢNH: REF_ID] placeholders extracted from Word (.docx) or PDF (.pdf) */
+    imageMap?: Record<string, string>;
   },
 ): ParsedImportResult {
   const warnings: string[] = [];
@@ -481,6 +711,51 @@ export function parseStructuredQuestions(
     blocks.push(current);
   }
 
+  // Coalesce orphaned image-only blocks or blank-line-separated option/answer continuations
+  // back into their owning question block (very common in Word .docx & PDF exports).
+  const isImageOnlyBlock = (blk: string[]) =>
+    blk.length > 0 &&
+    blk.every((l) => l.replace(/\[HÌNH_ẢNH:\s*[A-Z0-9_]+\s*\]/gi, '').trim() === '');
+  const isQuestionContinuationBlock = (blk: string[]) =>
+    blk.length > 0 &&
+    !isQuestionStart(blk[0]) &&
+    (isImageOnlyBlock(blk) ||
+      /^(\*)?\s*[A-D]\s*[.)]\s*/i.test(blk[0]) ||
+      /^(?:Ý\s*)?[a-d][).:]\s*.+\[(Đúng|Dung|Đ|Sai|S)\]\s*$/i.test(blk[0]) ||
+      /^(?:Đáp\s*án|Đáp\s*án\s*mẫu|Hướng\s*dẫn\s*chấm|Gợi\s*ý\s*[1-3]|Lời\s*giải|Giải|Chú\s*thích\s*(?:ảnh|hình))\s*:/i.test(
+        blk[0],
+      ));
+
+  const mergedBlocks: string[][] = [];
+  let pendingLeadingImageLines: string[] = [];
+  for (const blk of blocks) {
+    const prev = mergedBlocks[mergedBlocks.length - 1];
+    if (
+      prev &&
+      isQuestionStart(prev[0]) &&
+      isQuestionContinuationBlock(blk)
+    ) {
+      prev.push(...blk);
+      continue;
+    }
+    if (isImageOnlyBlock(blk)) {
+      if (prev && !isExamHeadingLine(prev[0]) && !isTopicHeadingLine(prev[0])) {
+        prev.push(...blk);
+      } else {
+        pendingLeadingImageLines.push(...blk);
+      }
+      continue;
+    }
+    if (pendingLeadingImageLines.length > 0 && isQuestionStart(blk[0])) {
+      mergedBlocks.push([...blk, ...pendingLeadingImageLines]);
+      pendingLeadingImageLines = [];
+      continue;
+    }
+    mergedBlocks.push(blk);
+  }
+  blocks.length = 0;
+  blocks.push(...mergedBlocks);
+
   // Active document/section context propagated down to subsequent questions
   let sectionTopicId: string | undefined;
   let sectionLessonId: string | undefined;
@@ -595,11 +870,45 @@ export function parseStructuredQuestions(
     let step3 = '';
     let modelAnswer = '';
     let rubricGuide = '';
+    let questionImageUrl = '';
+    let questionImageCaption = '';
 
-    const rawOptions: { letter: string; text: string; starred: boolean }[] = [];
+    const imageRefRegex = /\[HÌNH_ẢNH:\s*([A-Z0-9_]+)\s*\]/gi;
+    const extractImageRefs = (textLine: string): { cleaned: string; urls: string[] } => {
+      const urls: string[] = [];
+      const cleaned = textLine
+        .replace(imageRefRegex, (_full, refId: string) => {
+          const resolved = ctx.imageMap?.[refId.trim()];
+          if (resolved) urls.push(resolved);
+          return '';
+        })
+        .replace(/\s+/g, ' ')
+        .trim();
+      return { cleaned, urls };
+    };
+
+    const rawOptions: { letter: string; text: string; starred: boolean; imageUrl?: string }[] = [];
     const rawStatements: { label: string; text: string; isTrue: boolean }[] = [];
 
     for (const line of lines) {
+      if (/^(?:Hình\s*ảnh|Ảnh\s*minh\s*họa|Ảnh)\s*:/i.test(line)) {
+        const val = line.replace(/^(?:Hình\s*ảnh|Ảnh\s*minh\s*họa|Ảnh)\s*:\s*/i, '').trim();
+        const { urls } = extractImageRefs(val);
+        if (urls[0]) {
+          questionImageUrl = urls[0];
+        } else if (ctx.imageMap?.[val]) {
+          questionImageUrl = ctx.imageMap[val];
+        } else if (/^(https?:\/\/|data:image\/|\/)/i.test(val)) {
+          questionImageUrl = val;
+        }
+        continue;
+      }
+
+      if (/^Chú\s*thích\s*(?:ảnh|hình)\s*:/i.test(line)) {
+        questionImageCaption = line.replace(/^Chú\s*thích\s*(?:ảnh|hình)\s*:\s*/i, '').trim();
+        continue;
+      }
+
       if (/^(?:Chuyên\s*đề|Chủ\s*đề|Chương)\s*:/i.test(line)) {
         const val = line.replace(/^(?:Chuyên\s*đề|Chủ\s*đề|Chương)\s*:\s*/i, '').trim();
         const resolved = resolveOrCreateTopic(val, blockIdx + 1);
@@ -695,26 +1004,49 @@ export function parseStructuredQuestions(
       const tfMatch = line.match(/^(?:Ý\s*)?([a-d])[).:]\s*(.+?)\s*\[(Đúng|Dung|Đ|Sai|S)\]\s*$/i);
       if (tfMatch) {
         const label = tfMatch[1].toLowerCase();
-        const text = tfMatch[2].trim();
+        const { cleaned, urls } = extractImageRefs(tfMatch[2].trim());
+        if (!questionImageUrl && urls[0]) questionImageUrl = urls[0];
         const flag = normalizeSearchKey(tfMatch[3]);
         const isTrue = flag === 'dung' || flag === 'd';
-        rawStatements.push({ label, text, isTrue });
+        rawStatements.push({ label, text: cleaned || tfMatch[2].trim(), isTrue });
         continue;
       }
 
-      // Multiple-choice option: "*A. ...", "A. ...*", "B) ..."
+      // Multiple-choice option: "*A. ...", "A. ...*", "B) ..." (also supports pure picture options like "A. [HÌNH_ẢNH: ...]")
       const optMatch = line.match(/^(\*)?\s*([A-D])\s*[.)]\s*(.+)$/i);
       if (optMatch) {
         const leadStar = Boolean(optMatch[1]);
         const letter = optMatch[2].toLowerCase();
-        let text = optMatch[3].trim();
-        const trailStar = text.endsWith('*');
-        if (trailStar) text = text.slice(0, -1).trim();
-        rawOptions.push({ letter, text, starred: leadStar || trailStar });
+        let rawOptText = optMatch[3].trim();
+        const trailStar = rawOptText.endsWith('*');
+        if (trailStar) rawOptText = rawOptText.slice(0, -1).trim();
+        const { cleaned, urls } = extractImageRefs(rawOptText);
+        rawOptions.push({
+          letter,
+          text: cleaned || `Hình ${letter.toUpperCase()}`,
+          starred: leadStar || trailStar,
+          ...(urls[0] ? { imageUrl: urls[0] } : {}),
+        });
         continue;
       }
 
-      promptParts.push(line);
+      // Standalone image placeholder line: attach to last picture-less option if options already started and empty, else to main question
+      const { cleaned: cleanedPromptLine, urls: lineUrls } = extractImageRefs(line);
+      if (lineUrls.length > 0 && !cleanedPromptLine) {
+        const lastOpt = rawOptions[rawOptions.length - 1];
+        if (lastOpt && !lastOpt.imageUrl && rawOptions.length > 0) {
+          lastOpt.imageUrl = lineUrls[0];
+        } else if (!questionImageUrl) {
+          questionImageUrl = lineUrls[0];
+        }
+        continue;
+      }
+      if (lineUrls.length > 0 && !questionImageUrl) {
+        questionImageUrl = lineUrls[0];
+      }
+      if (cleanedPromptLine) {
+        promptParts.push(cleanedPromptLine);
+      }
     }
 
     const prompt = sanitizePrompt(promptParts.join(' '));
@@ -752,6 +1084,12 @@ export function parseStructuredQuestions(
     }
 
     const qId = `imp_${ctx.subjectId}_${baseStamp}_${blockIdx + 1}`;
+    const imageFields = questionImageUrl
+      ? {
+          imageUrl: questionImageUrl,
+          ...(questionImageCaption ? { imageCaption: questionImageCaption } : {}),
+        }
+      : {};
 
     if (resolvedKind === 'multiple_choice') {
       if (rawOptions.length < 2) {
@@ -761,6 +1099,7 @@ export function parseStructuredQuestions(
       const options = rawOptions.map((o, idx) => ({
         id: o.letter || ['a', 'b', 'c', 'd'][idx] || `opt_${idx}`,
         text: o.text,
+        ...(o.imageUrl ? { imageUrl: o.imageUrl } : {}),
       }));
       const starredOpt = rawOptions.find((o) => o.starred);
       const correctOptionId =
@@ -784,6 +1123,7 @@ export function parseStructuredQuestions(
         difficulty: 'co_ban',
         points,
         prompt,
+        ...imageFields,
         options,
         correctOptionId,
         explanation: step3 || 'Đối chiếu với kiến thức bài học để chọn phương án chính xác.',
@@ -814,6 +1154,7 @@ export function parseStructuredQuestions(
         difficulty: 'co_ban',
         points,
         prompt,
+        ...imageFields,
         statements: rawStatements.map((s, sIdx) => ({
           id: `${qId}_st_${sIdx + 1}`,
           label: `${s.label})`,
@@ -849,6 +1190,7 @@ export function parseStructuredQuestions(
       difficulty: 'van_dung',
       points,
       prompt,
+      ...imageFields,
       minWords: 8,
       placeholder: 'Nhập câu trả lời hoặc bài làm của em vào đây...',
       criteria: [

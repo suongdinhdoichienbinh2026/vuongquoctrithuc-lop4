@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  ClipboardPaste,
   CloudUpload,
   FileText,
   Image as ImageIcon,
@@ -30,10 +31,11 @@ import {
   buildFileProgressKey,
   buildQuestionFingerprint,
   clearExtractedItemIndices,
-  compressDataUrlForQuestion,
+  clipboardDataHasImage,
   convertExtractedDraftToQuestion,
   ExtractedQuestionDraftClient,
   ExtractedQuestionTypeClient,
+  extractImageDataUrlFromClipboardData,
   extractQuestionsViaAiApi,
   extractWordOrTextWithImages,
   isPdfFile,
@@ -48,6 +50,8 @@ import {
   MAX_QUESTION_BATCH_ITEMS,
   openPdfForCrosswordBatch,
   prepareImageUrlForCloudSave,
+  readAndCompressImageBlob,
+  readImageDataUrlFromClipboard,
   renderImageFileForOcr,
   renderImageThumbnail,
   resolveQuestionDraftImages,
@@ -202,6 +206,11 @@ export const BatchQuestionImportModal: React.FC<BatchQuestionImportModalProps> =
   const [saveError, setSaveError] = useState<string | null>(null);
   const [detectedExamTitle, setDetectedExamTitle] = useState('');
   const [extractWarnings, setExtractWarnings] = useState<string[]>([]);
+  const [pasteFeedback, setPasteFeedback] = useState<{
+    localId: string;
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -1168,36 +1177,58 @@ export const BatchQuestionImportModal: React.FC<BatchQuestionImportModalProps> =
     );
   };
 
-  const handleUploadReplacementImage = async (
+  const applyImageDataUrlToItem = (
     localId: string,
-    file: File | null,
+    imageUrl: string,
     optionIndex?: number,
   ) => {
-    if (!file) return;
-    const rawDataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-      reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh vừa chọn.'));
-      reader.readAsDataURL(file);
-    }).catch(() => '');
-    if (!rawDataUrl) return;
-    const compressed = (await compressDataUrlForQuestion(rawDataUrl)) ?? rawDataUrl;
     updateItemField(localId, (prev) => {
       if (typeof optionIndex === 'number' && prev.options) {
         return {
           ...prev,
           options: prev.options.map((o, i) =>
-            i === optionIndex ? { ...o, imageUrl: compressed } : o,
+            i === optionIndex ? { ...o, imageUrl } : o,
           ),
           savedToCloud: false,
         };
       }
       return {
         ...prev,
-        imageUrl: compressed,
+        imageUrl,
         savedToCloud: false,
       };
     });
+  };
+
+  const handleUploadReplacementImage = async (
+    localId: string,
+    file: File | null,
+    optionIndex?: number,
+  ) => {
+    const compressed = await readAndCompressImageBlob(file);
+    if (!compressed) return;
+    applyImageDataUrlToItem(localId, compressed, optionIndex);
+    setPasteFeedback(null);
+  };
+
+  const handlePasteFromButton = async (
+    localId: string,
+    optionIndex?: number,
+    optionLabel?: string,
+  ) => {
+    const res = await readImageDataUrlFromClipboard();
+    if (res.dataUrl) {
+      applyImageDataUrlToItem(localId, res.dataUrl, optionIndex);
+      setPasteFeedback({
+        localId,
+        ok: true,
+        text: optionLabel
+          ? `Đã dán ảnh vào đáp án ${optionLabel} từ bộ nhớ tạm!`
+          : 'Đã dán ảnh minh họa câu hỏi từ bộ nhớ tạm!',
+      });
+    } else if (res.error) {
+      setPasteFeedback({ localId, ok: false, text: res.error });
+    }
   };
 
   const progressPercent =
@@ -2054,7 +2085,25 @@ export const BatchQuestionImportModal: React.FC<BatchQuestionImportModalProps> =
 
                           {/* Inline Editor when expanded */}
                           {isExpanded && (
-                            <div className="pl-6.5 pt-2 border-t border-slate-200/80 space-y-3 text-xs">
+                            <div
+                              className="pl-6.5 pt-2 border-t border-slate-200/80 space-y-3 text-xs"
+                              onPaste={(e) => {
+                                if (!clipboardDataHasImage(e.clipboardData)) return;
+                                e.preventDefault();
+                                void extractImageDataUrlFromClipboardData(e.clipboardData).then(
+                                  (img) => {
+                                    if (img) {
+                                      applyImageDataUrlToItem(item.localId, img);
+                                      setPasteFeedback({
+                                        localId: item.localId,
+                                        ok: true,
+                                        text: 'Đã dán ảnh minh họa câu hỏi từ bộ nhớ tạm!',
+                                      });
+                                    }
+                                  },
+                                );
+                              }}
+                            >
                               {/* Inline Subject / Topic / Lesson classification editor (all optional for topic/lesson) */}
                               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                 <label className="space-y-1">
@@ -2193,14 +2242,22 @@ export const BatchQuestionImportModal: React.FC<BatchQuestionImportModalProps> =
                                 />
                               </label>
 
-                              {/* Extracted Question Illustration Editor */}
+                              {/* Extracted Question Illustration Editor + Direct Clipboard Paste */}
                               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <span className="font-bold text-slate-700 inline-flex items-center gap-1.5">
                                     <ImageIcon className="w-3.5 h-3.5 text-violet-600" />
                                     Hình ảnh minh họa câu hỏi
                                   </span>
-                                  <div className="flex items-center gap-1.5">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => void handlePasteFromButton(item.localId)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-50 border border-violet-300 hover:bg-violet-100 text-[11px] font-bold text-violet-800 cursor-pointer"
+                                    >
+                                      <ClipboardPaste className="w-3 h-3" />
+                                      <span>Dán ảnh (Ctrl+V)</span>
+                                    </button>
                                     <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer">
                                       <Upload className="w-3 h-3" />
                                       <span>{item.imageUrl ? 'Thay ảnh' : 'Thêm ảnh'}</span>
@@ -2218,14 +2275,15 @@ export const BatchQuestionImportModal: React.FC<BatchQuestionImportModalProps> =
                                     {item.imageUrl && (
                                       <button
                                         type="button"
-                                        onClick={() =>
+                                        onClick={() => {
                                           updateItemField(item.localId, (prev) => ({
                                             ...prev,
                                             imageUrl: undefined,
                                             imageCaption: undefined,
                                             savedToCloud: false,
-                                          }))
-                                        }
+                                          }));
+                                          setPasteFeedback(null);
+                                        }}
                                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-[11px] font-bold text-rose-700 cursor-pointer"
                                       >
                                         <Trash2 className="w-3 h-3" />
@@ -2241,28 +2299,47 @@ export const BatchQuestionImportModal: React.FC<BatchQuestionImportModalProps> =
                                       alt={item.imageCaption || 'Hình ảnh câu hỏi'}
                                       className="max-h-40 max-w-full sm:max-w-[220px] object-contain rounded-lg border border-slate-200 bg-white p-1"
                                     />
-                                    <label className="flex-1 w-full space-y-1">
-                                      <span className="text-[11px] font-semibold text-slate-600">
-                                        Chú thích hình ảnh (tùy chọn)
-                                      </span>
-                                      <input
-                                        type="text"
-                                        placeholder="Ví dụ: Hình vẽ tam giác ABC, Bản đồ Việt Nam..."
-                                        value={item.imageCaption ?? ''}
-                                        onChange={(e) =>
-                                          updateItemField(item.localId, (prev) => ({
-                                            ...prev,
-                                            imageCaption: e.target.value,
-                                            savedToCloud: false,
-                                          }))
-                                        }
-                                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
-                                      />
-                                    </label>
+                                    <div className="flex-1 w-full space-y-1.5">
+                                      <label className="block space-y-1">
+                                        <span className="text-[11px] font-semibold text-slate-600">
+                                          Chú thích hình ảnh (tùy chọn)
+                                        </span>
+                                        <input
+                                          type="text"
+                                          placeholder="Ví dụ: Hình vẽ tam giác ABC, Bản đồ Việt Nam..."
+                                          value={item.imageCaption ?? ''}
+                                          onChange={(e) =>
+                                            updateItemField(item.localId, (prev) => ({
+                                              ...prev,
+                                              imageCaption: e.target.value,
+                                              savedToCloud: false,
+                                            }))
+                                          }
+                                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                                        />
+                                      </label>
+                                      <p className="text-[11px] text-slate-500">
+                                        Mẹo: Có thể copy ảnh mới rồi nhấn <strong className="text-slate-700">Ctrl+V</strong> ngay trong khung này để thay ảnh tức thì.
+                                      </p>
+                                    </div>
                                   </div>
                                 ) : (
-                                  <p className="text-[11px] text-slate-500">
-                                    Câu hỏi này chưa có hình minh họa. Bạn có thể bấm &ldquo;Thêm ảnh&rdquo; để đính kèm hình thủ công.
+                                  <div
+                                    tabIndex={0}
+                                    className="rounded-lg border border-dashed border-violet-300 bg-white/85 px-3 py-2 text-[11px] text-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-400 cursor-text"
+                                  >
+                                    Copy ảnh (hoặc chụp màn hình) rồi bấm vào đây và nhấn{' '}
+                                    <strong className="text-violet-700">Ctrl+V</strong> (hoặc bấm nút{' '}
+                                    <strong className="text-violet-700">Dán ảnh</strong> ở trên) để dán trực tiếp.
+                                  </div>
+                                )}
+                                {pasteFeedback?.localId === item.localId && (
+                                  <p
+                                    className={`text-[11px] font-semibold ${
+                                      pasteFeedback.ok ? 'text-emerald-700' : 'text-amber-700'
+                                    }`}
+                                  >
+                                    {pasteFeedback.text}
                                   </p>
                                 )}
                               </div>
@@ -2270,10 +2347,30 @@ export const BatchQuestionImportModal: React.FC<BatchQuestionImportModalProps> =
                               {item.type === 'multiple_choice' && item.options && (
                                 <div className="space-y-1.5">
                                   <span className="font-bold text-slate-700 block">
-                                    Các đáp án (chọn đáp án đúng)
+                                    Các đáp án (chọn đáp án đúng · có thể tải hoặc Ctrl+V dán ảnh trực tiếp vào từng đáp án)
                                   </span>
                                   {item.options.map((opt, optIdx) => (
-                                    <div key={opt.id} className="flex items-center gap-2">
+                                    <div
+                                      key={opt.id}
+                                      className="flex items-center gap-1.5"
+                                      onPaste={(e) => {
+                                        if (!clipboardDataHasImage(e.clipboardData)) return;
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        void extractImageDataUrlFromClipboardData(
+                                          e.clipboardData,
+                                        ).then((img) => {
+                                          if (img) {
+                                            applyImageDataUrlToItem(item.localId, img, optIdx);
+                                            setPasteFeedback({
+                                              localId: item.localId,
+                                              ok: true,
+                                              text: `Đã dán ảnh vào đáp án ${opt.id} từ bộ nhớ tạm!`,
+                                            });
+                                          }
+                                        });
+                                      }}
+                                    >
                                       <input
                                         type="radio"
                                         name={`correct_${item.localId}`}
@@ -2316,6 +2413,7 @@ export const BatchQuestionImportModal: React.FC<BatchQuestionImportModalProps> =
                                       <input
                                         type="text"
                                         value={opt.text}
+                                        placeholder={`Nội dung hoặc Ctrl+V dán ảnh đáp án ${opt.id}`}
                                         onChange={(e) =>
                                           updateItemField(item.localId, (prev) => ({
                                             ...prev,
@@ -2327,8 +2425,18 @@ export const BatchQuestionImportModal: React.FC<BatchQuestionImportModalProps> =
                                         }
                                         className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
                                       />
+                                      <button
+                                        type="button"
+                                        title={`Dán ảnh từ bộ nhớ tạm vào đáp án ${opt.id}`}
+                                        onClick={() =>
+                                          void handlePasteFromButton(item.localId, optIdx, opt.id)
+                                        }
+                                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-700 cursor-pointer shrink-0"
+                                      >
+                                        <ClipboardPaste className="w-3.5 h-3.5" />
+                                      </button>
                                       <label
-                                        title={opt.imageUrl ? 'Thay ảnh đáp án' : 'Thêm ảnh đáp án'}
+                                        title={opt.imageUrl ? 'Thay ảnh đáp án từ máy' : 'Thêm ảnh đáp án từ máy'}
                                         className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 cursor-pointer shrink-0"
                                       >
                                         <ImageIcon className="w-3.5 h-3.5" />

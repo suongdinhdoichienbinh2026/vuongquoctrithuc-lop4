@@ -19,6 +19,10 @@ import {
   Link2,
   Sparkles,
   Image as ImageIcon,
+  ChevronsLeft,
+  ChevronsRight,
+  SlidersHorizontal,
+  ClipboardPaste,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { SUBJECTS as BASE_SUBJECTS } from '../../data/subjects';
@@ -56,8 +60,19 @@ import {
   extractTextFromUploadedFile,
   parseStructuredQuestions,
 } from '../../admin/documentImportUtils';
+import {
+  clipboardDataHasImage,
+  extractImageDataUrlFromClipboardData,
+  prepareImageUrlForCloudSave,
+  readAndCompressImageBlob,
+  readImageDataUrlFromClipboard,
+} from '../../services/batchQuestionExtractClient';
 import { AdminCharts } from './AdminCharts';
 import { BatchQuestionImportModal } from './BatchQuestionImportModal';
+
+async function readAndCompressPickedImageFile(file: File | null): Promise<string | null> {
+  return readAndCompressImageBlob(file);
+}
 
 export interface AdminSectionCommonProps {
   cms: AdminCmsState;
@@ -1063,10 +1078,24 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
   const [statusFilter, setStatusFilter] = useState<'all' | 'visible' | 'hidden'>('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [jumpPageInput, setJumpPageInput] = useState('1');
   const [editingId, setEditingId] = useState<string | null>(focusedQuestionId);
   const [showAdd, setShowAdd] = useState(false);
   const [showAiBatchImport, setShowAiBatchImport] = useState(false);
   const [aiImportBanner, setAiImportBanner] = useState<string | null>(null);
+
+  // Bulk selection & bulk edit state
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [showBulkEdit, setShowBulkEdit] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [bulkSubjectId, setBulkSubjectId] = useState<string>('');
+  const [bulkTopicId, setBulkTopicId] = useState<string>('');
+  const [bulkLessonId, setBulkLessonId] = useState<string>('');
+  const [bulkExamAction, setBulkExamAction] = useState<'keep' | 'add' | 'replace' | 'clear'>('keep');
+  const [bulkExamIds, setBulkExamIds] = useState<string[]>([]);
+  const [bulkDifficulty, setBulkDifficulty] = useState<'' | 'co_ban' | 'van_dung' | 'nang_cao'>('');
+  const [bulkPoints, setBulkPoints] = useState<string>('');
+  const [bulkPublished, setBulkPublished] = useState<'keep' | 'visible' | 'hidden'>('keep');
 
   // Quick-add form state (Chuyên đề, Bài học, Bộ đề đều KHÔNG bắt buộc — có thể cập nhật sau)
   const [addKind, setAddKind] = useState<'multiple_choice' | 'essay'>('multiple_choice');
@@ -1075,6 +1104,8 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
   const [addLessonId, setAddLessonId] = useState<string>(UNASSIGNED_LESSON_ID);
   const [addExamIds, setAddExamIds] = useState<string[]>([]);
   const [addPrompt, setAddPrompt] = useState('');
+  const [addImageUrl, setAddImageUrl] = useState('');
+  const [addImageCaption, setAddImageCaption] = useState('');
   const [addPoints, setAddPoints] = useState('1');
   const [addOptA, setAddOptA] = useState('');
   const [addOptB, setAddOptB] = useState('');
@@ -1085,24 +1116,36 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
   const [addStep1, setAddStep1] = useState('');
   const [addStep2, setAddStep2] = useState('');
   const [addStep3, setAddStep3] = useState('');
+  const [isSavingNewQuestion, setIsSavingNewQuestion] = useState(false);
 
-  // Inline edit state (including full relational links & subject reassignment & MC options)
+  // Inline edit state (including full relational links, images, subject reassignment & MC options)
   const activeEditingQ: AdminQuestionItem | null = useMemo(
     () => data.questions.find((q) => q.id === (editingId ?? focusedQuestionId)) ?? null,
     [data.questions, editingId, focusedQuestionId],
   );
   const [editSubjectId, setEditSubjectId] = useState<SubjectId>('toan');
   const [editPrompt, setEditPrompt] = useState('');
+  const [editImageUrl, setEditImageUrl] = useState('');
+  const [editImageCaption, setEditImageCaption] = useState('');
   const [editPoints, setEditPoints] = useState('1');
   const [editTopicId, setEditTopicId] = useState<string>(UNASSIGNED_TOPIC_ID);
   const [editLessonId, setEditLessonId] = useState<string>(UNASSIGNED_LESSON_ID);
   const [editExamIds, setEditExamIds] = useState<string[]>([]);
-  const [editMcOptions, setEditMcOptions] = useState<{ id: string; text: string }[]>([]);
+  const [editMcOptions, setEditMcOptions] = useState<
+    { id: string; text: string; imageUrl?: string }[]
+  >([]);
   const [editMcCorrectId, setEditMcCorrectId] = useState('a');
   const [editStep1, setEditStep1] = useState('');
   const [editStep2, setEditStep2] = useState('');
   const [editStep3, setEditStep3] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [addPasteFeedback, setAddPasteFeedback] = useState<{ ok: boolean; text: string } | null>(
+    null,
+  );
+  const [editPasteFeedback, setEditPasteFeedback] = useState<{ ok: boolean; text: string } | null>(
+    null,
+  );
 
   const addTopicsForSubj = useMemo(
     () => data.topics.filter((t) => t.subjectId === addSubj),
@@ -1150,6 +1193,8 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
     setEditingId(q.id);
     setEditSubjectId(q.subjectId);
     setEditPrompt(q.prompt);
+    setEditImageUrl(q.imageUrl ?? '');
+    setEditImageCaption(q.imageCaption ?? '');
     setEditPoints(String(q.points));
     setEditTopicId(isUnassignedTopicId(q.topicId) ? UNASSIGNED_TOPIC_ID : q.topicId);
     setEditLessonId(isUnassignedLessonId(q.lessonId) ? UNASSIGNED_LESSON_ID : q.lessonId);
@@ -1165,6 +1210,7 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
     setEditStep2(q.hints.step2);
     setEditStep3(q.hints.step3);
     setConfirmDeleteId(null);
+    setEditPasteFeedback(null);
   };
 
   React.useEffect(() => {
@@ -1224,154 +1270,419 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
   const safePage = Math.min(page, totalPages);
   const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  const handleSaveEdit = () => {
-    if (!activeEditingQ) return;
-    const pts = Math.max(0.25, Number(editPoints) || activeEditingQ.points);
-    const extraMcPatch: Partial<MultipleChoiceQuestion> =
-      activeEditingQ.type === 'multiple_choice' && editMcOptions.length >= 2
-        ? {
-            options: editMcOptions.map((o) => ({ id: o.id, text: o.text.trim() || o.id })),
-            correctOptionId: editMcOptions.some((o) => o.id === editMcCorrectId)
-              ? editMcCorrectId
-              : editMcOptions[0].id,
-          }
-        : {};
+  React.useEffect(() => {
+    setJumpPageInput(String(safePage));
+  }, [safePage]);
 
+  const existingQuestionIdSet = useMemo(
+    () => new Set(data.questions.map((q) => q.id)),
+    [data.questions],
+  );
+  const activeSelectedIds = useMemo(
+    () => selectedIds.filter((id) => existingQuestionIdSet.has(id)),
+    [selectedIds, existingQuestionIdSet],
+  );
+  const selectedIdSet = useMemo(() => new Set(activeSelectedIds), [activeSelectedIds]);
+  const allOnPageSelected =
+    pageItems.length > 0 && pageItems.every((q) => selectedIdSet.has(q.id));
+
+  const selectedQuestionsList = useMemo(
+    () => data.questions.filter((q) => selectedIdSet.has(q.id)),
+    [data.questions, selectedIdSet],
+  );
+  const inferredBulkSubjectId = useMemo(() => {
+    if (bulkSubjectId) return bulkSubjectId;
+    const uniqueSubjs = Array.from(new Set(selectedQuestionsList.map((q) => q.subjectId)));
+    if (uniqueSubjs.length === 1) return uniqueSubjs[0];
+    if (subjectFilter !== 'all') return subjectFilter;
+    return '';
+  }, [bulkSubjectId, selectedQuestionsList, subjectFilter]);
+
+  const bulkTopicsOptions = useMemo(
+    () =>
+      inferredBulkSubjectId
+        ? data.topics.filter((t) => t.subjectId === inferredBulkSubjectId)
+        : data.topics,
+    [data.topics, inferredBulkSubjectId],
+  );
+  const bulkLessonsOptions = useMemo(() => {
+    const base = inferredBulkSubjectId
+      ? data.lessons.filter((l) => l.subjectId === inferredBulkSubjectId)
+      : data.lessons;
+    if (bulkTopicId && !isUnassignedTopicId(bulkTopicId)) {
+      const byTopic = base.filter((l) => l.topicId === bulkTopicId);
+      if (byTopic.length > 0) return byTopic;
+    }
+    return base;
+  }, [data.lessons, inferredBulkSubjectId, bulkTopicId]);
+  const bulkExamsOptions = useMemo(
+    () =>
+      inferredBulkSubjectId
+        ? data.exams.filter((e) => e.subjectId === inferredBulkSubjectId)
+        : data.exams,
+    [data.exams, inferredBulkSubjectId],
+  );
+
+  const handleJumpToPage = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = Math.floor(Number(jumpPageInput));
+    if (!Number.isFinite(parsed) || parsed < 1) {
+      setPage(1);
+      setJumpPageInput('1');
+      return;
+    }
+    const clamped = Math.max(1, Math.min(totalPages, parsed));
+    setPage(clamped);
+    setJumpPageInput(String(clamped));
+  };
+
+  const toggleSelectQuestion = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+    setConfirmBulkDelete(false);
+  };
+
+  const toggleSelectAllOnPage = () => {
+    const pageIds = pageItems.map((q) => q.id);
+    setSelectedIds((prev) => {
+      const set = new Set(prev);
+      if (allOnPageSelected) {
+        pageIds.forEach((id) => set.delete(id));
+      } else {
+        pageIds.forEach((id) => set.add(id));
+      }
+      return Array.from(set);
+    });
+    setConfirmBulkDelete(false);
+  };
+
+  const handleBulkVisibility = (published: boolean) => {
+    if (activeSelectedIds.length === 0) return;
+    const count = activeSelectedIds.length;
     onUpdateCms(
       (prev) => {
-        const nextOverride = {
-          ...prev.questionOverrides[activeEditingQ.id],
-          subjectId: effectiveEditSubjectId,
-          prompt: editPrompt.trim() || activeEditingQ.prompt,
-          points: pts,
-          topicId: editTopicId || UNASSIGNED_TOPIC_ID,
-          lessonId: editLessonId || UNASSIGNED_LESSON_ID,
-          examIds: editExamIds,
-          ...extraMcPatch,
-          hints: {
-            step1: editStep1.trim() || activeEditingQ.hints.step1,
-            step2: editStep2.trim() || activeEditingQ.hints.step2,
-            step3: editStep3.trim() || activeEditingQ.hints.step3,
-          },
-        } as Partial<Question> & { published?: boolean };
-
+        const nextOverrides = { ...prev.questionOverrides };
+        for (const qId of activeSelectedIds) {
+          nextOverrides[qId] = {
+            ...nextOverrides[qId],
+            published,
+          };
+        }
         return {
           ...prev,
-          questionOverrides: {
-            ...prev.questionOverrides,
-            [activeEditingQ.id]: nextOverride,
-          },
+          questionOverrides: nextOverrides,
         };
       },
       'Ngân hàng câu hỏi',
-      'Chỉnh sửa câu hỏi & liên kết',
-      `Đã cập nhật câu ${activeEditingQ.id} (${pts} điểm · ${editExamIds.length} bộ đề)`,
+      published ? 'Hiện hàng loạt câu hỏi' : 'Ẩn hàng loạt câu hỏi',
+      `Đã ${published ? 'hiển thị' : 'ẩn'} ${count} câu hỏi cùng lúc`,
     );
-    setEditingId(null);
+    setAiImportBanner(`Đã ${published ? 'hiển thị lại' : 'tạm ẩn'} ${count} câu hỏi đã chọn.`);
+    setSelectedIds([]);
+    setShowBulkEdit(false);
+    setConfirmBulkDelete(false);
   };
 
-  const handleCreateQuestion = () => {
-    if (!addPrompt.trim()) return;
-    if (addKind === 'multiple_choice' && (!addOptA.trim() || !addOptB.trim())) return;
-
-    const topicId = resolvedAddTopicId || UNASSIGNED_TOPIC_ID;
-    const lessonId = resolvedAddLessonId || UNASSIGNED_LESSON_ID;
-    const pts = Math.max(0.25, Number(addPoints) || 1);
-    const qId = `custom_${addSubj}_${Date.now()}`;
-
-    let newQ: Question;
-    if (addKind === 'essay') {
-      const sample = addModelAnswer.trim() || addStep3.trim() || 'Học sinh trình bày đầy đủ ý chính.';
-      const essayQ: EssayQuestion = {
-        id: qId,
-        subjectId: addSubj,
-        topicId,
-        lessonId,
-        examIds: [...addExamIds],
-        type: 'essay',
-        difficulty: 'van_dung',
-        points: pts,
-        prompt: addPrompt.trim(),
-        minWords: 8,
-        placeholder: 'Nhập bài làm của em vào đây...',
-        modelAnswer: sample,
-        criteria: [
-          {
-            id: `${qId}_crit_1`,
-            label: 'Đúng trọng tâm kiến thức',
-            keywords: sample.split(/\s+/).filter((w) => w.length >= 4).slice(0, 5),
-            minMatches: 2,
-            points: pts,
-            sampleDetail: sample,
-          },
-        ],
-        rubricGuide: `Trình bày đầy đủ ý chính đạt ${pts} điểm.`,
-        hints: {
-          step1: addStep1.trim() || 'Đọc kỹ yêu cầu của câu hỏi tự luận.',
-          step2: addStep2.trim() || 'Lập dàn ý ngắn gọn trước khi viết.',
-          step3: addStep3.trim() || sample,
-        },
-      };
-      newQ = essayQ;
-    } else {
-      const options = [
-        { id: 'a', text: addOptA.trim() },
-        { id: 'b', text: addOptB.trim() },
-        ...(addOptC.trim() ? [{ id: 'c', text: addOptC.trim() }] : []),
-        ...(addOptD.trim() ? [{ id: 'd', text: addOptD.trim() }] : []),
-      ];
-      const mcQ: MultipleChoiceQuestion = {
-        id: qId,
-        subjectId: addSubj,
-        topicId,
-        lessonId,
-        examIds: [...addExamIds],
-        type: 'multiple_choice',
-        difficulty: 'co_ban',
-        points: pts,
-        prompt: addPrompt.trim(),
-        options,
-        correctOptionId: options.some((o) => o.id === addCorrect) ? addCorrect : 'a',
-        explanation:
-          addStep3.trim() || 'Đối chiếu với kiến thức bài học để chọn phương án đúng.',
-        rubricGuide: `Chọn đúng đáp án được ${pts} điểm.`,
-        hints: {
-          step1: addStep1.trim() || 'Đọc kỹ yêu cầu câu hỏi và xác định từ khóa chính.',
-          step2: addStep2.trim() || 'So sánh từng phương án với kiến thức đã học trong bài.',
-          step3: addStep3.trim() || 'Đáp án đúng đã được đánh dấu chuẩn xác trong ngân hàng.',
-        },
-      };
-      newQ = mcQ;
-    }
-
+  const handleBulkDelete = () => {
+    if (activeSelectedIds.length === 0) return;
+    const count = activeSelectedIds.length;
     onUpdateCms(
       (prev) => ({
         ...prev,
-        customQuestions: [newQ, ...prev.customQuestions],
-        moderationMap: {
-          ...prev.moderationMap,
-          [qId]: {
-            status: 'approved',
-            note: 'Câu hỏi mới tạo bởi Chủ sở hữu',
-            updatedAtIso: new Date().toISOString(),
-          },
-        },
+        deletedQuestionIds: Array.from(new Set([...prev.deletedQuestionIds, ...activeSelectedIds])),
       }),
       'Ngân hàng câu hỏi',
-      'Thêm câu hỏi mới',
-      `${newQ.prompt.slice(0, 60)} (${addExamIds.length === 0 ? 'Chưa gắn bộ đề' : `${addExamIds.length} bộ đề`})`,
+      'Xóa hàng loạt câu hỏi',
+      `Đã xóa ${count} câu hỏi cùng lúc`,
     );
-    setAddPrompt('');
-    setAddOptA('');
-    setAddOptB('');
-    setAddOptC('');
-    setAddOptD('');
-    setAddModelAnswer('');
-    setAddStep1('');
-    setAddStep2('');
-    setAddStep3('');
-    setAddExamIds([]);
-    setShowAdd(false);
+    if (editingId && selectedIdSet.has(editingId)) {
+      setEditingId(null);
+    }
+    setAiImportBanner(`Đã xóa ${count} câu hỏi khỏi Ngân hàng câu hỏi Cloud.`);
+    setSelectedIds([]);
+    setShowBulkEdit(false);
+    setConfirmBulkDelete(false);
+  };
+
+  const handleApplyBulkEdit = () => {
+    if (activeSelectedIds.length === 0) return;
+    const parsedPoints = bulkPoints.trim() ? Number(bulkPoints) : NaN;
+    const hasValidPoints = Number.isFinite(parsedPoints) && parsedPoints >= 0.25 && parsedPoints <= 20;
+    const hasAnyChange =
+      Boolean(bulkSubjectId) ||
+      Boolean(bulkTopicId) ||
+      Boolean(bulkLessonId) ||
+      bulkExamAction !== 'keep' ||
+      Boolean(bulkDifficulty) ||
+      hasValidPoints ||
+      bulkPublished !== 'keep';
+
+    if (!hasAnyChange) return;
+
+    const count = activeSelectedIds.length;
+    const questionById = new Map(data.questions.map((q) => [q.id, q]));
+
+    onUpdateCms(
+      (prev) => {
+        const nextOverrides = { ...prev.questionOverrides };
+        for (const qId of activeSelectedIds) {
+          const baseQ = questionById.get(qId);
+          if (!baseQ) continue;
+          const prevOv = nextOverrides[qId] ?? {};
+          const patch: Partial<Question> & { published?: boolean } = { ...prevOv };
+
+          if (bulkSubjectId) {
+            patch.subjectId = bulkSubjectId as SubjectId;
+            if (!bulkTopicId) patch.topicId = UNASSIGNED_TOPIC_ID;
+            if (!bulkLessonId) patch.lessonId = UNASSIGNED_LESSON_ID;
+          }
+          if (bulkTopicId) {
+            patch.topicId = bulkTopicId;
+            if (isUnassignedTopicId(bulkTopicId) && !bulkLessonId) {
+              patch.lessonId = UNASSIGNED_LESSON_ID;
+            }
+          }
+          if (bulkLessonId) {
+            patch.lessonId = bulkLessonId;
+          }
+          if (bulkExamAction === 'clear') {
+            patch.examIds = [];
+          } else if (bulkExamAction === 'replace') {
+            patch.examIds = [...bulkExamIds];
+          } else if (bulkExamAction === 'add' && bulkExamIds.length > 0) {
+            const currentExams = prevOv.examIds ?? baseQ.examIds;
+            patch.examIds = Array.from(new Set([...currentExams, ...bulkExamIds]));
+          }
+          if (bulkDifficulty) {
+            patch.difficulty = bulkDifficulty;
+          }
+          if (hasValidPoints) {
+            patch.points = parsedPoints;
+          }
+          if (bulkPublished === 'visible') {
+            patch.published = true;
+          } else if (bulkPublished === 'hidden') {
+            patch.published = false;
+          }
+
+          nextOverrides[qId] = patch;
+        }
+        return {
+          ...prev,
+          questionOverrides: nextOverrides,
+        };
+      },
+      'Ngân hàng câu hỏi',
+      'Sửa hàng loạt câu hỏi',
+      `Đã cập nhật hàng loạt ${count} câu hỏi`,
+    );
+
+    setAiImportBanner(`Đã áp dụng chỉnh sửa hàng loạt cho ${count} câu hỏi trên Cloud.`);
+    setBulkSubjectId('');
+    setBulkTopicId('');
+    setBulkLessonId('');
+    setBulkExamAction('keep');
+    setBulkExamIds([]);
+    setBulkDifficulty('');
+    setBulkPoints('');
+    setBulkPublished('keep');
+    setShowBulkEdit(false);
+    setSelectedIds([]);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!activeEditingQ) return;
+    setIsSavingEdit(true);
+    try {
+      const pts = Math.max(0.25, Number(editPoints) || activeEditingQ.points);
+      const trimmedImg = editImageUrl.trim();
+      const preparedMainImg = trimmedImg
+        ? await prepareImageUrlForCloudSave(trimmedImg, `${activeEditingQ.id}_main`)
+        : '';
+
+      let extraMcPatch: Partial<MultipleChoiceQuestion> = {};
+      if (activeEditingQ.type === 'multiple_choice' && editMcOptions.length >= 2) {
+        const preparedOptions: { id: string; text: string; imageUrl?: string }[] = [];
+        for (const o of editMcOptions) {
+          const optImg = o.imageUrl?.trim()
+            ? await prepareImageUrlForCloudSave(
+                o.imageUrl.trim(),
+                `${activeEditingQ.id}_opt_${o.id}`,
+              )
+            : undefined;
+          preparedOptions.push({
+            id: o.id,
+            text: o.text.trim() || o.id,
+            ...(optImg ? { imageUrl: optImg } : {}),
+          });
+        }
+        extraMcPatch = {
+          options: preparedOptions,
+          correctOptionId: preparedOptions.some((o) => o.id === editMcCorrectId)
+            ? editMcCorrectId
+            : preparedOptions[0].id,
+        };
+      }
+
+      onUpdateCms(
+        (prev) => {
+          const nextOverride = {
+            ...prev.questionOverrides[activeEditingQ.id],
+            subjectId: effectiveEditSubjectId,
+            prompt: editPrompt.trim() || activeEditingQ.prompt,
+            imageUrl: preparedMainImg || '',
+            imageCaption: preparedMainImg ? editImageCaption.trim() : '',
+            points: pts,
+            topicId: editTopicId || UNASSIGNED_TOPIC_ID,
+            lessonId: editLessonId || UNASSIGNED_LESSON_ID,
+            examIds: editExamIds,
+            ...extraMcPatch,
+            hints: {
+              step1: editStep1.trim() || activeEditingQ.hints.step1,
+              step2: editStep2.trim() || activeEditingQ.hints.step2,
+              step3: editStep3.trim() || activeEditingQ.hints.step3,
+            },
+          } as Partial<Question> & { published?: boolean };
+
+          return {
+            ...prev,
+            questionOverrides: {
+              ...prev.questionOverrides,
+              [activeEditingQ.id]: nextOverride,
+            },
+          };
+        },
+        'Ngân hàng câu hỏi',
+        'Chỉnh sửa câu hỏi & liên kết',
+        `Đã cập nhật câu ${activeEditingQ.id} (${pts} điểm · ${editExamIds.length} bộ đề)`,
+      );
+      setEditingId(null);
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
+  const handleCreateQuestion = async () => {
+    if (!addPrompt.trim()) return;
+    if (addKind === 'multiple_choice' && (!addOptA.trim() || !addOptB.trim())) return;
+
+    setIsSavingNewQuestion(true);
+    try {
+      const topicId = resolvedAddTopicId || UNASSIGNED_TOPIC_ID;
+      const lessonId = resolvedAddLessonId || UNASSIGNED_LESSON_ID;
+      const pts = Math.max(0.25, Number(addPoints) || 1);
+      const qId = `custom_${addSubj}_${Date.now()}`;
+      const preparedImg = addImageUrl.trim()
+        ? await prepareImageUrlForCloudSave(addImageUrl.trim(), `${qId}_main`)
+        : undefined;
+      const imagePatch = preparedImg
+        ? {
+            imageUrl: preparedImg,
+            ...(addImageCaption.trim() ? { imageCaption: addImageCaption.trim() } : {}),
+          }
+        : {};
+
+      let newQ: Question;
+      if (addKind === 'essay') {
+        const sample = addModelAnswer.trim() || addStep3.trim() || 'Học sinh trình bày đầy đủ ý chính.';
+        const essayQ: EssayQuestion = {
+          id: qId,
+          subjectId: addSubj,
+          topicId,
+          lessonId,
+          examIds: [...addExamIds],
+          type: 'essay',
+          difficulty: 'van_dung',
+          points: pts,
+          prompt: addPrompt.trim(),
+          ...imagePatch,
+          minWords: 8,
+          placeholder: 'Nhập bài làm của em vào đây...',
+          modelAnswer: sample,
+          criteria: [
+            {
+              id: `${qId}_crit_1`,
+              label: 'Đúng trọng tâm kiến thức',
+              keywords: sample.split(/\s+/).filter((w) => w.length >= 4).slice(0, 5),
+              minMatches: 2,
+              points: pts,
+              sampleDetail: sample,
+            },
+          ],
+          rubricGuide: `Trình bày đầy đủ ý chính đạt ${pts} điểm.`,
+          hints: {
+            step1: addStep1.trim() || 'Đọc kỹ yêu cầu của câu hỏi tự luận.',
+            step2: addStep2.trim() || 'Lập dàn ý ngắn gọn trước khi viết.',
+            step3: addStep3.trim() || sample,
+          },
+        };
+        newQ = essayQ;
+      } else {
+        const options = [
+          { id: 'a', text: addOptA.trim() },
+          { id: 'b', text: addOptB.trim() },
+          ...(addOptC.trim() ? [{ id: 'c', text: addOptC.trim() }] : []),
+          ...(addOptD.trim() ? [{ id: 'd', text: addOptD.trim() }] : []),
+        ];
+        const mcQ: MultipleChoiceQuestion = {
+          id: qId,
+          subjectId: addSubj,
+          topicId,
+          lessonId,
+          examIds: [...addExamIds],
+          type: 'multiple_choice',
+          difficulty: 'co_ban',
+          points: pts,
+          prompt: addPrompt.trim(),
+          ...imagePatch,
+          options,
+          correctOptionId: options.some((o) => o.id === addCorrect) ? addCorrect : 'a',
+          explanation:
+            addStep3.trim() || 'Đối chiếu với kiến thức bài học để chọn phương án đúng.',
+          rubricGuide: `Chọn đúng đáp án được ${pts} điểm.`,
+          hints: {
+            step1: addStep1.trim() || 'Đọc kỹ yêu cầu câu hỏi và xác định từ khóa chính.',
+            step2: addStep2.trim() || 'So sánh từng phương án với kiến thức đã học trong bài.',
+            step3: addStep3.trim() || 'Đáp án đúng đã được đánh dấu chuẩn xác trong ngân hàng.',
+          },
+        };
+        newQ = mcQ;
+      }
+
+      onUpdateCms(
+        (prev) => ({
+          ...prev,
+          customQuestions: [newQ, ...prev.customQuestions],
+          moderationMap: {
+            ...prev.moderationMap,
+            [qId]: {
+              status: 'approved',
+              note: 'Câu hỏi mới tạo bởi Chủ sở hữu',
+              updatedAtIso: new Date().toISOString(),
+            },
+          },
+        }),
+        'Ngân hàng câu hỏi',
+        'Thêm câu hỏi mới',
+        `${newQ.prompt.slice(0, 60)} (${addExamIds.length === 0 ? 'Chưa gắn bộ đề' : `${addExamIds.length} bộ đề`})`,
+      );
+      setAddPrompt('');
+      setAddImageUrl('');
+      setAddImageCaption('');
+      setAddOptA('');
+      setAddOptB('');
+      setAddOptC('');
+      setAddOptD('');
+      setAddModelAnswer('');
+      setAddStep1('');
+      setAddStep2('');
+      setAddStep3('');
+      setAddExamIds([]);
+      setShowAdd(false);
+    } finally {
+      setIsSavingNewQuestion(false);
+    }
   };
 
   const toggleExamInList = (list: string[], id: string, setter: (next: string[]) => void) => {
@@ -1529,7 +1840,22 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
 
       {/* Inline Quick Add Question Form WITH Full Relational Linking */}
       {showAdd && (
-        <div className="bg-white border border-sky-300 rounded-xl p-5 space-y-4">
+        <div
+          className="bg-white border border-sky-300 rounded-xl p-5 space-y-4"
+          onPaste={(e) => {
+            if (!clipboardDataHasImage(e.clipboardData)) return;
+            e.preventDefault();
+            void extractImageDataUrlFromClipboardData(e.clipboardData).then((img) => {
+              if (img) {
+                setAddImageUrl(img);
+                setAddPasteFeedback({
+                  ok: true,
+                  text: 'Đã dán ảnh minh họa từ bộ nhớ tạm!',
+                });
+              }
+            });
+          }}
+        >
           <div className="flex items-center justify-between">
             <h3 className="font-display text-sm font-bold text-slate-900">
               Thêm câu hỏi mới & liên kết Chuyên đề / Bài học / Bộ đề
@@ -1683,6 +2009,108 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
               />
             </label>
 
+            {/* Optional Question Illustration Upload + Direct Clipboard Paste for Quick-Add */}
+            <div className="md:col-span-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5 text-violet-600" />
+                  <span>Hình ảnh minh họa câu hỏi (không bắt buộc)</span>
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await readImageDataUrlFromClipboard();
+                      if (res.dataUrl) {
+                        setAddImageUrl(res.dataUrl);
+                        setAddPasteFeedback({
+                          ok: true,
+                          text: 'Đã dán ảnh minh họa từ bộ nhớ tạm!',
+                        });
+                      } else if (res.error) {
+                        setAddPasteFeedback({ ok: false, text: res.error });
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-violet-300 bg-violet-50 hover:bg-violet-100 text-xs font-semibold text-violet-800 cursor-pointer"
+                  >
+                    <ClipboardPaste className="w-3.5 h-3.5" />
+                    <span>Dán ảnh (Ctrl+V)</span>
+                  </button>
+                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{addImageUrl ? 'Thay ảnh từ máy' : 'Chọn ảnh từ máy'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        e.target.value = '';
+                        const compressed = await readAndCompressPickedImageFile(file);
+                        if (compressed) {
+                          setAddImageUrl(compressed);
+                          setAddPasteFeedback(null);
+                        }
+                      }}
+                    />
+                  </label>
+                  {addImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddImageUrl('');
+                        setAddImageCaption('');
+                        setAddPasteFeedback(null);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Xóa ảnh</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+              {addImageUrl ? (
+                <div className="flex flex-col sm:flex-row items-start gap-3">
+                  <img
+                    src={addImageUrl}
+                    alt={addImageCaption || 'Xem trước hình ảnh câu hỏi'}
+                    className="max-h-36 max-w-[220px] object-contain rounded-lg border border-slate-200 bg-white p-1"
+                  />
+                  <div className="flex-1 w-full space-y-2">
+                    <input
+                      type="text"
+                      value={addImageCaption}
+                      onChange={(e) => setAddImageCaption(e.target.value)}
+                      placeholder="Chú thích hình ảnh (VD: Hình vẽ tam giác ABC...)"
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                    />
+                    <p className="text-[11px] text-slate-500">
+                      Mẹo: Có thể copy ảnh mới rồi nhấn <strong className="text-slate-700">Ctrl+V</strong> ngay trong khung này để thay ảnh tức thì.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  tabIndex={0}
+                  className="rounded-lg border border-dashed border-violet-300 bg-white/80 px-3 py-2.5 text-xs text-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-400 cursor-text"
+                >
+                  Copy ảnh (hoặc chụp màn hình) rồi bấm vào đây và nhấn{' '}
+                  <strong className="text-violet-700">Ctrl+V</strong> (hoặc bấm nút{' '}
+                  <strong className="text-violet-700">Dán ảnh</strong> ở trên) để dán trực tiếp.
+                </div>
+              )}
+              {addPasteFeedback && (
+                <p
+                  className={`text-[11px] font-semibold ${
+                    addPasteFeedback.ok ? 'text-emerald-700' : 'text-amber-700'
+                  }`}
+                >
+                  {addPasteFeedback.text}
+                </p>
+              )}
+            </div>
+
             {addKind === 'multiple_choice' ? (
               <>
                 <input
@@ -1773,10 +2201,11 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleCreateQuestion}
-              className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+              disabled={isSavingNewQuestion}
+              onClick={() => void handleCreateQuestion()}
+              className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
-              Lưu vào ngân hàng Cloud
+              {isSavingNewQuestion ? 'Đang lưu lên Cloud...' : 'Lưu vào ngân hàng Cloud'}
             </button>
           </div>
         </div>
@@ -1784,7 +2213,22 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
 
       {/* Inline Editor Panel for Selected Question (Full Relational Links + Options + Hide/Delete) */}
       {activeEditingQ && (
-        <div className="bg-white border border-sky-400 rounded-xl p-5 space-y-4">
+        <div
+          className="bg-white border border-sky-400 rounded-xl p-5 space-y-4"
+          onPaste={(e) => {
+            if (!clipboardDataHasImage(e.clipboardData)) return;
+            e.preventDefault();
+            void extractImageDataUrlFromClipboardData(e.clipboardData).then((img) => {
+              if (img) {
+                setEditImageUrl(img);
+                setEditPasteFeedback({
+                  ok: true,
+                  text: 'Đã dán ảnh minh họa câu hỏi từ bộ nhớ tạm!',
+                });
+              }
+            });
+          }}
+        >
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-sm font-bold text-slate-900">
@@ -1935,14 +2379,165 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
               />
             </label>
 
+            {/* Question Illustration Image Editor + Direct Clipboard Paste */}
+            <div className="md:col-span-6 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-800 inline-flex items-center gap-1.5">
+                  <ImageIcon className="w-4 h-4 text-violet-600" />
+                  <span>Hình ảnh minh họa câu hỏi</span>
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await readImageDataUrlFromClipboard();
+                      if (res.dataUrl) {
+                        setEditImageUrl(res.dataUrl);
+                        setEditPasteFeedback({
+                          ok: true,
+                          text: 'Đã dán ảnh minh họa câu hỏi từ bộ nhớ tạm!',
+                        });
+                      } else if (res.error) {
+                        setEditPasteFeedback({ ok: false, text: res.error });
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-violet-300 bg-violet-50 hover:bg-violet-100 text-xs font-semibold text-violet-800 cursor-pointer"
+                  >
+                    <ClipboardPaste className="w-3.5 h-3.5" />
+                    <span>Dán ảnh (Ctrl+V)</span>
+                  </button>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{editImageUrl ? 'Thay ảnh từ máy' : 'Tải ảnh từ máy'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        e.target.value = '';
+                        const compressed = await readAndCompressPickedImageFile(file);
+                        if (compressed) {
+                          setEditImageUrl(compressed);
+                          setEditPasteFeedback(null);
+                        }
+                      }}
+                    />
+                  </label>
+                  {editImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditImageUrl('');
+                        setEditImageCaption('');
+                        setEditPasteFeedback(null);
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Xóa ảnh</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {editImageUrl ? (
+                <div className="flex flex-col sm:flex-row items-start gap-3">
+                  <img
+                    src={editImageUrl}
+                    alt={editImageCaption || 'Hình ảnh câu hỏi'}
+                    className="max-h-44 max-w-full sm:max-w-[240px] object-contain rounded-lg border border-slate-200 bg-white p-1"
+                  />
+                  <div className="flex-1 w-full space-y-2">
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-semibold text-slate-600">
+                        Chú thích hình ảnh (tùy chọn)
+                      </span>
+                      <input
+                        type="text"
+                        value={editImageCaption}
+                        onChange={(e) => setEditImageCaption(e.target.value)}
+                        placeholder="Ví dụ: Hình vẽ tam giác ABC, Lược đồ sông Hồng..."
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                      />
+                    </label>
+                    {!editImageUrl.startsWith('data:image/') && (
+                      <label className="block space-y-1">
+                        <span className="text-[11px] font-semibold text-slate-600">
+                          Đường dẫn ảnh
+                        </span>
+                        <input
+                          type="text"
+                          value={editImageUrl}
+                          onChange={(e) => setEditImageUrl(e.target.value)}
+                          className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono"
+                        />
+                      </label>
+                    )}
+                    <p className="text-[11px] text-slate-500">
+                      Mẹo: Copy ảnh mới rồi nhấn <strong className="text-slate-700">Ctrl+V</strong> ngay trong khung sửa để thay ảnh nhanh.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div
+                    tabIndex={0}
+                    className="rounded-lg border border-dashed border-violet-300 bg-white/85 px-3 py-2.5 text-xs text-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-400 cursor-text"
+                  >
+                    Copy ảnh từ Word, trình duyệt hoặc chụp màn hình rồi bấm vào đây và nhấn{' '}
+                    <strong className="text-violet-700">Ctrl+V</strong> (hoặc bấm nút{' '}
+                    <strong className="text-violet-700">Dán ảnh</strong> ở trên) để dán trực tiếp.
+                  </div>
+                  <input
+                    type="text"
+                    value={editImageUrl}
+                    onChange={(e) => setEditImageUrl(e.target.value)}
+                    placeholder="Hoặc dán đường dẫn ảnh (https://...) nếu không tải tệp từ máy"
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                  />
+                </div>
+              )}
+              {editPasteFeedback && (
+                <p
+                  className={`text-[11px] font-semibold ${
+                    editPasteFeedback.ok ? 'text-emerald-700' : 'text-amber-700'
+                  }`}
+                >
+                  {editPasteFeedback.text}
+                </p>
+              )}
+            </div>
+
             {activeEditingQ.type === 'multiple_choice' && editMcOptions.length > 0 && (
               <div className="md:col-span-6 space-y-2">
                 <span className="text-xs font-semibold text-slate-700">
-                  Các phương án trắc nghiệm (chọn nút tròn bên trái để đặt đáp án đúng)
+                  Các phương án trắc nghiệm (chọn nút tròn bên trái để đặt đáp án đúng · có thể tải hoặc nhấn Ctrl+V dán ảnh trực tiếp vào từng đáp án)
                 </span>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                   {editMcOptions.map((opt, idx) => (
-                    <div key={opt.id} className="flex items-center gap-2">
+                    <div
+                      key={opt.id}
+                      className="flex items-center gap-1.5"
+                      onPaste={(e) => {
+                        if (!clipboardDataHasImage(e.clipboardData)) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        void extractImageDataUrlFromClipboardData(e.clipboardData).then((img) => {
+                          if (img) {
+                            setEditMcOptions((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, imageUrl: img } : item,
+                              ),
+                            );
+                            setEditPasteFeedback({
+                              ok: true,
+                              text: `Đã dán ảnh vào đáp án ${opt.id.toUpperCase()} từ bộ nhớ tạm!`,
+                            });
+                          }
+                        });
+                      }}
+                    >
                       <input
                         type="radio"
                         name="edit_mc_correct"
@@ -1953,6 +2548,29 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
                       <span className="font-mono text-xs font-bold text-slate-500 uppercase w-5">
                         {opt.id}.
                       </span>
+                      {opt.imageUrl && (
+                        <div className="relative shrink-0">
+                          <img
+                            src={opt.imageUrl}
+                            alt={`Hình đáp án ${opt.id.toUpperCase()}`}
+                            className="w-11 h-11 object-contain rounded-lg border border-slate-200 bg-white p-0.5"
+                          />
+                          <button
+                            type="button"
+                            title="Xóa ảnh đáp án"
+                            onClick={() =>
+                              setEditMcOptions((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, imageUrl: undefined } : item,
+                                ),
+                              )
+                            }
+                            className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white flex items-center justify-center cursor-pointer"
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        </div>
+                      )}
                       <input
                         type="text"
                         value={opt.text}
@@ -1962,8 +2580,55 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
                             prev.map((item, i) => (i === idx ? { ...item, text: val } : item)),
                           );
                         }}
+                        placeholder={`Nội dung hoặc Ctrl+V dán ảnh đáp án ${opt.id.toUpperCase()}`}
                         className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm"
                       />
+                      <button
+                        type="button"
+                        title={`Dán ảnh từ bộ nhớ tạm vào đáp án ${opt.id.toUpperCase()}`}
+                        onClick={async () => {
+                          const res = await readImageDataUrlFromClipboard();
+                          if (res.dataUrl) {
+                            setEditMcOptions((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, imageUrl: res.dataUrl } : item,
+                              ),
+                            );
+                            setEditPasteFeedback({
+                              ok: true,
+                              text: `Đã dán ảnh vào đáp án ${opt.id.toUpperCase()} từ bộ nhớ tạm!`,
+                            });
+                          } else if (res.error) {
+                            setEditPasteFeedback({ ok: false, text: res.error });
+                          }
+                        }}
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-700 cursor-pointer shrink-0"
+                      >
+                        <ClipboardPaste className="w-3.5 h-3.5" />
+                      </button>
+                      <label
+                        title={opt.imageUrl ? 'Thay ảnh đáp án từ máy' : 'Thêm ảnh đáp án từ máy'}
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 cursor-pointer shrink-0"
+                      >
+                        <ImageIcon className="w-3.5 h-3.5" />
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0] ?? null;
+                            e.target.value = '';
+                            const compressed = await readAndCompressPickedImageFile(file);
+                            if (compressed) {
+                              setEditMcOptions((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, imageUrl: compressed } : item,
+                                ),
+                              );
+                            }
+                          }}
+                        />
+                      </label>
                     </div>
                   ))}
                 </div>
@@ -2087,24 +2752,331 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
               </button>
               <button
                 type="button"
-                onClick={handleSaveEdit}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                disabled={isSavingEdit}
+                onClick={() => void handleSaveEdit()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>Lưu thay đổi</span>
+                <span>{isSavingEdit ? 'Đang lưu...' : 'Lưu thay đổi'}</span>
               </button>
             </div>
           </div>
         </div>
       )}
 
+      {/* Bulk Action Toolbar when 1+ questions are selected */}
+      {activeSelectedIds.length > 0 && (
+        <div className="bg-sky-50 border border-sky-300 rounded-xl p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-extrabold text-sky-950">
+                Đã chọn {activeSelectedIds.length} câu hỏi
+              </span>
+              {activeSelectedIds.length < filtered.length && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds(filtered.map((q) => q.id))}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-sky-300 hover:bg-sky-100 text-sky-900 font-semibold cursor-pointer"
+                >
+                  Chọn tất cả {filtered.length} câu đang lọc
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedIds([]);
+                  setShowBulkEdit(false);
+                  setConfirmBulkDelete(false);
+                }}
+                className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer"
+              >
+                Bỏ chọn
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowBulkEdit((v) => !v);
+                  setConfirmBulkDelete(false);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold cursor-pointer border ${
+                  showBulkEdit
+                    ? 'bg-sky-700 text-white border-sky-700'
+                    : 'bg-white text-sky-900 border-sky-300 hover:bg-sky-100'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Sửa hàng loạt</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleBulkVisibility(false)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-50 text-amber-900 font-semibold cursor-pointer"
+              >
+                <EyeOff className="w-3.5 h-3.5" />
+                <span>Ẩn ({activeSelectedIds.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleBulkVisibility(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-900 font-semibold cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Hiện ({activeSelectedIds.length})</span>
+              </button>
+
+              {confirmBulkDelete ? (
+                <div className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-300 rounded-lg px-2.5 py-1">
+                  <span className="font-bold text-rose-800">
+                    Xóa {activeSelectedIds.length} câu?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleBulkDelete}
+                    className="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer"
+                  >
+                    Xóa ngay
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmBulkDelete(false)}
+                    className="px-2 py-1 rounded bg-white border border-slate-300 text-slate-700 font-semibold cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmBulkDelete(true);
+                    setShowBulkEdit(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Xóa ({activeSelectedIds.length})</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Inline Bulk Edit Drawer */}
+          {showBulkEdit && (
+            <div className="bg-white border border-sky-200 rounded-xl p-4 space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <p className="font-bold text-slate-900">
+                  Chỉnh sửa hàng loạt cho {activeSelectedIds.length} câu hỏi (mục để &ldquo;Giữ nguyên&rdquo; sẽ không bị thay đổi)
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowBulkEdit(false)}
+                  className="text-slate-400 hover:text-slate-800 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <label className="block space-y-1">
+                  <span className="font-semibold text-slate-700">Đổi môn học</span>
+                  <select
+                    value={bulkSubjectId}
+                    onChange={(e) => {
+                      setBulkSubjectId(e.target.value);
+                      setBulkTopicId('');
+                      setBulkLessonId('');
+                      setBulkExamIds([]);
+                    }}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                  >
+                    <option value="">— Giữ nguyên —</option>
+                    {data.subjects.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-slate-700">Chuyên đề</span>
+                  <select
+                    value={bulkTopicId}
+                    onChange={(e) => {
+                      setBulkTopicId(e.target.value);
+                      setBulkLessonId('');
+                    }}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                  >
+                    <option value="">— Giữ nguyên —</option>
+                    <option value={UNASSIGNED_TOPIC_ID}>Gỡ chuyên đề (chưa gắn)</option>
+                    {bulkTopicsOptions.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-slate-700">Bài học</span>
+                  <select
+                    value={bulkLessonId}
+                    onChange={(e) => setBulkLessonId(e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                  >
+                    <option value="">— Giữ nguyên —</option>
+                    <option value={UNASSIGNED_LESSON_ID}>Gỡ bài học (chưa gắn)</option>
+                    {bulkLessonsOptions.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-slate-700">Trạng thái</span>
+                  <select
+                    value={bulkPublished}
+                    onChange={(e) =>
+                      setBulkPublished(e.target.value as 'keep' | 'visible' | 'hidden')
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                  >
+                    <option value="keep">— Giữ nguyên —</option>
+                    <option value="visible">Hiển thị cho học sinh</option>
+                    <option value="hidden">Tạm ẩn khỏi học sinh</option>
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-slate-700">Mức độ</span>
+                  <select
+                    value={bulkDifficulty}
+                    onChange={(e) =>
+                      setBulkDifficulty(
+                        e.target.value as '' | 'co_ban' | 'van_dung' | 'nang_cao',
+                      )
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                  >
+                    <option value="">— Giữ nguyên —</option>
+                    <option value="co_ban">Cơ bản</option>
+                    <option value="van_dung">Vận dụng</option>
+                    <option value="nang_cao">Nâng cao</option>
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-slate-700">Điểm số</span>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min="0.25"
+                    max="20"
+                    value={bulkPoints}
+                    onChange={(e) => setBulkPoints(e.target.value)}
+                    placeholder="Để trống để giữ nguyên"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono"
+                  />
+                </label>
+
+                <label className="block space-y-1 sm:col-span-2">
+                  <span className="font-semibold text-slate-700">Cập nhật liên kết Bộ đề</span>
+                  <select
+                    value={bulkExamAction}
+                    onChange={(e) => {
+                      setBulkExamAction(
+                        e.target.value as 'keep' | 'add' | 'replace' | 'clear',
+                      );
+                      setBulkExamIds([]);
+                    }}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                  >
+                    <option value="keep">— Giữ nguyên bộ đề hiện tại —</option>
+                    <option value="add">Gắn thêm vào bộ đề chọn bên dưới</option>
+                    <option value="replace">Thay thế toàn bộ bằng bộ đề chọn bên dưới</option>
+                    <option value="clear">Gỡ khỏi tất cả các bộ đề</option>
+                  </select>
+                </label>
+              </div>
+
+              {(bulkExamAction === 'add' || bulkExamAction === 'replace') && (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 flex flex-wrap gap-2 max-h-28 overflow-y-auto">
+                  {bulkExamsOptions.length === 0 ? (
+                    <span className="text-slate-500">Không có bộ đề nào cho môn đang chọn.</span>
+                  ) : (
+                    bulkExamsOptions.map((ex) => {
+                      const checked = bulkExamIds.includes(ex.id);
+                      return (
+                        <label
+                          key={ex.id}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border cursor-pointer ${
+                            checked
+                              ? 'bg-sky-50 border-sky-400 text-sky-900 font-semibold'
+                              : 'bg-white border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              toggleExamInList(bulkExamIds, ex.id, setBulkExamIds)
+                            }
+                            className="accent-sky-600"
+                          />
+                          <span>{ex.title}</span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowBulkEdit(false)}
+                  className="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApplyBulkEdit}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Áp dụng cho {activeSelectedIds.length} câu</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Question Bank Data Table */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
+        <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <span className="tabular-nums">
             Hiển thị {pageItems.length} / {filtered.length} câu hỏi
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage(1)}
+              title="Trang đầu"
+              className="p-1 rounded border border-slate-300 bg-white disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronsLeft className="w-3.5 h-3.5" />
+            </button>
             <button
               type="button"
               disabled={safePage <= 1}
@@ -2113,7 +3085,7 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
             >
               Trước
             </button>
-            <span className="font-mono tabular-nums">
+            <span className="font-mono tabular-nums font-semibold text-slate-800">
               Trang {safePage}/{totalPages}
             </span>
             <button
@@ -2124,6 +3096,33 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
             >
               Sau
             </button>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage(totalPages)}
+              title="Trang cuối"
+              className="p-1 rounded border border-slate-300 bg-white disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronsRight className="w-3.5 h-3.5" />
+            </button>
+            <form onSubmit={handleJumpToPage} className="inline-flex items-center gap-1 ml-1 pl-2 border-l border-slate-200">
+              <span className="text-slate-500">Tới trang:</span>
+              <input
+                type="number"
+                min={1}
+                max={totalPages}
+                value={jumpPageInput}
+                onChange={(e) => setJumpPageInput(e.target.value)}
+                aria-label="Nhập số trang cần nhảy tới"
+                className="w-14 px-2 py-1 rounded border border-slate-300 bg-white font-mono text-center text-slate-900"
+              />
+              <button
+                type="submit"
+                className="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer"
+              >
+                Đi
+              </button>
+            </form>
           </div>
         </div>
 
@@ -2131,6 +3130,15 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <th className="py-3 pl-4 pr-2 w-10">
+                  <input
+                    type="checkbox"
+                    checked={allOnPageSelected}
+                    onChange={toggleSelectAllOnPage}
+                    aria-label="Chọn tất cả câu hỏi trên trang này"
+                    className="w-4 h-4 accent-sky-600 cursor-pointer"
+                  />
+                </th>
                 <th className="py-3 px-4">Nội dung & Liên kết (Chuyên đề / Bài học / Bộ đề)</th>
                 <th className="py-3 px-4">Môn / Dạng</th>
                 <th className="py-3 px-4 text-right">Điểm</th>
@@ -2146,9 +3154,28 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
                 const examTitles = q.examIds
                   .map((eId) => data.exams.find((ex) => ex.id === eId)?.title ?? eId)
                   .slice(0, 2);
+                const isSelected = selectedIdSet.has(q.id);
 
                 return (
-                  <tr key={q.id} className={`hover:bg-slate-50/70 ${!q.published ? 'bg-slate-50/80 opacity-75' : ''}`}>
+                  <tr
+                    key={q.id}
+                    className={`hover:bg-slate-50/70 ${
+                      isSelected
+                        ? 'bg-sky-50/60'
+                        : !q.published
+                          ? 'bg-slate-50/80 opacity-75'
+                          : ''
+                    }`}
+                  >
+                    <td className="py-3 pl-4 pr-2 align-top">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectQuestion(q.id)}
+                        aria-label={`Chọn câu hỏi ${q.id}`}
+                        className="mt-1 w-4 h-4 accent-sky-600 cursor-pointer"
+                      />
+                    </td>
                     <td className="py-3 px-4 max-w-md space-y-1">
                       <div className="flex items-start gap-2.5">
                         {q.imageUrl && (
@@ -2285,6 +3312,68 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
             </tbody>
           </table>
         </div>
+
+        {totalPages > 1 && (
+          <div className="px-4 py-3 border-t border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <span className="tabular-nums">
+              Trang {safePage} / {totalPages} ({filtered.length} câu hỏi)
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage(1)}
+                title="Trang đầu"
+                className="p-1 rounded border border-slate-300 bg-white disabled:opacity-40 cursor-pointer"
+              >
+                <ChevronsLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-2.5 py-1 rounded border border-slate-300 bg-white disabled:opacity-40 font-semibold cursor-pointer"
+              >
+                Trước
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="px-2.5 py-1 rounded border border-slate-300 bg-white disabled:opacity-40 font-semibold cursor-pointer"
+              >
+                Sau
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage(totalPages)}
+                title="Trang cuối"
+                className="p-1 rounded border border-slate-300 bg-white disabled:opacity-40 cursor-pointer"
+              >
+                <ChevronsRight className="w-3.5 h-3.5" />
+              </button>
+              <form onSubmit={handleJumpToPage} className="inline-flex items-center gap-1 ml-1 pl-2 border-l border-slate-200">
+                <span className="text-slate-500">Tới trang:</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={totalPages}
+                  value={jumpPageInput}
+                  onChange={(e) => setJumpPageInput(e.target.value)}
+                  aria-label="Nhập số trang cần nhảy tới"
+                  className="w-14 px-2 py-1 rounded border border-slate-300 bg-white font-mono text-center text-slate-900"
+                />
+                <button
+                  type="submit"
+                  className="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer"
+                >
+                  Đi
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
 
       <BatchQuestionImportModal
@@ -2336,6 +3425,8 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
 
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [extractedFormatLabel, setExtractedFormatLabel] = useState<string | null>(null);
+  const [extractedImageMap, setExtractedImageMap] = useState<Record<string, string>>({});
+  const [extractedImageCount, setExtractedImageCount] = useState(0);
   const [isExtractingFile, setIsExtractingFile] = useState(false);
   const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
   const [rawText, setRawText] = useState('');
@@ -2345,7 +3436,17 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
 
   // Per-question overrides inside preview (keyed by parsed index)
   const [previewOverrides, setPreviewOverrides] = useState<
-    Record<number, { topicId?: string; lessonId?: string; examIds?: string[]; excluded?: boolean }>
+    Record<
+      number,
+      {
+        topicId?: string;
+        lessonId?: string;
+        examIds?: string[];
+        excluded?: boolean;
+        imageUrl?: string | null;
+        imageCaption?: string;
+      }
+    >
   >({});
 
   // Inline edits for auto-extracted new Topics, Lessons, and Exam Sets before committing
@@ -2354,6 +3455,11 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
   const [examEdits, setExamEdits] = useState<
     Record<string, { title?: string; durationMinutes?: number }>
   >({});
+  const [importPasteFeedback, setImportPasteFeedback] = useState<{
+    idx: number;
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   const subjectObj =
     data.subjects.find((s) => s.id === targetSubject) ?? data.subjects[0] ?? BASE_SUBJECTS[0];
@@ -2391,6 +3497,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
       autoCreateStructure,
       sourceFileName: uploadedFile?.name,
       autoInferExamFromFileName: examLinkMode === 'auto',
+      imageMap: extractedImageMap,
     });
   }, [
     autoCreateStructure,
@@ -2398,6 +3505,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
     data.lessons,
     data.topics,
     examLinkMode,
+    extractedImageMap,
     rawText,
     resolvedDefaultLessonId,
     resolvedDefaultTopicId,
@@ -2413,14 +3521,20 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
         if (ov?.excluded) return null;
         // If admin explicitly chose 'none', strip auto-extracted exam links unless overridden per-question
         const baseExamIds = examLinkMode === 'none' ? [] : q.examIds;
+        const resolvedImg =
+          ov?.imageUrl === null ? undefined : (ov?.imageUrl ?? q.imageUrl);
+        const resolvedCaption = resolvedImg ? (ov?.imageCaption ?? q.imageCaption) : undefined;
+        const mergedQuestion: Question = {
+          ...q,
+          topicId: ov?.topicId ?? q.topicId,
+          lessonId: ov?.lessonId ?? q.lessonId,
+          examIds: ov?.examIds ?? baseExamIds,
+          imageUrl: resolvedImg,
+          imageCaption: resolvedCaption,
+        };
         return {
           idx,
-          question: {
-            ...q,
-            topicId: ov?.topicId ?? q.topicId,
-            lessonId: ov?.lessonId ?? q.lessonId,
-            examIds: ov?.examIds ?? baseExamIds,
-          },
+          question: mergedQuestion,
         };
       })
       .filter((item): item is { idx: number; question: Question } => item !== null);
@@ -2502,15 +3616,19 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
     setImportNotice(null);
     setImportError(null);
     setExtractedFormatLabel(null);
+    setExtractedImageMap({});
+    setExtractedImageCount(0);
     resetPreviewEdits();
     setIsExtractingFile(true);
     try {
-      const { text, formatLabel } = await extractTextFromUploadedFile(file);
+      const { text, formatLabel, imageMap, imageCount } = await extractTextFromUploadedFile(file);
       setRawText(text);
       setExtractedFormatLabel(formatLabel);
+      setExtractedImageMap(imageMap);
+      setExtractedImageCount(imageCount);
       if (!text.trim()) {
         setImportError(
-          'Không tìm thấy nội dung chữ trong tệp vừa tải lên (nếu là PDF scan ảnh, hãy chuyển sang Word hoặc PDF chứa văn bản).',
+          'Không tìm thấy lớp chữ trong tệp vừa tải lên (tệp có thể là PDF scan dạng ảnh). Bạn có thể bấm nút "Quét tệp này bằng AI" ngay bên dưới để AI tự đọc chữ và cắt hình ảnh!',
         );
       }
     } catch (err) {
@@ -2539,10 +3657,38 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
     try {
       const nowStamp = Date.now();
       const examSetsToCreate: ExamMeta[] = [...effectiveNewStructure.newExams];
-      let questionsToSave: Question[] = effectivePreview.map((item, idx) => ({
-        ...item.question,
-        id: `q_${targetSubject}_${nowStamp}_${idx + 1}`,
-      }));
+      let questionsToSave: Question[] = [];
+
+      for (let idx = 0; idx < effectivePreview.length; idx += 1) {
+        const item = effectivePreview[idx];
+        const qId = `q_${targetSubject}_${nowStamp}_${idx + 1}`;
+        const preparedMainImg = item.question.imageUrl
+          ? await prepareImageUrlForCloudSave(item.question.imageUrl, `${qId}_main`)
+          : undefined;
+
+        if (item.question.type === 'multiple_choice' && item.question.options.some((o) => Boolean(o.imageUrl))) {
+          const preparedOpts = [];
+          for (let oIdx = 0; oIdx < item.question.options.length; oIdx += 1) {
+            const o = item.question.options[oIdx];
+            const oUrl = o.imageUrl
+              ? await prepareImageUrlForCloudSave(o.imageUrl, `${qId}_opt_${o.id || oIdx}`)
+              : undefined;
+            preparedOpts.push(oUrl ? { ...o, imageUrl: oUrl } : o);
+          }
+          questionsToSave.push({
+            ...item.question,
+            id: qId,
+            ...(preparedMainImg ? { imageUrl: preparedMainImg } : { imageUrl: undefined }),
+            options: preparedOpts,
+          });
+        } else {
+          questionsToSave.push({
+            ...item.question,
+            id: qId,
+            ...(preparedMainImg ? { imageUrl: preparedMainImg } : { imageUrl: undefined }),
+          });
+        }
+      }
 
       if (examLinkMode === 'new' && newExamTitle.trim()) {
         const examId = `exam_cloud_${targetSubject}_${nowStamp}`;
@@ -2601,6 +3747,8 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
       setNewExamTitle('');
       setUploadedFile(null);
       setExtractedFormatLabel(null);
+      setExtractedImageMap({});
+      setExtractedImageCount(0);
       resetPreviewEdits();
       onRefreshAdminCloud?.();
     } catch (err) {
@@ -2999,10 +4147,36 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
             </div>
           )}
 
+          {extractedImageCount > 0 && (
+            <div className="rounded-lg bg-violet-50 border border-violet-200 px-3.5 py-2 text-xs font-semibold text-violet-900 flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <ImageIcon className="w-4 h-4 text-violet-600 shrink-0" />
+                <span>
+                  Đã tự động trích xuất {extractedImageCount} hình ảnh từ tệp và gắn vào các câu hỏi tương ứng (mã <code className="font-mono">[HÌNH_ẢNH: ...]</code> trong khung chữ).
+                </span>
+              </span>
+            </div>
+          )}
+
           {importError && (
-            <div className="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-semibold text-rose-800 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{importError}</span>
+            <div className="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-semibold text-rose-800 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{importError}</span>
+              </div>
+              {uploadedFile && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAiDroppedFiles([uploadedFile]);
+                    setShowAiBatchModal(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer shrink-0"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Quét tệp này bằng AI</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -3166,7 +4340,25 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                 return (
                   <div
                     key={`${q.id}_${idx}`}
-                    className="border border-slate-200 rounded-lg p-3.5 space-y-2.5 text-sm"
+                    tabIndex={0}
+                    onPaste={(e) => {
+                      if (!clipboardDataHasImage(e.clipboardData)) return;
+                      e.preventDefault();
+                      void extractImageDataUrlFromClipboardData(e.clipboardData).then((img) => {
+                        if (img) {
+                          setPreviewOverrides((prev) => ({
+                            ...prev,
+                            [idx]: { ...prev[idx], imageUrl: img },
+                          }));
+                          setImportPasteFeedback({
+                            idx,
+                            ok: true,
+                            text: 'Đã dán ảnh từ bộ nhớ tạm!',
+                          });
+                        }
+                      });
+                    }}
+                    className="border border-slate-200 rounded-lg p-3.5 space-y-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-300"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-semibold text-slate-900 leading-snug">
@@ -3187,17 +4379,114 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                       </button>
                     </div>
 
+                    {/* Extracted or manually attached / pasted question image preview + controls */}
+                    <div className="space-y-1.5">
+                      {q.imageUrl && (
+                        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2 inline-flex flex-col gap-1 max-w-full">
+                          <img
+                            src={q.imageUrl}
+                            alt={q.imageCaption || `Hình ảnh câu ${displayIdx + 1}`}
+                            className="max-h-36 w-auto object-contain rounded bg-white"
+                          />
+                          {q.imageCaption && (
+                            <span className="text-[11px] text-slate-500">{q.imageCaption}</span>
+                          )}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await readImageDataUrlFromClipboard();
+                            if (res.dataUrl) {
+                              setPreviewOverrides((prev) => ({
+                                ...prev,
+                                [idx]: { ...prev[idx], imageUrl: res.dataUrl },
+                              }));
+                              setImportPasteFeedback({
+                                idx,
+                                ok: true,
+                                text: 'Đã dán ảnh từ bộ nhớ tạm!',
+                              });
+                            } else if (res.error) {
+                              setImportPasteFeedback({ idx, ok: false, text: res.error });
+                            }
+                          }}
+                          title="Dán ảnh trực tiếp từ bộ nhớ tạm (hoặc bấm vào thẻ câu hỏi rồi nhấn Ctrl+V)"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-violet-300 bg-violet-50 hover:bg-violet-100 text-[11px] font-semibold text-violet-800 cursor-pointer"
+                        >
+                          <ClipboardPaste className="w-3 h-3" />
+                          <span>Dán ảnh (Ctrl+V)</span>
+                        </button>
+                        <label className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                          <ImageIcon className="w-3 h-3 text-violet-600" />
+                          <span>{q.imageUrl ? 'Thay ảnh' : 'Thêm ảnh'}</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0] ?? null;
+                              e.target.value = '';
+                              const compressed = await readAndCompressPickedImageFile(file);
+                              if (compressed) {
+                                setPreviewOverrides((prev) => ({
+                                  ...prev,
+                                  [idx]: { ...prev[idx], imageUrl: compressed },
+                                }));
+                                setImportPasteFeedback(null);
+                              }
+                            }}
+                          />
+                        </label>
+                        {q.imageUrl && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPreviewOverrides((prev) => ({
+                                ...prev,
+                                [idx]: { ...prev[idx], imageUrl: null, imageCaption: undefined },
+                              }));
+                              setImportPasteFeedback(null);
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Xóa ảnh</span>
+                          </button>
+                        )}
+                      </div>
+                      {importPasteFeedback?.idx === idx && (
+                        <p
+                          className={`text-[11px] font-semibold ${
+                            importPasteFeedback.ok ? 'text-emerald-700' : 'text-amber-700'
+                          }`}
+                        >
+                          {importPasteFeedback.text}
+                        </p>
+                      )}
+                    </div>
+
                     {q.type === 'multiple_choice' && (
-                      <ul className="space-y-0.5 text-xs text-slate-600">
+                      <ul className="space-y-1 text-xs text-slate-600">
                         {q.options.map((o) => (
                           <li
                             key={o.id}
-                            className={
+                            className={`flex items-center gap-2 ${
                               o.id === q.correctOptionId ? 'font-bold text-emerald-700' : ''
-                            }
+                            }`}
                           >
-                            {o.id.toUpperCase()}. {o.text}
-                            {o.id === q.correctOptionId ? ' ✓' : ''}
+                            {o.imageUrl && (
+                              <img
+                                src={o.imageUrl}
+                                alt={`Đáp án ${o.id.toUpperCase()}`}
+                                className="w-10 h-10 object-contain rounded border border-slate-200 bg-white p-0.5 shrink-0"
+                              />
+                            )}
+                            <span>
+                              {o.id.toUpperCase()}. {o.text}
+                              {o.id === q.correctOptionId ? ' ✓' : ''}
+                            </span>
                           </li>
                         ))}
                       </ul>

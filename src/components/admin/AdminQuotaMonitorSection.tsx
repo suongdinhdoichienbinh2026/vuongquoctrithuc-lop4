@@ -58,12 +58,12 @@ const SAFEGUARD_ITEMS = [
     desc: 'Bỏ ghi Cloud sau từng lần bấm Kiểm tra câu lẻ; chỉ cập nhật hồ sơ XP 1 lần khi hoàn thành bài/nhiệm vụ.',
   },
   {
-    title: 'Tải lười trang Quản trị & đếm 1 lượt đọc',
-    desc: 'Mở tab Học sinh, Mô phỏng hay Hạn mức không tải kèm 15 bảng ngân hàng câu hỏi; badge chờ duyệt tốn đúng 1 lượt đọc.',
+    title: 'Ghi gọn 1 lượt/câu hỏi bằng writeBatch & bỏ bảng dư thừa',
+    desc: 'Ngừng ghi trùng lặp answerKeys, scoringRubrics, questionVersions và reviewQueue đã duyệt; giảm 75–80% lượt ghi khi nhập/sửa câu hỏi.',
   },
   {
-    title: 'Đọc 1 lần + lưu đệm 2–6 giờ cho Nhiệm vụ, Mini Game, Mô phỏng',
-    desc: 'Thay toàn bộ lắng nghe trực tiếp không cần thiết bằng đọc 1 lần; chỉ giữ kết nối trực tiếp cho khóa 1 phiên đăng nhập.',
+    title: 'Cập nhật đệm Admin 30 phút tại chỗ (0 lượt đọc sau khi sửa)',
+    desc: 'Mọi thao tác sửa/ẩn/xóa/nhập câu hỏi tự vá ngay vào bộ nhớ đệm Admin và không tái tải 15 bảng khi chuyển tab.',
   },
 ];
 

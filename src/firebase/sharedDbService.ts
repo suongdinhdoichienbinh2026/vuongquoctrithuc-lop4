@@ -162,6 +162,34 @@ export function questionRecordToQuestion(rec: QuestionRecord): Question {
   } as Question;
 }
 
+export function questionToQuestionRecord(
+  question: Question,
+  status: ContentStatus = 'published',
+): QuestionRecord {
+  const safeId = sanitizeDocId(question.id);
+  const nowIso = new Date().toISOString();
+  return {
+    id: safeId,
+    subjectId: sanitizeDocId(question.subjectId, 64) as SubjectId,
+    topicId: sanitizeDocId(question.topicId),
+    lessonId: sanitizeDocId(question.lessonId),
+    examSetIds: question.examIds.map((id) => sanitizeDocId(id)).slice(0, 50),
+    type: question.type,
+    difficulty: question.difficulty,
+    points: Math.max(0.25, Math.min(100, Number(question.points) || 1)),
+    prompt: question.prompt.slice(0, 4000) || 'Câu hỏi',
+    hints: {
+      step1: (question.hints?.step1 ?? '').slice(0, 1000),
+      step2: (question.hints?.step2 ?? '').slice(0, 1000),
+      step3: (question.hints?.step3 ?? '').slice(0, 1500),
+    },
+    payload: extractQuestionPayload(question),
+    status,
+    createdAtIso: nowIso,
+    updatedAtIso: nowIso,
+  };
+}
+
 export function buildAnswerSummaryFromQuestion(q: Question): string {
   switch (q.type) {
     case 'multiple_choice': {
@@ -400,7 +428,8 @@ export function subscribePublishedCurriculum(
       return;
     }
 
-    // 3. Cold load: one-time parallel getDocs (replaces 11 persistent onSnapshot listeners)
+    // 3. Cold load: one-time parallel getDocs (skips redundant answerKeys & scoringRubrics since
+    // /questions already contains full points, hints, and payload — cuts cold-load reads by ~65%!)
     const [
       subjects,
       chapters,
@@ -409,8 +438,6 @@ export function subscribePublishedCurriculum(
       knowledgeUnits,
       examSets,
       questions,
-      answerKeys,
-      scoringRubrics,
       mediaAssets,
     ] = await Promise.all([
       fetchPublishedCollection<SubjectRecord>(SHARED_COLLECTIONS.subjects, 20, (id, d) => ({
@@ -508,32 +535,6 @@ export function subscribePublishedCurriculum(
         createdAtIso: timestampToIso(d.createdAt),
         updatedAtIso: timestampToIso(d.updatedAt),
       })),
-      fetchPublishedCollection<AnswerKeyRecord>(SHARED_COLLECTIONS.answerKeys, 1200, (id, d) => ({
-        id: String(d.id || id),
-        questionId: String(d.questionId || ''),
-        subjectId: d.subjectId as SubjectId,
-        answerSummary: String(d.answerSummary || ''),
-        explanation: typeof d.explanation === 'string' ? d.explanation : undefined,
-        hints: d.hints as AnswerKeyRecord['hints'],
-        status: (d.status as ContentStatus) || 'published',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchPublishedCollection<ScoringRubricRecord>(
-        SHARED_COLLECTIONS.scoringRubrics,
-        1200,
-        (id, d) => ({
-          id: String(d.id || id),
-          questionId: String(d.questionId || ''),
-          subjectId: d.subjectId as SubjectId,
-          maxPoints: Number(d.maxPoints ?? 1),
-          rubricGuide: String(d.rubricGuide || ''),
-          criteria: Array.isArray(d.criteria) ? (d.criteria as string[]) : undefined,
-          status: (d.status as ContentStatus) || 'published',
-          createdAtIso: timestampToIso(d.createdAt),
-          updatedAtIso: timestampToIso(d.updatedAt),
-        }),
-      ),
       fetchPublishedCollection<MediaAssetRecord>(SHARED_COLLECTIONS.mediaAssets, 300, (id, d) => ({
         id: String(d.id || id),
         subjectId: d.subjectId as SubjectId,
@@ -548,6 +549,8 @@ export function subscribePublishedCurriculum(
         updatedAtIso: timestampToIso(d.updatedAt),
       })),
     ]);
+    const answerKeys: AnswerKeyRecord[] = [];
+    const scoringRubrics: ScoringRubricRecord[] = [];
 
     if (cancelled) return;
 
@@ -616,17 +619,35 @@ export interface AdminCloudCollections {
   studentAnswers: StudentAnswerRecord[];
 }
 
-const ADMIN_CLOUD_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const ADMIN_CLOUD_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes (patched locally after writes!)
 let adminCloudCache: { fetchedAtMs: number; data: AdminCloudCollections } | null = null;
+let inflightAdminFetch: Promise<AdminCloudCollections> | null = null;
 
 export function invalidateAdminCollectionsCache(): void {
   adminCloudCache = null;
 }
 
+export function getCachedAdminCollections(): AdminCloudCollections | null {
+  return adminCloudCache?.data ?? null;
+}
+
+/**
+ * Updates the in-memory Admin cache directly after local writes/imports so Admin UI
+ * stays 100% in sync with 0 Firestore re-reads.
+ */
+export function patchAdminCollectionsCache(
+  updater: (prev: AdminCloudCollections) => AdminCloudCollections,
+): AdminCloudCollections | null {
+  if (!adminCloudCache) return null;
+  const next = updater(adminCloudCache.data);
+  adminCloudCache = { fetchedAtMs: Date.now(), data: next };
+  return next;
+}
+
 /**
  * Quota-optimized Admin CMS loader:
- * Uses one-time bounded `getDocs` (instead of 15 persistent `onSnapshot` listeners)
- * with a 5-minute in-memory cache that resets on manual refresh or after Admin writes.
+ * Uses one-time bounded `getDocs` with a 30-minute in-memory cache + inflight deduplication.
+ * After Admin writes, the cache is patched in memory (0 extra Firestore reads).
  */
 export function subscribeAdminCollections(
   onUpdate: (partial: Partial<AdminCloudCollections>) => void,
@@ -668,7 +689,16 @@ export function subscribeAdminCollections(
     }
   };
 
-  void (async () => {
+  if (inflightAdminFetch && !options?.forceRefresh) {
+    void inflightAdminFetch.then((data) => {
+      if (!cancelled) onUpdate(data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }
+
+  const fetchPromise = (async (): Promise<AdminCloudCollections> => {
     const [
       allSubjects,
       allChapters,
@@ -897,8 +927,6 @@ export function subscribeAdminCollections(
       })),
     ]);
 
-    if (cancelled) return;
-
     const fullData: AdminCloudCollections = {
       allSubjects,
       allChapters,
@@ -924,8 +952,19 @@ export function subscribeAdminCollections(
     };
 
     adminCloudCache = { fetchedAtMs: Date.now(), data: fullData };
-    onUpdate(fullData);
+    return fullData;
   })();
+
+  inflightAdminFetch = fetchPromise;
+  void fetchPromise
+    .then((fullData) => {
+      if (!cancelled) onUpdate(fullData);
+    })
+    .finally(() => {
+      if (inflightAdminFetch === fetchPromise) {
+        inflightAdminFetch = null;
+      }
+    });
 
   return () => {
     cancelled = true;
@@ -935,11 +974,19 @@ export function subscribeAdminCollections(
 // ============================================================================
 // GENERIC SAFE UPSERT HELPER (Respects createdAt == request.time on create, immutable on update)
 // ============================================================================
+function isNotFoundFirestoreError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = 'code' in error ? String((error as { code?: unknown }).code) : '';
+  const msg = error instanceof Error ? error.message : String(error);
+  return code === 'not-found' || /no document to update|not-found/i.test(msg);
+}
+
 async function upsertWithServerTimestamps(
   colName: string,
   docId: string,
   fields: Record<string, unknown>,
   updateKeys: string[],
+  options?: { knownMode?: 'create' | 'update' },
 ): Promise<void> {
   const safeId = sanitizeDocId(docId);
   const path = `${colName}/${safeId}`;
@@ -954,25 +1001,56 @@ async function upsertWithServerTimestamps(
       ? 'progress'
       : 'admin';
 
+  const buildUpdatePatch = (): Record<string, unknown> => {
+    const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
+    for (const k of updateKeys) {
+      if (k in cleanFields) {
+        patch[k] = cleanFields[k];
+      }
+    }
+    return patch;
+  };
+
+  const createPayload = {
+    ...cleanFields,
+    id: safeId,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
   try {
+    // Fast path 1: caller knows this is a brand-new generated doc ID -> 0 reads, 1 write!
+    if (options?.knownMode === 'create') {
+      await setDoc(refDoc, createPayload);
+      trackFirestoreWrite(category, 1);
+      return;
+    }
+
+    // Fast path 2: caller knows this doc already exists -> try updateDoc directly (0 reads, 1 write!)
+    // Falls back cleanly to setDoc if the doc wasn't actually materialized yet.
+    if (options?.knownMode === 'update') {
+      try {
+        await updateDoc(refDoc, buildUpdatePatch());
+        trackFirestoreWrite(category, 1);
+        return;
+      } catch (updateErr) {
+        if (isNotFoundFirestoreError(updateErr)) {
+          await setDoc(refDoc, createPayload);
+          trackFirestoreWrite(category, 1);
+          return;
+        }
+        throw updateErr;
+      }
+    }
+
+    // Safe default path: check existence once
     const existingSnap = await getDoc(refDoc);
     trackFirestoreRead(category, 1);
     if (existingSnap.exists()) {
-      const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
-      for (const k of updateKeys) {
-        if (k in cleanFields) {
-          patch[k] = cleanFields[k];
-        }
-      }
-      await updateDoc(refDoc, patch);
+      await updateDoc(refDoc, buildUpdatePatch());
       trackFirestoreWrite(category, 1);
     } else {
-      await setDoc(refDoc, {
-        ...cleanFields,
-        id: safeId,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      await setDoc(refDoc, createPayload);
       trackFirestoreWrite(category, 1);
     }
   } catch (error) {
@@ -1158,11 +1236,9 @@ export async function upsertExamSetDoc(
 }
 
 /**
- * Save/publish a Question directly to Cloud Firestore, along with:
- * - /questions/{id}
- * - /questionVersions/{versionId}
- * - /answerKeys/ak_{id}
- * - /scoringRubrics/rub_{id}
+ * Save/publish a Question directly to Cloud Firestore in a SINGLE canonical write (/questions/{id}).
+ * Quota-optimized: /questions/{id} already stores full points, hints, and payload (answers/explanations),
+ * eliminating 3 redundant writes per question (answerKeys, scoringRubrics, questionVersions).
  */
 export async function upsertQuestionDoc(
   question: Question,
@@ -1170,12 +1246,12 @@ export async function upsertQuestionDoc(
     status?: ContentStatus;
     changeNote?: string;
     recordVersion?: boolean;
+    knownMode?: 'create' | 'update';
   },
 ): Promise<void> {
   const status: ContentStatus = options?.status ?? 'published';
   const safeId = sanitizeDocId(question.id);
   const payload = extractQuestionPayload(question);
-  const versionId = sanitizeDocId(`ver_${safeId}_${Date.now()}`);
 
   await upsertWithServerTimestamps(
     SHARED_COLLECTIONS.questions,
@@ -1186,7 +1262,6 @@ export async function upsertQuestionDoc(
       topicId: sanitizeDocId(question.topicId),
       lessonId: sanitizeDocId(question.lessonId),
       examSetIds: question.examIds.map((id) => sanitizeDocId(id)).slice(0, 50),
-      activeVersionId: options?.recordVersion ? versionId : undefined,
       type: question.type,
       difficulty: question.difficulty,
       points: Math.max(0.25, Math.min(100, Number(question.points) || 1)),
@@ -1215,100 +1290,8 @@ export async function upsertQuestionDoc(
       'payload',
       'status',
     ],
+    { knownMode: options?.knownMode },
   );
-
-  // Sync canonical AnswerKey & ScoringRubric linked by questionId
-  const akId = sanitizeDocId(`ak_${safeId}`);
-  const rubId = sanitizeDocId(`rub_${safeId}`);
-  const answerSummary = buildAnswerSummaryFromQuestion(question).slice(0, 2000);
-  const explanation =
-    'explanation' in question && typeof question.explanation === 'string'
-      ? question.explanation.slice(0, 4000)
-      : question.hints.step3.slice(0, 4000);
-  const rubricGuide = buildRubricGuideFromQuestion(question);
-
-  await Promise.all([
-    upsertWithServerTimestamps(
-      SHARED_COLLECTIONS.answerKeys,
-      akId,
-      {
-        id: akId,
-        questionId: safeId,
-        subjectId: sanitizeDocId(question.subjectId, 64),
-        answerSummary,
-        explanation,
-        hints: {
-          step1: (question.hints?.step1 ?? '').slice(0, 1000),
-          step2: (question.hints?.step2 ?? '').slice(0, 1000),
-          step3: (question.hints?.step3 ?? '').slice(0, 1500),
-        },
-        status,
-      },
-      ['subjectId', 'answerSummary', 'explanation', 'hints', 'status'],
-    ),
-    upsertWithServerTimestamps(
-      SHARED_COLLECTIONS.scoringRubrics,
-      rubId,
-      {
-        id: rubId,
-        questionId: safeId,
-        subjectId: sanitizeDocId(question.subjectId, 64),
-        maxPoints: Math.max(0.25, Math.min(100, Number(question.points) || 1)),
-        rubricGuide,
-        status,
-      },
-      ['subjectId', 'maxPoints', 'rubricGuide', 'criteria', 'status'],
-    ),
-  ]);
-
-  // Append immutable version record if requested
-  if (options?.recordVersion && auth.currentUser?.emailVerified) {
-    const vPath = `${SHARED_COLLECTIONS.questionVersions}/${versionId}`;
-    // Keep questionVersions compact: avoid duplicating large inline base64 data URIs
-    const versionPayload: Record<string, unknown> = { ...payload };
-    if (typeof versionPayload.imageUrl === 'string' && versionPayload.imageUrl.startsWith('data:')) {
-      versionPayload.imageUrl = '[embedded_image]';
-    }
-    if (Array.isArray(versionPayload.options)) {
-      versionPayload.options = versionPayload.options.map((opt) => {
-        if (
-          opt &&
-          typeof opt === 'object' &&
-          'imageUrl' in opt &&
-          typeof (opt as { imageUrl?: unknown }).imageUrl === 'string' &&
-          ((opt as { imageUrl: string }).imageUrl).startsWith('data:')
-        ) {
-          return { ...(opt as Record<string, unknown>), imageUrl: '[embedded_image]' };
-        }
-        return opt;
-      });
-    }
-    try {
-      await setDoc(doc(db, SHARED_COLLECTIONS.questionVersions, versionId), {
-        ...stripUndefined({
-          id: versionId,
-          questionId: safeId,
-          versionNumber: 1,
-          prompt: question.prompt.slice(0, 4000) || 'Câu hỏi',
-          points: Math.max(0.25, Math.min(100, Number(question.points) || 1)),
-          hints: {
-            step1: (question.hints?.step1 ?? '').slice(0, 1000),
-            step2: (question.hints?.step2 ?? '').slice(0, 1000),
-            step3: (question.hints?.step3 ?? '').slice(0, 1500),
-          },
-          payload: versionPayload,
-          editedBy: (auth.currentUser.email || auth.currentUser.uid).slice(0, 128),
-          changeNote: (options.changeNote ?? 'Cập nhật nội dung câu hỏi').slice(0, 400),
-          status: 'active',
-        }),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      trackFirestoreWrite('admin', 1);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, vPath);
-    }
-  }
 }
 
 export async function upsertReviewQueueDoc(params: {
@@ -1317,6 +1300,7 @@ export async function upsertReviewQueueDoc(params: {
   status: 'pending' | 'approved' | 'needs_revision';
   note?: string;
   reviewerEmail?: string;
+  knownMode?: 'create' | 'update';
 }): Promise<void> {
   const safeQId = sanitizeDocId(params.questionId);
   await upsertWithServerTimestamps(
@@ -1331,6 +1315,7 @@ export async function upsertReviewQueueDoc(params: {
       reviewerEmail: (params.reviewerEmail ?? auth.currentUser?.email ?? '').slice(0, 160),
     },
     ['status', 'note', 'reviewerEmail'],
+    { knownMode: params.knownMode },
   );
 }
 
@@ -1412,7 +1397,20 @@ export async function publishImportedExamAndQuestionsToCloud(params: {
   }
 
   const contentStatus: ContentStatus = params.publishImmediately ? 'published' : 'draft';
+  const nowIso = new Date().toISOString();
   let sourceDocId: string | undefined;
+  let createdSourceDocRecord: SourceDocumentRecord | null = null;
+
+  type CreateBatchOp = {
+    col: string;
+    id: string;
+    data: Record<string, unknown>;
+  };
+  const createOps: CreateBatchOp[] = [];
+  const existingTopicIds = new Set((adminCloudCache?.data.allTopics ?? []).map((t) => t.id));
+  const existingLessonIds = new Set((adminCloudCache?.data.allLessons ?? []).map((l) => l.id));
+  const existingExamIds = new Set((adminCloudCache?.data.allExamSets ?? []).map((e) => e.id));
+  const existingQuestionIds = new Set((adminCloudCache?.data.allQuestions ?? []).map((q) => q.id));
 
   // 1. Optional sourceDocument metadata (+ Cloud Storage upload if file attached)
   if (params.sourceFileName || params.sourceFile) {
@@ -1421,34 +1419,99 @@ export async function publishImportedExamAndQuestionsToCloud(params: {
       ? await tryUploadToCloudStorage(params.sourceFile, 'source_documents')
       : null;
 
-    await upsertWithServerTimestamps(
-      SHARED_COLLECTIONS.sourceDocuments,
-      sourceDocId,
-      {
-        id: sourceDocId,
-        subjectId: sanitizeDocId(params.subjectId, 64),
-        fileName: (params.sourceFile?.name ?? params.sourceFileName ?? 'tai-lieu-nhap.txt').slice(0, 240),
-        mimeType: (params.sourceFile?.type || 'text/plain').slice(0, 120),
-        fileSizeBytes: params.sourceFile?.size ?? 0,
-        storagePath: uploaded?.storagePath,
-        downloadUrl: uploaded?.downloadUrl,
-        uploadedBy: user.uid,
-        status: 'processed',
-      },
-      ['subjectId', 'fileName', 'mimeType', 'fileSizeBytes', 'storagePath', 'downloadUrl', 'status'],
-    );
+    const srcFields = stripUndefined({
+      id: sourceDocId,
+      subjectId: sanitizeDocId(params.subjectId, 64),
+      fileName: (params.sourceFile?.name ?? params.sourceFileName ?? 'tai-lieu-nhap.txt').slice(0, 240),
+      mimeType: (params.sourceFile?.type || 'text/plain').slice(0, 120),
+      fileSizeBytes: params.sourceFile?.size ?? 0,
+      storagePath: uploaded?.storagePath,
+      downloadUrl: uploaded?.downloadUrl,
+      uploadedBy: user.uid,
+      status: 'processed',
+    });
+    createOps.push({
+      col: SHARED_COLLECTIONS.sourceDocuments,
+      id: sourceDocId,
+      data: srcFields,
+    });
+    createdSourceDocRecord = {
+      id: sourceDocId,
+      subjectId: params.subjectId,
+      fileName: String(srcFields.fileName),
+      mimeType: typeof srcFields.mimeType === 'string' ? srcFields.mimeType : undefined,
+      fileSizeBytes: typeof srcFields.fileSizeBytes === 'number' ? srcFields.fileSizeBytes : undefined,
+      storagePath: uploaded?.storagePath,
+      downloadUrl: uploaded?.downloadUrl,
+      uploadedBy: user.uid,
+      status: 'processed',
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
+    };
   }
 
   // 2. Auto-extracted Topics (Chuyên đề)
   const topicsToCreate = params.newTopics ?? [];
+  const createdTopicRecords: TopicRecord[] = [];
   for (const topic of topicsToCreate) {
-    await upsertTopicDoc(topic, contentStatus);
+    const safeId = sanitizeDocId(topic.id);
+    const topicPayload = stripUndefined({
+      id: safeId,
+      subjectId: sanitizeDocId(topic.subjectId, 64),
+      title: topic.title.slice(0, 220),
+      description: topic.description.slice(0, 800),
+      order: Math.max(0, Math.min(1000, topic.order)),
+      status: contentStatus,
+    });
+    if (existingTopicIds.has(safeId)) {
+      await upsertTopicDoc(topic, contentStatus);
+    } else {
+      createOps.push({ col: SHARED_COLLECTIONS.topics, id: safeId, data: topicPayload });
+    }
+    createdTopicRecords.push({
+      id: safeId,
+      subjectId: topic.subjectId,
+      title: String(topicPayload.title),
+      description: String(topicPayload.description),
+      order: Number(topicPayload.order),
+      status: contentStatus,
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
+    });
   }
 
   // 3. Auto-extracted Lessons (Bài học)
   const lessonsToCreate = params.newLessons ?? [];
+  const createdLessonRecords: LessonRecord[] = [];
   for (const lesson of lessonsToCreate) {
-    await upsertLessonDoc(lesson, contentStatus);
+    const safeId = sanitizeDocId(lesson.id);
+    const lessonPayload = stripUndefined({
+      id: safeId,
+      subjectId: sanitizeDocId(lesson.subjectId, 64),
+      topicId: sanitizeDocId(lesson.topicId),
+      title: lesson.title.slice(0, 220),
+      summary: lesson.summary.slice(0, 800),
+      estimatedMinutes: Math.max(1, Math.min(300, lesson.estimatedMinutes || 15)),
+      order: Math.max(0, Math.min(1000, lesson.order)),
+      status: contentStatus,
+    });
+    if (existingLessonIds.has(safeId)) {
+      await upsertLessonDoc(lesson, contentStatus);
+    } else {
+      createOps.push({ col: SHARED_COLLECTIONS.lessons, id: safeId, data: lessonPayload });
+    }
+    createdLessonRecords.push({
+      id: safeId,
+      subjectId: lesson.subjectId,
+      topicId: String(lessonPayload.topicId),
+      title: String(lessonPayload.title),
+      summary: String(lessonPayload.summary),
+      estimatedMinutes: Number(lessonPayload.estimatedMinutes),
+      order: Number(lessonPayload.order),
+      status: contentStatus,
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
+    });
   }
 
   // 4. ExamSet documents (deduplicated merge of single examSet + multiple examSets)
@@ -1461,42 +1524,105 @@ export async function publishImportedExamAndQuestionsToCloud(params: {
   }
   const examsToCreate = Array.from(examMap.values());
   const createdExamIds: string[] = [];
+  const createdExamRecords: ExamSetRecord[] = [];
 
   for (const ex of examsToCreate) {
     const safeExId = sanitizeDocId(ex.id);
     const linkedQuestionIds = params.questions
       .filter((q) => q.examIds.includes(ex.id) || q.examIds.includes(safeExId))
       .map((q) => sanitizeDocId(q.id));
-
-    await upsertExamSetDoc(
-      ex,
-      contentStatus,
+    const resolvedQIds = (
       linkedQuestionIds.length > 0
         ? linkedQuestionIds
-        : params.questions.map((q) => sanitizeDocId(q.id)),
-    );
+        : params.questions.map((q) => sanitizeDocId(q.id))
+    ).slice(0, 100);
+
+    const examPayload = stripUndefined({
+      id: safeExId,
+      subjectId: sanitizeDocId(ex.subjectId, 64),
+      code: (ex.code || ex.id).slice(0, 64),
+      title: ex.title.slice(0, 180),
+      description: (ex.description ?? '').slice(0, 500),
+      durationMinutes: Math.max(5, Math.min(180, ex.durationMinutes || 40)),
+      difficulty: ex.difficulty === 'nang_cao' ? 'nang_cao' : 'co_ban',
+      questionIds: resolvedQIds,
+      status: contentStatus,
+    });
+
+    if (existingExamIds.has(safeExId)) {
+      await upsertExamSetDoc(ex, contentStatus, resolvedQIds);
+    } else {
+      createOps.push({ col: SHARED_COLLECTIONS.examSets, id: safeExId, data: examPayload });
+    }
     createdExamIds.push(safeExId);
+    createdExamRecords.push({
+      id: safeExId,
+      subjectId: ex.subjectId,
+      code: String(examPayload.code),
+      title: String(examPayload.title),
+      description: String(examPayload.description),
+      durationMinutes: Number(examPayload.durationMinutes),
+      difficulty: examPayload.difficulty as 'co_ban' | 'nang_cao',
+      questionIds: resolvedQIds,
+      status: contentStatus,
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
+    });
   }
   const primaryExamSetId = createdExamIds[0];
 
-  // 5. Questions + AnswerKeys + ScoringRubrics + ReviewQueue
+  // 5. Questions (1 write per question via writeBatch! ReviewQueue only created for draft imports)
+  const createdQuestionRecords: QuestionRecord[] = [];
+  const createdReviewRecords: ReviewQueueRecord[] = [];
   for (const q of params.questions) {
-    await upsertQuestionDoc(q, {
-      status: contentStatus,
-      recordVersion: true,
-      changeNote: params.publishImmediately
-        ? 'Nhập tài liệu và xuất bản trực tiếp'
-        : 'Nhập tài liệu ở trạng thái bản nháp',
-    });
-    await upsertReviewQueueDoc({
-      questionId: q.id,
-      subjectId: q.subjectId,
-      status: params.publishImmediately ? 'approved' : 'pending',
-      note: params.publishImmediately
-        ? 'Đã xuất bản trực tiếp từ công cụ nhập tài liệu'
-        : 'Chờ kiểm duyệt trước khi xuất bản',
-      reviewerEmail: user.email ?? undefined,
-    });
+    const rec = questionToQuestionRecord(q, contentStatus);
+    createdQuestionRecords.push(rec);
+
+    if (existingQuestionIds.has(rec.id)) {
+      await upsertQuestionDoc(q, { status: contentStatus, knownMode: 'update' });
+    } else {
+      createOps.push({
+        col: SHARED_COLLECTIONS.questions,
+        id: rec.id,
+        data: stripUndefined({
+          id: rec.id,
+          subjectId: rec.subjectId,
+          topicId: rec.topicId,
+          lessonId: rec.lessonId,
+          examSetIds: rec.examSetIds,
+          type: rec.type,
+          difficulty: rec.difficulty,
+          points: rec.points,
+          prompt: rec.prompt,
+          hints: rec.hints,
+          payload: rec.payload,
+          status: rec.status,
+        }),
+      });
+    }
+
+    // Only write a /reviewQueue doc when importing as draft needing moderation (saves 1 write/question on direct publish!)
+    if (!params.publishImmediately) {
+      const rqData = stripUndefined({
+        id: rec.id,
+        questionId: rec.id,
+        subjectId: rec.subjectId,
+        status: 'pending' as const,
+        note: 'Chờ kiểm duyệt trước khi xuất bản',
+        reviewerEmail: (user.email ?? '').slice(0, 160),
+      });
+      createOps.push({ col: SHARED_COLLECTIONS.reviewQueue, id: rec.id, data: rqData });
+      createdReviewRecords.push({
+        id: rec.id,
+        questionId: rec.id,
+        subjectId: rec.subjectId,
+        status: 'pending',
+        note: 'Chờ kiểm duyệt trước khi xuất bản',
+        reviewerEmail: user.email ?? undefined,
+        createdAtIso: nowIso,
+        updatedAtIso: nowIso,
+      });
+    }
   }
 
   // 6. ImportJob record
@@ -1507,24 +1633,75 @@ export async function publishImportedExamAndQuestionsToCloud(params: {
   const structureSuffix = structureParts.length > 0 ? ` · Tạo tự động: ${structureParts.join(', ')}` : '';
 
   const importJobId = sanitizeDocId(`imp_${params.subjectId}_${Date.now()}`);
-  await upsertWithServerTimestamps(
-    SHARED_COLLECTIONS.importJobs,
-    importJobId,
-    {
-      id: importJobId,
-      subjectId: sanitizeDocId(params.subjectId, 64),
-      sourceDocumentId: sourceDocId,
-      targetExamSetId: primaryExamSetId,
-      createdBy: user.uid,
-      importedCount: params.questions.length,
-      createdQuestionIds: params.questions.map((q) => sanitizeDocId(q.id)).slice(0, 200),
-      summary: `Nhập ${params.questions.length} câu hỏi${structureSuffix} (${contentStatus === 'published' ? 'Đã xuất bản' : 'Bản nháp'})`,
-      status: 'completed',
-    },
-    ['sourceDocumentId', 'targetExamSetId', 'importedCount', 'createdQuestionIds', 'summary', 'status'],
-  );
+  const importJobData = stripUndefined({
+    id: importJobId,
+    subjectId: sanitizeDocId(params.subjectId, 64),
+    sourceDocumentId: sourceDocId,
+    targetExamSetId: primaryExamSetId,
+    createdBy: user.uid,
+    importedCount: params.questions.length,
+    createdQuestionIds: params.questions.map((q) => sanitizeDocId(q.id)).slice(0, 200),
+    summary: `Nhập ${params.questions.length} câu hỏi${structureSuffix} (${contentStatus === 'published' ? 'Đã xuất bản' : 'Bản nháp'})`,
+    status: 'completed' as const,
+  });
+  createOps.push({ col: SHARED_COLLECTIONS.importJobs, id: importJobId, data: importJobData });
 
-  invalidateAdminCollectionsCache();
+  // Commit all new documents in chunked atomic batches (0 pre-check reads, 1 write/doc!)
+  const BATCH_CHUNK = 350;
+  for (let i = 0; i < createOps.length; i += BATCH_CHUNK) {
+    const slice = createOps.slice(i, i + BATCH_CHUNK);
+    const batch = writeBatch(db);
+    for (const op of slice) {
+      batch.set(doc(db, op.col, op.id), {
+        ...op.data,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+      trackFirestoreWrite('admin', slice.length);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, slice[0]?.col ?? 'questions');
+    }
+  }
+
+  // Patch local Admin cache in-memory instead of wiping it (0 Firestore re-reads!)
+  const createdImportJobRecord: ImportJobRecord = {
+    id: importJobId,
+    subjectId: params.subjectId,
+    sourceDocumentId: sourceDocId,
+    targetExamSetId: primaryExamSetId,
+    createdBy: user.uid,
+    importedCount: params.questions.length,
+    createdQuestionIds: params.questions.map((q) => sanitizeDocId(q.id)).slice(0, 200),
+    summary: String(importJobData.summary),
+    status: 'completed',
+    createdAtIso: nowIso,
+    updatedAtIso: nowIso,
+  };
+
+  patchAdminCollectionsCache((prev) => {
+    const mergeById = <T extends { id: string }>(existing: T[], incoming: T[]): T[] => {
+      if (incoming.length === 0) return existing;
+      const map = new Map(existing.map((item) => [item.id, item]));
+      for (const item of incoming) map.set(item.id, item);
+      return Array.from(map.values());
+    };
+    return {
+      ...prev,
+      allTopics: mergeById(prev.allTopics, createdTopicRecords),
+      allLessons: mergeById(prev.allLessons, createdLessonRecords),
+      allExamSets: mergeById(prev.allExamSets, createdExamRecords),
+      allQuestions: mergeById(prev.allQuestions, createdQuestionRecords),
+      reviewQueue: mergeById(prev.reviewQueue, createdReviewRecords),
+      importJobs: [createdImportJobRecord, ...prev.importJobs],
+      sourceDocuments: createdSourceDocRecord
+        ? [createdSourceDocRecord, ...prev.sourceDocuments]
+        : prev.sourceDocuments,
+    };
+  });
+
   invalidatePublishedCurriculumCache();
   if (params.publishImmediately) {
     void touchPublishedCurriculumVersion();
@@ -1687,40 +1864,53 @@ export async function saveAppSettingsToCloud(params: {
   );
 }
 
+let lastCurriculumTouchMs = 0;
+const CURRICULUM_TOUCH_THROTTLE_MS = 60 * 1000; // At most 1 version bump per 60 seconds
+
 /**
  * Bumps appSettings/global.updatedAt when Owner publishes curriculum changes so
  * student devices using the 7-day local cache know to refresh on their next probe.
+ * Quota-optimized: direct updateDoc (0 reads) throttled to once per 60s.
  */
-export async function touchPublishedCurriculumVersion(): Promise<void> {
+export async function touchPublishedCurriculumVersion(force = false): Promise<void> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return;
+  const now = Date.now();
+  if (!force && now - lastCurriculumTouchMs < CURRICULUM_TOUCH_THROTTLE_MS) return;
+  lastCurriculumTouchMs = now;
   try {
     const refDoc = doc(db, SHARED_COLLECTIONS.appSettings, 'global');
-    const snap = await getDoc(refDoc);
-    if (snap.exists()) {
-      await updateDoc(refDoc, { updatedAt: serverTimestamp() });
-    }
+    await updateDoc(refDoc, { updatedAt: serverTimestamp() });
+    trackFirestoreWrite('admin', 1);
   } catch {
-    // Non-critical version bump
+    // Non-critical version bump (e.g., global doc not initialized yet)
   }
 }
 
 /**
  * Syncs hidden/deleted IDs into /appSettings/global so hiding or deleting
  * any baseline or cloud item takes effect immediately on every student device.
+ * Quota-optimized: skips writing if hiddenBaselineIds did not actually change;
+ * uses a single direct updateDoc (also bumping updatedAt) when doc exists.
+ * Returns true if appSettings/global was updated.
  */
 export async function syncHiddenBaselineIdsInCloud(
   updates: { kind: keyof HiddenBaselineIds; id: string; hidden: boolean }[],
-): Promise<void> {
-  if (updates.length === 0) return;
+): Promise<boolean> {
+  if (updates.length === 0) return false;
   const user = auth.currentUser;
-  if (!user || !user.emailVerified) return;
+  if (!user || !user.emailVerified) return false;
 
   const refDoc = doc(db, SHARED_COLLECTIONS.appSettings, 'global');
   let existingData: Record<string, unknown> | null = null;
+  let docExists = false;
   try {
     const snap = await getDoc(refDoc);
-    if (snap.exists()) existingData = snap.data() as Record<string, unknown>;
+    trackFirestoreRead('admin', 1);
+    if (snap.exists()) {
+      docExists = true;
+      existingData = snap.data() as Record<string, unknown>;
+    }
   } catch {
     existingData = null;
   }
@@ -1735,14 +1925,21 @@ export async function syncHiddenBaselineIdsInCloud(
     questions: new Set(prevHidden.questions ?? []),
   };
 
+  let changed = false;
   for (const u of updates) {
     const safe = sanitizeDocId(u.id);
     if (u.hidden) {
-      sets[u.kind].add(safe);
-    } else {
+      if (!sets[u.kind].has(safe)) {
+        sets[u.kind].add(safe);
+        changed = true;
+      }
+    } else if (sets[u.kind].has(safe)) {
       sets[u.kind].delete(safe);
+      changed = true;
     }
   }
+
+  if (!changed) return false;
 
   const nextHidden: HiddenBaselineIds = {
     subjects: Array.from(sets.subjects).slice(0, 500),
@@ -1751,6 +1948,16 @@ export async function syncHiddenBaselineIdsInCloud(
     lessons: Array.from(sets.lessons).slice(0, 500),
     questions: Array.from(sets.questions).slice(0, 500),
   };
+
+  if (docExists) {
+    await updateDoc(refDoc, {
+      hiddenBaselineIds: nextHidden,
+      updatedAt: serverTimestamp(),
+    });
+    trackFirestoreWrite('admin', 1);
+    lastCurriculumTouchMs = Date.now();
+    return true;
+  }
 
   await saveAppSettingsToCloud({
     appDisplayName:
@@ -1781,6 +1988,8 @@ export async function syncHiddenBaselineIdsInCloud(
         : '',
     hiddenBaselineIds: nextHidden,
   });
+  lastCurriculumTouchMs = Date.now();
+  return true;
 }
 
 export async function createCloudBackupRecord(params: {

@@ -15,6 +15,7 @@ import {
   Link2,
   Unlink,
   Pencil,
+  ClipboardPaste,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { MathGeometryDiagram } from '../practice/MathGeometryDiagram';
@@ -34,6 +35,13 @@ import {
   TopicMeta,
   UserAnswer,
 } from '../../types/curriculum';
+import {
+  clipboardDataHasImage,
+  extractImageDataUrlFromClipboardData,
+  prepareImageUrlForCloudSave,
+  readAndCompressImageBlob,
+  readImageDataUrlFromClipboard,
+} from '../../services/batchQuestionExtractClient';
 import { AdminSectionCommonProps } from './AdminCoreSections';
 
 function getCorrectAnswerSummary(q: Question): string {
@@ -1995,13 +2003,14 @@ export const AdminMediaSection: React.FC<AdminSectionCommonProps> = ({
 
   const handleUploadLocalImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     if (file.size > 4_000_000) {
       setMediaNotice('Vui lòng chọn ảnh dung lượng dưới 4 MB để đảm bảo tốc độ tải.');
       return;
     }
     setIsUploadingMedia(true);
-    setMediaNotice('Đang tải hình ảnh lên Cloud Storage...');
+    setMediaNotice('Đang xử lý và tải hình ảnh...');
     const cloudUpload = await tryUploadToCloudStorage(file, 'media_assets');
     if (cloudUpload) {
       setImgUrlDraft(cloudUpload.downloadUrl);
@@ -2009,59 +2018,89 @@ export const AdminMediaSection: React.FC<AdminSectionCommonProps> = ({
         'Đã tải ảnh lên Cloud Storage. Chọn câu hỏi và nhấn "Gắn hình ảnh" để xuất bản.',
       );
     } else {
-      setMediaNotice(
-        'Cloud Storage chưa bật CORS hoặc quyền ghi — vui lòng dán đường dẫn URL hình ảnh trực tiếp (ví dụ /assets/... hoặc https://...).',
-      );
+      const compressed = await readAndCompressImageBlob(file);
+      if (compressed) {
+        setImgUrlDraft(compressed);
+        setMediaNotice(
+          'Đã nén ảnh trực tiếp sẵn sàng lưu. Chọn câu hỏi và nhấn "Gắn hình ảnh vào câu hỏi".',
+        );
+      } else {
+        setMediaNotice(
+          'Không thể đọc tệp ảnh — vui lòng thử ảnh khác hoặc nhấn Ctrl+V dán trực tiếp.',
+        );
+      }
     }
     setIsUploadingMedia(false);
   };
 
   const handleAttach = async () => {
     if (!selectedQId || !imgUrlDraft.trim()) return;
-    const targetQ = data.questions.find((q) => q.id === selectedQId);
-    if (targetQ) {
-      await upsertMediaAssetDoc({
-        id: `media_${selectedQId}`,
-        subjectId: targetQ.subjectId,
-        questionId: selectedQId,
-        title: captionDraft.trim() || `Hình minh họa câu ${selectedQId}`,
-        altText: captionDraft.trim() || targetQ.prompt.slice(0, 120),
-        url: imgUrlDraft.trim(),
-        status: 'published',
-      });
-    }
-    onUpdateCms(
-      (prev) => ({
-        ...prev,
-        questionOverrides: {
-          ...prev.questionOverrides,
-          [selectedQId]: {
-            ...prev.questionOverrides[selectedQId],
-            imageUrl: imgUrlDraft.trim(),
-            imageCaption: captionDraft.trim() || undefined,
+    setIsUploadingMedia(true);
+    try {
+      const finalUrl =
+        (await prepareImageUrlForCloudSave(imgUrlDraft.trim(), `media_${selectedQId}`)) ??
+        imgUrlDraft.trim();
+      const targetQ = data.questions.find((q) => q.id === selectedQId);
+      if (targetQ) {
+        await upsertMediaAssetDoc({
+          id: `media_${selectedQId}`,
+          subjectId: targetQ.subjectId,
+          questionId: selectedQId,
+          title: captionDraft.trim() || `Hình minh họa câu ${selectedQId}`,
+          altText: captionDraft.trim() || targetQ.prompt.slice(0, 120),
+          url: finalUrl,
+          status: 'published',
+        });
+      }
+      onUpdateCms(
+        (prev) => ({
+          ...prev,
+          questionOverrides: {
+            ...prev.questionOverrides,
+            [selectedQId]: {
+              ...prev.questionOverrides[selectedQId],
+              imageUrl: finalUrl,
+              imageCaption: captionDraft.trim() || undefined,
+            },
           },
-        },
-      }),
-      'Quản lý hình ảnh',
-      'Gắn hình minh họa câu hỏi',
-      `${selectedQId}`,
-    );
-    setImgUrlDraft('');
-    setCaptionDraft('');
-    setSelectedQId('');
-    setMediaNotice(`Đã lưu và gắn hình ảnh cho câu hỏi ${selectedQId}.`);
+        }),
+        'Quản lý hình ảnh',
+        'Gắn hình minh họa câu hỏi',
+        `${selectedQId}`,
+      );
+      setImgUrlDraft('');
+      setCaptionDraft('');
+      setSelectedQId('');
+      setMediaNotice(`Đã lưu và gắn hình ảnh cho câu hỏi ${selectedQId}.`);
+    } finally {
+      setIsUploadingMedia(false);
+    }
   };
 
   return (
     <div className="space-y-6">
       {/* Quick Attach Image to Any Question */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <div
+        className="bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+        onPaste={(e) => {
+          if (!clipboardDataHasImage(e.clipboardData)) return;
+          e.preventDefault();
+          void extractImageDataUrlFromClipboardData(e.clipboardData).then((img) => {
+            if (img) {
+              setImgUrlDraft(img);
+              setMediaNotice(
+                'Đã dán ảnh từ bộ nhớ tạm! Chọn câu hỏi và nhấn "Gắn hình ảnh vào câu hỏi" để lưu.',
+              );
+            }
+          });
+        }}
+      >
         <div>
           <h2 className="font-display text-base font-bold text-slate-900">
             Gắn hoặc thay thế hình minh họa cho câu hỏi
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Hỗ trợ tải tệp hình ảnh lên Cloud Storage hoặc nhập đường dẫn hình ảnh
+            Hỗ trợ copy ảnh dán trực tiếp (Ctrl+V), tải tệp ảnh từ máy hoặc nhập đường dẫn hình ảnh
           </p>
         </div>
 
@@ -2081,9 +2120,10 @@ export const AdminMediaSection: React.FC<AdminSectionCommonProps> = ({
 
           <input
             type="text"
-            value={imgUrlDraft}
+            value={imgUrlDraft.startsWith('data:image/') ? '[Ảnh vừa dán / tải từ máy]' : imgUrlDraft}
+            readOnly={imgUrlDraft.startsWith('data:image/')}
             onChange={(e) => setImgUrlDraft(e.target.value)}
-            placeholder="Đường dẫn ảnh (/assets/...) hoặc tải từ máy"
+            placeholder="Nhấn Ctrl+V dán ảnh, tải từ máy hoặc nhập URL..."
             className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
           />
 
@@ -2096,17 +2136,59 @@ export const AdminMediaSection: React.FC<AdminSectionCommonProps> = ({
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
-            <Upload className="w-4 h-4" />
-            <span>{isUploadingMedia ? 'Đang tải ảnh...' : 'Tải ảnh lên Cloud Storage'}</span>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => void handleUploadLocalImage(e)}
-              className="hidden"
+        {imgUrlDraft && (
+          <div className="flex items-center gap-3 p-2.5 rounded-lg border border-slate-200 bg-slate-50">
+            <img
+              src={imgUrlDraft}
+              alt={captionDraft || 'Xem trước hình ảnh'}
+              className="max-h-28 max-w-[180px] object-contain rounded border border-slate-200 bg-white p-1"
             />
-          </label>
+            <div className="space-y-1 text-xs">
+              <p className="font-semibold text-slate-700">Xem trước hình minh họa</p>
+              <button
+                type="button"
+                onClick={() => setImgUrlDraft('')}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700 cursor-pointer"
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>Xóa ảnh đang chọn</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await readImageDataUrlFromClipboard();
+                if (res.dataUrl) {
+                  setImgUrlDraft(res.dataUrl);
+                  setMediaNotice(
+                    'Đã dán ảnh từ bộ nhớ tạm! Chọn câu hỏi và nhấn "Gắn hình ảnh vào câu hỏi".',
+                  );
+                } else if (res.error) {
+                  setMediaNotice(res.error);
+                }
+              }}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-violet-300 bg-violet-50 hover:bg-violet-100 text-xs font-semibold text-violet-800 cursor-pointer"
+            >
+              <ClipboardPaste className="w-4 h-4" />
+              <span>Dán ảnh (Ctrl+V)</span>
+            </button>
+
+            <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+              <Upload className="w-4 h-4" />
+              <span>{isUploadingMedia ? 'Đang tải ảnh...' : 'Tải ảnh từ máy'}</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => void handleUploadLocalImage(e)}
+                className="hidden"
+              />
+            </label>
+          </div>
 
           <button
             type="button"
@@ -2163,9 +2245,9 @@ export const AdminMediaSection: React.FC<AdminSectionCommonProps> = ({
                 }`}
               >
                 <div className="aspect-[4/3] bg-slate-50 flex items-center justify-center p-2 overflow-hidden">
-                  {q.imageUrl ? (
+                  {(isEditing ? editUrl.trim() : q.imageUrl) ? (
                     <img
-                      src={q.imageUrl}
+                      src={isEditing ? editUrl.trim() : q.imageUrl}
                       alt={q.imageCaption ?? q.id}
                       referrerPolicy="no-referrer"
                       className="max-h-full max-w-full object-contain"
@@ -2189,14 +2271,47 @@ export const AdminMediaSection: React.FC<AdminSectionCommonProps> = ({
 
                 <div className="p-3 space-y-2 border-t border-slate-100 flex-1 flex flex-col justify-between">
                   {isEditing ? (
-                    <div className="space-y-2">
-                      <input
-                        type="text"
-                        value={editUrl}
-                        onChange={(e) => setEditUrl(e.target.value)}
-                        placeholder="URL hình ảnh"
-                        className="w-full px-2 py-1 rounded border border-slate-300 text-xs"
-                      />
+                    <div
+                      className="space-y-2"
+                      onPaste={(e) => {
+                        if (!clipboardDataHasImage(e.clipboardData)) return;
+                        e.preventDefault();
+                        void extractImageDataUrlFromClipboardData(e.clipboardData).then((img) => {
+                          if (img) {
+                            setEditUrl(img);
+                            setMediaNotice(`Đã dán ảnh mới cho câu ${q.id} — nhấn Lưu để cập nhật.`);
+                          }
+                        });
+                      }}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={editUrl.startsWith('data:image/') ? '[Ảnh đã dán]' : editUrl}
+                          readOnly={editUrl.startsWith('data:image/')}
+                          onChange={(e) => setEditUrl(e.target.value)}
+                          placeholder="URL ảnh hoặc Ctrl+V dán ảnh"
+                          className="flex-1 px-2 py-1 rounded border border-slate-300 text-xs"
+                        />
+                        <button
+                          type="button"
+                          title="Dán ảnh từ bộ nhớ tạm (Ctrl+V)"
+                          onClick={async () => {
+                            const res = await readImageDataUrlFromClipboard();
+                            if (res.dataUrl) {
+                              setEditUrl(res.dataUrl);
+                              setMediaNotice(
+                                `Đã dán ảnh mới cho câu ${q.id} — nhấn Lưu để cập nhật.`,
+                              );
+                            } else if (res.error) {
+                              setMediaNotice(res.error);
+                            }
+                          }}
+                          className="inline-flex items-center justify-center w-7 h-7 rounded border border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-700 cursor-pointer shrink-0"
+                        >
+                          <ClipboardPaste className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                       <input
                         type="text"
                         value={editCaption}
@@ -2214,15 +2329,20 @@ export const AdminMediaSection: React.FC<AdminSectionCommonProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
                             if (!editUrl.trim()) return;
+                            const finalUrl =
+                              (await prepareImageUrlForCloudSave(
+                                editUrl.trim(),
+                                `media_${q.id}`,
+                              )) ?? editUrl.trim();
                             void upsertMediaAssetDoc({
                               id: mediaDoc?.id ?? `media_${q.id}`,
                               subjectId: q.subjectId,
                               questionId: q.id,
                               title: editCaption.trim() || `Hình minh họa câu ${q.id}`,
                               altText: editCaption.trim() || q.prompt.slice(0, 120),
-                              url: editUrl.trim(),
+                              url: finalUrl,
                               status: 'published',
                             });
                             onUpdateCms(
@@ -2232,7 +2352,7 @@ export const AdminMediaSection: React.FC<AdminSectionCommonProps> = ({
                                   ...prev.questionOverrides,
                                   [q.id]: {
                                     ...prev.questionOverrides[q.id],
-                                    imageUrl: editUrl.trim(),
+                                    imageUrl: finalUrl,
                                     imageCaption: editCaption.trim() || undefined,
                                   },
                                 },

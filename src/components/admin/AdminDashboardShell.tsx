@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutDashboard,
   BookMarked,
@@ -39,9 +39,11 @@ import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { MockExamTimerConfig } from '../../firebase/progressService';
 import {
   AdminCloudCollections,
+  getCachedAdminCollections,
   gradeStudentEssayAnswerInCloud,
-  invalidateAdminCollectionsCache,
   invalidatePublishedCurriculumCache,
+  patchAdminCollectionsCache,
+  questionToQuestionRecord,
   saveAppSettingsToCloud,
   subscribeAdminCollections,
   syncHiddenBaselineIdsInCloud,
@@ -54,7 +56,17 @@ import {
   upsertTopicDoc,
   writeAdminLogDoc,
 } from '../../firebase/sharedDbService';
-import { HiddenBaselineIds } from '../../firebase/sharedDbTypes';
+import {
+  AdminLogRecord,
+  ExamSetRecord,
+  HiddenBaselineIds,
+  LessonRecord,
+  QuestionRecord,
+  ReviewQueueRecord,
+  StudentAnswerRecord,
+  SubjectRecord,
+  TopicRecord,
+} from '../../firebase/sharedDbTypes';
 import { Question, SavedSession, SubjectId } from '../../types/curriculum';
 import { buildEffectiveAdminDataFromCloud } from '../../admin/adminStore';
 import { AdminCmsState, AdminSectionId } from '../../admin/adminTypes';
@@ -216,14 +228,21 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
     };
   }, [isOwner, user]);
 
-  // Quota-safe lazy one-time fetch of Admin CMS collections (cached 5 min, refreshed after CMS writes)
+  const lastExplicitRefreshTickRef = useRef<number>(0);
+
+  // Quota-safe lazy one-time fetch of Admin CMS collections (cached 30 min, patched locally after writes!)
   useEffect(() => {
     if (!user || !user.emailVerified || !isOwner || !sectionNeedsCmsCloud) return;
+    const forceNetwork =
+      adminCloudRefreshTick > 0 &&
+      adminCloudRefreshTick !== lastExplicitRefreshTickRef.current;
+    lastExplicitRefreshTickRef.current = adminCloudRefreshTick;
+
     const unsubAdmin = subscribeAdminCollections(
       (partial) => {
         setAdminCloud((prev) => ({ ...prev, ...partial }));
       },
-      { forceRefresh: adminCloudRefreshTick > 0 },
+      { forceRefresh: forceNetwork },
     );
     return () => {
       unsubAdmin();
@@ -254,13 +273,39 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
       try {
         const tasks: Promise<unknown>[] = [];
         const hiddenSyncOps: { kind: keyof HiddenBaselineIds; id: string; hidden: boolean }[] = [];
+        const nowIso = new Date().toISOString();
+
+        // Track optimistic local patches so Admin UI updates immediately with 0 Firestore re-reads
+        const patchedSubjects: SubjectRecord[] = [];
+        const patchedExams: ExamSetRecord[] = [];
+        const patchedTopics: TopicRecord[] = [];
+        const patchedLessons: LessonRecord[] = [];
+        const patchedQuestions: QuestionRecord[] = [];
+        const patchedReviews: ReviewQueueRecord[] = [];
+        const patchedAnswers: StudentAnswerRecord[] = [];
+
+        const existingCloudQuestionIds = new Set(adminCloud.allQuestions.map((q) => q.id));
+        const existingCloudReviewIds = new Set(adminCloud.reviewQueue.map((r) => r.questionId));
+        let updatedAppSettingsDirectly = false;
 
         // 1. Subjects: Add, Edit, Hide/Show, Delete
         const prevCustomSubjIds = new Set((cms.customSubjects ?? []).map((s) => s.id));
         for (const s of nextCms.customSubjects ?? []) {
           if (!prevCustomSubjIds.has(s.id)) {
-            tasks.push(upsertSubjectDoc(s, 'published', effectiveData.subjects.length + 1));
-            hiddenSyncOps.push({ kind: 'subjects', id: s.id, hidden: false });
+            const ord = effectiveData.subjects.length + 1;
+            tasks.push(upsertSubjectDoc(s, 'published', ord));
+            patchedSubjects.push({
+              id: s.id,
+              name: s.name,
+              islandName: s.islandName,
+              tagline: s.tagline,
+              description: s.description,
+              imageUrl: s.imageUrl,
+              order: ord,
+              status: 'published',
+              createdAtIso: nowIso,
+              updatedAtIso: nowIso,
+            });
           }
         }
         for (const [sId, ov] of Object.entries(nextCms.subjectOverrides)) {
@@ -268,19 +313,30 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           const base = effectiveData.subjects.find((s) => s.id === sId);
           if (base) {
             const nextEnabled = ov.enabled ?? base.enabled;
-            tasks.push(
-              upsertSubjectDoc(
-                {
-                  ...base,
-                  name: ov.name ?? base.name,
-                  islandName: ov.islandName ?? base.islandName,
-                  tagline: ov.tagline ?? base.tagline,
-                  description: ov.description ?? base.description,
-                },
-                nextEnabled ? 'published' : 'draft',
-              ),
-            );
-            hiddenSyncOps.push({ kind: 'subjects', id: sId, hidden: !nextEnabled });
+            const nextStatus = nextEnabled ? 'published' : 'draft';
+            const mergedSubj = {
+              ...base,
+              name: ov.name ?? base.name,
+              islandName: ov.islandName ?? base.islandName,
+              tagline: ov.tagline ?? base.tagline,
+              description: ov.description ?? base.description,
+            };
+            tasks.push(upsertSubjectDoc(mergedSubj, nextStatus));
+            if (nextEnabled !== base.enabled) {
+              hiddenSyncOps.push({ kind: 'subjects', id: sId, hidden: !nextEnabled });
+            }
+            patchedSubjects.push({
+              id: base.id,
+              name: mergedSubj.name,
+              islandName: mergedSubj.islandName,
+              tagline: mergedSubj.tagline,
+              description: mergedSubj.description,
+              imageUrl: mergedSubj.imageUrl,
+              order: 1,
+              status: nextStatus,
+              createdAtIso: nowIso,
+              updatedAtIso: nowIso,
+            });
           }
         }
         const prevDelSubj = new Set(cms.deletedSubjectIds ?? []);
@@ -290,6 +346,18 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             if (base) {
               tasks.push(upsertSubjectDoc(base, 'archived'));
               hiddenSyncOps.push({ kind: 'subjects', id: delId, hidden: true });
+              patchedSubjects.push({
+                id: base.id,
+                name: base.name,
+                islandName: base.islandName,
+                tagline: base.tagline,
+                description: base.description,
+                imageUrl: base.imageUrl,
+                order: 1,
+                status: 'archived',
+                createdAtIso: nowIso,
+                updatedAtIso: nowIso,
+              });
             }
           }
         }
@@ -299,28 +367,50 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         for (const ex of nextCms.customExams) {
           if (!prevExamIds.has(ex.id)) {
             tasks.push(upsertExamSetDoc(ex, 'published'));
-            hiddenSyncOps.push({ kind: 'exams', id: ex.id, hidden: false });
+            patchedExams.push({
+              id: ex.id,
+              subjectId: ex.subjectId,
+              code: ex.code,
+              title: ex.title,
+              description: ex.description,
+              durationMinutes: ex.durationMinutes,
+              difficulty: ex.difficulty,
+              status: 'published',
+              createdAtIso: nowIso,
+              updatedAtIso: nowIso,
+            });
           }
         }
         for (const [exId, ov] of Object.entries(nextCms.examOverrides)) {
           const base = effectiveData.exams.find((e) => e.id === exId);
           if (base) {
             const nextPublished = ov.published ?? base.published;
+            const nextStatus = nextPublished ? 'published' : 'draft';
             const qIds = effectiveData.questions
               .filter((q) => q.examIds.includes(exId))
               .map((q) => q.id);
-            tasks.push(
-              upsertExamSetDoc(
-                {
-                  ...base,
-                  title: ov.title ?? base.title,
-                  durationMinutes: ov.durationMinutes ?? base.durationMinutes,
-                },
-                nextPublished ? 'published' : 'draft',
-                qIds,
-              ),
-            );
-            hiddenSyncOps.push({ kind: 'exams', id: exId, hidden: !nextPublished });
+            const mergedEx = {
+              ...base,
+              title: ov.title ?? base.title,
+              durationMinutes: ov.durationMinutes ?? base.durationMinutes,
+            };
+            tasks.push(upsertExamSetDoc(mergedEx, nextStatus, qIds));
+            if (nextPublished !== base.published) {
+              hiddenSyncOps.push({ kind: 'exams', id: exId, hidden: !nextPublished });
+            }
+            patchedExams.push({
+              id: base.id,
+              subjectId: base.subjectId,
+              code: base.code,
+              title: mergedEx.title,
+              description: mergedEx.description,
+              durationMinutes: mergedEx.durationMinutes,
+              difficulty: mergedEx.difficulty,
+              questionIds: qIds,
+              status: nextStatus,
+              createdAtIso: nowIso,
+              updatedAtIso: nowIso,
+            });
           }
         }
         const prevDelExam = new Set(cms.deletedExamIds ?? []);
@@ -330,6 +420,18 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             if (base) {
               tasks.push(upsertExamSetDoc(base, 'archived'));
               hiddenSyncOps.push({ kind: 'exams', id: delId, hidden: true });
+              patchedExams.push({
+                id: base.id,
+                subjectId: base.subjectId,
+                code: base.code,
+                title: base.title,
+                description: base.description,
+                durationMinutes: base.durationMinutes,
+                difficulty: base.difficulty,
+                status: 'archived',
+                createdAtIso: nowIso,
+                updatedAtIso: nowIso,
+              });
             }
           }
         }
@@ -339,25 +441,43 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         for (const t of nextCms.customTopics) {
           if (!prevTopicIds.has(t.id)) {
             tasks.push(upsertTopicDoc(t, 'published'));
-            hiddenSyncOps.push({ kind: 'topics', id: t.id, hidden: false });
+            patchedTopics.push({
+              id: t.id,
+              subjectId: t.subjectId,
+              title: t.title,
+              description: t.description,
+              order: t.order,
+              status: 'published',
+              createdAtIso: nowIso,
+              updatedAtIso: nowIso,
+            });
           }
         }
         for (const [tId, ov] of Object.entries(nextCms.topicOverrides)) {
           const base = effectiveData.topics.find((t) => t.id === tId);
           if (base) {
             const nextPublished = ov.published ?? base.published;
-            tasks.push(
-              upsertTopicDoc(
-                {
-                  ...base,
-                  title: ov.title ?? base.title,
-                  description: ov.description ?? base.description,
-                  order: ov.order ?? base.order,
-                },
-                nextPublished ? 'published' : 'draft',
-              ),
-            );
-            hiddenSyncOps.push({ kind: 'topics', id: tId, hidden: !nextPublished });
+            const nextStatus = nextPublished ? 'published' : 'draft';
+            const mergedTopic = {
+              ...base,
+              title: ov.title ?? base.title,
+              description: ov.description ?? base.description,
+              order: ov.order ?? base.order,
+            };
+            tasks.push(upsertTopicDoc(mergedTopic, nextStatus));
+            if (nextPublished !== base.published) {
+              hiddenSyncOps.push({ kind: 'topics', id: tId, hidden: !nextPublished });
+            }
+            patchedTopics.push({
+              id: base.id,
+              subjectId: base.subjectId,
+              title: mergedTopic.title,
+              description: mergedTopic.description,
+              order: mergedTopic.order,
+              status: nextStatus,
+              createdAtIso: nowIso,
+              updatedAtIso: nowIso,
+            });
           }
         }
         const prevDelTopic = new Set(cms.deletedTopicIds ?? []);
@@ -367,6 +487,16 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             if (base) {
               tasks.push(upsertTopicDoc(base, 'archived'));
               hiddenSyncOps.push({ kind: 'topics', id: delId, hidden: true });
+              patchedTopics.push({
+                id: base.id,
+                subjectId: base.subjectId,
+                title: base.title,
+                description: base.description,
+                order: base.order,
+                status: 'archived',
+                createdAtIso: nowIso,
+                updatedAtIso: nowIso,
+              });
             }
           }
         }
@@ -376,26 +506,48 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         for (const l of nextCms.customLessons) {
           if (!prevLessonIds.has(l.id)) {
             tasks.push(upsertLessonDoc(l, 'published'));
-            hiddenSyncOps.push({ kind: 'lessons', id: l.id, hidden: false });
+            patchedLessons.push({
+              id: l.id,
+              subjectId: l.subjectId,
+              topicId: l.topicId,
+              title: l.title,
+              summary: l.summary,
+              estimatedMinutes: l.estimatedMinutes,
+              order: l.order,
+              status: 'published',
+              createdAtIso: nowIso,
+              updatedAtIso: nowIso,
+            });
           }
         }
         for (const [lId, ov] of Object.entries(nextCms.lessonOverrides)) {
           const base = effectiveData.lessons.find((l) => l.id === lId);
           if (base) {
             const nextPublished = ov.published ?? base.published;
-            tasks.push(
-              upsertLessonDoc(
-                {
-                  ...base,
-                  title: ov.title ?? base.title,
-                  summary: ov.summary ?? base.summary,
-                  topicId: ov.topicId ?? base.topicId,
-                  order: ov.order ?? base.order,
-                },
-                nextPublished ? 'published' : 'draft',
-              ),
-            );
-            hiddenSyncOps.push({ kind: 'lessons', id: lId, hidden: !nextPublished });
+            const nextStatus = nextPublished ? 'published' : 'draft';
+            const mergedLesson = {
+              ...base,
+              title: ov.title ?? base.title,
+              summary: ov.summary ?? base.summary,
+              topicId: ov.topicId ?? base.topicId,
+              order: ov.order ?? base.order,
+            };
+            tasks.push(upsertLessonDoc(mergedLesson, nextStatus));
+            if (nextPublished !== base.published) {
+              hiddenSyncOps.push({ kind: 'lessons', id: lId, hidden: !nextPublished });
+            }
+            patchedLessons.push({
+              id: base.id,
+              subjectId: base.subjectId,
+              topicId: mergedLesson.topicId,
+              title: mergedLesson.title,
+              summary: mergedLesson.summary,
+              estimatedMinutes: mergedLesson.estimatedMinutes,
+              order: mergedLesson.order,
+              status: nextStatus,
+              createdAtIso: nowIso,
+              updatedAtIso: nowIso,
+            });
           }
         }
         const prevDelLesson = new Set(cms.deletedLessonIds ?? []);
@@ -405,28 +557,45 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             if (base) {
               tasks.push(upsertLessonDoc(base, 'archived'));
               hiddenSyncOps.push({ kind: 'lessons', id: delId, hidden: true });
+              patchedLessons.push({
+                id: base.id,
+                subjectId: base.subjectId,
+                topicId: base.topicId,
+                title: base.title,
+                summary: base.summary,
+                estimatedMinutes: base.estimatedMinutes,
+                order: base.order,
+                status: 'archived',
+                createdAtIso: nowIso,
+                updatedAtIso: nowIso,
+              });
             }
           }
         }
 
-        // 5. Questions: Add, Edit (including links & options), Hide/Show, Delete
+        // 5. Questions: Add, Edit (including links & options), Hide/Show, Delete (1 write / question, 0 pre-check reads!)
         const prevQIds = new Set(cms.customQuestions.map((q) => q.id));
         for (const q of nextCms.customQuestions) {
           if (!prevQIds.has(q.id)) {
             tasks.push(
               upsertQuestionDoc(q, {
                 status: 'published',
-                recordVersion: true,
-                changeNote: logDetail,
+                knownMode: existingCloudQuestionIds.has(q.id) ? 'update' : 'create',
               }),
             );
-            hiddenSyncOps.push({ kind: 'questions', id: q.id, hidden: false });
+            patchedQuestions.push(questionToQuestionRecord(q, 'published'));
           }
         }
-        for (const [qId, ov] of Object.entries(nextCms.questionOverrides)) {
+        const changedOverrides = Object.entries(nextCms.questionOverrides).filter(
+          ([qId, ov]) => cms.questionOverrides[qId] !== ov,
+        );
+        const questionWriteFns: Array<() => Promise<unknown>> = [];
+
+        for (const [qId, ov] of changedOverrides) {
           const base = effectiveData.questions.find((q) => q.id === qId);
           if (base) {
             const nextPublished = ov.published ?? base.published;
+            const nextStatus = nextPublished ? 'published' : 'draft';
             const { published: _unusedPub, ...restOv } = ov;
             const { published: _basePub, ...baseQuestion } = base;
             const merged = {
@@ -437,14 +606,23 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
                 ...(restOv.hints ?? {}),
               },
             } as Question;
-            tasks.push(
+            if (!merged.imageUrl || !merged.imageUrl.trim()) {
+              delete merged.imageUrl;
+              delete merged.imageCaption;
+            } else if (!merged.imageCaption || !merged.imageCaption.trim()) {
+              delete merged.imageCaption;
+            }
+            const knownMode = existingCloudQuestionIds.has(qId) ? 'update' : 'create';
+            questionWriteFns.push(() =>
               upsertQuestionDoc(merged, {
-                status: nextPublished ? 'published' : 'draft',
-                recordVersion: true,
-                changeNote: `${logAction}: ${logDetail}`,
+                status: nextStatus,
+                knownMode,
               }),
             );
-            hiddenSyncOps.push({ kind: 'questions', id: qId, hidden: !nextPublished });
+            patchedQuestions.push(questionToQuestionRecord(merged, nextStatus));
+            if (nextPublished !== base.published) {
+              hiddenSyncOps.push({ kind: 'questions', id: qId, hidden: !nextPublished });
+            }
           }
         }
         const prevDeleted = new Set(cms.deletedQuestionIds);
@@ -453,15 +631,27 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             const base = effectiveData.questions.find((q) => q.id === delId);
             if (base) {
               const { published: _basePub, ...baseQuestion } = base;
-              tasks.push(
+              const knownMode = existingCloudQuestionIds.has(delId) ? 'update' : 'create';
+              questionWriteFns.push(() =>
                 upsertQuestionDoc(baseQuestion as Question, {
                   status: 'archived',
-                  recordVersion: false,
+                  knownMode,
                 }),
               );
+              patchedQuestions.push(questionToQuestionRecord(baseQuestion as Question, 'archived'));
               hiddenSyncOps.push({ kind: 'questions', id: delId, hidden: true });
             }
           }
+        }
+        if (questionWriteFns.length > 0) {
+          tasks.push(
+            (async () => {
+              const CHUNK_SIZE = 15;
+              for (let i = 0; i < questionWriteFns.length; i += CHUNK_SIZE) {
+                await Promise.all(questionWriteFns.slice(i, i + CHUNK_SIZE).map((fn) => fn()));
+              }
+            })(),
+          );
         }
 
         // 6. Moderation queue updates -> /reviewQueue/{questionId}
@@ -475,15 +665,27 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             const q =
               effectiveData.questions.find((item) => item.id === qId) ??
               nextCms.customQuestions.find((item) => item.id === qId);
+            const subjId = (q?.subjectId ?? 'toan') as SubjectId;
             tasks.push(
               upsertReviewQueueDoc({
                 questionId: qId,
-                subjectId: (q?.subjectId ?? 'toan') as SubjectId,
+                subjectId: subjId,
                 status: rec.status,
                 note: rec.note,
                 reviewerEmail: rec.reviewerEmail ?? actorEmail,
+                knownMode: existingCloudReviewIds.has(qId) ? 'update' : 'create',
               }),
             );
+            patchedReviews.push({
+              id: qId,
+              questionId: qId,
+              subjectId: subjId,
+              status: rec.status,
+              note: rec.note,
+              reviewerEmail: rec.reviewerEmail ?? actorEmail,
+              createdAtIso: nowIso,
+              updatedAtIso: nowIso,
+            });
           }
         }
 
@@ -505,19 +707,37 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               (typeof cloudAns?.answerPayload?.text === 'string' && cloudAns.answerPayload.text) ||
               (localAns && 'text' in localAns ? String(localAns.text) : '') ||
               'Bài làm tự luận';
+            const answerId = cloudAns?.id ?? `${grade.sessionId}_${grade.questionId}`;
+            const subjId = (q?.subjectId ?? cloudAns?.subjectId ?? 'toan') as SubjectId;
             tasks.push(
               gradeStudentEssayAnswerInCloud({
-                answerId: cloudAns?.id ?? `${grade.sessionId}_${grade.questionId}`,
+                answerId,
                 attemptId: grade.sessionId,
                 userId: cloudAns?.userId ?? user?.uid ?? 'student_local',
                 questionId: grade.questionId,
-                subjectId: (q?.subjectId ?? cloudAns?.subjectId ?? 'toan') as SubjectId,
+                subjectId: subjId,
                 answerText: ansText,
                 earnedPoints: grade.earnedPoints,
                 maxPoints: grade.maxPoints,
                 teacherFeedback: grade.teacherFeedback,
               }),
             );
+            patchedAnswers.push({
+              id: answerId,
+              attemptId: grade.sessionId,
+              userId: cloudAns?.userId ?? user?.uid ?? 'student_local',
+              questionId: grade.questionId,
+              subjectId: subjId,
+              answerPayload: { type: 'essay', text: ansText },
+              autoScore: cloudAns?.autoScore ?? 0,
+              maxPoints: grade.maxPoints,
+              teacherEarnedPoints: grade.earnedPoints,
+              teacherFeedback: grade.teacherFeedback,
+              gradedBy: actorEmail,
+              status: 'teacher_graded',
+              createdAtIso: cloudAns?.createdAtIso ?? nowIso,
+              updatedAtIso: nowIso,
+            });
           }
         }
 
@@ -525,6 +745,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         if (
           JSON.stringify(nextCms.systemSettings) !== JSON.stringify(cms.systemSettings)
         ) {
+          updatedAppSettingsDirectly = true;
           tasks.push(
             saveAppSettingsToCloud({
               ...nextCms.systemSettings,
@@ -533,28 +754,71 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           );
         }
 
-        // 9. Sync hiddenBaselineIds so hidden/deleted baseline items disappear on all devices immediately
+        // 9. Sync hiddenBaselineIds ONLY when visibility actually changed or an item was deleted
+        let hiddenSyncTouchedSettings = false;
         if (hiddenSyncOps.length > 0) {
-          tasks.push(syncHiddenBaselineIdsInCloud(hiddenSyncOps));
+          tasks.push(
+            syncHiddenBaselineIdsInCloud(hiddenSyncOps).then((didUpdate) => {
+              hiddenSyncTouchedSettings = didUpdate;
+            }),
+          );
         }
 
-        // 10. Always append audit record to /adminLogs
-        tasks.push(
-          writeAdminLogDoc({
+        const hasActualMutations = tasks.length > 0;
+        let optimisticLog: AdminLogRecord | null = null;
+        if (hasActualMutations) {
+          // 10. Append single audit record to /adminLogs
+          tasks.push(
+            writeAdminLogDoc({
+              section: logSection,
+              action: logAction,
+              detail: logDetail,
+            }),
+          );
+          optimisticLog = {
+            id: `log_local_${Date.now()}`,
+            actorUid: user?.uid ?? '',
+            actorEmail,
             section: logSection,
             action: logAction,
             detail: logDetail,
-          }),
-        );
+            status: 'recorded',
+            createdAtIso: nowIso,
+            updatedAtIso: nowIso,
+          };
+        }
 
         await Promise.all(tasks);
-        // Bump appSettings/global.updatedAt so student devices using the 7-day local cache pick up edits
-        if (tasks.length > 1) {
+
+        // Bump appSettings/global.updatedAt ONLY if not already updated by settings/hiddenSync (throttled 60s)
+        if (hasActualMutations && !updatedAppSettingsDirectly && !hiddenSyncTouchedSettings) {
           void touchPublishedCurriculumVersion();
         }
-        invalidateAdminCollectionsCache();
+
+        // Patch local Admin state + 30-min cache directly in memory (0 Firestore re-reads!)
+        const applyLocalPatch = (prev: AdminCloudCollections): AdminCloudCollections => {
+          const mergeById = <T extends { id: string }>(existing: T[], incoming: T[]): T[] => {
+            if (incoming.length === 0) return existing;
+            const map = new Map(existing.map((item) => [item.id, item]));
+            for (const item of incoming) map.set(item.id, item);
+            return Array.from(map.values());
+          };
+          return {
+            ...prev,
+            allSubjects: mergeById(prev.allSubjects, patchedSubjects),
+            allExamSets: mergeById(prev.allExamSets, patchedExams),
+            allTopics: mergeById(prev.allTopics, patchedTopics),
+            allLessons: mergeById(prev.allLessons, patchedLessons),
+            allQuestions: mergeById(prev.allQuestions, patchedQuestions),
+            reviewQueue: mergeById(prev.reviewQueue, patchedReviews),
+            studentAnswers: mergeById(prev.studentAnswers, patchedAnswers),
+            adminLogs: optimisticLog ? [optimisticLog, ...prev.adminLogs] : prev.adminLogs,
+          };
+        };
+
+        const patchedCache = patchAdminCollectionsCache(applyLocalPatch);
+        setAdminCloud((prev) => patchedCache ?? applyLocalPatch(prev));
         invalidatePublishedCurriculumCache();
-        setAdminCloudRefreshTick((t) => t + 1);
         setCloudWriteState('idle');
       } catch (err) {
         console.error('Cloud Firestore admin write failed:', err);
@@ -591,9 +855,15 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
     onUpdateCms: handleUpdateCms,
     onUpdateMockTimerConfig,
     onRefreshAdminCloud: () => {
-      invalidateAdminCollectionsCache();
+      // Sync immediately from the already-patched in-memory cache (0 Firestore reads!)
+      // Only trigger a network fetch if the Admin cache has not been populated yet.
+      const cached = getCachedAdminCollections();
+      if (cached) {
+        setAdminCloud(cached);
+      } else {
+        setAdminCloudRefreshTick((t) => t + 1);
+      }
       invalidatePublishedCurriculumCache();
-      setAdminCloudRefreshTick((t) => t + 1);
     },
   };
 
