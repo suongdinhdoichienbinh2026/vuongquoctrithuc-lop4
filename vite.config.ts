@@ -12,14 +12,19 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+        includeAssets: [
+          'favicon.ico',
+          'favicon-32x32.png',
+          'favicon-64x64.png',
+          'apple-touch-icon.png',
+        ],
         manifest: {
           id: '/',
           name: 'Vương Quốc Tri Thức — Học Tập Lớp 4',
           short_name: 'Tri Thức 4',
           description:
             'Ứng dụng học tập tương tác lớp 4 gồm 7 môn học, luyện đề thông minh, hướng dẫn 3 bước và đồng bộ tiến độ.',
-          theme_color: '#0284c7',
+          theme_color: '#0B5ED7',
           background_color: '#EEF4FA',
           display: 'standalone',
           orientation: 'portrait-primary',
@@ -28,19 +33,19 @@ export default defineConfig(() => {
           lang: 'vi',
           icons: [
             {
-              src: 'pwa-192x192.png',
+              src: '/pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'pwa-512x512.png',
+              src: '/pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'pwa-maskable-512x512.png',
+              src: '/pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -50,6 +55,7 @@ export default defineConfig(() => {
         workbox: {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+          globIgnores: ['**/assets/aistudio/**'],
           navigateFallbackDenylist: [/^\/api\//, /^\/\.netlify\//],
           runtimeCaching: [
             {
