@@ -739,10 +739,15 @@ export function parseStructuredQuestions(
       return;
     }
 
-    // Ensure relational consistency: if topic was set/created without an explicit lesson, align lesson to that topic
-    if (hasExplicitTopicLine && !hasExplicitLessonLine) {
+    // Ensure relational consistency: only force a lesson when an actual topic is selected
+    const topicIsUnassigned = !topicId || topicId === 'unassigned_topic';
+    if (topicIsUnassigned) {
+      if (!hasExplicitLessonLine) {
+        lessonId = 'unassigned_lesson';
+      }
+    } else if (hasExplicitTopicLine && !hasExplicitLessonLine) {
       lessonId = ensureLessonForTopic(topicId, lessonId);
-    } else if (!hasExplicitLessonLine) {
+    } else if (!hasExplicitLessonLine && lessonId && lessonId !== 'unassigned_lesson') {
       lessonId = ensureLessonForTopic(topicId, lessonId);
     }
 

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
 import { handleExtractCrosswordRequest } from './server/extractCrosswordHandler.ts';
+import { handleExtractQuestionsRequest } from './server/extractQuestionsHandler.ts';
 
 dotenv.config();
 
@@ -37,6 +38,16 @@ async function startServer(): Promise<void> {
     req.setTimeout(120_000);
     res.setTimeout(120_000);
     const result = await handleExtractCrosswordRequest({
+      authorizationHeader: req.headers.authorization,
+      body: (req.body ?? {}) as Record<string, unknown>,
+    });
+    res.status(result.status).json(result.body);
+  });
+
+  app.post('/api/admin/extract-questions', async (req, res) => {
+    req.setTimeout(120_000);
+    res.setTimeout(120_000);
+    const result = await handleExtractQuestionsRequest({
       authorizationHeader: req.headers.authorization,
       body: (req.body ?? {}) as Record<string, unknown>,
     });

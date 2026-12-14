@@ -590,6 +590,11 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
     onSelectSection: handleSelectSection,
     onUpdateCms: handleUpdateCms,
     onUpdateMockTimerConfig,
+    onRefreshAdminCloud: () => {
+      invalidateAdminCollectionsCache();
+      invalidatePublishedCurriculumCache();
+      setAdminCloudRefreshTick((t) => t + 1);
+    },
   };
 
   const renderSidebarContent = () => (

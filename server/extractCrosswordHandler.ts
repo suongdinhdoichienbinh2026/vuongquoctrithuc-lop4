@@ -201,6 +201,52 @@ export interface ExtractHandlerResponse {
 }
 
 /**
+ * Shared cryptographic Firebase ID Token + Admin authorization check for server endpoints.
+ */
+export async function verifyAdminAuthorization(
+  authorizationHeader?: string,
+  forbiddenMessage = 'Chỉ tài khoản Admin / quản trị viên mới có quyền thực hiện chức năng này.',
+): Promise<{ ok: true; user: VerifiedFirebaseUser } | { ok: false; response: ExtractHandlerResponse }> {
+  const firebaseConfig = loadFirebaseAppletConfig();
+
+  const authHeader = authorizationHeader ?? '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!token) {
+    return {
+      ok: false,
+      response: {
+        status: 401,
+        body: { ok: false, error: 'Vui lòng đăng nhập tài khoản quản trị để sử dụng chức năng này.' },
+      },
+    };
+  }
+
+  const verifiedUser = await verifyFirebaseIdToken(token, firebaseConfig);
+  if (!verifiedUser) {
+    return {
+      ok: false,
+      response: {
+        status: 401,
+        body: { ok: false, error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng tải lại trang.' },
+      },
+    };
+  }
+
+  const allowedAdmin = await isAuthorizedAdmin(verifiedUser, token, firebaseConfig);
+  if (!allowedAdmin) {
+    return {
+      ok: false,
+      response: {
+        status: 403,
+        body: { ok: false, error: forbiddenMessage },
+      },
+    };
+  }
+
+  return { ok: true, user: verifiedUser };
+}
+
+/**
  * Shared server-side handler for POST /api/admin/extract-crossword.
  * Works identically in Express (server.ts) and Netlify Functions (netlify/functions/extract-crossword.ts).
  */
@@ -209,31 +255,12 @@ export async function handleExtractCrosswordRequest(params: {
   body: Record<string, unknown>;
 }): Promise<ExtractHandlerResponse> {
   try {
-    const firebaseConfig = loadFirebaseAppletConfig();
-
-    const authHeader = params.authorizationHeader ?? '';
-    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    if (!token) {
-      return {
-        status: 401,
-        body: { error: 'Vui lòng đăng nhập tài khoản quản trị để sử dụng chức năng này.' },
-      };
-    }
-
-    const verifiedUser = await verifyFirebaseIdToken(token, firebaseConfig);
-    if (!verifiedUser) {
-      return {
-        status: 401,
-        body: { error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng tải lại trang.' },
-      };
-    }
-
-    const allowedAdmin = await isAuthorizedAdmin(verifiedUser, token, firebaseConfig);
-    if (!allowedAdmin) {
-      return {
-        status: 403,
-        body: { error: 'Chỉ tài khoản Admin / quản trị viên mới có quyền trích xuất ô chữ.' },
-      };
+    const authCheck = await verifyAdminAuthorization(
+      params.authorizationHeader,
+      'Chỉ tài khoản Admin / quản trị viên mới có quyền trích xuất ô chữ.',
+    );
+    if (!authCheck.ok) {
+      return authCheck.response;
     }
 
     const body = params.body ?? {};

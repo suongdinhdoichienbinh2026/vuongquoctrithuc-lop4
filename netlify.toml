@@ -14,10 +14,16 @@
   node_bundler = "esbuild"
   included_files = ["firebase-applet-config.json"]
 
-# Route crossword AI extraction API to Netlify Function before SPA fallback
+# Route crossword & question bank AI extraction APIs to Netlify Functions before SPA fallback
 [[redirects]]
   from = "/api/admin/extract-crossword"
   to = "/.netlify/functions/extract-crossword"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/admin/extract-questions"
+  to = "/.netlify/functions/extract-questions"
   status = 200
   force = true
 

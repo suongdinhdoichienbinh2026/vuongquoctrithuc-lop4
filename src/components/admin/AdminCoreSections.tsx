@@ -17,6 +17,8 @@ import {
   Download,
   FileSpreadsheet,
   Link2,
+  Sparkles,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { SUBJECTS as BASE_SUBJECTS } from '../../data/subjects';
@@ -30,11 +32,15 @@ import {
 import {
   EssayQuestion,
   ExamMeta,
+  isUnassignedLessonId,
+  isUnassignedTopicId,
   MultipleChoiceQuestion,
   Question,
   SavedSession,
   SubjectId,
   SubjectMeta,
+  UNASSIGNED_LESSON_ID,
+  UNASSIGNED_TOPIC_ID,
 } from '../../types/curriculum';
 import {
   AdminCmsState,
@@ -51,6 +57,7 @@ import {
   parseStructuredQuestions,
 } from '../../admin/documentImportUtils';
 import { AdminCharts } from './AdminCharts';
+import { BatchQuestionImportModal } from './BatchQuestionImportModal';
 
 export interface AdminSectionCommonProps {
   cms: AdminCmsState;
@@ -70,6 +77,7 @@ export interface AdminSectionCommonProps {
     logDetail: string,
   ) => void;
   onUpdateMockTimerConfig: (next: MockExamTimerConfig) => void;
+  onRefreshAdminCloud?: () => void;
 }
 
 function getModerationLabel(status: ModerationStatus | undefined): {
@@ -1046,6 +1054,7 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
   focusedQuestionId,
   onClearFocusedQuestion,
   onUpdateCms,
+  onRefreshAdminCloud,
 }) => {
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
   const [topicFilter, setTopicFilter] = useState<string>('all');
@@ -1056,12 +1065,14 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
   const [page, setPage] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(focusedQuestionId);
   const [showAdd, setShowAdd] = useState(false);
+  const [showAiBatchImport, setShowAiBatchImport] = useState(false);
+  const [aiImportBanner, setAiImportBanner] = useState<string | null>(null);
 
-  // Quick-add form state (supports Trắc nghiệm & Tự luận + explicit Topic/Lesson/Optional Exams linking)
+  // Quick-add form state (Chuyên đề, Bài học, Bộ đề đều KHÔNG bắt buộc — có thể cập nhật sau)
   const [addKind, setAddKind] = useState<'multiple_choice' | 'essay'>('multiple_choice');
   const [addSubj, setAddSubj] = useState<SubjectId>('toan');
-  const [addTopicId, setAddTopicId] = useState('');
-  const [addLessonId, setAddLessonId] = useState('');
+  const [addTopicId, setAddTopicId] = useState<string>(UNASSIGNED_TOPIC_ID);
+  const [addLessonId, setAddLessonId] = useState<string>(UNASSIGNED_LESSON_ID);
   const [addExamIds, setAddExamIds] = useState<string[]>([]);
   const [addPrompt, setAddPrompt] = useState('');
   const [addPoints, setAddPoints] = useState('1');
@@ -1075,15 +1086,16 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
   const [addStep2, setAddStep2] = useState('');
   const [addStep3, setAddStep3] = useState('');
 
-  // Inline edit state (including full relational links & MC options)
+  // Inline edit state (including full relational links & subject reassignment & MC options)
   const activeEditingQ: AdminQuestionItem | null = useMemo(
     () => data.questions.find((q) => q.id === (editingId ?? focusedQuestionId)) ?? null,
     [data.questions, editingId, focusedQuestionId],
   );
+  const [editSubjectId, setEditSubjectId] = useState<SubjectId>('toan');
   const [editPrompt, setEditPrompt] = useState('');
   const [editPoints, setEditPoints] = useState('1');
-  const [editTopicId, setEditTopicId] = useState('');
-  const [editLessonId, setEditLessonId] = useState('');
+  const [editTopicId, setEditTopicId] = useState<string>(UNASSIGNED_TOPIC_ID);
+  const [editLessonId, setEditLessonId] = useState<string>(UNASSIGNED_LESSON_ID);
   const [editExamIds, setEditExamIds] = useState<string[]>([]);
   const [editMcOptions, setEditMcOptions] = useState<{ id: string; text: string }[]>([]);
   const [editMcCorrectId, setEditMcCorrectId] = useState('a');
@@ -1096,43 +1108,51 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
     () => data.topics.filter((t) => t.subjectId === addSubj),
     [data.topics, addSubj],
   );
-  const resolvedAddTopicId = addTopicId || addTopicsForSubj[0]?.id || '';
+  const resolvedAddTopicId = addTopicId || UNASSIGNED_TOPIC_ID;
   const addLessonsForTopic = useMemo(() => {
+    if (isUnassignedTopicId(resolvedAddTopicId)) {
+      return data.lessons.filter((l) => l.subjectId === addSubj);
+    }
     const byTopic = data.lessons.filter(
-      (l) => l.subjectId === addSubj && (!resolvedAddTopicId || l.topicId === resolvedAddTopicId),
+      (l) => l.subjectId === addSubj && l.topicId === resolvedAddTopicId,
     );
     return byTopic.length > 0 ? byTopic : data.lessons.filter((l) => l.subjectId === addSubj);
   }, [data.lessons, addSubj, resolvedAddTopicId]);
-  const resolvedAddLessonId = addLessonId || addLessonsForTopic[0]?.id || '';
+  const resolvedAddLessonId = addLessonId || UNASSIGNED_LESSON_ID;
   const addExamsForSubj = useMemo(
     () => data.exams.filter((e) => e.subjectId === addSubj),
     [data.exams, addSubj],
   );
 
+  const effectiveEditSubjectId: SubjectId = editSubjectId || activeEditingQ?.subjectId || 'toan';
   const editTopicsForSubj = useMemo(
-    () => (activeEditingQ ? data.topics.filter((t) => t.subjectId === activeEditingQ.subjectId) : []),
-    [data.topics, activeEditingQ],
+    () => (activeEditingQ ? data.topics.filter((t) => t.subjectId === effectiveEditSubjectId) : []),
+    [data.topics, activeEditingQ, effectiveEditSubjectId],
   );
   const editLessonsForSubj = useMemo(() => {
     if (!activeEditingQ) return [];
+    if (isUnassignedTopicId(editTopicId)) {
+      return data.lessons.filter((l) => l.subjectId === effectiveEditSubjectId);
+    }
     const byTopic = data.lessons.filter(
-      (l) => l.subjectId === activeEditingQ.subjectId && (!editTopicId || l.topicId === editTopicId),
+      (l) => l.subjectId === effectiveEditSubjectId && l.topicId === editTopicId,
     );
     return byTopic.length > 0
       ? byTopic
-      : data.lessons.filter((l) => l.subjectId === activeEditingQ.subjectId);
-  }, [data.lessons, activeEditingQ, editTopicId]);
+      : data.lessons.filter((l) => l.subjectId === effectiveEditSubjectId);
+  }, [data.lessons, activeEditingQ, effectiveEditSubjectId, editTopicId]);
   const editExamsForSubj = useMemo(
-    () => (activeEditingQ ? data.exams.filter((e) => e.subjectId === activeEditingQ.subjectId) : []),
-    [data.exams, activeEditingQ],
+    () => (activeEditingQ ? data.exams.filter((e) => e.subjectId === effectiveEditSubjectId) : []),
+    [data.exams, activeEditingQ, effectiveEditSubjectId],
   );
 
   const openEditor = (q: AdminQuestionItem) => {
     setEditingId(q.id);
+    setEditSubjectId(q.subjectId);
     setEditPrompt(q.prompt);
     setEditPoints(String(q.points));
-    setEditTopicId(q.topicId);
-    setEditLessonId(q.lessonId);
+    setEditTopicId(isUnassignedTopicId(q.topicId) ? UNASSIGNED_TOPIC_ID : q.topicId);
+    setEditLessonId(isUnassignedLessonId(q.lessonId) ? UNASSIGNED_LESSON_ID : q.lessonId);
     setEditExamIds([...q.examIds]);
     if (q.type === 'multiple_choice') {
       setEditMcOptions(q.options.map((o) => ({ ...o })));
@@ -1177,7 +1197,10 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
   const filtered = useMemo(() => {
     return data.questions.filter((q) => {
       if (subjectFilter !== 'all' && q.subjectId !== subjectFilter) return false;
-      if (topicFilter !== 'all' && q.topicId !== topicFilter) return false;
+      if (topicFilter === 'unassigned' && !isUnassignedTopicId(q.topicId)) return false;
+      if (topicFilter !== 'all' && topicFilter !== 'unassigned' && q.topicId !== topicFilter) {
+        return false;
+      }
       if (examFilter === 'unassigned' && q.examIds.length > 0) return false;
       if (examFilter !== 'all' && examFilter !== 'unassigned' && !q.examIds.includes(examFilter)) {
         return false;
@@ -1218,10 +1241,11 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
       (prev) => {
         const nextOverride = {
           ...prev.questionOverrides[activeEditingQ.id],
+          subjectId: effectiveEditSubjectId,
           prompt: editPrompt.trim() || activeEditingQ.prompt,
           points: pts,
-          topicId: editTopicId || activeEditingQ.topicId,
-          lessonId: editLessonId || activeEditingQ.lessonId,
+          topicId: editTopicId || UNASSIGNED_TOPIC_ID,
+          lessonId: editLessonId || UNASSIGNED_LESSON_ID,
           examIds: editExamIds,
           ...extraMcPatch,
           hints: {
@@ -1250,8 +1274,8 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
     if (!addPrompt.trim()) return;
     if (addKind === 'multiple_choice' && (!addOptA.trim() || !addOptB.trim())) return;
 
-    const topicId = resolvedAddTopicId || `${addSubj}_topic_1`;
-    const lessonId = resolvedAddLessonId || `${addSubj}_lesson_1`;
+    const topicId = resolvedAddTopicId || UNASSIGNED_TOPIC_ID;
+    const lessonId = resolvedAddLessonId || UNASSIGNED_LESSON_ID;
     const pts = Math.max(0.25, Number(addPoints) || 1);
     const qId = `custom_${addSubj}_${Date.now()}`;
 
@@ -1377,15 +1401,43 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
             />
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowAdd((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold whitespace-nowrap cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Thêm câu hỏi mới</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAiBatchImport(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Nhập AI (PDF / Word / Nhiều ảnh)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowAdd((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Thêm câu hỏi mới</span>
+            </button>
+          </div>
         </div>
+
+        {aiImportBanner && (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span className="font-medium">{aiImportBanner}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAiImportBanner(null)}
+              aria-label="Đóng thông báo"
+              className="text-emerald-700 hover:text-emerald-950 cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <select
@@ -1415,6 +1467,7 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
             className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 max-w-[220px]"
           >
             <option value="all">Tất cả chuyên đề</option>
+            <option value="unassigned">Chưa gắn chuyên đề / bài học</option>
             {filterTopics.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title}
@@ -1497,8 +1550,8 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
                 value={addSubj}
                 onChange={(e) => {
                   setAddSubj(e.target.value as SubjectId);
-                  setAddTopicId('');
-                  setAddLessonId('');
+                  setAddTopicId(UNASSIGNED_TOPIC_ID);
+                  setAddLessonId(UNASSIGNED_LESSON_ID);
                   setAddExamIds([]);
                 }}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
@@ -1512,15 +1565,16 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">Chuyên đề liên kết</span>
+              <span className="text-xs font-semibold text-slate-700">Chuyên đề (không bắt buộc)</span>
               <select
                 value={resolvedAddTopicId}
                 onChange={(e) => {
                   setAddTopicId(e.target.value);
-                  setAddLessonId('');
+                  setAddLessonId(UNASSIGNED_LESSON_ID);
                 }}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
               >
+                <option value={UNASSIGNED_TOPIC_ID}>Không gắn (cập nhật sau)</option>
                 {addTopicsForSubj.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.title}
@@ -1530,12 +1584,13 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">Bài học liên kết</span>
+              <span className="text-xs font-semibold text-slate-700">Bài học (không bắt buộc)</span>
               <select
                 value={resolvedAddLessonId}
                 onChange={(e) => setAddLessonId(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
               >
+                <option value={UNASSIGNED_LESSON_ID}>Không gắn (cập nhật sau)</option>
                 {addLessonsForTopic.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.title}
@@ -1752,19 +1807,47 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
           </div>
 
           {/* Relational Links Editor */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3.5 rounded-lg bg-slate-50 border border-slate-200">
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">Thuộc Chuyên đề</span>
+              <span className="text-xs font-semibold text-slate-700">Môn học</span>
+              <select
+                value={effectiveEditSubjectId}
+                onChange={(e) => {
+                  const nextSubj = e.target.value as SubjectId;
+                  setEditSubjectId(nextSubj);
+                  setEditTopicId(UNASSIGNED_TOPIC_ID);
+                  setEditLessonId(UNASSIGNED_LESSON_ID);
+                  setEditExamIds([]);
+                }}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium"
+              >
+                {data.subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-slate-700">Thuộc Chuyên đề (không bắt buộc)</span>
               <select
                 value={editTopicId}
                 onChange={(e) => {
                   const nextT = e.target.value;
                   setEditTopicId(nextT);
-                  const firstLesson = data.lessons.find((l) => l.topicId === nextT);
-                  if (firstLesson) setEditLessonId(firstLesson.id);
+                  if (isUnassignedTopicId(nextT)) {
+                    setEditLessonId(UNASSIGNED_LESSON_ID);
+                  } else {
+                    const firstLesson = data.lessons.find(
+                      (l) => l.subjectId === effectiveEditSubjectId && l.topicId === nextT,
+                    );
+                    setEditLessonId(firstLesson?.id ?? UNASSIGNED_LESSON_ID);
+                  }
                 }}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
               >
+                <option value={UNASSIGNED_TOPIC_ID}>Chưa gắn chuyên đề (cập nhật sau)</option>
                 {editTopicsForSubj.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.title}
@@ -1774,12 +1857,13 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">Thuộc Bài học</span>
+              <span className="text-xs font-semibold text-slate-700">Thuộc Bài học (không bắt buộc)</span>
               <select
                 value={editLessonId}
                 onChange={(e) => setEditLessonId(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
               >
+                <option value={UNASSIGNED_LESSON_ID}>Chưa gắn bài học (cập nhật sau)</option>
                 {editLessonsForSubj.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.title}
@@ -1788,7 +1872,7 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
               </select>
             </label>
 
-            <div className="md:col-span-2 space-y-1.5">
+            <div className="md:col-span-3 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-slate-700">
                   Thuộc Bộ đề (Không bắt buộc — bỏ chọn hết nếu là câu tự do theo chuyên đề/bài học)
@@ -2066,11 +2150,45 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
                 return (
                   <tr key={q.id} className={`hover:bg-slate-50/70 ${!q.published ? 'bg-slate-50/80 opacity-75' : ''}`}>
                     <td className="py-3 px-4 max-w-md space-y-1">
-                      <p className="font-medium text-slate-900 line-clamp-2">{q.prompt}</p>
+                      <div className="flex items-start gap-2.5">
+                        {q.imageUrl && (
+                          <img
+                            src={q.imageUrl}
+                            alt={q.imageCaption || 'Hình ảnh câu hỏi'}
+                            className="w-12 h-12 rounded-lg border border-slate-200 bg-white object-contain p-0.5 shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="font-medium text-slate-900 line-clamp-2">{q.prompt}</p>
+                          {(q.imageUrl ||
+                            (q.type === 'multiple_choice' &&
+                              q.options.some((o) => Boolean(o.imageUrl)))) && (
+                            <span className="inline-block text-[10px] font-bold text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded">
+                              Có hình ảnh minh họa
+                            </span>
+                          )}
+                        </div>
+                      </div>
                       <p className="text-[11px] text-slate-500 line-clamp-1">
-                        <span>{topic?.title ?? q.topicId}</span>
-                        <span className="mx-1">→</span>
-                        <span>{lesson?.title ?? q.lessonId}</span>
+                        {isUnassignedTopicId(q.topicId) && isUnassignedLessonId(q.lessonId) ? (
+                          <span className="text-amber-700 font-medium">
+                            Chưa gắn chuyên đề / bài học (bấm Sửa để cập nhật sau)
+                          </span>
+                        ) : (
+                          <>
+                            <span>
+                              {isUnassignedTopicId(q.topicId)
+                                ? 'Chưa gắn chuyên đề'
+                                : topic?.title ?? q.topicId}
+                            </span>
+                            <span className="mx-1">→</span>
+                            <span>
+                              {isUnassignedLessonId(q.lessonId)
+                                ? 'Chưa gắn bài học'
+                                : lesson?.title ?? q.lessonId}
+                            </span>
+                          </>
+                        )}
                       </p>
                       <p className="text-[11px] text-sky-700 font-medium">
                         {examTitles.length > 0
@@ -2168,6 +2286,30 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
           </table>
         </div>
       </div>
+
+      <BatchQuestionImportModal
+        open={showAiBatchImport}
+        defaultSubjectId="auto"
+        subjects={data.subjects}
+        topics={data.topics}
+        lessons={data.lessons}
+        exams={data.exams}
+        existingQuestions={data.questions}
+        onImportedBatch={({ importedCount, subjectId, subjectIds, examTitle }) => {
+          const subjLabel = subjectIds
+            .map((sId) => data.subjects.find((s) => s.id === sId)?.name ?? sId)
+            .join(', ');
+          setAiImportBanner(
+            `AI đã tự động nhận diện môn (${subjLabel}) và cập nhật ${importedCount} câu hỏi${examTitle ? ` (bộ đề: ${examTitle})` : ''} vào Ngân hàng câu hỏi Cloud.`,
+          );
+          setSubjectFilter(subjectId);
+          setTopicFilter('all');
+          setExamFilter('all');
+          setPage(1);
+          onRefreshAdminCloud?.();
+        }}
+        onClose={() => setShowAiBatchImport(false)}
+      />
     </div>
   );
 };
@@ -2178,10 +2320,13 @@ export const AdminQuestionsSection: React.FC<AdminSectionCommonProps> = ({
 export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
   data,
   adminCloud,
+  onRefreshAdminCloud,
 }) => {
   const [targetSubject, setTargetSubject] = useState<SubjectId>('toan');
-  const [defaultTopicId, setDefaultTopicId] = useState('');
-  const [defaultLessonId, setDefaultLessonId] = useState('');
+  const [showAiBatchModal, setShowAiBatchModal] = useState(false);
+  const [aiDroppedFiles, setAiDroppedFiles] = useState<File[] | undefined>(undefined);
+  const [defaultTopicId, setDefaultTopicId] = useState<string>(UNASSIGNED_TOPIC_ID);
+  const [defaultLessonId, setDefaultLessonId] = useState<string>(UNASSIGNED_LESSON_ID);
   const [autoCreateStructure, setAutoCreateStructure] = useState(true);
   const [examLinkMode, setExamLinkMode] = useState<'auto' | 'none' | 'existing' | 'new'>('auto');
   const [selectedExistingExamIds, setSelectedExistingExamIds] = useState<string[]>([]);
@@ -2216,8 +2361,11 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
     () => data.topics.filter((t) => t.subjectId === targetSubject),
     [data.topics, targetSubject],
   );
-  const resolvedDefaultTopicId = defaultTopicId || topicsForSubject[0]?.id || `${targetSubject}_topic_1`;
+  const resolvedDefaultTopicId = defaultTopicId || UNASSIGNED_TOPIC_ID;
   const lessonsForDefaultTopic = useMemo(() => {
+    if (isUnassignedTopicId(resolvedDefaultTopicId)) {
+      return data.lessons.filter((l) => l.subjectId === targetSubject);
+    }
     const byTopic = data.lessons.filter(
       (l) => l.subjectId === targetSubject && l.topicId === resolvedDefaultTopicId,
     );
@@ -2225,8 +2373,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
       ? byTopic
       : data.lessons.filter((l) => l.subjectId === targetSubject);
   }, [data.lessons, targetSubject, resolvedDefaultTopicId]);
-  const resolvedDefaultLessonId =
-    defaultLessonId || lessonsForDefaultTopic[0]?.id || `${targetSubject}_lesson_1`;
+  const resolvedDefaultLessonId = defaultLessonId || UNASSIGNED_LESSON_ID;
   const examsForSubject = useMemo(
     () => data.exams.filter((e) => e.subjectId === targetSubject),
     [data.exams, targetSubject],
@@ -2455,6 +2602,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
       setUploadedFile(null);
       setExtractedFormatLabel(null);
       resetPreviewEdits();
+      onRefreshAdminCloud?.();
     } catch (err) {
       console.error('Cloud import failed:', err);
       setImportError(
@@ -2472,6 +2620,55 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* AI Multi-File Importer Hero Card (PDF / Word / Multiple Images -> Auto-update Question Bank) */}
+      <div className="bg-slate-900 text-white rounded-xl p-5 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1.5 max-w-2xl">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+            <Sparkles className="w-4 h-4" />
+            <span>Trích xuất câu hỏi tự động bằng AI (giống công cụ tạo Ô chữ)</span>
+          </div>
+          <h2 className="font-display text-base font-bold text-white">
+            Tải lên PDF, Word (.docx) hoặc nhiều ảnh bài tập cùng lúc
+          </h2>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Hỗ trợ tải nhiều trang PDF scan, nhiều ảnh chụp phiếu bài tập / đề thi hoặc tệp Word cùng lúc cho <strong>tất cả các môn học</strong>.
+            AI <strong>tự động nhận diện môn học</strong>, không bắt buộc chọn trước chuyên đề hay bài học (AI tự gợi ý hoặc để trống để Admin cập nhật sau) và <strong>tự động cập nhật thẳng vào Ngân hàng câu hỏi Cloud</strong>.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold cursor-pointer">
+            <ImageIcon className="w-4 h-4" />
+            <span>Chọn PDF / Word / Nhiều ảnh...</span>
+            <input
+              type="file"
+              multiple
+              accept=".pdf,.docx,.txt,image/png,image/jpeg,image/webp,image/gif"
+              className="sr-only"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = '';
+                if (files.length > 0) {
+                  setAiDroppedFiles(files);
+                  setShowAiBatchModal(true);
+                }
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              setAiDroppedFiles(undefined);
+              setShowAiBatchModal(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold cursor-pointer"
+          >
+            <Upload className="w-4 h-4" />
+            <span>Mở bảng nhập AI</span>
+          </button>
+        </div>
+      </div>
+
       {/* Step 1 Banner: All-Subjects Template Selector & Download */}
       <div className="bg-sky-50/80 border border-sky-200 rounded-xl p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
@@ -2540,8 +2737,8 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                 type="button"
                 onClick={() => {
                   setTargetSubject(s.id);
-                  setDefaultTopicId('');
-                  setDefaultLessonId('');
+                  setDefaultTopicId(UNASSIGNED_TOPIC_ID);
+                  setDefaultLessonId(UNASSIGNED_LESSON_ID);
                   setSelectedExistingExamIds([]);
                   resetPreviewEdits();
                 }}
@@ -2590,8 +2787,8 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                 value={targetSubject}
                 onChange={(e) => {
                   setTargetSubject(e.target.value as SubjectId);
-                  setDefaultTopicId('');
-                  setDefaultLessonId('');
+                  setDefaultTopicId(UNASSIGNED_TOPIC_ID);
+                  setDefaultLessonId(UNASSIGNED_LESSON_ID);
                   setSelectedExistingExamIds([]);
                   resetPreviewEdits();
                 }}
@@ -2606,15 +2803,16 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">Chuyên đề mặc định</span>
+              <span className="text-xs font-semibold text-slate-700">Chuyên đề mặc định (không bắt buộc)</span>
               <select
                 value={resolvedDefaultTopicId}
                 onChange={(e) => {
                   setDefaultTopicId(e.target.value);
-                  setDefaultLessonId('');
+                  setDefaultLessonId(UNASSIGNED_LESSON_ID);
                 }}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-700"
               >
+                <option value={UNASSIGNED_TOPIC_ID}>Không gắn mặc định (cập nhật sau)</option>
                 {topicsForSubject.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.title}
@@ -2624,12 +2822,13 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">Bài học mặc định</span>
+              <span className="text-xs font-semibold text-slate-700">Bài học mặc định (không bắt buộc)</span>
               <select
                 value={resolvedDefaultLessonId}
                 onChange={(e) => setDefaultLessonId(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-700"
               >
+                <option value={UNASSIGNED_LESSON_ID}>Không gắn mặc định (cập nhật sau)</option>
                 {lessonsForDefaultTopic.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.title}
@@ -3026,18 +3225,23 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                         value={q.topicId}
                         onChange={(e) => {
                           const nextTopic = e.target.value;
-                          const firstLesson = allPreviewLessons.find((l) => l.topicId === nextTopic);
+                          const firstLesson = isUnassignedTopicId(nextTopic)
+                            ? undefined
+                            : allPreviewLessons.find((l) => l.topicId === nextTopic);
                           setPreviewOverrides((prev) => ({
                             ...prev,
                             [idx]: {
                               ...prev[idx],
                               topicId: nextTopic,
-                              lessonId: firstLesson?.id ?? prev[idx]?.lessonId,
+                              lessonId: isUnassignedTopicId(nextTopic)
+                                ? UNASSIGNED_LESSON_ID
+                                : firstLesson?.id ?? prev[idx]?.lessonId ?? UNASSIGNED_LESSON_ID,
                             },
                           }));
                         }}
                         className="px-2 py-1 rounded border border-slate-200 bg-slate-50 text-slate-700"
                       >
+                        <option value={UNASSIGNED_TOPIC_ID}>Chuyên đề: Chưa gắn (cập nhật sau)</option>
                         {allPreviewTopics.map((t) => (
                           <option key={t.id} value={t.id}>
                             Chuyên đề{t.isNew ? ' [Mới]' : ''}: {t.title}
@@ -3055,6 +3259,7 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
                         }
                         className="px-2 py-1 rounded border border-slate-200 bg-slate-50 text-slate-700"
                       >
+                        <option value={UNASSIGNED_LESSON_ID}>Bài học: Chưa gắn (cập nhật sau)</option>
                         {(qLessons.length > 0 ? qLessons : allPreviewLessons).map((l) => (
                           <option key={l.id} value={l.id}>
                             Bài học{l.isNew ? ' [Mới]' : ''}: {l.title}
@@ -3116,6 +3321,31 @@ export const AdminImportDocsSection: React.FC<AdminSectionCommonProps> = ({
           </div>
         </div>
       )}
+
+      <BatchQuestionImportModal
+        open={showAiBatchModal}
+        defaultSubjectId="auto"
+        initialFiles={aiDroppedFiles}
+        subjects={data.subjects}
+        topics={data.topics}
+        lessons={data.lessons}
+        exams={data.exams}
+        existingQuestions={data.questions}
+        onImportedBatch={({ importedCount, subjectIds, examTitle }) => {
+          const subjLabel = subjectIds
+            .map((sId) => data.subjects.find((s) => s.id === sId)?.name ?? sId)
+            .join(', ');
+          setImportNotice(
+            `AI đã tự động nhận diện môn (${subjLabel}) và cập nhật ${importedCount} câu hỏi${examTitle ? ` (bộ đề: ${examTitle})` : ''} vào Ngân hàng câu hỏi Cloud Firestore!`,
+          );
+          setImportError(null);
+          onRefreshAdminCloud?.();
+        }}
+        onClose={() => {
+          setShowAiBatchModal(false);
+          setAiDroppedFiles(undefined);
+        }}
+      />
     </div>
   );
 };

@@ -8,6 +8,17 @@ export type SubjectId =
   | 'toan_violympic'
   | (string & {});
 
+export const UNASSIGNED_TOPIC_ID = 'unassigned_topic';
+export const UNASSIGNED_LESSON_ID = 'unassigned_lesson';
+
+export function isUnassignedTopicId(id?: string | null): boolean {
+  return !id || id === UNASSIGNED_TOPIC_ID || id === 'uncategorized_topic';
+}
+
+export function isUnassignedLessonId(id?: string | null): boolean {
+  return !id || id === UNASSIGNED_LESSON_ID || id === 'uncategorized_lesson';
+}
+
 export type PracticeMode = 'exam' | 'topic' | 'lesson';
 
 export type StudyMode = 'practice' | 'mock_exam';

@@ -85,15 +85,22 @@ export function timestampToIso(val: unknown): string {
 }
 
 /**
- * Strip undefined values recursively so Firestore native Maps never fail serialization.
+ * Strip undefined values recursively from plain objects/arrays so Firestore native Maps
+ * never fail serialization, while preserving class instances like Firestore FieldValue/Timestamp.
  */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== 'object') return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
 function stripUndefined<T>(input: T): T {
   if (Array.isArray(input)) {
     return input.map((item) => stripUndefined(item)) as unknown as T;
   }
-  if (input && typeof input === 'object' && !(input instanceof Date)) {
+  if (isPlainObject(input)) {
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
+    for (const [k, v] of Object.entries(input)) {
       if (v !== undefined) {
         out[k] = stripUndefined(v);
       }
@@ -988,9 +995,8 @@ export async function writeAdminLogDoc(params: {
   const id = sanitizeDocId(`log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
   const path = `${SHARED_COLLECTIONS.adminLogs}/${id}`;
   try {
-    await setDoc(
-      doc(db, SHARED_COLLECTIONS.adminLogs, id),
-      stripUndefined({
+    await setDoc(doc(db, SHARED_COLLECTIONS.adminLogs, id), {
+      ...stripUndefined({
         id,
         actorUid: user.uid,
         actorEmail: (user.email || 'owner@local').slice(0, 160),
@@ -1000,10 +1006,11 @@ export async function writeAdminLogDoc(params: {
         targetId: params.targetId ? sanitizeDocId(params.targetId) : undefined,
         detail: params.detail.slice(0, 600) || 'Cập nhật dữ liệu',
         status: 'recorded',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
       }),
-    );
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    trackFirestoreWrite('admin', 1);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -1257,10 +1264,28 @@ export async function upsertQuestionDoc(
   // Append immutable version record if requested
   if (options?.recordVersion && auth.currentUser?.emailVerified) {
     const vPath = `${SHARED_COLLECTIONS.questionVersions}/${versionId}`;
+    // Keep questionVersions compact: avoid duplicating large inline base64 data URIs
+    const versionPayload: Record<string, unknown> = { ...payload };
+    if (typeof versionPayload.imageUrl === 'string' && versionPayload.imageUrl.startsWith('data:')) {
+      versionPayload.imageUrl = '[embedded_image]';
+    }
+    if (Array.isArray(versionPayload.options)) {
+      versionPayload.options = versionPayload.options.map((opt) => {
+        if (
+          opt &&
+          typeof opt === 'object' &&
+          'imageUrl' in opt &&
+          typeof (opt as { imageUrl?: unknown }).imageUrl === 'string' &&
+          ((opt as { imageUrl: string }).imageUrl).startsWith('data:')
+        ) {
+          return { ...(opt as Record<string, unknown>), imageUrl: '[embedded_image]' };
+        }
+        return opt;
+      });
+    }
     try {
-      await setDoc(
-        doc(db, SHARED_COLLECTIONS.questionVersions, versionId),
-        stripUndefined({
+      await setDoc(doc(db, SHARED_COLLECTIONS.questionVersions, versionId), {
+        ...stripUndefined({
           id: versionId,
           questionId: safeId,
           versionNumber: 1,
@@ -1271,14 +1296,15 @@ export async function upsertQuestionDoc(
             step2: (question.hints?.step2 ?? '').slice(0, 1000),
             step3: (question.hints?.step3 ?? '').slice(0, 1500),
           },
-          payload,
+          payload: versionPayload,
           editedBy: (auth.currentUser.email || auth.currentUser.uid).slice(0, 128),
           changeNote: (options.changeNote ?? 'Cập nhật nội dung câu hỏi').slice(0, 400),
           status: 'active',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
         }),
-      );
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      trackFirestoreWrite('admin', 1);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, vPath);
     }
@@ -1497,6 +1523,12 @@ export async function publishImportedExamAndQuestionsToCloud(params: {
     },
     ['sourceDocumentId', 'targetExamSetId', 'importedCount', 'createdQuestionIds', 'summary', 'status'],
   );
+
+  invalidateAdminCollectionsCache();
+  invalidatePublishedCurriculumCache();
+  if (params.publishImmediately) {
+    void touchPublishedCurriculumVersion();
+  }
 
   return {
     examSetId: primaryExamSetId,
