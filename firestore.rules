@@ -61,14 +61,24 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/studentEnrollments/$(request.auth.uid)).data.status == 'approved';
     }
 
+    function isGuestModePublished() {
+      return exists(/databases/$(database)/documents/appSettings/global)
+        && get(/databases/$(database)/documents/appSettings/global).data.status == 'published'
+        && get(/databases/$(database)/documents/appSettings/global).data.allowGuestPractice == true;
+    }
+
     function canReadPublishedContent() {
-      return isAdmin() || isApprovedStudent();
+      return isAdmin() || isApprovedStudent() || isGuestModePublished();
     }
 
     function isValidStringList(arr, maxLen) {
       return arr is list
         && arr.size() <= maxLen
         && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 128));
+    }
+
+    function isBoundedList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen;
     }
 
     function isValidOptString(data, key, maxLen) {
@@ -530,19 +540,68 @@ service cloud.firestore {
 
     function isValidHiddenBaselineIds(hb) {
       return hb is map
+        && hb.size() <= 5
         && hb.keys().hasOnly(['subjects', 'exams', 'topics', 'lessons', 'questions'])
-        && (!('subjects' in hb) || isValidStringList(hb.subjects, 100))
-        && (!('exams' in hb) || isValidStringList(hb.exams, 300))
-        && (!('topics' in hb) || isValidStringList(hb.topics, 300))
-        && (!('lessons' in hb) || isValidStringList(hb.lessons, 500))
-        && (!('questions' in hb) || isValidStringList(hb.questions, 1000));
+        && (!('subjects' in hb) || isBoundedList(hb.subjects, 100))
+        && (!('exams' in hb) || isBoundedList(hb.exams, 300))
+        && (!('topics' in hb) || isBoundedList(hb.topics, 300))
+        && (!('lessons' in hb) || isBoundedList(hb.lessons, 500))
+        && (!('questions' in hb) || isBoundedList(hb.questions, 1000));
+    }
+
+    function isValidAccessControl(ac) {
+      return ac is map
+        && ac.size() >= 8
+        && ac.size() <= 18
+        && ac.keys().hasOnly([
+          'guestModeEnabled',
+          'showLockedItemsToGuests',
+          'guestAllowedKingdoms',
+          'guestAllowedFeatures',
+          'memberDisabledKingdoms',
+          'memberDisabledFeatures',
+          'hiddenKingdoms',
+          'hiddenFeatures',
+          'guestAllowedResourceCategories',
+          'memberDisabledResourceCategories',
+          'hiddenResourceCategories',
+          'guestResourceAccessMode',
+          'guestAllowedResourceIds',
+          'memberDisabledResourceIds',
+          'hiddenResourceIds',
+          'guestAllowedMiniGames',
+          'memberDisabledMiniGames',
+          'hiddenMiniGames'
+        ])
+        && ac.guestModeEnabled is bool
+        && ac.showLockedItemsToGuests is bool
+        && isBoundedList(ac.guestAllowedKingdoms, 100)
+        && isBoundedList(ac.guestAllowedFeatures, 30)
+        && isBoundedList(ac.memberDisabledKingdoms, 100)
+        && isBoundedList(ac.memberDisabledFeatures, 30)
+        && isBoundedList(ac.hiddenKingdoms, 100)
+        && isBoundedList(ac.hiddenFeatures, 30)
+        && (!('guestAllowedResourceCategories' in ac) || isBoundedList(ac.guestAllowedResourceCategories, 10))
+        && (!('memberDisabledResourceCategories' in ac) || isBoundedList(ac.memberDisabledResourceCategories, 10))
+        && (!('hiddenResourceCategories' in ac) || isBoundedList(ac.hiddenResourceCategories, 10))
+        && (!('guestResourceAccessMode' in ac) || ac.guestResourceAccessMode in ['all_in_allowed_categories', 'selected_only'])
+        && (!('guestAllowedResourceIds' in ac) || isBoundedList(ac.guestAllowedResourceIds, 300))
+        && (!('memberDisabledResourceIds' in ac) || isBoundedList(ac.memberDisabledResourceIds, 300))
+        && (!('hiddenResourceIds' in ac) || isBoundedList(ac.hiddenResourceIds, 300))
+        && (!('guestAllowedMiniGames' in ac) || isBoundedList(ac.guestAllowedMiniGames, 30))
+        && (!('memberDisabledMiniGames' in ac) || isBoundedList(ac.memberDisabledMiniGames, 30))
+        && (!('hiddenMiniGames' in ac) || isBoundedList(ac.hiddenMiniGames, 30));
     }
 
     function isValidAppSettingsRecord(data, settingId) {
-      return data.keys().hasAll(['id', 'appDisplayName', 'defaultShuffleOptions', 'defaultSoundEnabled', 'allowGuestPractice', 'mockExamLowTimePercent', 'mockExamTimers', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'appDisplayName', 'defaultShuffleOptions', 'defaultSoundEnabled', 'allowGuestPractice', 'mockExamLowTimePercent', 'mockExamTimers', 'announcementBanner', 'hiddenBaselineIds', 'status', 'createdAt', 'updatedAt'])
+      return data.keys().hasOnly([
+          'id', 'appDisplayName', 'defaultShuffleOptions', 'defaultSoundEnabled',
+          'allowGuestPractice', 'mockExamLowTimePercent', 'mockExamTimers',
+          'announcementBanner', 'hiddenBaselineIds', 'accessControl', 'status',
+          'createdAt', 'updatedAt'
+        ])
         && data.id == settingId
-        && isValidId(data.id) && data.id.size() <= 64
+        && data.id.size() <= 64
         && data.appDisplayName is string && data.appDisplayName.size() >= 1 && data.appDisplayName.size() <= 120
         && data.defaultShuffleOptions is bool
         && data.defaultSoundEnabled is bool
@@ -551,9 +610,22 @@ service cloud.firestore {
         && data.mockExamTimers is map && data.mockExamTimers.size() <= 20
         && isValidOptString(data, 'announcementBanner', 400)
         && (!('hiddenBaselineIds' in data) || isValidHiddenBaselineIds(data.hiddenBaselineIds))
+        && (!('accessControl' in data) || isValidAccessControl(data.accessControl))
         && data.status in ['published', 'draft']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidAppSettingsUpdate(data, oldData, settingId) {
+      return isValidAppSettingsRecord(data, settingId)
+        && data.id == oldData.id
+        && data.createdAt == oldData.createdAt
+        && data.updatedAt == request.time
+        && data.diff(oldData).affectedKeys().hasOnly([
+          'appDisplayName', 'defaultShuffleOptions', 'defaultSoundEnabled',
+          'allowGuestPractice', 'mockExamLowTimePercent', 'mockExamTimers',
+          'announcementBanner', 'hiddenBaselineIds', 'accessControl', 'status', 'updatedAt'
+        ]);
     }
 
     function isValidGamificationTxType(t) {
@@ -1855,28 +1927,23 @@ service cloud.firestore {
     // 22. /appSettings/{settingId}
     // =========================================================================
     match /appSettings/{settingId} {
-      allow get: if isValidId(settingId) && ((canReadPublishedContent() && resource.data.status == 'published') || isAdmin());
+      // Allow pre-login clients to read only the published 'global' config doc (no PII) to detect Guest Mode availability
+      allow get: if isValidId(settingId) && (
+        (settingId == 'global' && resource.data.status == 'published')
+        || (canReadPublishedContent() && resource.data.status == 'published')
+        || isAdmin()
+      );
       allow list: if (canReadPublishedContent() && resource.data.status == 'published') || isAdmin();
 
-      allow create: if isVerified()
+      allow create: if isAdmin()
         && isValidId(settingId)
-        && isValidAppSettingsRecord(incoming(), settingId)
-        && isAdmin()
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && isValidAppSettingsRecord(request.resource.data, settingId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
 
-      allow update: if isVerified()
+      allow update: if isAdmin()
         && isValidId(settingId)
-        && isValidAppSettingsRecord(incoming(), settingId)
-        && isAdmin()
-        && incoming().id == existing().id
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'appDisplayName', 'defaultShuffleOptions', 'defaultSoundEnabled',
-          'allowGuestPractice', 'mockExamLowTimePercent', 'mockExamTimers',
-          'announcementBanner', 'hiddenBaselineIds', 'status', 'updatedAt'
-        ]);
+        && isValidAppSettingsUpdate(request.resource.data, resource.data, settingId);
 
       allow delete: if isBootstrappedOwner() && isValidId(settingId);
     }

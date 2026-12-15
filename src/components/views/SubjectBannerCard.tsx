@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { GraduationCap, Trophy } from 'lucide-react';
+import { GraduationCap, Lock, Trophy } from 'lucide-react';
 import { StudyMode, SubjectId, SubjectMeta } from '../../types/curriculum';
+import { AccessResolution } from '../../utils/accessControl';
 import { SUBJECT_BANNER_URLS } from '../../data/subjects';
 import { audioManager } from '../../game/audioManager';
 
@@ -14,6 +15,8 @@ interface SubjectBannerCardProps {
   completedTurns: number;
   studyMode: StudyMode;
   adminDurationOverride?: number;
+  mockExamAccess?: AccessResolution;
+  onRequireMember?: (label: string) => void;
   onChangeStudyMode: (mode: StudyMode) => void;
 }
 
@@ -275,13 +278,15 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
   completedTurns,
   studyMode,
   adminDurationOverride,
+  mockExamAccess = 'allowed',
+  onRequireMember,
   onChangeStudyMode,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const bannerUrl = SUBJECT_BANNER_URLS[subject.id as SubjectId];
   const palette =
     BANNER_THEME_BY_SUBJECT[subject.id] ?? BANNER_THEME_BY_SUBJECT.toan;
-  const isMockMode = studyMode === 'mock_exam';
+  const isMockMode = mockExamAccess === 'allowed' && studyMode === 'mock_exam';
 
   // Reset image fallback state when switching subject
   React.useEffect(() => {
@@ -372,7 +377,9 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
           <div
             role="group"
             aria-label="Chọn chế độ làm bài"
-            className="grid grid-cols-2 gap-1.5 p-1 bg-black/35 rounded-xl border border-white/15"
+            className={`grid gap-1.5 p-1 bg-black/35 rounded-xl border border-white/15 ${
+              mockExamAccess === 'hidden' ? 'grid-cols-1' : 'grid-cols-2'
+            }`}
           >
             <button
               type="button"
@@ -390,22 +397,34 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
               <GraduationCap className="w-4 h-4 shrink-0" />
               <span>Luyện tập</span>
             </button>
-            <button
-              type="button"
-              aria-pressed={isMockMode}
-              onClick={() => {
-                audioManager.play('click');
-                onChangeStudyMode('mock_exam');
-              }}
-              className={`inline-flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
-                isMockMode
-                  ? palette.mockActiveClass
-                  : 'text-white/85 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              <Trophy className="w-4 h-4 shrink-0" />
-              <span>Thi thử</span>
-            </button>
+            {mockExamAccess !== 'hidden' && (
+              <button
+                type="button"
+                aria-pressed={isMockMode}
+                onClick={() => {
+                  audioManager.play('click');
+                  if (mockExamAccess === 'locked_member_only') {
+                    onRequireMember?.('Chế độ Đấu trường Thi thử bấm giờ');
+                    return;
+                  }
+                  onChangeStudyMode('mock_exam');
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+                  mockExamAccess === 'locked_member_only'
+                    ? 'text-amber-200/90 hover:text-amber-100 hover:bg-white/10'
+                    : isMockMode
+                      ? palette.mockActiveClass
+                      : 'text-white/85 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                {mockExamAccess === 'locked_member_only' ? (
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <Trophy className="w-4 h-4 shrink-0" />
+                )}
+                <span>Thi thử</span>
+              </button>
+            )}
           </div>
 
           <p className="text-[11px] sm:text-xs font-medium text-white/90 leading-snug">

@@ -6,10 +6,12 @@ import {
   SubjectMeta,
   TopicMeta,
 } from '../types/curriculum';
+import { AccessControlConfig } from '../utils/accessControl';
 
 export type AdminSectionId =
   | 'overview'
   | 'students'
+  | 'access_control'
   | 'subjects'
   | 'exams'
   | 'questions'
@@ -97,6 +99,7 @@ export interface AdminSystemSettings {
   allowGuestPractice: boolean;
   mockExamLowTimePercent: number;
   announcementBanner: string;
+  accessControl?: AccessControlConfig;
 }
 
 export interface AdminCmsState {

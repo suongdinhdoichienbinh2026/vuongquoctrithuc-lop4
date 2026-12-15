@@ -15,6 +15,7 @@ const ALLOWED_IMAGE_MIMES = new Set<string>([
 ]);
 
 const MAX_TOTAL_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB decoded
+const MAX_DOCUMENT_TEXT_CHARS = 120_000;
 
 /**
  * Shared server-side handler for POST /api/admin/extract-questions.
@@ -91,8 +92,18 @@ export async function handleExtractQuestionsRequest(params: {
 
     // Mode A: Word / text extraction
     if (typeof body.documentText === 'string' && body.documentText.trim().length > 0) {
+      const trimmedDocText = body.documentText.trim();
+      if (trimmedDocText.length > MAX_DOCUMENT_TEXT_CHARS) {
+        return {
+          status: 413,
+          body: {
+            ok: false,
+            error: 'Nội dung văn bản gửi lên vượt quá giới hạn cho một lượt trích xuất. Vui lòng chia nhỏ tệp.',
+          },
+        };
+      }
       const result = await extractQuestionsFromDocumentText({
-        documentText: body.documentText.trim(),
+        documentText: trimmedDocText,
         fileName,
         hintSubjectId,
         catalog,
@@ -202,7 +213,7 @@ export async function handleExtractQuestionsRequest(params: {
       body: {
         ok: false,
         retryable: false,
-        error: rawMsg || 'Không thể trích xuất câu hỏi từ tệp này. Vui lòng thử lại.',
+        error: 'Không thể trích xuất câu hỏi từ tệp này. Vui lòng kiểm tra chất lượng tệp và thử lại.',
       },
     };
   }

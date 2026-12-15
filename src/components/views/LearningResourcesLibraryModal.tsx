@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Grid3X3,
   Image as ImageIcon,
+  Lock,
   Search,
   Star,
   X,
@@ -16,6 +17,7 @@ import {
   LearningResourceRecord,
   LearningResourceSemester,
 } from '../../firebase/learningResourceService';
+import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
 import { cleanCrosswordDisplayTitle } from '../../utils/crosswordEngine';
@@ -29,6 +31,7 @@ interface LearningResourcesLibraryModalProps {
   resolveLinkedPractice?: (
     resource: LearningResourceRecord,
   ) => { lessonId: string; lessonTitle: string; questionCount: number } | null;
+  onRequireMember?: (label: string) => void;
   onClose: () => void;
 }
 
@@ -177,13 +180,32 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
   onOpenResource,
   onLaunchLinkedLesson,
   resolveLinkedPractice,
+  onRequireMember,
   onClose,
 }) => {
   const { hasCompletedLearningResource } = useGamification();
+  const {
+    getFeatureAccess,
+    getResourceCategoryAccess,
+    getLearningResourceAccess,
+  } = useSharedCurriculum();
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [semesterFilter, setSemesterFilter] = useState<SemesterFilter>('all_filter');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const lessonsAccess = getFeatureAccess('catalog_lessons');
+
+  // Filter out globally hidden or role-hidden resources while preserving locked_member_only items
+  const visibleResources = useMemo(
+    () => resources.filter((r) => getLearningResourceAccess(r) !== 'hidden'),
+    [getLearningResourceAccess, resources],
+  );
+
+  const visibleCategorySections = useMemo(
+    () => CATEGORY_SECTIONS.filter((cfg) => getResourceCategoryAccess(cfg.id) !== 'hidden'),
+    [getResourceCategoryAccess],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -210,26 +232,26 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
 
   const counts = useMemo(
     () => ({
-      all: resources.length,
-      heyzine_lesson: resources.filter((r) => r.category === 'heyzine_lesson').length,
-      heyzine_comic: resources.filter((r) => r.category === 'heyzine_comic').length,
-      crossword: resources.filter((r) => r.category === 'crossword').length,
-      completed: resources.filter((r) => hasCompletedLearningResource(r.id)).length,
+      all: visibleResources.length,
+      heyzine_lesson: visibleResources.filter((r) => r.category === 'heyzine_lesson').length,
+      heyzine_comic: visibleResources.filter((r) => r.category === 'heyzine_comic').length,
+      crossword: visibleResources.filter((r) => r.category === 'crossword').length,
+      completed: visibleResources.filter((r) => hasCompletedLearningResource(r.id)).length,
     }),
-    [hasCompletedLearningResource, resources],
+    [hasCompletedLearningResource, visibleResources],
   );
 
   const hasMultipleSemesters = useMemo(() => {
-    const sems = new Set(resources.map((r) => r.semester).filter((s) => s !== 'all'));
+    const sems = new Set(visibleResources.map((r) => r.semester).filter((s) => s !== 'all'));
     return sems.size > 1;
-  }, [resources]);
+  }, [visibleResources]);
 
   const completedPercent =
-    resources.length > 0 ? Math.round((counts.completed / resources.length) * 100) : 0;
+    visibleResources.length > 0 ? Math.round((counts.completed / visibleResources.length) * 100) : 0;
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return resources.filter((res) => {
+    return visibleResources.filter((res) => {
       if (categoryFilter !== 'all' && res.category !== categoryFilter) return false;
       if (
         semesterFilter !== 'all_filter' &&
@@ -253,23 +275,25 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
   }, [
     categoryFilter,
     hasCompletedLearningResource,
-    resources,
     searchQuery,
     semesterFilter,
     statusFilter,
+    visibleResources,
   ]);
 
   const sections = useMemo(() => {
-    return CATEGORY_SECTIONS.map((cfg) => {
-      const items = sortResourcesWithinCategory(filtered.filter((r) => r.category === cfg.id));
-      const doneCount = items.filter((r) => hasCompletedLearningResource(r.id)).length;
-      return {
-        config: cfg,
-        items,
-        doneCount,
-      };
-    }).filter((sec) => sec.items.length > 0);
-  }, [filtered, hasCompletedLearningResource]);
+    return visibleCategorySections
+      .map((cfg) => {
+        const items = sortResourcesWithinCategory(filtered.filter((r) => r.category === cfg.id));
+        const doneCount = items.filter((r) => hasCompletedLearningResource(r.id)).length;
+        return {
+          config: cfg,
+          items,
+          doneCount,
+        };
+      })
+      .filter((sec) => sec.items.length > 0);
+  }, [filtered, hasCompletedLearningResource, visibleCategorySections]);
 
   const hasActiveFilters =
     categoryFilter !== 'all' ||
@@ -313,11 +337,11 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                 <span className="text-xs sm:text-sm font-semibold text-slate-500 tabular-nums whitespace-nowrap">
                   Đã hoàn thành{' '}
                   <strong className="font-extrabold text-slate-900">
-                    {counts.completed}/{resources.length}
+                    {counts.completed}/{visibleResources.length}
                   </strong>
                 </span>
               </div>
-              {resources.length > 0 && (
+              {visibleResources.length > 0 && (
                 <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
                   <div
                     className="h-full rounded-full bg-sky-600 transition-all duration-300"
@@ -364,10 +388,11 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
               </span>
             </button>
 
-            {CATEGORY_SECTIONS.map((cfg) => {
+            {visibleCategorySections.map((cfg) => {
               const active = categoryFilter === cfg.id;
               const Icon = cfg.icon;
               const count = counts[cfg.id];
+              const catLocked = getResourceCategoryAccess(cfg.id) === 'locked_member_only';
               return (
                 <button
                   key={cfg.id}
@@ -380,7 +405,11 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                     active ? cfg.tabActiveClass : cfg.tabInactiveClass
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  {catLocked ? (
+                    <Lock className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                  ) : (
+                    <Icon className="w-4 h-4 shrink-0" />
+                  )}
                   <span>{cfg.title}</span>
                   <span
                     className={`text-xs font-extrabold ${
@@ -467,13 +496,13 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-10 text-center space-y-2.5">
               <BookMarked className="w-9 h-9 text-slate-400 mx-auto" />
               <p className="font-display text-base font-extrabold text-slate-900">
-                {resources.length === 0
-                  ? `Chưa có bài học hay ô chữ nào cho môn ${subjectName}`
+                {visibleResources.length === 0
+                  ? `Chưa có bài học hay ô chữ nào được mở cho môn ${subjectName}`
                   : 'Không tìm thấy nội dung phù hợp'}
               </p>
               <p className="text-sm text-slate-600 max-w-md mx-auto">
-                {resources.length === 0
-                  ? 'Thầy cô có thể thêm Bài học lý thuyết, Truyện tranh kiến thức và tạo Game Ô chữ trong mục Quản trị.'
+                {visibleResources.length === 0
+                  ? 'Các bài học trong mục này chưa được mở hoặc dành riêng cho học sinh đã đăng ký.'
                   : 'Em thử chọn tab "Tất cả" hoặc xóa bộ lọc đang áp dụng nhé.'}
               </p>
               {hasActiveFilters && (
@@ -542,10 +571,14 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                     }`}
                   >
                     {items.map((item) => {
-                      const completed = hasCompletedLearningResource(item.id);
+                      const itemAccess = getLearningResourceAccess(item);
+                      const isLocked = itemAccess === 'locked_member_only';
+                      const completed = !isLocked && hasCompletedLearningResource(item.id);
                       const isCrossword = item.category === 'crossword';
                       const resolvedPractice = resolveLinkedPractice?.(item) ?? null;
                       const canPracticeLinked =
+                        !isLocked &&
+                        lessonsAccess === 'allowed' &&
                         Boolean(resolvedPractice) &&
                         (resolvedPractice?.questionCount ?? 0) > 0 &&
                         Boolean(onLaunchLinkedLesson);
@@ -558,6 +591,11 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                         !displayTitle.toLowerCase().includes(`bài ${item.lessonNumber}`);
 
                       const openItem = () => {
+                        if (isLocked) {
+                          audioManager.play('click');
+                          onRequireMember?.(displayTitle);
+                          return;
+                        }
                         audioManager.play('portal');
                         onOpenResource(item);
                       };
@@ -577,26 +615,42 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                               }
                             }}
                             className={`group w-full rounded-xl border px-4 sm:px-5 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                              completed
-                                ? 'bg-emerald-50/70 border-emerald-300 hover:border-emerald-500'
-                                : config.cardClass
+                              isLocked
+                                ? 'bg-slate-50/90 border-slate-300/90 hover:border-amber-400'
+                                : completed
+                                  ? 'bg-emerald-50/70 border-emerald-300 hover:border-emerald-500'
+                                  : config.cardClass
                             }`}
                           >
                             <div className="flex items-center gap-3.5 min-w-0 flex-1">
                               <div
                                 className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                                  completed
-                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                    : config.cardIconClass
+                                  isLocked
+                                    ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                    : completed
+                                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                      : config.cardIconClass
                                 }`}
                               >
-                                <SectionIcon className="w-5 h-5" />
+                                {isLocked ? (
+                                  <Lock className="w-5 h-5" />
+                                ) : (
+                                  <SectionIcon className="w-5 h-5" />
+                                )}
                               </div>
 
                               <div className="min-w-0 flex-1 space-y-1">
-                                <p className="font-display text-sm sm:text-base font-extrabold text-slate-950 leading-snug line-clamp-2">
-                                  {displayTitle}
-                                </p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="font-display text-sm sm:text-base font-extrabold text-slate-950 leading-snug line-clamp-2">
+                                    {displayTitle}
+                                  </p>
+                                  {isLocked && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-bold">
+                                      <Lock className="w-3 h-3" />
+                                      Thành viên
+                                    </span>
+                                  )}
+                                </div>
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 tabular-nums">
                                   {showLessonMeta && (
                                     <>
@@ -624,7 +678,11 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                                       <span aria-hidden="true">·</span>
                                     </>
                                   )}
-                                  {completed ? (
+                                  {isLocked ? (
+                                    <span className="font-semibold text-amber-800">
+                                      Dành cho học sinh đã đăng ký
+                                    </span>
+                                  ) : completed ? (
                                     <span className="inline-flex items-center gap-1 font-bold text-emerald-700 whitespace-nowrap">
                                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                       Đã hoàn thành
@@ -660,13 +718,24 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
 
                               <span
                                 className={`inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors ${
-                                  completed
-                                    ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-                                    : config.ctaButtonClass
+                                  isLocked
+                                    ? 'bg-amber-100 text-amber-950 border border-amber-300 group-hover:bg-amber-200'
+                                    : completed
+                                      ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                                      : config.ctaButtonClass
                                 }`}
                               >
-                                <span>{completed ? config.replayLabel : config.actionLabel}</span>
-                                <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                                {isLocked ? (
+                                  <>
+                                    <Lock className="w-3.5 h-3.5" />
+                                    <span>Đăng nhập để mở</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span>{completed ? config.replayLabel : config.actionLabel}</span>
+                                    <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                                  </>
+                                )}
                               </span>
                             </div>
                           </div>
@@ -686,26 +755,42 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                             }
                           }}
                           className={`group rounded-xl border p-4 flex flex-col justify-between gap-3.5 h-full cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                            completed
-                              ? 'bg-emerald-50/70 border-emerald-300 hover:border-emerald-500'
-                              : config.cardClass
+                            isLocked
+                              ? 'bg-slate-50/90 border-slate-300/90 hover:border-amber-400'
+                              : completed
+                                ? 'bg-emerald-50/70 border-emerald-300 hover:border-emerald-500'
+                                : config.cardClass
                           }`}
                         >
                           <div className="flex items-start gap-3">
                             <div
                               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                                completed
-                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                  : config.cardIconClass
+                                isLocked
+                                  ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                  : completed
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                    : config.cardIconClass
                               }`}
                             >
-                              <SectionIcon className="w-5 h-5" />
+                              {isLocked ? (
+                                <Lock className="w-5 h-5" />
+                              ) : (
+                                <SectionIcon className="w-5 h-5" />
+                              )}
                             </div>
 
                             <div className="min-w-0 flex-1 space-y-1">
-                              <p className="font-display text-sm sm:text-[15px] font-extrabold text-slate-950 leading-snug line-clamp-2">
-                                {displayTitle}
-                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="font-display text-sm sm:text-[15px] font-extrabold text-slate-950 leading-snug line-clamp-2">
+                                  {displayTitle}
+                                </p>
+                                {isLocked && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-bold shrink-0">
+                                    <Lock className="w-2.5 h-2.5" />
+                                    Thành viên
+                                  </span>
+                                )}
+                              </div>
 
                               {/* Quiet Unboxed Metadata */}
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 tabular-nums">
@@ -735,7 +820,11 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                                     <span aria-hidden="true">·</span>
                                   </>
                                 )}
-                                {completed ? (
+                                {isLocked ? (
+                                  <span className="font-semibold text-amber-800">
+                                    Chỉ dành cho Thành viên
+                                  </span>
+                                ) : completed ? (
                                   <span className="inline-flex items-center gap-1 font-bold text-emerald-700 whitespace-nowrap">
                                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                     Đã hoàn thành
@@ -774,13 +863,24 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
 
                             <span
                               className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
-                                completed
-                                  ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-                                  : config.ctaButtonClass
+                                isLocked
+                                  ? 'bg-amber-100 text-amber-950 border border-amber-300 group-hover:bg-amber-200'
+                                  : completed
+                                    ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                                    : config.ctaButtonClass
                               }`}
                             >
-                              <span>{completed ? config.replayLabel : config.actionLabel}</span>
-                              <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                              {isLocked ? (
+                                <>
+                                  <Lock className="w-3 h-3" />
+                                  <span>Đăng nhập để mở</span>
+                                </>
+                              ) : (
+                                <>
+                                  <span>{completed ? config.replayLabel : config.actionLabel}</span>
+                                  <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                                </>
+                              )}
                             </span>
                           </div>
                         </div>

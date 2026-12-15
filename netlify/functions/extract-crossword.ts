@@ -70,7 +70,7 @@ export default async (req: Request): Promise<Response> => {
             JSON.stringify({
               ok: false,
               httpStatus: 500,
-              error: msg || 'Lỗi máy chủ khi xử lý tệp ô chữ. Vui lòng thử lại.',
+              error: 'Lỗi máy chủ khi xử lý tệp ô chữ. Vui lòng thử lại.',
             }),
           ),
         );

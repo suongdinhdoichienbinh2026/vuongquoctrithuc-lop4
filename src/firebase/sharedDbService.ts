@@ -67,6 +67,11 @@ import {
 import { EXAMS, LESSONS, TOPICS } from '../data/curriculumMeta';
 import { ALL_QUESTIONS } from '../data/questionBank';
 import { SUBJECTS } from '../data/subjects';
+import {
+  AccessControlConfig,
+  normalizeAccessControl,
+  sanitizeAccessControlForCloud,
+} from '../utils/accessControl';
 
 export function sanitizeDocId(raw: string, maxLen = 120): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, maxLen);
@@ -298,24 +303,90 @@ export function invalidatePublishedCurriculumCache(): void {
   }
 }
 
+const PUBLIC_SETTINGS_CACHE_KEY = 'vqtt_public_app_settings_cache_v1';
+const PUBLIC_SETTINGS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
+function writePublicAppSettingsCache(settings: AppSettingsRecord): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      PUBLIC_SETTINGS_CACHE_KEY,
+      JSON.stringify({ fetchedAtMs: Date.now(), data: settings }),
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function mapAppSettingsDoc(id: string, d: Record<string, unknown>): AppSettingsRecord {
+  const hiddenBaselineIds =
+    d.hiddenBaselineIds && typeof d.hiddenBaselineIds === 'object'
+      ? (d.hiddenBaselineIds as HiddenBaselineIds)
+      : undefined;
+  const rawAccessControl =
+    d.accessControl && typeof d.accessControl === 'object'
+      ? (d.accessControl as Partial<AccessControlConfig>)
+      : undefined;
+  const accessControl = normalizeAccessControl(
+    rawAccessControl
+      ? rawAccessControl
+      : typeof d.allowGuestPractice === 'boolean'
+        ? { guestModeEnabled: d.allowGuestPractice }
+        : undefined,
+    hiddenBaselineIds?.subjects,
+  );
   return {
     id: String(d.id || id),
     appDisplayName: String(d.appDisplayName || 'Vương Quốc Tri Thức'),
     defaultShuffleOptions: Boolean(d.defaultShuffleOptions ?? true),
     defaultSoundEnabled: Boolean(d.defaultSoundEnabled ?? true),
-    allowGuestPractice: Boolean(d.allowGuestPractice ?? true),
+    allowGuestPractice: Boolean(d.allowGuestPractice ?? accessControl.guestModeEnabled),
     mockExamLowTimePercent: Number(d.mockExamLowTimePercent ?? 20),
     mockExamTimers: (d.mockExamTimers as Partial<Record<SubjectId, number>>) || {},
     announcementBanner: typeof d.announcementBanner === 'string' ? d.announcementBanner : '',
-    hiddenBaselineIds:
-      d.hiddenBaselineIds && typeof d.hiddenBaselineIds === 'object'
-        ? (d.hiddenBaselineIds as HiddenBaselineIds)
-        : undefined,
+    hiddenBaselineIds,
+    accessControl,
     status: (d.status as 'published' | 'draft') || 'published',
     createdAtIso: timestampToIso(d.createdAt),
     updatedAtIso: timestampToIso(d.updatedAt),
   };
+}
+
+/**
+ * Fetches published non-PII `/appSettings/global` before login (cached 10 min)
+ * so StudentAccessGate knows whether Guest Mode is enabled.
+ */
+export async function fetchPublicAppSettings(
+  forceRefresh = false,
+): Promise<AppSettingsRecord | null> {
+  if (!forceRefresh && typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(PUBLIC_SETTINGS_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          fetchedAtMs: number;
+          data: AppSettingsRecord;
+        };
+        if (parsed?.data && Date.now() - parsed.fetchedAtMs < PUBLIC_SETTINGS_CACHE_TTL_MS) {
+          return parsed.data;
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  try {
+    const snap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
+    trackFirestoreRead('curriculum', 1);
+    if (!snap.exists()) return null;
+    const mapped = mapAppSettingsDoc(snap.id, snap.data() as Record<string, unknown>);
+    if (mapped.status !== 'published') return null;
+    writePublicAppSettingsCache(mapped);
+    return mapped;
+  } catch (err) {
+    isQuotaExceededError(err);
+    return null;
+  }
 }
 
 /**
@@ -1792,14 +1863,14 @@ export async function deleteKnowledgeUnitDoc(unitId: string): Promise<void> {
 
 function sanitizeHiddenBaselineIds(input?: HiddenBaselineIds): HiddenBaselineIds | undefined {
   if (!input) return undefined;
-  const cleanList = (arr?: string[]) =>
-    Array.from(new Set((arr ?? []).map((id) => sanitizeDocId(id)))).slice(0, 500);
+  const cleanList = (arr: string[] | undefined, maxLen: number) =>
+    Array.from(new Set((arr ?? []).map((id) => sanitizeDocId(id)))).slice(0, maxLen);
   return {
-    subjects: cleanList(input.subjects),
-    exams: cleanList(input.exams),
-    topics: cleanList(input.topics),
-    lessons: cleanList(input.lessons),
-    questions: cleanList(input.questions),
+    subjects: cleanList(input.subjects, 100),
+    exams: cleanList(input.exams, 300),
+    topics: cleanList(input.topics, 300),
+    lessons: cleanList(input.lessons, 500),
+    questions: cleanList(input.questions, 1000),
   };
 }
 
@@ -1812,42 +1883,76 @@ export async function saveAppSettingsToCloud(params: {
   mockExamTimers: Partial<Record<SubjectId, number>>;
   announcementBanner: string;
   hiddenBaselineIds?: HiddenBaselineIds;
-}): Promise<void> {
+  accessControl?: AccessControlConfig;
+}): Promise<AppSettingsRecord> {
   const cleanTimers: Record<string, number> = {};
-  for (const [k, v] of Object.entries(params.mockExamTimers)) {
+  for (const [k, v] of Object.entries(params.mockExamTimers).slice(0, 20)) {
     if (typeof v === 'number' && Number.isFinite(v) && v >= 5 && v <= 180) {
       cleanTimers[sanitizeDocId(k, 32)] = Math.round(v);
     }
   }
 
+  let existingData: Record<string, unknown> | null = null;
   let resolvedHidden = sanitizeHiddenBaselineIds(params.hiddenBaselineIds);
-  if (!resolvedHidden) {
+  if (!resolvedHidden || !params.accessControl) {
     try {
       const existingSnap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
-      const existingHidden = existingSnap.exists()
-        ? (existingSnap.data().hiddenBaselineIds as HiddenBaselineIds | undefined)
-        : undefined;
-      if (existingHidden) {
-        resolvedHidden = sanitizeHiddenBaselineIds(existingHidden);
+      trackFirestoreRead('admin', 1);
+      if (existingSnap.exists()) {
+        existingData = existingSnap.data() as Record<string, unknown>;
+      }
+      if (!resolvedHidden && existingData?.hiddenBaselineIds) {
+        resolvedHidden = sanitizeHiddenBaselineIds(
+          existingData.hiddenBaselineIds as HiddenBaselineIds,
+        );
       }
     } catch {
       // ignore read miss
     }
   }
 
+  const rawAccessControl =
+    params.accessControl ??
+    (existingData?.accessControl && typeof existingData.accessControl === 'object'
+      ? (existingData.accessControl as Partial<AccessControlConfig>)
+      : { guestModeEnabled: Boolean(params.allowGuestPractice) });
+
+  const cleanAccessControl = sanitizeAccessControlForCloud(
+    rawAccessControl,
+    params.accessControl ? undefined : resolvedHidden?.subjects,
+  );
+
+  // Keep hiddenBaselineIds.subjects synchronized with accessControl.hiddenKingdoms
+  const syncedHidden: HiddenBaselineIds = {
+    subjects: cleanAccessControl.hiddenKingdoms.slice(0, 100),
+    exams: resolvedHidden?.exams ?? [],
+    topics: resolvedHidden?.topics ?? [],
+    lessons: resolvedHidden?.lessons ?? [],
+    questions: resolvedHidden?.questions ?? [],
+  };
+
+  const allowGuest = Boolean(cleanAccessControl.guestModeEnabled);
+  const appDisplayName = (params.appDisplayName.trim() || 'Vương Quốc Tri Thức').slice(0, 120);
+  const mockExamLowTimePercent = Math.max(
+    5,
+    Math.min(50, Math.round(params.mockExamLowTimePercent || 20)),
+  );
+  const announcementBanner = params.announcementBanner.slice(0, 400);
+
   await upsertWithServerTimestamps(
     SHARED_COLLECTIONS.appSettings,
     'global',
     {
       id: 'global',
-      appDisplayName: (params.appDisplayName.trim() || 'Vương Quốc Tri Thức').slice(0, 120),
+      appDisplayName,
       defaultShuffleOptions: Boolean(params.defaultShuffleOptions),
       defaultSoundEnabled: Boolean(params.defaultSoundEnabled),
-      allowGuestPractice: Boolean(params.allowGuestPractice),
-      mockExamLowTimePercent: Math.max(5, Math.min(50, Math.round(params.mockExamLowTimePercent || 20))),
+      allowGuestPractice: allowGuest,
+      mockExamLowTimePercent,
       mockExamTimers: cleanTimers,
-      announcementBanner: params.announcementBanner.slice(0, 400),
-      hiddenBaselineIds: resolvedHidden,
+      announcementBanner,
+      hiddenBaselineIds: syncedHidden,
+      accessControl: cleanAccessControl,
       status: 'published',
     },
     [
@@ -1859,9 +1964,44 @@ export async function saveAppSettingsToCloud(params: {
       'mockExamTimers',
       'announcementBanner',
       'hiddenBaselineIds',
+      'accessControl',
       'status',
     ],
+    existingData ? { knownMode: 'update' } : undefined,
   );
+
+  const nowIso = new Date().toISOString();
+  const savedRecord: AppSettingsRecord = {
+    id: 'global',
+    appDisplayName,
+    defaultShuffleOptions: Boolean(params.defaultShuffleOptions),
+    defaultSoundEnabled: Boolean(params.defaultSoundEnabled),
+    allowGuestPractice: allowGuest,
+    mockExamLowTimePercent,
+    mockExamTimers: cleanTimers as Partial<Record<SubjectId, number>>,
+    announcementBanner,
+    hiddenBaselineIds: syncedHidden,
+    accessControl: cleanAccessControl,
+    status: 'published',
+    createdAtIso: timestampToIso(existingData?.createdAt ?? nowIso),
+    updatedAtIso: nowIso,
+  };
+
+  writePublicAppSettingsCache(savedRecord);
+  const cachedPub = readPublishedCurriculumCache();
+  if (cachedPub) {
+    writePublishedCurriculumCache({
+      ...cachedPub,
+      versionKey: nowIso,
+      lastProbedAtMs: Date.now(),
+      snapshot: {
+        ...cachedPub.snapshot,
+        appSettings: savedRecord,
+      },
+    });
+  }
+
+  return savedRecord;
 }
 
 let lastCurriculumTouchMs = 0;
@@ -1926,34 +2066,50 @@ export async function syncHiddenBaselineIdsInCloud(
   };
 
   let changed = false;
+  let subjectsChanged = false;
   for (const u of updates) {
     const safe = sanitizeDocId(u.id);
     if (u.hidden) {
       if (!sets[u.kind].has(safe)) {
         sets[u.kind].add(safe);
         changed = true;
+        if (u.kind === 'subjects') subjectsChanged = true;
       }
     } else if (sets[u.kind].has(safe)) {
       sets[u.kind].delete(safe);
       changed = true;
+      if (u.kind === 'subjects') subjectsChanged = true;
     }
   }
 
   if (!changed) return false;
 
   const nextHidden: HiddenBaselineIds = {
-    subjects: Array.from(sets.subjects).slice(0, 500),
-    exams: Array.from(sets.exams).slice(0, 500),
-    topics: Array.from(sets.topics).slice(0, 500),
+    subjects: Array.from(sets.subjects).slice(0, 100),
+    exams: Array.from(sets.exams).slice(0, 300),
+    topics: Array.from(sets.topics).slice(0, 300),
     lessons: Array.from(sets.lessons).slice(0, 500),
-    questions: Array.from(sets.questions).slice(0, 500),
+    questions: Array.from(sets.questions).slice(0, 1000),
   };
 
   if (docExists) {
-    await updateDoc(refDoc, {
+    const patchPayload: Record<string, unknown> = {
       hiddenBaselineIds: nextHidden,
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (subjectsChanged) {
+      const existingAc =
+        existingData?.accessControl && typeof existingData.accessControl === 'object'
+          ? (existingData.accessControl as Partial<AccessControlConfig>)
+          : {
+              guestModeEnabled: Boolean(existingData?.allowGuestPractice ?? false),
+            };
+      patchPayload.accessControl = sanitizeAccessControlForCloud({
+        ...normalizeAccessControl(existingAc),
+        hiddenKingdoms: nextHidden.subjects ?? [],
+      });
+    }
+    await updateDoc(refDoc, patchPayload);
     trackFirestoreWrite('admin', 1);
     lastCurriculumTouchMs = Date.now();
     return true;

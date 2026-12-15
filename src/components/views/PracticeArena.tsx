@@ -51,6 +51,7 @@ import { HintAndRubricDeck } from '../practice/HintAndRubricDeck';
 import { MathGeometryDiagram } from '../practice/MathGeometryDiagram';
 import { ListeningAudioPlayer } from '../practice/ListeningAudioPlayer';
 import { ImageZoomModal } from '../practice/ImageZoomModal';
+import { getSafeMediaUrl } from '../../utils/safeUrl';
 
 interface PracticeArenaProps {
   session: SavedSession;
@@ -1029,37 +1030,41 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             )}
 
             {/* Optional Textbook Figure / Map / Picture — larger view + click-to-zoom */}
-            {currentQuestion.imageUrl && (
-              <figure className="rounded-2xl bg-slate-50 border-2 border-slate-200 p-4 sm:p-5 flex flex-col items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setZoomedImage({
-                      url: currentQuestion.imageUrl!,
-                      caption: currentQuestion.imageCaption ?? 'Hình minh họa câu hỏi',
-                    })
-                  }
-                  className="group relative inline-flex items-center justify-center rounded-xl overflow-hidden cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-sky-500"
-                  title="Bấm vào hình để phóng to"
-                >
-                  <img
-                    src={currentQuestion.imageUrl}
-                    alt={currentQuestion.imageCaption ?? 'Hình minh họa câu hỏi'}
-                    referrerPolicy="no-referrer"
-                    className="min-h-[210px] sm:min-h-[260px] max-h-[440px] w-auto max-w-full rounded-xl object-contain border border-slate-300 bg-white shadow-xs transition-transform group-hover:scale-[1.015]"
-                  />
-                  <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/80 text-white text-xs sm:text-sm font-bold shadow-sm group-hover:bg-sky-700 transition-colors">
-                    <ZoomIn className="w-4 h-4" />
-                    <span>Phóng to</span>
-                  </span>
-                </button>
-                {currentQuestion.imageCaption && (
-                  <figcaption className="text-sm font-medium text-slate-700 text-center">
-                    {currentQuestion.imageCaption}
-                  </figcaption>
-                )}
-              </figure>
-            )}
+            {(() => {
+              const safeQuestionImg = getSafeMediaUrl(currentQuestion.imageUrl);
+              if (!safeQuestionImg) return null;
+              return (
+                <figure className="rounded-2xl bg-slate-50 border-2 border-slate-200 p-4 sm:p-5 flex flex-col items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setZoomedImage({
+                        url: safeQuestionImg,
+                        caption: currentQuestion.imageCaption ?? 'Hình minh họa câu hỏi',
+                      })
+                    }
+                    className="group relative inline-flex items-center justify-center rounded-xl overflow-hidden cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    title="Bấm vào hình để phóng to"
+                  >
+                    <img
+                      src={safeQuestionImg}
+                      alt={currentQuestion.imageCaption ?? 'Hình minh họa câu hỏi'}
+                      referrerPolicy="no-referrer"
+                      className="min-h-[210px] sm:min-h-[260px] max-h-[440px] w-auto max-w-full rounded-xl object-contain border border-slate-300 bg-white shadow-xs transition-transform group-hover:scale-[1.015]"
+                    />
+                    <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/80 text-white text-xs sm:text-sm font-bold shadow-sm group-hover:bg-sky-700 transition-colors">
+                      <ZoomIn className="w-4 h-4" />
+                      <span>Phóng to</span>
+                    </span>
+                  </button>
+                  {currentQuestion.imageCaption && (
+                    <figcaption className="text-sm font-medium text-slate-700 text-center">
+                      {currentQuestion.imageCaption}
+                    </figcaption>
+                  )}
+                </figure>
+              );
+            })()}
 
             {/* Optional Geometric Angle SVG Diagram */}
             {currentQuestion.angleDiagram && (

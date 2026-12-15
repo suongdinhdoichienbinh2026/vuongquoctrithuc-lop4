@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { AlertTriangle, Loader2, Megaphone, X } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Loader2, Lock, LogIn, Megaphone, UserPlus, X } from 'lucide-react';
 import { AuthProvider, useAuth } from './firebase/authContext';
 import {
   deleteCloudDraftSession,
@@ -40,6 +40,7 @@ import {
   shuffleIds,
   shuffleQuestionIdsPreservingParts,
 } from './utils/gradingEngine';
+import { getFeatureLabel, resolveCatalogEntryAccess } from './utils/accessControl';
 import {
   clearMasteredInWrongBank,
   getWrongBankStats,
@@ -138,18 +139,33 @@ function isAdminUrlLocation(): boolean {
 const AppShell: React.FC = () => {
   const {
     user,
+    authReady,
+    accessStatus,
     isOwner,
+    isRegisteredMember,
+    isGuestMode,
+    guestOptedOutToLogin,
     canAccessApp,
     isSigningIn,
     updateLearnerStats,
     authError,
     authErrorCode,
     clearAuthError,
+    enterGuestMode,
+    exitGuestMode,
     signInWithGoogleRedirect,
   } = useAuth();
   const {
+    subjects,
+    allUnfilteredSubjects,
     questionMap,
     appSettings,
+    publicSettingsLoaded,
+    accessControl,
+    viewerRole,
+    getFeatureAccess,
+    getKingdomAccess,
+    patchAppSettingsLocally,
     cloudMockTimerConfig,
     getSubjectMetaById,
     getLessonsBySubject,
@@ -217,6 +233,7 @@ const AppShell: React.FC = () => {
   const [pendingLeaveRoute, setPendingLeaveRoute] = useState<NavRoute | null>(null);
   const [isLeavingAndSaving, setIsLeavingAndSaving] = useState(false);
   const [dismissedBannerText, setDismissedBannerText] = useState<string | null>(null);
+  const [memberPromptTarget, setMemberPromptTarget] = useState<string | null>(null);
   const [portalState, setPortalState] = useState<{
     destination: PortalDestination;
     onArrive: () => void;
@@ -236,9 +253,9 @@ const AppShell: React.FC = () => {
     }
   }, [activeUid]);
 
-  // One-time-per-login Cloud progress hydration so Device 2 reflects completed stages & accuracy
+  // One-time-per-login Cloud progress hydration (registered members only; Guests stay 100% local)
   useEffect(() => {
-    if (!canAccessApp || !user || !user.emailVerified) return;
+    if (!isRegisteredMember || !user || !user.emailVerified) return;
     if (hydratedSessionsUidRef.current === user.uid) return;
     hydratedSessionsUidRef.current = user.uid;
 
@@ -262,7 +279,63 @@ const AppShell: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [canAccessApp, user]);
+  }, [isRegisteredMember, user]);
+
+  // When Guest Mode is ON, new signed-out visitors enter the Home screen directly in Guest Mode
+  // unless they explicitly clicked Sign In / Sign Out to view the login screen.
+  useEffect(() => {
+    if (
+      route !== 'admin' &&
+      authReady &&
+      publicSettingsLoaded &&
+      !isRegisteredMember &&
+      accessStatus === 'signed_out' &&
+      accessControl.guestModeEnabled &&
+      !isGuestMode &&
+      !guestOptedOutToLogin
+    ) {
+      enterGuestMode();
+    }
+  }, [
+    accessControl.guestModeEnabled,
+    accessStatus,
+    authReady,
+    enterGuestMode,
+    guestOptedOutToLogin,
+    isGuestMode,
+    isRegisteredMember,
+    publicSettingsLoaded,
+    route,
+  ]);
+
+  // If Admin turns off Guest Mode while a Guest is browsing, return cleanly to the access gate
+  useEffect(() => {
+    if (isGuestMode && !isRegisteredMember && appSettings && !accessControl.guestModeEnabled) {
+      exitGuestMode();
+    }
+  }, [accessControl.guestModeEnabled, appSettings, exitGuestMode, isGuestMode, isRegisteredMember]);
+
+  // Enforce live route access if Admin hides/restricts the currently active screen
+  useEffect(() => {
+    if (route === 'quests' && getFeatureAccess('quests') !== 'allowed') {
+      setRoute('map');
+    } else if (route === 'minigames' && getFeatureAccess('minigames') !== 'allowed') {
+      setRoute('map');
+    } else if (route === 'valley' && getFeatureAccess('valley') !== 'allowed') {
+      setRoute('map');
+    } else if (route === 'progress' && getFeatureAccess('progress') !== 'allowed') {
+      setRoute('map');
+    } else if (route === 'catalog') {
+      const catAccess = resolveCatalogEntryAccess(
+        accessControl,
+        viewerRole,
+        allUnfilteredSubjects.map((s) => s.id),
+      );
+      if (catAccess !== 'allowed') {
+        setRoute('map');
+      }
+    }
+  }, [accessControl, allUnfilteredSubjects, getFeatureAccess, route, viewerRole]);
 
   useEffect(() => {
     setWrongBank((prev) =>
@@ -362,14 +435,17 @@ const AppShell: React.FC = () => {
           appDisplayName: appSettings?.appDisplayName ?? 'Vương Quốc Tri Thức',
           defaultShuffleOptions: appSettings?.defaultShuffleOptions ?? true,
           defaultSoundEnabled: appSettings?.defaultSoundEnabled ?? true,
-          allowGuestPractice: appSettings?.allowGuestPractice ?? true,
+          allowGuestPractice: appSettings?.allowGuestPractice ?? false,
           mockExamLowTimePercent: appSettings?.mockExamLowTimePercent ?? 20,
           mockExamTimers: nextConfig,
           announcementBanner: appSettings?.announcementBanner ?? '',
+          accessControl: appSettings?.accessControl,
+        }).then((saved) => {
+          patchAppSettingsLocally(saved);
         });
       }
     },
-    [appSettings, isOwner, user],
+    [appSettings, isOwner, patchAppSettingsLocally, user],
   );
 
   const buildOptionOrderMap = useCallback(
@@ -412,7 +488,43 @@ const AppShell: React.FC = () => {
       shuffleQuestions?: boolean;
       forceShuffleOptions?: boolean;
     }) => {
-      const resolvedStudyMode: StudyMode = params.studyMode ?? studyMode;
+      // Defense-in-depth access control verification for kingdom, mode feature, and mock exam
+      const kingdomAccess = getKingdomAccess(params.subjectId);
+      if (kingdomAccess === 'hidden') return;
+      if (kingdomAccess === 'locked_member_only') {
+        const subj = getSubjectMetaById(params.subjectId);
+        setMemberPromptTarget(`${subj.islandName} (${subj.name})`);
+        return;
+      }
+
+      const isValleySession = params.targetId.startsWith('valley_');
+      const modeFeatureKey = isValleySession
+        ? 'valley'
+        : params.mode === 'exam'
+          ? 'catalog_exams'
+          : params.mode === 'topic'
+            ? 'catalog_topics'
+            : 'catalog_lessons';
+      const modeFeatureAccess = getFeatureAccess(modeFeatureKey);
+      if (modeFeatureAccess === 'hidden') return;
+      if (modeFeatureAccess === 'locked_member_only') {
+        setMemberPromptTarget(getFeatureLabel(modeFeatureKey));
+        return;
+      }
+
+      const requestedStudyMode: StudyMode = params.studyMode ?? studyMode;
+      if (params.studyMode === 'mock_exam') {
+        const mockAccess = getFeatureAccess('mock_exam');
+        if (mockAccess === 'hidden') return;
+        if (mockAccess === 'locked_member_only') {
+          setMemberPromptTarget(getFeatureLabel('mock_exam'));
+          return;
+        }
+      }
+      const resolvedStudyMode: StudyMode =
+        requestedStudyMode === 'mock_exam' && getFeatureAccess('mock_exam') !== 'allowed'
+          ? 'practice'
+          : requestedStudyMode;
       const orderedQuestionIds = params.shuffleQuestions
         ? shuffleQuestionIdsPreservingParts(params.questionIds, questionMap)
         : params.questionIds;
@@ -472,16 +584,43 @@ const AppShell: React.FC = () => {
       setSessions(updatedList);
       setRoute('practice');
     },
-    [buildOptionOrderMap, mockTimerConfig, questionMap, shuffleOptions, studyMode],
+    [
+      buildOptionOrderMap,
+      getFeatureAccess,
+      getKingdomAccess,
+      getSubjectMetaById,
+      mockTimerConfig,
+      questionMap,
+      shuffleOptions,
+      studyMode,
+    ],
   );
 
-  const handleResumeSession = useCallback((session: SavedSession) => {
-    setSelectedSubjectId(session.subjectId);
-    setStudyMode(session.studyMode ?? 'practice');
-    setActiveSession(session);
-    setIsFreshSummary(false);
-    setRoute('practice');
-  }, []);
+  const handleResumeSession = useCallback(
+    (session: SavedSession) => {
+      const kingdomAccess = getKingdomAccess(session.subjectId);
+      if (kingdomAccess === 'hidden') return;
+      if (kingdomAccess === 'locked_member_only') {
+        const subj = getSubjectMetaById(session.subjectId);
+        setMemberPromptTarget(`${subj.islandName} (${subj.name})`);
+        return;
+      }
+      if (session.studyMode === 'mock_exam') {
+        const mockAccess = getFeatureAccess('mock_exam');
+        if (mockAccess === 'hidden') return;
+        if (mockAccess === 'locked_member_only') {
+          setMemberPromptTarget(getFeatureLabel('mock_exam'));
+          return;
+        }
+      }
+      setSelectedSubjectId(session.subjectId);
+      setStudyMode(session.studyMode ?? 'practice');
+      setActiveSession(session);
+      setIsFreshSummary(false);
+      setRoute('practice');
+    },
+    [getFeatureAccess, getKingdomAccess, getSubjectMetaById],
+  );
 
   const handleUpdateSession = useCallback((next: SavedSession) => {
     setActiveSession(next);
@@ -495,7 +634,7 @@ const AppShell: React.FC = () => {
       setSessions(updatedList);
       setActiveSession(snapshot);
 
-      if (user && user.emailVerified) {
+      if (isRegisteredMember && user && user.emailVerified) {
         try {
           const alreadyCloud = Boolean(syncedSessionIds[snapshot.sessionId]);
           const ok = await syncSessionToCloud(snapshot, alreadyCloud);
@@ -506,9 +645,9 @@ const AppShell: React.FC = () => {
           console.error('Cloud draft save failed (local backup preserved):', err);
         }
       }
-      setRoute('progress');
+      setRoute(getFeatureAccess('progress') === 'allowed' ? 'progress' : 'map');
     },
-    [syncedSessionIds, user],
+    [getFeatureAccess, isRegisteredMember, syncedSessionIds, user],
   );
 
   const handleQuestionChecked = useCallback(
@@ -566,7 +705,7 @@ const AppShell: React.FC = () => {
 
       setRoute('summary');
 
-      if (user && user.emailVerified) {
+      if (isRegisteredMember && user && user.emailVerified) {
         try {
           const alreadyCloud = Boolean(syncedSessionIds[completedSession.sessionId]);
           const ok = await syncSessionToCloud(completedSession, alreadyCloud);
@@ -610,14 +749,23 @@ const AppShell: React.FC = () => {
         }
       }
     },
-    [awardSessionCompleted, questionMap, route, syncedSessionIds, updateLearnerStats, user, wrongBank],
+    [
+      awardSessionCompleted,
+      isRegisteredMember,
+      questionMap,
+      route,
+      syncedSessionIds,
+      updateLearnerStats,
+      user,
+      wrongBank,
+    ],
   );
 
   const handleDeleteDraft = useCallback(
     async (sessionId: string) => {
       const next = deleteLocalSession(sessionId, activeUidRef.current);
       setSessions(next);
-      if (user && user.emailVerified && syncedSessionIds[sessionId]) {
+      if (isRegisteredMember && user && user.emailVerified && syncedSessionIds[sessionId]) {
         try {
           await deleteCloudDraftSession(sessionId);
         } catch (err) {
@@ -625,18 +773,33 @@ const AppShell: React.FC = () => {
         }
       }
     },
-    [syncedSessionIds, user],
+    [isRegisteredMember, syncedSessionIds, user],
   );
 
-  const handleOpenValley = useCallback((focusSubjectId?: SubjectId) => {
-    setValleyFocusSubjectId(focusSubjectId);
-    setRoute('valley');
-  }, []);
+  const handleOpenValley = useCallback(
+    (focusSubjectId?: SubjectId) => {
+      const access = getFeatureAccess('valley');
+      if (access === 'hidden') return;
+      if (access === 'locked_member_only') {
+        setMemberPromptTarget(getFeatureLabel('valley'));
+        return;
+      }
+      setValleyFocusSubjectId(focusSubjectId);
+      setRoute('valley');
+    },
+    [getFeatureAccess],
+  );
 
   const handlePortalToKingdom = useCallback(
     (subjectId: SubjectId) => {
-      recordKingdomExplored(subjectId);
+      const kingdomAccess = getKingdomAccess(subjectId);
+      if (kingdomAccess === 'hidden') return;
       const subject = getSubjectMetaById(subjectId);
+      if (kingdomAccess === 'locked_member_only') {
+        setMemberPromptTarget(`${subject.islandName} (${subject.name})`);
+        return;
+      }
+      recordKingdomExplored(subjectId);
       const theme = getKingdomTheme(subjectId);
       setPortalState({
         destination: {
@@ -652,23 +815,32 @@ const AppShell: React.FC = () => {
         },
       });
     },
-    [getSubjectMetaById, recordKingdomExplored],
+    [getKingdomAccess, getSubjectMetaById, recordKingdomExplored],
   );
 
-  const handlePortalToValley = useCallback((focusSubjectId?: SubjectId) => {
-    setPortalState({
-      destination: {
-        kind: 'valley',
-        subjectId: focusSubjectId,
-        title: 'Thung lũng Rèn luyện',
-        subtitle: 'Ngân hàng câu sai riêng · Luyện vững từng bài học',
-      },
-      onArrive: () => {
-        setValleyFocusSubjectId(focusSubjectId);
-        setRoute('valley');
-      },
-    });
-  }, []);
+  const handlePortalToValley = useCallback(
+    (focusSubjectId?: SubjectId) => {
+      const access = getFeatureAccess('valley');
+      if (access === 'hidden') return;
+      if (access === 'locked_member_only') {
+        setMemberPromptTarget(getFeatureLabel('valley'));
+        return;
+      }
+      setPortalState({
+        destination: {
+          kind: 'valley',
+          subjectId: focusSubjectId,
+          title: 'Thung lũng Rèn luyện',
+          subtitle: 'Ngân hàng câu sai riêng · Luyện vững từng bài học',
+        },
+        onArrive: () => {
+          setValleyFocusSubjectId(focusSubjectId);
+          setRoute('valley');
+        },
+      });
+    },
+    [getFeatureAccess],
+  );
 
   const handleCompletePortal = useCallback(() => {
     setPortalState((prev) => {
@@ -677,23 +849,76 @@ const AppShell: React.FC = () => {
     });
   }, []);
 
-  const performNavigate = useCallback((nextRoute: NavRoute) => {
-    if (nextRoute === 'admin') {
-      window.history.pushState(null, '', '/admin');
-      setRoute('admin');
-      return;
-    }
-    if (isAdminUrlLocation()) {
-      window.history.pushState(null, '', '/');
-    }
-    if (nextRoute === 'valley') {
-      setValleyFocusSubjectId(undefined);
-    }
-    if (nextRoute === 'catalog') {
-      setCatalogModeOverride(undefined);
-    }
-    setRoute(nextRoute);
-  }, []);
+  const performNavigate = useCallback(
+    (nextRoute: NavRoute) => {
+      if (nextRoute === 'admin') {
+        window.history.pushState(null, '', '/admin');
+        setRoute('admin');
+        return;
+      }
+      if (isAdminUrlLocation()) {
+        window.history.pushState(null, '', '/');
+      }
+      if (nextRoute === 'quests') {
+        const access = getFeatureAccess('quests');
+        if (access === 'hidden') return;
+        if (access === 'locked_member_only') {
+          setMemberPromptTarget(getFeatureLabel('quests'));
+          return;
+        }
+      } else if (nextRoute === 'minigames') {
+        const access = getFeatureAccess('minigames');
+        if (access === 'hidden') return;
+        if (access === 'locked_member_only') {
+          setMemberPromptTarget(getFeatureLabel('minigames'));
+          return;
+        }
+      } else if (nextRoute === 'valley') {
+        const access = getFeatureAccess('valley');
+        if (access === 'hidden') return;
+        if (access === 'locked_member_only') {
+          setMemberPromptTarget(getFeatureLabel('valley'));
+          return;
+        }
+        setValleyFocusSubjectId(undefined);
+      } else if (nextRoute === 'progress') {
+        const access = getFeatureAccess('progress');
+        if (access === 'hidden') return;
+        if (access === 'locked_member_only') {
+          setMemberPromptTarget(getFeatureLabel('progress'));
+          return;
+        }
+      } else if (nextRoute === 'catalog') {
+        const catAccess = resolveCatalogEntryAccess(
+          accessControl,
+          viewerRole,
+          allUnfilteredSubjects.map((s) => s.id),
+        );
+        if (catAccess === 'hidden') return;
+        if (catAccess === 'locked_member_only') {
+          setMemberPromptTarget('Kho bài học & Bộ đề');
+          return;
+        }
+        if (getKingdomAccess(selectedSubjectId) !== 'allowed') {
+          const firstAllowed = subjects.find((s) => getKingdomAccess(s.id) === 'allowed');
+          if (firstAllowed) {
+            setSelectedSubjectId(firstAllowed.id);
+          }
+        }
+        setCatalogModeOverride(undefined);
+      }
+      setRoute(nextRoute);
+    },
+    [
+      accessControl,
+      allUnfilteredSubjects,
+      getFeatureAccess,
+      getKingdomAccess,
+      selectedSubjectId,
+      subjects,
+      viewerRole,
+    ],
+  );
 
   const handleNavigate = useCallback(
     (nextRoute: NavRoute) => {
@@ -721,7 +946,7 @@ const AppShell: React.FC = () => {
         setSessions(updatedList);
         setActiveSession(snapshot);
 
-        if (user && user.emailVerified) {
+        if (isRegisteredMember && user && user.emailVerified) {
           try {
             const alreadyCloud = Boolean(syncedSessionIds[snapshot.sessionId]);
             const ok = await syncSessionToCloud(snapshot, alreadyCloud);
@@ -738,7 +963,25 @@ const AppShell: React.FC = () => {
       setPendingLeaveRoute(null);
       performNavigate(targetRoute);
     }
-  }, [activeSession, pendingLeaveRoute, performNavigate, syncedSessionIds, user]);
+  }, [activeSession, isRegisteredMember, pendingLeaveRoute, performNavigate, syncedSessionIds, user]);
+
+  const handleOpenLinkedSimulation = useCallback(
+    (sim: MathSimulationMeta) => {
+      const access = getFeatureAccess('simulations');
+      if (access === 'hidden') return;
+      if (access === 'locked_member_only') {
+        setMemberPromptTarget(getFeatureLabel('simulations'));
+        return;
+      }
+      setOverlaySimulation(sim);
+    },
+    [getFeatureAccess],
+  );
+
+  const claimableQuestCount = useMemo(
+    () => (canAccessApp ? evaluateQuests(sessions, wrongBank).claimableCount : 0),
+    [canAccessApp, evaluateQuests, sessions, wrongBank],
+  );
 
   // Dedicated standalone Admin Area (/admin) — completely distinct from student game shell
   if (route === 'admin') {
@@ -762,7 +1005,22 @@ const AppShell: React.FC = () => {
   }
 
   // Mandatory Registered-Student Gate (Google + Whitelist/Approval + 1-2 Device Lock + Single Active Session)
+  // Avoid flashing the login gate while checking whether Guest Mode auto-entry is enabled.
   if (!canAccessApp) {
+    const waitingForGuestAutoEntry =
+      !authReady ||
+      (accessStatus === 'signed_out' && !guestOptedOutToLogin && !publicSettingsLoaded) ||
+      (accessStatus === 'signed_out' &&
+        !guestOptedOutToLogin &&
+        publicSettingsLoaded &&
+        accessControl.guestModeEnabled);
+    if (waitingForGuestAutoEntry) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-[#F6F8FB] px-4">
+          <RouteLoadingFallback label="Đang tải Vương Quốc Tri Thức..." />
+        </div>
+      );
+    }
     return <StudentAccessGate onOpenAdmin={() => handleNavigate('admin')} />;
   }
 
@@ -802,7 +1060,7 @@ const AppShell: React.FC = () => {
         <Header
           activeRoute={route}
           pendingWrongCount={wrongBankStats.pendingCount}
-          claimableQuestCount={evaluateQuests(sessions, wrongBank).claimableCount}
+          claimableQuestCount={claimableQuestCount}
           onNavigate={handleNavigate}
         />
 
@@ -866,14 +1124,12 @@ const AppShell: React.FC = () => {
               wrongBankStats={wrongBankStats}
               onSelectSubject={handlePortalToKingdom}
               onResumeSession={handleResumeSession}
-              onOpenQuests={() => setRoute('quests')}
-              onOpenMiniGames={() => setRoute('minigames')}
-              onOpenCatalog={() => {
-                setCatalogModeOverride(undefined);
-                setRoute('catalog');
-              }}
+              onOpenQuests={() => performNavigate('quests')}
+              onOpenMiniGames={() => performNavigate('minigames')}
+              onOpenCatalog={() => performNavigate('catalog')}
               onOpenValley={handlePortalToValley}
-              onOpenProgress={() => setRoute('progress')}
+              onOpenProgress={() => performNavigate('progress')}
+              onRequireMember={(label) => setMemberPromptTarget(label)}
             />
           )}
 
@@ -896,6 +1152,7 @@ const AppShell: React.FC = () => {
                 })
               }
               onBackToMap={() => setRoute('map')}
+              onRequireMember={(label) => setMemberPromptTarget(label)}
             />
           )}
 
@@ -959,8 +1216,9 @@ const AppShell: React.FC = () => {
               onToggleSound={toggleMuteAll}
               onStartPractice={handleStartPractice}
               onResumeSession={handleResumeSession}
-              onOpenQuests={() => setRoute('quests')}
+              onOpenQuests={() => performNavigate('quests')}
               onBackToMap={() => setRoute('map')}
+              onRequireMember={(label) => setMemberPromptTarget(label)}
             />
           )}
 
@@ -1000,7 +1258,7 @@ const AppShell: React.FC = () => {
               onMathLabInteract={recordMathLabInteraction}
               onSimulationInteract={recordSimulationInteraction}
               linkedSimulation={activeSessionLinkedSimulation}
-              onOpenLinkedSimulation={(sim) => setOverlaySimulation(sim)}
+              onOpenLinkedSimulation={handleOpenLinkedSimulation}
               onSaveAndExit={handleSaveAndExit}
               onFinishSession={handleFinishSession}
             />
@@ -1043,7 +1301,7 @@ const AppShell: React.FC = () => {
               }}
               onOpenValley={handleOpenValley}
               linkedSimulation={activeSessionLinkedSimulation}
-              onOpenLinkedSimulation={(sim) => setOverlaySimulation(sim)}
+              onOpenLinkedSimulation={handleOpenLinkedSimulation}
               onBackToCatalog={() => {
                 setSelectedSubjectId(activeSession.subjectId);
                 setCatalogModeOverride(undefined);
@@ -1126,6 +1384,78 @@ const AppShell: React.FC = () => {
                   className="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold game-btn-primary cursor-pointer disabled:opacity-60"
                 >
                   Tiếp tục làm bài
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Member-Only Prompt Modal: Shown when a Guest clicks a locked Member-only kingdom, feature, resource, or mini game */}
+        {memberPromptTarget && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="member-only-modal-title"
+            className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setMemberPromptTarget(null)}
+          >
+            <div
+              className="max-w-md w-full rounded-3xl bg-white border-2 border-amber-200 shadow-2xl p-6 space-y-5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <Lock className="w-5 h-5" />
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-xs font-extrabold text-amber-800">
+                    Khu vực dành riêng cho Thành viên
+                  </p>
+                  <h2
+                    id="member-only-modal-title"
+                    className="font-display text-lg font-extrabold text-slate-950 leading-snug"
+                  >
+                    {memberPromptTarget}
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Đây là khu vực dành cho <strong>thành viên đã đăng ký</strong>. Bạn có muốn điền
+                    phiếu đăng ký thành viên để mở khóa đầy đủ toàn bộ vương quốc, học liệu, trò
+                    chơi và lưu tiến độ học tập không?
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2.5 pt-1">
+                <a
+                  href="https://forms.gle/cGSkbv6Z36Ld4MqU8"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMemberPromptTarget(null)}
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition-colors"
+                >
+                  <UserPlus className="w-4 h-4 shrink-0" />
+                  <span>Đồng ý — Mở Form đăng ký thành viên</span>
+                  <ArrowUpRight className="w-4 h-4 shrink-0" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => setMemberPromptTarget(null)}
+                  className="w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer transition-colors"
+                >
+                  Không, tiếp tục học các khu vực được phép
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMemberPromptTarget(null);
+                    exitGuestMode();
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-1.5 pt-1 text-xs font-semibold text-sky-700 hover:text-sky-900 cursor-pointer"
+                >
+                  <LogIn className="w-3.5 h-3.5 shrink-0" />
+                  <span>Đã có tài khoản thành viên? Đăng nhập bằng Google</span>
                 </button>
               </div>
             </div>

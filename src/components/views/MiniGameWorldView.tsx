@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Crown,
   Gamepad2,
+  Lock,
   Play,
   RotateCcw,
   SlidersHorizontal,
@@ -67,6 +68,7 @@ interface MiniGameWorldViewProps {
     wrongIds: string[];
   }) => void;
   onBackToMap: () => void;
+  onRequireMember?: (label: string) => void;
 }
 
 function renderGameEmblem(
@@ -219,6 +221,7 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
   onQuestionGraded,
   onRetryWrongQuestions,
   onBackToMap,
+  onRequireMember,
 }) => {
   const { settings } = useGameSettings();
   const { state: gState } = useGamification();
@@ -226,6 +229,8 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
     subjects,
     questions,
     questionMap,
+    getKingdomAccess,
+    getMiniGameAccess,
     getExamsBySubject,
     getTopicsBySubject,
     getLessonsBySubject,
@@ -239,12 +244,24 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
   } = useMiniGames();
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
-  const liveEnabledTemplates = useMemo(
+  const visibleTemplates = useMemo(
     () =>
       LIVE_MINI_GAME_TEMPLATES.filter(
-        (t) => templateEnabledMap[t.gameTemplateId] !== false,
+        (t) =>
+          templateEnabledMap[t.gameTemplateId] !== false &&
+          getMiniGameAccess(t.gameTemplateId) !== 'hidden',
       ),
-    [templateEnabledMap],
+    [getMiniGameAccess, templateEnabledMap],
+  );
+
+  const allowedTemplates = useMemo(
+    () => visibleTemplates.filter((t) => getMiniGameAccess(t.gameTemplateId) === 'allowed'),
+    [getMiniGameAccess, visibleTemplates],
+  );
+
+  const allowedSubjects = useMemo(
+    () => subjects.filter((s) => getKingdomAccess(s.id) === 'allowed'),
+    [getKingdomAccess, subjects],
   );
 
   // View phase: hub -> playing -> result
@@ -255,10 +272,14 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
 
   // Run Setup Form State
   const [selectedTemplateId, setSelectedTemplateId] = useState<LiveMiniGameTemplateId>(
-    liveEnabledTemplates[0]?.gameTemplateId ?? 'racing_knowledge',
+    allowedTemplates[0]?.gameTemplateId ??
+      visibleTemplates[0]?.gameTemplateId ??
+      'racing_knowledge',
   );
   const [selectedSubjectId, setSelectedSubjectId] = useState<SubjectId>(
-    subjects.find((s) => questions.some((q) => q.subjectId === s.id))?.id ?? 'toan',
+    allowedSubjects.find((s) => questions.some((q) => q.subjectId === s.id))?.id ??
+      allowedSubjects[0]?.id ??
+      'toan',
   );
   const [sourceScope, setSourceScope] = useState<MiniGameSourceScope>('subject');
   const [targetId, setTargetId] = useState<string>('');
@@ -271,8 +292,31 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
   const [confirmDiscardRun, setConfirmDiscardRun] = useState<boolean>(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
 
+  // Keep selected game & subject strictly aligned with current viewer's allowed list
+  React.useEffect(() => {
+    if (
+      allowedTemplates.length > 0 &&
+      !allowedTemplates.some((t) => t.gameTemplateId === selectedTemplateId)
+    ) {
+      setSelectedTemplateId(allowedTemplates[0].gameTemplateId);
+    }
+  }, [allowedTemplates, selectedTemplateId]);
+
+  React.useEffect(() => {
+    if (
+      allowedSubjects.length > 0 &&
+      !allowedSubjects.some((s) => s.id === selectedSubjectId)
+    ) {
+      setSelectedSubjectId(allowedSubjects[0].id);
+      setSourceScope('subject');
+      setTargetId('');
+    }
+  }, [allowedSubjects, selectedSubjectId]);
+
   const selectedTemplate =
     getMiniGameTemplateById(selectedTemplateId) ?? LIVE_MINI_GAME_TEMPLATES[0];
+  const selectedTemplateAccess = getMiniGameAccess(selectedTemplateId);
+  const selectedSubjectAllowed = allowedSubjects.some((s) => s.id === selectedSubjectId);
 
   const subjectExams = useMemo(
     () => getExamsBySubject(selectedSubjectId),
@@ -342,6 +386,14 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
   const handleStartCustomRun = () => {
     const tpl = getMiniGameTemplateById(selectedTemplateId);
     if (!tpl) return;
+    if (getMiniGameAccess(selectedTemplateId) !== 'allowed') {
+      onRequireMember?.(tpl.name);
+      return;
+    }
+    if (!selectedSubjectAllowed) {
+      onRequireMember?.('Vương quốc học');
+      return;
+    }
     const secPerQ =
       timerMode === 'off' ? 0 : timerMode === 'relaxed' ? 30 : 18;
     const resolvedTargetId = sourceScope === 'subject' ? undefined : targetId || undefined;
@@ -374,6 +426,15 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
 
   const handleResumeSavedRun = () => {
     if (!activeRun) return;
+    if (getMiniGameAccess(activeRun.setup.gameTemplateId) !== 'allowed') {
+      const tpl = getMiniGameTemplateById(activeRun.setup.gameTemplateId);
+      onRequireMember?.(tpl?.name ?? 'Trò chơi trí tuệ');
+      return;
+    }
+    if (getKingdomAccess(activeRun.setup.subjectId) !== 'allowed') {
+      onRequireMember?.('Vương quốc học');
+      return;
+    }
     setCurrentRun(activeRun);
     audioManager.play('click');
     setPhase('playing');
@@ -500,7 +561,7 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                 <div className="min-w-[62px]">
                   <p className="text-[11px] font-bold text-sky-100/90">Trò chơi</p>
                   <p className="font-display text-2xl font-extrabold text-amber-300 tabular-nums leading-tight">
-                    {liveEnabledTemplates.length}
+                    {allowedTemplates.length}
                   </p>
                 </div>
                 <div className="h-8 w-px bg-white/15" aria-hidden="true" />
@@ -633,8 +694,10 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {liveEnabledTemplates.map((tpl) => {
-              const isSelected = selectedTemplateId === tpl.gameTemplateId;
+            {visibleTemplates.map((tpl) => {
+              const gameAccess = getMiniGameAccess(tpl.gameTemplateId);
+              const isLocked = gameAccess === 'locked_member_only';
+              const isSelected = !isLocked && selectedTemplateId === tpl.gameTemplateId;
               const isMultipleChoiceOnly =
                 tpl.supportedQuestionTypes.length === 1 &&
                 tpl.supportedQuestionTypes[0] === 'multiple_choice';
@@ -645,15 +708,21 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                   type="button"
                   onClick={() => {
                     audioManager.play('click');
+                    if (isLocked) {
+                      onRequireMember?.(tpl.name);
+                      return;
+                    }
                     setSelectedTemplateId(tpl.gameTemplateId);
                     setQuestionCount(tpl.defaultQuestionCount);
                     setTimerMode(tpl.defaultSecondsPerQuestion > 0 ? 'relaxed' : 'off');
                     setLaunchError(null);
                   }}
                   className={`group text-left game-surface-interactive rounded-2xl overflow-hidden flex flex-col justify-between cursor-pointer transition-all ${
-                    isSelected
-                      ? 'border-sky-600 ring-2 ring-sky-200 bg-sky-50/25'
-                      : 'border-slate-200 hover:border-sky-400 bg-white'
+                    isLocked
+                      ? 'border-slate-300 bg-slate-50/90 opacity-90 hover:border-amber-400'
+                      : isSelected
+                        ? 'border-sky-600 ring-2 ring-sky-200 bg-sky-50/25'
+                        : 'border-slate-200 hover:border-sky-400 bg-white'
                   }`}
                 >
                   {/* Compact 3D Game Cover Artwork */}
@@ -665,17 +734,26 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                     />
                     <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/92 via-slate-950/55 to-transparent" />
 
-                    {/* Selected Indicator Badge */}
-                    {isSelected && (
+                    {/* Selected OR Locked Indicator Badge */}
+                    {isLocked ? (
+                      <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-extrabold shadow-sm">
+                        <Lock className="w-3.5 h-3.5" />
+                        <span>Chỉ thành viên</span>
+                      </span>
+                    ) : isSelected ? (
                       <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-extrabold shadow-sm">
                         <Check className="w-3.5 h-3.5" />
                         <span>Đang chọn</span>
                       </span>
-                    )}
+                    ) : null}
 
                     {/* Top-Right Game Emblem */}
                     <div className="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl bg-white/94 backdrop-blur-xs border border-white shadow-sm flex items-center justify-center group-hover:scale-105 transition-transform">
-                      {renderGameEmblem(tpl.visualTheme.emblemKind, 'colored')}
+                      {isLocked ? (
+                        <Lock className="w-4 h-4 text-amber-700" />
+                      ) : (
+                        renderGameEmblem(tpl.visualTheme.emblemKind, 'colored')
+                      )}
                     </div>
 
                     <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-end justify-between gap-2 text-white">
@@ -695,21 +773,28 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                     </p>
 
                     <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs font-bold tabular-nums">
-                      <span className="inline-flex items-center gap-1.5 text-amber-900">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                        <span>
-                          +{tpl.rewardConfig.completionXp}–
-                          {tpl.rewardConfig.completionXp + tpl.rewardConfig.victoryBonusXp} XP
+                      {isLocked ? (
+                        <span className="inline-flex items-center gap-1.5 text-amber-800">
+                          <Lock className="w-3.5 h-3.5 shrink-0" />
+                          <span>Đăng nhập tài khoản học sinh để chơi</span>
                         </span>
-                        <span className="text-slate-300" aria-hidden="true">·</span>
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500 shrink-0" />
-                        <span>
-                          +{tpl.rewardConfig.completionStars}–
-                          {tpl.rewardConfig.completionStars + tpl.rewardConfig.victoryBonusStars} Sao
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-amber-900">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          <span>
+                            +{tpl.rewardConfig.completionXp}–
+                            {tpl.rewardConfig.completionXp + tpl.rewardConfig.victoryBonusXp} XP
+                          </span>
+                          <span className="text-slate-300" aria-hidden="true">·</span>
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500 shrink-0" />
+                          <span>
+                            +{tpl.rewardConfig.completionStars}–
+                            {tpl.rewardConfig.completionStars + tpl.rewardConfig.victoryBonusStars} Sao
+                          </span>
                         </span>
-                      </span>
+                      )}
 
-                      {isMultipleChoiceOnly && (
+                      {!isLocked && isMultipleChoiceOnly && (
                         <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
                           Trắc nghiệm
                         </span>
@@ -759,11 +844,15 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                 }}
                 className="w-full min-h-[42px] rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-1.5 font-semibold text-slate-900 focus:bg-white focus:border-sky-600 focus:outline-none"
               >
-                {subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
+                {allowedSubjects.length === 0 ? (
+                  <option value="">Chưa có môn học được mở</option>
+                ) : (
+                  allowedSubjects.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))
+                )}
               </select>
             </label>
 
@@ -966,18 +1055,36 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
                 </div>
               )}
 
-              <GameButton
-                variant="primary"
-                size="lg"
-                disabled={compatiblePool.questions.length === 0}
-                onClick={handleStartCustomRun}
-                className="w-full"
-              >
-                <Play className="w-5 h-5" />
-                <span>
-                  Bắt đầu chơi ({Math.min(questionCount, compatiblePool.questions.length)} câu)
-                </span>
-              </GameButton>
+              {selectedTemplateAccess !== 'allowed' || !selectedSubjectAllowed ? (
+                <GameButton
+                  variant="amber"
+                  size="lg"
+                  onClick={() =>
+                    onRequireMember?.(
+                      selectedTemplateAccess !== 'allowed'
+                        ? selectedTemplate.name
+                        : 'Khu Trò chơi trí tuệ',
+                    )
+                  }
+                  className="w-full"
+                >
+                  <Lock className="w-5 h-5" />
+                  <span>Đăng nhập tài khoản học sinh để chơi</span>
+                </GameButton>
+              ) : (
+                <GameButton
+                  variant="primary"
+                  size="lg"
+                  disabled={compatiblePool.questions.length === 0}
+                  onClick={handleStartCustomRun}
+                  className="w-full"
+                >
+                  <Play className="w-5 h-5" />
+                  <span>
+                    Bắt đầu chơi ({Math.min(questionCount, compatiblePool.questions.length)} câu)
+                  </span>
+                </GameButton>
+              )}
             </div>
 
             {/* Collapsible Advanced Options & Rules Toggle */}

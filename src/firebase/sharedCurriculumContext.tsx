@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { EXAMS, LESSONS, TOPICS } from '../data/curriculumMeta';
 import { ALL_QUESTIONS } from '../data/questionBank';
 import {
@@ -14,9 +14,23 @@ import {
   SubjectMeta,
   TopicMeta,
 } from '../types/curriculum';
+import {
+  AccessControlConfig,
+  AccessResolution,
+  AppFeatureKey,
+  normalizeAccessControl,
+  resolveFeatureAccess,
+  resolveKingdomAccess,
+  resolveLearningResourceItemAccess,
+  resolveMiniGameAccess,
+  resolveResourceCategoryAccess,
+  ViewerRole,
+} from '../utils/accessControl';
+import { LearningResourceCategory } from './learningResourceService';
 import { MockExamTimerConfig } from './progressService';
 import { useAuth } from './authContext';
 import {
+  fetchPublicAppSettings,
   PublishedCloudSnapshot,
   questionRecordToQuestion,
   subscribePublishedCurriculum,
@@ -45,6 +59,9 @@ interface SharedCurriculumContextValue {
     scoringRubrics: number;
     mediaAssets: number;
   };
+  /** All subjects merged from baseline + cloud before role/visibility filtering */
+  allUnfilteredSubjects: SubjectMeta[];
+  /** Subjects visible to the current viewer (omits globally hidden or role-hidden kingdoms; keeps locked_member_only when showLockedItemsToGuests is enabled) */
   subjects: SubjectMeta[];
   subjectMap: Record<SubjectId, SubjectMeta>;
   chapters: ChapterRecord[];
@@ -58,6 +75,21 @@ interface SharedCurriculumContextValue {
   rubricsByQuestionId: Record<string, ScoringRubricRecord>;
   mediaAssets: MediaAssetRecord[];
   appSettings: AppSettingsRecord | null;
+  publicSettingsLoaded: boolean;
+  accessControl: AccessControlConfig;
+  viewerRole: ViewerRole;
+  getFeatureAccess: (featureKey: AppFeatureKey) => AccessResolution;
+  getKingdomAccess: (subjectId: SubjectId | string) => AccessResolution;
+  getResourceCategoryAccess: (category: LearningResourceCategory) => AccessResolution;
+  getLearningResourceAccess: (item: {
+    id: string;
+    category: LearningResourceCategory;
+    subjectId?: string;
+  }) => AccessResolution;
+  getMiniGameAccess: (templateId: string) => AccessResolution;
+  isFeatureAllowed: (featureKey: AppFeatureKey) => boolean;
+  isKingdomAllowed: (subjectId: SubjectId | string) => boolean;
+  patchAppSettingsLocally: (next: AppSettingsRecord) => void;
   cloudMockTimerConfig: MockExamTimerConfig;
   getSubjectMetaById: (subjectId: SubjectId) => SubjectMeta;
   getExamsBySubject: (subjectId: SubjectId) => ExamMeta[];
@@ -89,16 +121,43 @@ const EMPTY_SNAPSHOT: PublishedCloudSnapshot = {
 export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { canAccessApp } = useAuth();
+  const { canAccessApp, isGuestMode, isRegisteredMember } = useAuth();
   const [cloud, setCloud] = useState<PublishedCloudSnapshot>(EMPTY_SNAPSHOT);
   const [isCloudLoading, setIsCloudLoading] = useState(false);
+  const [publicSettingsLoaded, setPublicSettingsLoaded] = useState(false);
+
+  const patchAppSettingsLocally = useCallback((next: AppSettingsRecord) => {
+    setCloud((prev) => ({
+      ...prev,
+      appSettings: next,
+    }));
+  }, []);
 
   useEffect(() => {
     if (!canAccessApp) {
-      setCloud(EMPTY_SNAPSHOT);
+      let cancelled = false;
       setIsCloudLoading(false);
-      return;
+      // Fetch non-PII public appSettings/global once (cached 10 min) so App knows immediately if Guest Mode is enabled
+      void fetchPublicAppSettings()
+        .then((publicSettings) => {
+          if (cancelled) return;
+          setCloud({
+            ...EMPTY_SNAPSHOT,
+            appSettings: publicSettings,
+          });
+          setPublicSettingsLoaded(true);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setPublicSettingsLoaded(true);
+          }
+        });
+      return () => {
+        cancelled = true;
+      };
     }
+
+    setPublicSettingsLoaded(true);
     setIsCloudLoading(true);
     const unsub = subscribePublishedCurriculum(
       (partial) => {
@@ -109,6 +168,8 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
     return unsub;
   }, [canAccessApp]);
 
+  const viewerRole: ViewerRole = isGuestMode && !isRegisteredMember ? 'guest' : 'member';
+
   const value = useMemo<SharedCurriculumContextValue>(() => {
     // Once the baseline has been seeded into Cloud Firestore, published Firestore docs act as sole truth.
     const isFullCloudBankSeeded =
@@ -117,18 +178,45 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
       cloud.questions.length >= ALL_QUESTIONS.length;
 
     const hidden = cloud.appSettings?.hiddenBaselineIds;
-    const hiddenSubjects = new Set(hidden?.subjects ?? []);
+    const accessControl = normalizeAccessControl(
+      cloud.appSettings?.accessControl,
+      hidden?.subjects,
+    );
+
     const hiddenTopics = new Set(hidden?.topics ?? []);
     const hiddenLessons = new Set(hidden?.lessons ?? []);
     const hiddenExams = new Set(hidden?.exams ?? []);
     const hiddenQuestions = new Set(hidden?.questions ?? []);
 
-    // 1. Subjects merged by ID (supports editing, hiding, deleting, AND newly added custom subjects!)
-    const subjectById = new Map<SubjectId, SubjectMeta>();
+    const getFeatureAccess = (featureKey: AppFeatureKey): AccessResolution =>
+      resolveFeatureAccess(accessControl, viewerRole, featureKey);
+
+    const getKingdomAccess = (subjectId: SubjectId | string): AccessResolution =>
+      resolveKingdomAccess(accessControl, viewerRole, subjectId);
+
+    const getResourceCategoryAccess = (
+      category: LearningResourceCategory,
+    ): AccessResolution => resolveResourceCategoryAccess(accessControl, viewerRole, category);
+
+    const getLearningResourceAccess = (item: {
+      id: string;
+      category: LearningResourceCategory;
+      subjectId?: string;
+    }): AccessResolution => resolveLearningResourceItemAccess(accessControl, viewerRole, item);
+
+    const getMiniGameAccess = (templateId: string): AccessResolution =>
+      resolveMiniGameAccess(accessControl, viewerRole, templateId);
+
+    const isFeatureAllowed = (featureKey: AppFeatureKey): boolean =>
+      getFeatureAccess(featureKey) === 'allowed';
+
+    const isKingdomAllowed = (subjectId: SubjectId | string): boolean =>
+      getKingdomAccess(subjectId) === 'allowed';
+
+    // 1. Merge all subjects first (supports editing, hiding, deleting, AND newly added custom subjects)
+    const unfilteredSubjectById = new Map<SubjectId, SubjectMeta>();
     for (const s of SUBJECTS) {
-      if (!hiddenSubjects.has(s.id)) {
-        subjectById.set(s.id, s);
-      }
+      unfilteredSubjectById.set(s.id, s);
     }
     const fallbackAccentPalettes = [
       {
@@ -158,10 +246,9 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
     ];
     let customSubjIdx = 0;
     for (const cs of cloud.subjects) {
-      if (hiddenSubjects.has(cs.id)) continue;
       const existing = SUBJECTS.find((s) => s.id === cs.id);
       if (existing) {
-        subjectById.set(cs.id, {
+        unfilteredSubjectById.set(cs.id, {
           ...existing,
           name: cs.name || existing.name,
           islandName: cs.islandName || existing.islandName,
@@ -172,7 +259,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
       } else {
         const pal = fallbackAccentPalettes[customSubjIdx % fallbackAccentPalettes.length];
         customSubjIdx += 1;
-        subjectById.set(cs.id, {
+        unfilteredSubjectById.set(cs.id, {
           id: cs.id,
           name: cs.name,
           islandName: cs.islandName || `Đảo ${cs.name}`,
@@ -183,7 +270,11 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         });
       }
     }
-    const subjects = Array.from(subjectById.values());
+
+    const allUnfilteredSubjects = Array.from(unfilteredSubjectById.values());
+    const subjects = allUnfilteredSubjects.filter(
+      (s) => resolveKingdomAccess(accessControl, viewerRole, s.id) !== 'hidden',
+    );
     const visibleSubjectIds = new Set(subjects.map((s) => s.id));
     const subjectMap = subjects.reduce(
       (acc, s) => {
@@ -322,7 +413,10 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
     const cloudMockTimerConfig: MockExamTimerConfig = cloud.appSettings?.mockExamTimers ?? {};
 
     const getSubjectMetaById = (subjectId: SubjectId): SubjectMeta =>
-      subjectMap[subjectId] ?? subjects[0] ?? SUBJECTS[0];
+      subjectMap[subjectId] ??
+      unfilteredSubjectById.get(subjectId) ??
+      subjects[0] ??
+      SUBJECTS[0];
 
     const getExamsBySubject = (subjectId: SubjectId): ExamMeta[] =>
       exams.filter((e) => e.subjectId === subjectId);
@@ -383,6 +477,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         scoringRubrics: cloud.scoringRubrics.length,
         mediaAssets: cloud.mediaAssets.length,
       },
+      allUnfilteredSubjects,
       subjects,
       subjectMap,
       chapters: cloud.chapters,
@@ -396,6 +491,17 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
       rubricsByQuestionId,
       mediaAssets: cloud.mediaAssets,
       appSettings: cloud.appSettings,
+      publicSettingsLoaded,
+      accessControl,
+      viewerRole,
+      getFeatureAccess,
+      getKingdomAccess,
+      getResourceCategoryAccess,
+      getLearningResourceAccess,
+      getMiniGameAccess,
+      isFeatureAllowed,
+      isKingdomAllowed,
+      patchAppSettingsLocally,
       cloudMockTimerConfig,
       getSubjectMetaById,
       getExamsBySubject,
@@ -407,7 +513,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
       getQuestionsByTopic,
       getQuestionsByLesson,
     };
-  }, [cloud, isCloudLoading]);
+  }, [cloud, isCloudLoading, patchAppSettingsLocally, viewerRole]);
 
   return (
     <SharedCurriculumContext.Provider value={value}>

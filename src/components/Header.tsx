@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Award, LogOut, Menu, X } from 'lucide-react';
+import { Award, Lock, LogIn, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../firebase/authContext';
+import { useSharedCurriculum } from '../firebase/sharedCurriculumContext';
+import { AccessResolution, resolveCatalogEntryAccess } from '../utils/accessControl';
 import { PWAInstallButton } from './PWAInstallButton';
 
 export type AppRoute =
@@ -29,27 +31,51 @@ export const Header: React.FC<HeaderProps> = ({
   claimableQuestCount = 0,
   onNavigate,
 }) => {
-  const { user, enrollment, isOwner, signOut } = useAuth();
+  const { user, enrollment, isOwner, isGuestMode, isRegisteredMember, signOut, exitGuestMode } =
+    useAuth();
+  const { accessControl, viewerRole, allUnfilteredSubjects, getFeatureAccess } =
+    useSharedCurriculum();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const isGuestViewer = isGuestMode && !isRegisteredMember;
   const accountLabel = isOwner
     ? user?.displayName || 'Chủ sở hữu'
     : enrollment?.studentName || user?.displayName || user?.email || 'Học sinh';
 
-  // Clean 5-item primary navigation (logical student journey order)
-  const navItems: { id: NavRoute; label: string }[] = [
-    { id: 'map', label: 'Bản đồ' },
-    { id: 'catalog', label: 'Bài học' },
+  const catalogAccess = resolveCatalogEntryAccess(
+    accessControl,
+    viewerRole,
+    allUnfilteredSubjects.map((s) => s.id),
+  );
+  const questsAccess = getFeatureAccess('quests');
+  const miniGamesAccess = getFeatureAccess('minigames');
+  const valleyAccess = getFeatureAccess('valley');
+  const progressAccess = getFeatureAccess('progress');
+
+  const rawNavItems: { id: NavRoute; label: string; access: AccessResolution }[] = [
+    { id: 'map', label: 'Bản đồ', access: 'allowed' },
+    { id: 'catalog', label: 'Bài học', access: catalogAccess },
     {
       id: 'quests',
-      label: claimableQuestCount > 0 ? `Nhiệm vụ (${claimableQuestCount})` : 'Nhiệm vụ',
+      label:
+        questsAccess === 'allowed' && claimableQuestCount > 0
+          ? `Nhiệm vụ (${claimableQuestCount})`
+          : 'Nhiệm vụ',
+      access: questsAccess,
     },
-    { id: 'minigames', label: 'Mini Game' },
+    { id: 'minigames', label: 'Mini Game', access: miniGamesAccess },
     {
       id: 'valley',
-      label: pendingWrongCount > 0 ? `Thung lũng (${pendingWrongCount})` : 'Thung lũng',
+      label:
+        valleyAccess === 'allowed' && pendingWrongCount > 0
+          ? `Thung lũng (${pendingWrongCount})`
+          : 'Thung lũng',
+      access: valleyAccess,
     },
-    ...(user && isOwner ? [{ id: 'admin' as const, label: 'Quản trị' }] : []),
+    ...(user && isOwner ? [{ id: 'admin' as const, label: 'Quản trị', access: 'allowed' as const }] : []),
   ];
+
+  const navItems = rawNavItems.filter((item) => item.access !== 'hidden');
 
   const handleNavClick = (id: NavRoute) => {
     setMobileMenuOpen(false);
@@ -60,7 +86,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-slate-200/90 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-18 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-18 flex items-center justify-between gap-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
@@ -79,18 +105,23 @@ export const Header: React.FC<HeaderProps> = ({
             const isActive =
               activeRoute === item.id ||
               (item.id === 'catalog' && (activeRoute === 'practice' || activeRoute === 'summary'));
+            const isLocked = item.access === 'locked_member_only';
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => handleNavClick(item.id)}
-                className={`relative py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 rounded ${
+                title={isLocked ? 'Dành cho Học sinh đã đăng ký' : undefined}
+                className={`relative py-1 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 rounded ${
                   isActive
                     ? 'text-sky-800 font-extrabold'
-                    : 'text-slate-800 hover:text-sky-700'
+                    : isLocked
+                      ? 'text-slate-500 hover:text-amber-700'
+                      : 'text-slate-800 hover:text-sky-700'
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {isLocked && <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
                 {isActive && (
                   <span className="absolute left-0 right-0 -bottom-[20px] sm:-bottom-[22px] h-1 bg-sky-600 rounded-full" />
                 )}
@@ -99,25 +130,52 @@ export const Header: React.FC<HeaderProps> = ({
           })}
         </nav>
 
-        {/* Zone 3: Balanced Primary Action (Hồ sơ Thành tích) + Install PWA + Account + Mobile Toggle */}
+        {/* Zone 3: Balanced Primary Action (Hồ sơ Thành tích) + Install PWA + Account / Guest + Mobile Toggle */}
         <div className="flex items-center gap-2.5 shrink-0">
           <div className="hidden lg:inline-flex">
             <PWAInstallButton compact />
           </div>
-          <button
-            type="button"
-            onClick={() => handleNavClick('progress')}
-            className={`hidden md:inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl text-[15px] font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 ${
-              isProfileActive
-                ? 'bg-sky-700 text-white game-btn-primary'
-                : 'bg-sky-600 hover:bg-sky-500 text-white game-btn-primary'
-            }`}
-          >
-            <Award className="w-4 h-4 shrink-0" />
-            <span>Thành tích</span>
-          </button>
+          {progressAccess !== 'hidden' && (
+            <button
+              type="button"
+              onClick={() => handleNavClick('progress')}
+              title={
+                progressAccess === 'locked_member_only'
+                  ? 'Dành cho Học sinh đã đăng ký'
+                  : undefined
+              }
+              className={`hidden md:inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl text-[15px] font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                progressAccess === 'locked_member_only'
+                  ? 'bg-slate-100 hover:bg-amber-50 text-slate-700 border border-slate-300'
+                  : isProfileActive
+                    ? 'bg-sky-700 text-white game-btn-primary'
+                    : 'bg-sky-600 hover:bg-sky-500 text-white game-btn-primary'
+              }`}
+            >
+              {progressAccess === 'locked_member_only' ? (
+                <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+              ) : (
+                <Award className="w-4 h-4 shrink-0" />
+              )}
+              <span>Thành tích</span>
+            </button>
+          )}
 
-          {user && (
+          {isGuestViewer ? (
+            <div className="hidden md:inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-xl bg-amber-50 border border-amber-300/90 shrink-0">
+              <span className="text-xs font-extrabold text-amber-900 whitespace-nowrap">
+                Khách
+              </span>
+              <button
+                type="button"
+                onClick={exitGuestMode}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition-colors shrink-0 cursor-pointer whitespace-nowrap"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Đăng nhập</span>
+              </button>
+            </div>
+          ) : user ? (
             <div className="hidden md:inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-xl bg-slate-100 border border-slate-200/90 shrink-0">
               <span
                 className="text-xs font-bold text-slate-700 max-w-[130px] truncate"
@@ -135,7 +193,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>
-          )}
+          ) : null}
 
           <button
             type="button"
@@ -151,29 +209,66 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Responsive Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="md:hidden border-t-2 border-slate-200 bg-white px-4 py-3.5 space-y-1.5">
-          {[...navItems, { id: 'progress' as const, label: 'Hồ sơ & Thành tích' }].map((item) => {
+          {[
+            ...navItems,
+            ...(progressAccess !== 'hidden'
+              ? [
+                  {
+                    id: 'progress' as const,
+                    label: 'Hồ sơ & Thành tích',
+                    access: progressAccess,
+                  },
+                ]
+              : []),
+          ].map((item) => {
             const isActive =
               activeRoute === item.id ||
               (item.id === 'catalog' && (activeRoute === 'practice' || activeRoute === 'summary'));
+            const isLocked = item.access === 'locked_member_only';
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => handleNavClick(item.id)}
-                className={`w-full text-left px-4 py-3 rounded-xl text-base font-bold transition-colors cursor-pointer ${
+                className={`w-full flex items-center justify-between gap-2 text-left px-4 py-3 rounded-xl text-base font-bold transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-sky-50 text-sky-800'
-                    : 'text-slate-800 hover:bg-slate-50'
+                    : isLocked
+                      ? 'text-slate-500 hover:bg-amber-50'
+                      : 'text-slate-800 hover:bg-slate-50'
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {isLocked && (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Thành viên</span>
+                  </span>
+                )}
               </button>
             );
           })}
           <div className="pt-2">
             <PWAInstallButton fullWidth />
           </div>
-          {user && (
+          {isGuestViewer ? (
+            <div className="pt-2.5 border-t border-slate-200 space-y-2">
+              <p className="text-xs font-semibold text-amber-800 px-1">
+                Đang học thử ở chế độ Khách
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  exitGuestMode();
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-base font-bold cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Đăng nhập tài khoản học sinh</span>
+              </button>
+            </div>
+          ) : user ? (
             <div className="pt-2.5 border-t border-slate-200">
               <button
                 type="button"
@@ -187,7 +282,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <span>Đăng xuất ({accountLabel})</span>
               </button>
             </div>
-          )}
+          ) : null}
         </div>
       )}
     </header>

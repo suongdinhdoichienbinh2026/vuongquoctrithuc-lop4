@@ -410,7 +410,7 @@ export async function handleExtractCrosswordRequest(params: {
       status: 500,
       body: {
         ok: false,
-        error: msg || 'Không thể trích xuất ô chữ từ tệp này. Vui lòng thử lại với ảnh rõ nét hơn.',
+        error: 'Không thể trích xuất ô chữ từ tệp này. Vui lòng thử lại với ảnh rõ nét hơn.',
       },
     };
   }

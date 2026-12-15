@@ -6,6 +6,7 @@ import {
   StudyMode,
   SubjectId,
 } from '../types/curriculum';
+import { AccessControlConfig } from '../utils/accessControl';
 
 export type DifficultyLevel = BaseQuestion['difficulty'];
 export type QuestionHints = HintSteps;
@@ -283,5 +284,6 @@ export interface AppSettingsRecord extends BaseSharedRecord {
   mockExamTimers: Partial<Record<SubjectId, number>>;
   announcementBanner?: string;
   hiddenBaselineIds?: HiddenBaselineIds;
+  accessControl?: AccessControlConfig;
   status: 'published' | 'draft';
 }

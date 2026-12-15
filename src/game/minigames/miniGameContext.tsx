@@ -95,7 +95,7 @@ const MiniGameContext = createContext<MiniGameContextValue | null>(null);
 export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { user, isOwner, canAccessApp } = useAuth();
+  const { user, isOwner, canAccessApp, isRegisteredMember } = useAuth();
   const { awardMiniGameCompleted } = useGamification();
 
   const [cloudPublishedConfigs, setCloudPublishedConfigs] = useState<MiniGameConfigRecord[]>([]);
@@ -124,7 +124,7 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // One-time-per-login Cloud miniGameRuns hydration (6-hour cached, 0 reads on reload)
   useEffect(() => {
-    if (!canAccessApp || !user || !user.emailVerified) return;
+    if (!isRegisteredMember || !user || !user.emailVerified) return;
     if (hydratedRunsUidRef.current === user.uid) return;
     hydratedRunsUidRef.current = user.uid;
 
@@ -138,7 +138,7 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => {
       cancelled = true;
     };
-  }, [canAccessApp, user]);
+  }, [isRegisteredMember, user]);
 
   // Subscribe to published Mini Game configs for approved learners & owner
   useEffect(() => {
@@ -287,14 +287,14 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
         const updatedHistory = saveLocalMiniGameRun(runRecord, activeUid);
         setRecentRuns(updatedHistory);
 
-        if (user && user.emailVerified) {
+        if (isRegisteredMember && user && user.emailVerified) {
           void syncMiniGameRunToCloud(runRecord);
         }
       }
 
       return finalSummary;
     },
-    [activeUid, awardMiniGameCompleted, user],
+    [activeUid, awardMiniGameCompleted, isRegisteredMember, user],
   );
 
   const adminSaveConfig = useCallback(

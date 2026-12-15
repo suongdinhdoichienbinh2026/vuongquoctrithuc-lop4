@@ -15,6 +15,7 @@ import {
   Flag,
   Mountain,
   FlaskConical,
+  Lock,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
@@ -75,7 +76,10 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
   void soundEnabled;
   const { settings } = useGameSettings();
   const { state: gState, lastSessionReceipt } = useGamification();
-  const { questionMap, getSubjectMetaById: getSubjectMeta } = useSharedCurriculum();
+  const { questionMap, getSubjectMetaById: getSubjectMeta, getFeatureAccess } = useSharedCurriculum();
+  const mockExamAccess = getFeatureAccess('mock_exam');
+  const valleyAccess = getFeatureAccess('valley');
+  const simulationsAccess = getFeatureAccess('simulations');
   const sessionReceipt =
     lastSessionReceipt && lastSessionReceipt.sessionId === session.sessionId
       ? lastSessionReceipt
@@ -389,25 +393,54 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
               <Sparkles className="w-5 h-5 text-sky-600" />
               <span>Ôn toàn bộ (Chế độ luyện tập)</span>
             </button>
-          ) : (
+          ) : mockExamAccess !== 'hidden' ? (
             <button
               type="button"
               onClick={() => onRetryAll('mock_exam')}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white border-2 border-amber-300 hover:bg-amber-50 text-amber-900 text-base font-bold cursor-pointer"
+              className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white border-2 text-base font-bold cursor-pointer ${
+                mockExamAccess === 'locked_member_only'
+                  ? 'border-amber-300 hover:bg-amber-50 text-amber-900'
+                  : 'border-amber-300 hover:bg-amber-50 text-amber-900'
+              }`}
             >
-              <Trophy className="w-5 h-5 text-amber-600" />
-              <span>Thử sức Đấu trường thi thử</span>
+              {mockExamAccess === 'locked_member_only' ? (
+                <Lock className="w-4 h-4 text-amber-600" />
+              ) : (
+                <Trophy className="w-5 h-5 text-amber-600" />
+              )}
+              <span>
+                {mockExamAccess === 'locked_member_only'
+                  ? 'Đấu trường thi thử (Thành viên)'
+                  : 'Thử sức Đấu trường thi thử'}
+              </span>
+            </button>
+          ) : null}
+          {valleyAccess !== 'hidden' && (
+            <button
+              type="button"
+              onClick={() => onOpenValley(session.subjectId)}
+              className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl border-2 text-base font-bold cursor-pointer ${
+                valleyAccess === 'locked_member_only'
+                  ? 'bg-amber-50 border-amber-300 hover:bg-amber-100 text-amber-950'
+                  : 'bg-emerald-50 border-emerald-300 hover:bg-emerald-100 text-emerald-950'
+              }`}
+            >
+              {valleyAccess === 'locked_member_only' ? (
+                <Lock className="w-4 h-4 text-amber-700" />
+              ) : (
+                <Mountain className="w-5 h-5 text-emerald-700" />
+              )}
+              <span>
+                {valleyAccess === 'locked_member_only'
+                  ? 'Thung lũng Rèn luyện (Thành viên)'
+                  : 'Thung lũng Rèn luyện'}
+              </span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => onOpenValley(session.subjectId)}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-50 border-2 border-emerald-300 hover:bg-emerald-100 text-emerald-950 text-base font-bold cursor-pointer"
-          >
-            <Mountain className="w-5 h-5 text-emerald-700" />
-            <span>Thung lũng Rèn luyện</span>
-          </button>
-          {session.mode === 'lesson' && linkedSimulation && onOpenLinkedSimulation && (
+          {session.mode === 'lesson' &&
+            linkedSimulation &&
+            onOpenLinkedSimulation &&
+            simulationsAccess !== 'hidden' && (
             <button
               type="button"
               onClick={() => {
@@ -415,9 +448,17 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                 onOpenLinkedSimulation(linkedSimulation);
               }}
               title={`Mở bài mô phỏng trực quan: ${linkedSimulation.title}`}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-50 border-2 border-indigo-300 hover:bg-indigo-100 text-indigo-950 text-base font-bold cursor-pointer"
+              className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl border-2 text-base font-bold cursor-pointer ${
+                simulationsAccess === 'locked_member_only'
+                  ? 'bg-amber-50 border-amber-300 hover:bg-amber-100 text-amber-950'
+                  : 'bg-indigo-50 border-indigo-300 hover:bg-indigo-100 text-indigo-950'
+              }`}
             >
-              <FlaskConical className="w-5 h-5 text-indigo-700" />
+              {simulationsAccess === 'locked_member_only' ? (
+                <Lock className="w-4 h-4 text-amber-700" />
+              ) : (
+                <FlaskConical className="w-5 h-5 text-indigo-700" />
+              )}
               <span>Xem mô phỏng bài học</span>
             </button>
           )}

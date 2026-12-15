@@ -191,7 +191,7 @@ const GamificationContext = createContext<GamificationContextValue | null>(null)
 export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { user, isOwner, canAccessApp } = useAuth();
+  const { user, isOwner, canAccessApp, isRegisteredMember } = useAuth();
   const [cloudSettings, setCloudSettings] = useState<RewardSettingsRecord | null>(null);
   const [cloudLevels, setCloudLevels] = useState<LevelDefinitionRecord[]>([]);
   const [cloudAchievements, setCloudAchievements] = useState<AchievementDefinitionRecord[]>(
@@ -257,7 +257,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
   const hydratedProfileUidRef = useRef<string | null>(null);
 
   const storageMode: 'guest_local' | 'cloud_sync' =
-    user && user.emailVerified ? 'cloud_sync' : 'guest_local';
+    isRegisteredMember && user && user.emailVerified ? 'cloud_sync' : 'guest_local';
 
   // Reload isolated per-account gamification state whenever the signed-in user changes
   useEffect(() => {
@@ -278,7 +278,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
   // One-time-per-login Cloud playerProfile + milestone xpTransactions hydration
   // so Device 2 restores XP, Stars, Level, Cosmetics, completed Simulations, Learning Resources & XP history
   useEffect(() => {
-    if (!canAccessApp || !user || !user.emailVerified) return;
+    if (!isRegisteredMember || !user || !user.emailVerified) return;
     if (hydratedProfileUidRef.current === user.uid) return;
     hydratedProfileUidRef.current = user.uid;
 
@@ -407,7 +407,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => {
       cancelled = true;
     };
-  }, [canAccessApp, levelDefinitions, user]);
+  }, [isRegisteredMember, levelDefinitions, user]);
 
   // Live subscriptions to Owner-managed Gamification rules in Firestore (approved learners & owner only)
   useEffect(() => {
@@ -441,8 +441,8 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       setState(next);
       saveLocalGamificationState(next, activeUidRef.current);
 
-      // Sync milestone transactions & profile to Firestore (skip high-frequency per-question clicks to protect quota)
-      if (user && user.emailVerified) {
+      // Sync milestone transactions & profile to Firestore (registered members only; skip high-frequency per-question clicks)
+      if (isRegisteredMember && user && user.emailVerified) {
         let shouldSyncProfile = false;
         if (newTxIds && newTxIds.length > 0) {
           for (const eid of newTxIds) {
@@ -471,7 +471,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       }
     },
-    [user],
+    [isRegisteredMember, user],
   );
 
   const enqueueAchievementToasts = useCallback(

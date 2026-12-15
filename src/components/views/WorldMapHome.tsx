@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Play,
   Compass,
+  Lock,
   Pencil,
   RotateCcw,
   Mountain,
@@ -55,6 +56,7 @@ interface WorldMapHomeProps {
   onOpenCatalog: () => void;
   onOpenValley: (subjectId?: SubjectId) => void;
   onOpenProgress: () => void;
+  onRequireMember?: (label: string) => void;
 }
 
 /**
@@ -156,6 +158,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   onOpenMiniGames,
   onOpenValley,
   onOpenProgress,
+  onRequireMember,
 }) => {
   const [valleyImgFailed, setValleyImgFailed] = useState(false);
   const [miniGameImgFailed, setMiniGameImgFailed] = useState(false);
@@ -182,11 +185,29 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   );
   const {
     subjects: SUBJECTS,
+    getFeatureAccess,
+    getKingdomAccess,
+    getMiniGameAccess,
     getExamsBySubject,
     getLessonsBySubject,
     getQuestionsBySubject,
     getTopicsBySubject,
   } = useSharedCurriculum();
+
+  const questsAccess = getFeatureAccess('quests');
+  const miniGamesAccess = getFeatureAccess('minigames');
+  const valleyAccess = getFeatureAccess('valley');
+  const progressAccess = getFeatureAccess('progress');
+
+  const handleOpenProgress = () => {
+    if (progressAccess === 'hidden') return;
+    audioManager.play('click');
+    if (progressAccess === 'locked_member_only') {
+      onRequireMember?.('Hồ sơ & Thành tích');
+      return;
+    }
+    onOpenProgress();
+  };
 
   const latestDraft = sessions.find((s) => s.status === 'in_progress');
   const draftCount = sessions.filter((s) => s.status === 'in_progress').length;
@@ -218,7 +239,9 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   };
 
   const liveMiniGameCount = LIVE_MINI_GAME_TEMPLATES.filter(
-    (t) => templateEnabledMap[t.gameTemplateId] !== false,
+    (t) =>
+      templateEnabledMap[t.gameTemplateId] !== false &&
+      getMiniGameAccess(t.gameTemplateId) !== 'hidden',
   ).length;
 
   // 6 Core Kingdoms in balanced 3x2 grid; Violympic Arena joins Mini Game World & Training Valley in a balanced 3-hub Zone 2
@@ -280,6 +303,8 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
     const lessonCount = getLessonsBySubject(subject.id).length;
     const questionCount = getQuestionsBySubject(subject.id).length;
     const pendingWrong = wrongBankStats.bySubject[subject.id]?.pending ?? 0;
+    const kingdomAccess = getKingdomAccess(subject.id);
+    const isLocked = kingdomAccess === 'locked_member_only';
 
     return (
       <motion.article
@@ -287,10 +312,17 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
         initial={settings.reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.24, delay: idx * 0.035 }}
-        onClick={() => onSelectSubject(subject.id)}
+        onClick={() => {
+          if (isLocked) {
+            audioManager.play('click');
+            onRequireMember?.(`${subject.islandName} (${subject.name})`);
+            return;
+          }
+          onSelectSubject(subject.id);
+        }}
         className={`group game-surface-interactive rounded-3xl overflow-hidden flex flex-col cursor-pointer h-full ${
-          options?.extraClassName ?? ''
-        }`}
+          isLocked ? 'border-amber-300/80' : ''
+        } ${options?.extraClassName ?? ''}`}
       >
         {/* 3D Diorama Kingdom Artwork + Unique Guide Character Medallion */}
         <div
@@ -302,10 +334,19 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             src={subject.imageUrl}
             alt={`Minh họa môn ${subject.name}`}
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover animate-island-float group-hover:scale-[1.04] transition-transform duration-300"
+            className={`w-full h-full object-cover animate-island-float group-hover:scale-[1.04] transition-transform duration-300 ${
+              isLocked ? 'brightness-75 saturate-75' : ''
+            }`}
             style={{ animationDelay: `${idx * 0.45}s` }}
           />
           <div className="absolute inset-x-0 bottom-0 h-22 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
+
+          {isLocked && (
+            <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-md">
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span>Thành viên</span>
+            </div>
+          )}
 
           {/* Floating Kingdom Guide Character Badge */}
           <div
@@ -350,7 +391,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             />
 
             <div className="flex items-center justify-between gap-2 pt-0.5">
-              {pendingWrong > 0 ? (
+              {!isLocked && valleyAccess !== 'hidden' && pendingWrong > 0 ? (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -367,12 +408,19 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                 <span aria-hidden="true" />
               )}
 
-              <span
-                className={`inline-flex items-center gap-1 text-[15px] font-extrabold ${subject.accentTextClass} group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0`}
-              >
-                <span>Vào học</span>
-                <ArrowRight className="w-4 h-4" />
-              </span>
+              {isLocked ? (
+                <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-amber-800 whitespace-nowrap shrink-0">
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Dành cho thành viên</span>
+                </span>
+              ) : (
+                <span
+                  className={`inline-flex items-center gap-1 text-[15px] font-extrabold ${subject.accentTextClass} group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0`}
+                >
+                  <span>Vào học</span>
+                  <ArrowRight className="w-4 h-4" />
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -414,29 +462,43 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1.5">
-              <GameButton
-                variant="primary"
-                size="md"
-                onClick={handleScrollToSubjects}
-              >
-                <Compass className="w-5 h-5" />
-                <span>Bắt đầu hành trình</span>
-              </GameButton>
+              {coreSubjects.length > 0 && (
+                <GameButton
+                  variant="primary"
+                  size="md"
+                  onClick={handleScrollToSubjects}
+                >
+                  <Compass className="w-5 h-5" />
+                  <span>Bắt đầu hành trình</span>
+                </GameButton>
+              )}
 
-              <GameButton
-                variant={claimableCount > 0 ? 'amber' : 'secondary'}
-                size="md"
-                onClick={onOpenQuests}
-              >
-                <Target
-                  className={`w-5 h-5 ${claimableCount > 0 ? 'text-slate-950' : 'text-sky-700'}`}
-                />
-                <span>
-                  {claimableCount > 0
-                    ? `Nhận ${claimableCount} thưởng nhiệm vụ`
-                    : 'Trung tâm Nhiệm vụ'}
-                </span>
-              </GameButton>
+              {questsAccess !== 'hidden' && (
+                <GameButton
+                  variant={questsAccess === 'allowed' && claimableCount > 0 ? 'amber' : 'secondary'}
+                  size="md"
+                  onClick={() => {
+                    if (questsAccess === 'locked_member_only') {
+                      onRequireMember?.('Trung tâm Nhiệm vụ');
+                      return;
+                    }
+                    onOpenQuests();
+                  }}
+                >
+                  {questsAccess === 'locked_member_only' ? (
+                    <Lock className="w-4 h-4 text-amber-600" />
+                  ) : (
+                    <Target
+                      className={`w-5 h-5 ${claimableCount > 0 ? 'text-slate-950' : 'text-sky-700'}`}
+                    />
+                  )}
+                  <span>
+                    {questsAccess === 'allowed' && claimableCount > 0
+                      ? `Nhận ${claimableCount} thưởng nhiệm vụ`
+                      : 'Trung tâm Nhiệm vụ'}
+                  </span>
+                </GameButton>
+              )}
             </div>
           </div>
         </div>
@@ -525,10 +587,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                     <div className="flex items-center gap-1.5 min-w-0">
                       <button
                         type="button"
-                        onClick={() => {
-                          audioManager.play('click');
-                          onOpenProgress();
-                        }}
+                        onClick={handleOpenProgress}
                         className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate hover:text-sky-800 transition-colors cursor-pointer text-left"
                       >
                         {gState.profile.displayName}
@@ -582,10 +641,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             {/* Full-Width XP Progress Bar (Aligns flush left-to-right with card content) */}
             <button
               type="button"
-              onClick={() => {
-                audioManager.play('click');
-                onOpenProgress();
-              }}
+              onClick={handleOpenProgress}
               className="block w-full text-left cursor-pointer group"
             >
               <div className="flex items-center justify-between gap-2 text-xs font-bold tabular-nums mb-1">
@@ -613,10 +669,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
           <div className="pt-2.5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold tabular-nums">
             <button
               type="button"
-              onClick={() => {
-                audioManager.play('click');
-                onOpenProgress();
-              }}
+              onClick={handleOpenProgress}
               className="inline-flex items-center gap-1.5 text-amber-800 hover:text-amber-700 cursor-pointer"
             >
               <Star className="w-4 h-4 fill-amber-400 text-amber-500 shrink-0" />
@@ -625,10 +678,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
             <button
               type="button"
-              onClick={() => {
-                audioManager.play('click');
-                onOpenProgress();
-              }}
+              onClick={handleOpenProgress}
               className="inline-flex items-center gap-1.5 text-violet-900 hover:text-violet-700 cursor-pointer"
             >
               <Award className="w-4 h-4 text-violet-700 shrink-0" />
@@ -639,10 +689,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
             <button
               type="button"
-              onClick={() => {
-                audioManager.play('click');
-                onOpenProgress();
-              }}
+              onClick={handleOpenProgress}
               className="inline-flex items-center gap-1.5 text-sky-900 hover:text-sky-700 cursor-pointer"
             >
               <BookOpen className="w-4 h-4 text-sky-700 shrink-0" />
@@ -692,10 +739,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                       {draftCount > 1 && (
                         <button
                           type="button"
-                          onClick={() => {
-                            audioManager.play('click');
-                            onOpenProgress();
-                          }}
+                          onClick={handleOpenProgress}
                           className="text-amber-800 hover:text-amber-950 underline cursor-pointer"
                         >
                           +{draftCount - 1} khác
@@ -724,265 +768,341 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
               </div>
             );
           })() : (
-            <div className="pt-3 border-t border-slate-200/80 space-y-2">
-              {cleanDailyMissionLabel && (
-                <div className="flex items-center justify-between gap-2 text-sm">
+            (questsAccess !== 'hidden' || (valleyAccess !== 'hidden' && wrongBankStats.pendingCount > 0)) && (
+              <div className="pt-3 border-t border-slate-200/80 space-y-2">
+                {questsAccess !== 'hidden' && cleanDailyMissionLabel && (
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        audioManager.play('click');
+                        if (questsAccess === 'locked_member_only') {
+                          onRequireMember?.('Trung tâm Nhiệm vụ');
+                          return;
+                        }
+                        onOpenQuests();
+                      }}
+                      className="inline-flex items-center gap-1.5 font-bold text-slate-800 hover:text-sky-800 cursor-pointer text-left min-w-0"
+                    >
+                      {questsAccess === 'locked_member_only' ? (
+                        <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                      ) : (
+                        <Target className="w-4 h-4 text-emerald-700 shrink-0" />
+                      )}
+                      <span className="truncate">
+                        <span className="text-emerald-800 font-extrabold">Hôm nay:</span>{' '}
+                        {cleanDailyMissionLabel}
+                      </span>
+                    </button>
+                    <span
+                      className={`inline-flex items-center gap-1 font-extrabold whitespace-nowrap shrink-0 ${
+                        missions.daily.progressPercent >= 100
+                          ? 'text-emerald-800'
+                          : 'font-mono text-sky-800 tabular-nums'
+                      }`}
+                    >
+                      {missions.daily.progressPercent >= 100 ? (
+                        <>
+                          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                          <span>Xong</span>
+                        </>
+                      ) : (
+                        `${missions.daily.progressPercent}%`
+                      )}
+                    </span>
+                  </div>
+                )}
+
+                {valleyAccess !== 'hidden' && wrongBankStats.pendingCount > 0 && (
                   <button
                     type="button"
                     onClick={() => {
                       audioManager.play('click');
-                      onOpenQuests();
+                      if (valleyAccess === 'locked_member_only') {
+                        onRequireMember?.('Thung lũng Rèn luyện');
+                        return;
+                      }
+                      onOpenValley();
                     }}
-                    className="inline-flex items-center gap-1.5 font-bold text-slate-800 hover:text-sky-800 cursor-pointer text-left min-w-0"
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-rose-800 hover:text-rose-950 underline decoration-rose-300 underline-offset-2 cursor-pointer"
                   >
-                    <Target className="w-4 h-4 text-emerald-700 shrink-0" />
-                    <span className="truncate">
-                      <span className="text-emerald-800 font-extrabold">Hôm nay:</span>{' '}
-                      {cleanDailyMissionLabel}
-                    </span>
+                    <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                    <span>Có {wrongBankStats.pendingCount} câu sai đang chờ ôn lại</span>
                   </button>
-                  <span
-                    className={`inline-flex items-center gap-1 font-extrabold whitespace-nowrap shrink-0 ${
-                      missions.daily.progressPercent >= 100
-                        ? 'text-emerald-800'
-                        : 'font-mono text-sky-800 tabular-nums'
-                    }`}
-                  >
-                    {missions.daily.progressPercent >= 100 ? (
-                      <>
-                        <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                        <span>Xong</span>
-                      </>
-                    ) : (
-                      `${missions.daily.progressPercent}%`
-                    )}
-                  </span>
-                </div>
-              )}
-
-              {wrongBankStats.pendingCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    audioManager.play('click');
-                    onOpenValley();
-                  }}
-                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-rose-800 hover:text-rose-950 underline decoration-rose-300 underline-offset-2 cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                  <span>Có {wrongBankStats.pendingCount} câu sai đang chờ ôn lại</span>
-                </button>
-              )}
-            </div>
+                )}
+              </div>
+            )
           )}
         </aside>
       </section>
 
       <GameControlPanelDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
-      {/* 2. 6 Core Knowledge Kingdoms (Balanced 3x2 Desktop Grid with Unique Guides) */}
-      <section id="zone-core-subjects" className="space-y-4 scroll-mt-24">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div className="flex items-center gap-3">
-            <KnowledgeCrystalSvg color="sky" className="w-8 h-8 shrink-0 hidden sm:block" />
-            <div>
-              <p className="text-xs sm:text-sm font-bold text-sky-800">
-                Vương quốc Kiến thức Lớp 4
-              </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
-                Chọn môn học để bắt đầu ôn luyện
-              </h2>
+      {/* 2. Core Knowledge Kingdoms (Hidden kingdoms are omitted automatically) */}
+      {coreSubjects.length > 0 && (
+        <section id="zone-core-subjects" className="space-y-4 scroll-mt-24">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <KnowledgeCrystalSvg color="sky" className="w-8 h-8 shrink-0 hidden sm:block" />
+              <div>
+                <p className="text-xs sm:text-sm font-bold text-sky-800">
+                  Vương quốc Kiến thức Lớp 4
+                </p>
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
+                  Chọn môn học để bắt đầu ôn luyện
+                </h2>
+              </div>
             </div>
+            <p className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
+              {coreSubjects.length} môn học chính · {coreStats.exams} bộ đề · {coreStats.topics} chuyên đề · {coreStats.lessons} bài học
+            </p>
           </div>
-          <p className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
-            {coreSubjects.length} môn học chính · {coreStats.exams} bộ đề · {coreStats.topics} chuyên đề · {coreStats.lessons} bài học
-          </p>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {coreSubjects.map((subject, idx) => renderIslandCard(subject, idx))}
-        </div>
-      </section>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {coreSubjects.map((subject, idx) => renderIslandCard(subject, idx))}
+          </div>
+        </section>
+      )}
 
       {/* 3. Balanced 3-Hub Adventure Row (Toán Violympic · Thế giới Mini Game · Thung lũng Rèn luyện) */}
-      <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div className="flex items-center gap-3">
-            <KnowledgeCrystalSvg color="emerald" className="w-8 h-8 shrink-0 hidden sm:block" />
-            <div>
-              <p className="text-xs sm:text-sm font-bold text-emerald-800">
-                Đấu trường, Trò chơi &amp; Rèn luyện chuyên sâu
-              </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
-                Thử thách tư duy, chơi Mini Game và sửa câu sai
-              </h2>
+      {(arenaSubject || miniGamesAccess !== 'hidden' || valleyAccess !== 'hidden') && (
+        <section className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <KnowledgeCrystalSvg color="emerald" className="w-8 h-8 shrink-0 hidden sm:block" />
+              <div>
+                <p className="text-xs sm:text-sm font-bold text-emerald-800">
+                  Đấu trường, Trò chơi &amp; Rèn luyện chuyên sâu
+                </p>
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
+                  Thử thách tư duy, chơi Mini Game và sửa câu sai
+                </h2>
+              </div>
             </div>
+            <p className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
+              {liveMiniGameCount} trò chơi · Đấu trường &amp; Ôn lại câu sai
+            </p>
           </div>
-          <p className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
-            {liveMiniGameCount} trò chơi · Đấu trường &amp; Ôn lại câu sai
-          </p>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
-          {/* Hub 1: Đảo Toán Violympic */}
-          {arenaSubject &&
-            renderIslandCard(arenaSubject, coreSubjects.length, {
-              artworkHeightClass: 'h-44 sm:h-48',
-              extraClassName: 'border-rose-300',
-            })}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+            {/* Hub 1: Đảo Toán Violympic */}
+            {arenaSubject &&
+              renderIslandCard(arenaSubject, coreSubjects.length, {
+                artworkHeightClass: 'h-44 sm:h-48',
+                extraClassName: 'border-rose-300',
+              })}
 
-          {/* Hub 2: Thế giới Mini Game (Identical Compact 3-Block Card Anatomy) */}
-          <motion.article
-            initial={settings.reduceMotion ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.24, delay: 0.24 }}
-            onClick={() => {
-              audioManager.play('portal');
-              onOpenMiniGames();
-            }}
-            className="group game-surface-interactive rounded-3xl overflow-hidden border-indigo-300 bg-white flex flex-col cursor-pointer h-full"
-          >
-            <div className="relative h-44 sm:h-48 overflow-hidden bg-sky-100 shrink-0">
-              {!miniGameImgFailed ? (
-                <img
-                  src={MINI_GAME_WORLD_ISLAND_URL}
-                  alt="Thế giới Mini Game — Học vui kiến thức Lớp 4"
-                  referrerPolicy="no-referrer"
-                  onError={() => setMiniGameImgFailed(true)}
-                  className="w-full h-full object-cover animate-island-float group-hover:scale-[1.04] transition-transform duration-300"
-                  style={{ animationDelay: `${(coreSubjects.length + 1) * 0.45}s` }}
-                />
-              ) : (
-                <div className="w-full h-full group-hover:scale-[1.03] transition-transform duration-300">
-                  <MiniGameWorldDioramaSvg />
-                </div>
-              )}
-              <div className="absolute inset-x-0 bottom-0 h-22 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
+            {/* Hub 2: Thế giới Mini Game */}
+            {miniGamesAccess !== 'hidden' && (() => {
+              const isLocked = miniGamesAccess === 'locked_member_only';
+              return (
+                <motion.article
+                  initial={settings.reduceMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, delay: 0.24 }}
+                  onClick={() => {
+                    if (isLocked) {
+                      audioManager.play('click');
+                      onRequireMember?.('Thế giới Mini Game');
+                      return;
+                    }
+                    audioManager.play('portal');
+                    onOpenMiniGames();
+                  }}
+                  className={`group game-surface-interactive rounded-3xl overflow-hidden bg-white flex flex-col cursor-pointer h-full ${
+                    isLocked ? 'border-amber-300/80' : 'border-indigo-300'
+                  }`}
+                >
+                  <div className="relative h-44 sm:h-48 overflow-hidden bg-sky-100 shrink-0">
+                    {!miniGameImgFailed ? (
+                      <img
+                        src={MINI_GAME_WORLD_ISLAND_URL}
+                        alt="Thế giới Mini Game — Học vui kiến thức Lớp 4"
+                        referrerPolicy="no-referrer"
+                        onError={() => setMiniGameImgFailed(true)}
+                        className={`w-full h-full object-cover animate-island-float group-hover:scale-[1.04] transition-transform duration-300 ${
+                          isLocked ? 'brightness-75 saturate-75' : ''
+                        }`}
+                        style={{ animationDelay: `${(coreSubjects.length + 1) * 0.45}s` }}
+                      />
+                    ) : (
+                      <div className="w-full h-full group-hover:scale-[1.03] transition-transform duration-300">
+                        <MiniGameWorldDioramaSvg />
+                      </div>
+                    )}
+                    <div className="absolute inset-x-0 bottom-0 h-22 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
 
-              <div
-                className="absolute top-3 right-3 w-12 h-12 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
-                title="Thế giới Mini Game"
-              >
-                <Gamepad2 className="w-6 h-6 text-indigo-700" />
-              </div>
+                    {isLocked && (
+                      <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-md">
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <span>Thành viên</span>
+                      </div>
+                    )}
 
-              <div className="absolute bottom-3 left-4 right-4 text-white">
-                <h3 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow-xs">
-                  Thế giới Mini Game
-                </h3>
-              </div>
-            </div>
+                    <div
+                      className="absolute top-3 right-3 w-12 h-12 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
+                      title="Thế giới Mini Game"
+                    >
+                      <Gamepad2 className="w-6 h-6 text-indigo-700" />
+                    </div>
 
-            <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
-              <div className="space-y-2">
-                <p className="text-sm sm:text-[15px] text-slate-700 leading-relaxed line-clamp-2">
-                  Vừa chơi vừa ôn kiến thức qua 4 trò chơi tương tác sinh động để nhận XP và Sao thưởng.
-                </p>
-                <p className="text-xs sm:text-sm font-semibold text-indigo-800 tabular-nums">
-                  {liveMiniGameCount} trò chơi · Đua xe · Chuông vàng · Triệu phú nhí · Thỏ đào cà rốt
-                </p>
-              </div>
+                    <div className="absolute bottom-3 left-4 right-4 text-white">
+                      <h3 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow-xs">
+                        Thế giới Mini Game
+                      </h3>
+                    </div>
+                  </div>
 
-              <div className="space-y-3 pt-3 border-t border-slate-200">
-                <GameProgressBar
-                  percent={Math.min(100, recentRuns.length * 20)}
-                  barClassName="bg-indigo-600"
-                  label="Hoạt động Mini Game"
-                  valueText={`${recentRuns.length} lượt đã chơi`}
-                />
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
+                    <div className="space-y-2">
+                      <p className="text-sm sm:text-[15px] text-slate-700 leading-relaxed line-clamp-2">
+                        Vừa chơi vừa ôn kiến thức qua 4 trò chơi tương tác sinh động để nhận XP và Sao thưởng.
+                      </p>
+                      <p className="text-xs sm:text-sm font-semibold text-indigo-800 tabular-nums">
+                        {liveMiniGameCount} trò chơi · Đua xe · Chuông vàng · Triệu phú nhí · Thỏ đào cà rốt
+                      </p>
+                    </div>
 
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-xs sm:text-sm text-slate-600 font-semibold">
-                    Vừa chơi vừa nhận Sao
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[15px] font-extrabold text-indigo-800 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
-                    <span>Vào chơi</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </span>
-                </div>
-              </div>
-            </div>
-          </motion.article>
+                    <div className="space-y-3 pt-3 border-t border-slate-200">
+                      <GameProgressBar
+                        percent={Math.min(100, recentRuns.length * 20)}
+                        barClassName="bg-indigo-600"
+                        label="Hoạt động Mini Game"
+                        valueText={`${recentRuns.length} lượt đã chơi`}
+                      />
 
-          {/* Hub 3: Thung lũng Rèn luyện (Identical Compact 3-Block Card Anatomy) */}
-          <motion.article
-            initial={settings.reduceMotion ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.24, delay: 0.28 }}
-            onClick={() => onOpenValley()}
-            className="group game-surface-interactive rounded-3xl overflow-hidden border-emerald-300 bg-white flex flex-col cursor-pointer h-full md:col-span-2 lg:col-span-1"
-          >
-            <div className="relative h-44 sm:h-48 overflow-hidden bg-emerald-900 shrink-0">
-              {!valleyImgFailed ? (
-                <img
-                  src={TRAINING_VALLEY_HERO_URL}
-                  alt="Thung lũng Rèn luyện — Ngân hàng câu sai riêng"
-                  referrerPolicy="no-referrer"
-                  onError={() => setValleyImgFailed(true)}
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-emerald-700 via-teal-700 to-sky-800 flex items-center justify-center text-white">
-                  <Mountain className="w-14 h-14 opacity-80" />
-                </div>
-              )}
-              <div className="absolute inset-x-0 bottom-0 h-22 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="text-xs sm:text-sm text-slate-600 font-semibold">
+                          Vừa chơi vừa nhận Sao
+                        </span>
+                        {isLocked ? (
+                          <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-amber-800 whitespace-nowrap shrink-0">
+                            <Lock className="w-3.5 h-3.5" />
+                            <span>Dành cho thành viên</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[15px] font-extrabold text-indigo-800 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
+                            <span>Vào chơi</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </motion.article>
+              );
+            })()}
 
-              <div
-                className="absolute top-3 right-3 w-12 h-12 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
-                title="Robot Trợ Lý đồng hành rèn luyện câu sai"
-              >
-                <CharacterAvatar
-                  character="robot_helper"
-                  mood="encouraging"
-                  size="xs"
-                  animated={false}
-                />
-              </div>
+            {/* Hub 3: Thung lũng Rèn luyện */}
+            {valleyAccess !== 'hidden' && (() => {
+              const isLocked = valleyAccess === 'locked_member_only';
+              return (
+                <motion.article
+                  initial={settings.reduceMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, delay: 0.28 }}
+                  onClick={() => {
+                    if (isLocked) {
+                      audioManager.play('click');
+                      onRequireMember?.('Thung lũng Rèn luyện');
+                      return;
+                    }
+                    onOpenValley();
+                  }}
+                  className={`group game-surface-interactive rounded-3xl overflow-hidden bg-white flex flex-col cursor-pointer h-full md:col-span-2 lg:col-span-1 ${
+                    isLocked ? 'border-amber-300/80' : 'border-emerald-300'
+                  }`}
+                >
+                  <div className="relative h-44 sm:h-48 overflow-hidden bg-emerald-900 shrink-0">
+                    {!valleyImgFailed ? (
+                      <img
+                        src={TRAINING_VALLEY_HERO_URL}
+                        alt="Thung lũng Rèn luyện — Ngân hàng câu sai riêng"
+                        referrerPolicy="no-referrer"
+                        onError={() => setValleyImgFailed(true)}
+                        className={`w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300 ${
+                          isLocked ? 'brightness-75 saturate-75' : ''
+                        }`}
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-emerald-700 via-teal-700 to-sky-800 flex items-center justify-center text-white">
+                        <Mountain className="w-14 h-14 opacity-80" />
+                      </div>
+                    )}
+                    <div className="absolute inset-x-0 bottom-0 h-22 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
 
-              <div className="absolute bottom-3 left-4 right-4 text-white">
-                <h3 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow-xs">
-                  Thung lũng Rèn luyện
-                </h3>
-              </div>
-            </div>
+                    {isLocked && (
+                      <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-md">
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <span>Thành viên</span>
+                      </div>
+                    )}
 
-            <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
-              <div className="space-y-2">
-                <p className="text-sm sm:text-[15px] text-slate-700 leading-relaxed line-clamp-2">
-                  {wrongBankStats.pendingCount > 0
-                    ? `Có ${wrongBankStats.pendingCount} câu chưa đúng đang chờ em ôn lại đúng phần còn yếu để nắm chắc bài.`
-                    : 'Tự động lưu các câu làm chưa đúng để em luyện lại riêng cho tới khi vững hoàn toàn.'}
-                </p>
-                <p className="text-xs sm:text-sm font-semibold text-emerald-800 tabular-nums">
-                  {wrongBankStats.pendingCount} câu cần ôn · {wrongBankStats.masteredCount} câu đã vững
-                </p>
-              </div>
+                    <div
+                      className="absolute top-3 right-3 w-12 h-12 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
+                      title="Robot Trợ Lý đồng hành rèn luyện câu sai"
+                    >
+                      <CharacterAvatar
+                        character="robot_helper"
+                        mood="encouraging"
+                        size="xs"
+                        animated={false}
+                      />
+                    </div>
 
-              <div className="space-y-3 pt-3 border-t border-slate-200">
-                <GameProgressBar
-                  percent={valleyMasteryRate}
-                  barClassName="bg-emerald-600"
-                  label="Tỉ lệ khắc phục"
-                  valueText={
-                    hasWrongRecords ? `${valleyMasteryRate}%` : 'Chưa có câu sai · 0%'
-                  }
-                />
+                    <div className="absolute bottom-3 left-4 right-4 text-white">
+                      <h3 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow-xs">
+                        Thung lũng Rèn luyện
+                      </h3>
+                    </div>
+                  </div>
 
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-xs sm:text-sm text-slate-600 font-semibold">
-                    Luyện riêng câu sai
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[15px] font-extrabold text-emerald-800 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
-                    <span>Mở thung lũng</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </span>
-                </div>
-              </div>
-            </div>
-          </motion.article>
-        </div>
-      </section>
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
+                    <div className="space-y-2">
+                      <p className="text-sm sm:text-[15px] text-slate-700 leading-relaxed line-clamp-2">
+                        {wrongBankStats.pendingCount > 0
+                          ? `Có ${wrongBankStats.pendingCount} câu chưa đúng đang chờ em ôn lại đúng phần còn yếu để nắm chắc bài.`
+                          : 'Tự động lưu các câu làm chưa đúng để em luyện lại riêng cho tới khi vững hoàn toàn.'}
+                      </p>
+                      <p className="text-xs sm:text-sm font-semibold text-emerald-800 tabular-nums">
+                        {wrongBankStats.pendingCount} câu cần ôn · {wrongBankStats.masteredCount} câu đã vững
+                      </p>
+                    </div>
+
+                    <div className="space-y-3 pt-3 border-t border-slate-200">
+                      <GameProgressBar
+                        percent={valleyMasteryRate}
+                        barClassName="bg-emerald-600"
+                        label="Tỉ lệ khắc phục"
+                        valueText={
+                          hasWrongRecords ? `${valleyMasteryRate}%` : 'Chưa có câu sai · 0%'
+                        }
+                      />
+
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="text-xs sm:text-sm text-slate-600 font-semibold">
+                          Luyện riêng câu sai
+                        </span>
+                        {isLocked ? (
+                          <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-amber-800 whitespace-nowrap shrink-0">
+                            <Lock className="w-3.5 h-3.5" />
+                            <span>Dành cho thành viên</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[15px] font-extrabold text-emerald-800 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
+                            <span>Mở thung lũng</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </motion.article>
+              );
+            })()}
+          </div>
+        </section>
+      )}
     </div>
   );
 };

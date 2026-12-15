@@ -480,6 +480,7 @@
         "mockExamTimers": { "type": "object" },
         "announcementBanner": { "type": "string", "maxLength": 400 },
         "hiddenBaselineIds": { "type": "object" },
+        "accessControl": { "type": "object", "description": "Role-based and global visibility controls for kingdoms, features, learning resource categories/items, and mini-games." },
         "status": { "type": "string", "enum": ["published", "draft"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }

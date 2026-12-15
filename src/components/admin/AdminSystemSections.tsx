@@ -708,7 +708,11 @@ export const AdminSettingsSection: React.FC<AdminSectionCommonProps> = ({
     onUpdateCms(
       (prev) => ({
         ...prev,
-        systemSettings: settingsDraft,
+        systemSettings: {
+          ...prev.systemSettings,
+          defaultShuffleOptions: settingsDraft.defaultShuffleOptions,
+          defaultSoundEnabled: settingsDraft.defaultSoundEnabled,
+        },
       }),
       'Cài đặt hệ thống',
       'Cập nhật cấu hình hệ thống & thời gian thi thử',

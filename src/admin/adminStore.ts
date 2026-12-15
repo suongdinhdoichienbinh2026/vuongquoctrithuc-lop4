@@ -21,13 +21,16 @@ import {
   ModerationRecord,
 } from './adminTypes';
 
+import { DEFAULT_ACCESS_CONTROL, normalizeAccessControl } from '../utils/accessControl';
+
 export const DEFAULT_SYSTEM_SETTINGS: AdminSystemSettings = {
   appDisplayName: 'Vương Quốc Tri Thức',
   defaultShuffleOptions: true,
   defaultSoundEnabled: true,
-  allowGuestPractice: true,
+  allowGuestPractice: false,
   mockExamLowTimePercent: 20,
   announcementBanner: '',
+  accessControl: { ...DEFAULT_ACCESS_CONTROL },
 };
 
 export function createDefaultAdminCmsState(): AdminCmsState {
@@ -245,14 +248,19 @@ export function buildEffectiveAdminDataFromCloud(
   }));
 
   // 9. System settings from /appSettings/global
+  const normalizedAccessControl = normalizeAccessControl(
+    appSettings?.accessControl,
+    appSettings?.hiddenBaselineIds?.subjects,
+  );
   const systemSettings: AdminSystemSettings = appSettings
     ? {
         appDisplayName: appSettings.appDisplayName,
         defaultShuffleOptions: appSettings.defaultShuffleOptions,
         defaultSoundEnabled: appSettings.defaultSoundEnabled,
-        allowGuestPractice: appSettings.allowGuestPractice,
+        allowGuestPractice: normalizedAccessControl.guestModeEnabled,
         mockExamLowTimePercent: appSettings.mockExamLowTimePercent,
         announcementBanner: appSettings.announcementBanner ?? '',
+        accessControl: normalizedAccessControl,
       }
     : { ...DEFAULT_SYSTEM_SETTINGS };
 

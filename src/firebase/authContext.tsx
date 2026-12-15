@@ -77,7 +77,15 @@ interface AuthContextValue {
   enrollment: StudentEnrollmentRecord | null;
   accessStatus: StudentAccessStatus;
   /** True only for verified Owner or approved student on a bound device with active session */
+  isRegisteredMember: boolean;
+  /** True when an unauthenticated or not-yet-approved visitor is exploring in Guest Mode */
+  isGuestMode: boolean;
+  /** True when a visitor explicitly clicked Sign In / Sign Out to stay on the login gate instead of auto-entering Guest Mode */
+  guestOptedOutToLogin: boolean;
+  /** True for registered members OR visitors actively exploring in Guest Mode */
   canAccessApp: boolean;
+  enterGuestMode: () => void;
+  exitGuestMode: () => void;
   currentDeviceId: string;
   currentTabSessionId: string;
   authReady: boolean;
@@ -184,6 +192,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authError, setAuthError] = useState<string | null>(null);
   const [authErrorCode, setAuthErrorCode] = useState<string | null>(null);
   const [hasGmailSendToken, setHasGmailSendToken] = useState<boolean>(false);
+  const [isGuestMode, setIsGuestMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem('vqtt_guest_mode_active_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [guestOptedOutToLogin, setGuestOptedOutToLogin] = useState<boolean>(false);
 
   // Strictly in-memory Gmail OAuth access token (never stored in localStorage/sessionStorage)
   const cachedGmailTokenRef = useRef<string | null>(null);
@@ -919,9 +936,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [isSigningIn]);
 
+  const enterGuestMode = useCallback(() => {
+    setGuestOptedOutToLogin(false);
+    setIsGuestMode(true);
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem('vqtt_guest_mode_active_v1', '1');
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, []);
+
+  const exitGuestMode = useCallback(() => {
+    setGuestOptedOutToLogin(true);
+    setIsGuestMode(false);
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.removeItem('vqtt_guest_mode_active_v1');
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, []);
+
   const signOut = useCallback(async () => {
     setAuthError(null);
     setAuthErrorCode(null);
+    setGuestOptedOutToLogin(true);
+    setIsGuestMode(false);
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.removeItem('vqtt_guest_mode_active_v1');
+      } catch {
+        // Ignore
+      }
+    }
     activeAuthUidRef.current = null;
     cachedGmailTokenRef.current = null;
     setHasGmailSendToken(false);
@@ -1092,8 +1142,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [profile, user],
   );
 
-  const canAccessApp =
+  const isRegisteredMember =
     authReady && (isOwner || accessStatus === 'approved');
+
+  // Auto-exit Guest Mode once the user becomes a verified registered member or owner
+  useEffect(() => {
+    if (isRegisteredMember && isGuestMode) {
+      exitGuestMode();
+    }
+  }, [exitGuestMode, isGuestMode, isRegisteredMember]);
+
+  const effectiveGuestMode = authReady && !isRegisteredMember && isGuestMode;
+  const canAccessApp = isRegisteredMember || effectiveGuestMode;
 
   return (
     <AuthContext.Provider
@@ -1102,7 +1162,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         profile,
         enrollment,
         accessStatus,
+        isRegisteredMember,
+        isGuestMode: effectiveGuestMode,
+        guestOptedOutToLogin,
         canAccessApp,
+        enterGuestMode,
+        exitGuestMode,
         currentDeviceId,
         currentTabSessionId,
         authReady,

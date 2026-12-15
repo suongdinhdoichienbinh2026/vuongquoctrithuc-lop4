@@ -32,6 +32,7 @@ import {
   AlertTriangle,
   Gauge,
   Users,
+  KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/authContext';
 import { useQuotaMonitor } from '../../firebase/quotaMonitor';
@@ -99,6 +100,7 @@ import { AdminMiniGameManagerSection } from './AdminMiniGameManagerSection';
 import { AdminSimulationsSection } from './AdminSimulationsSection';
 import { AdminLearningResourcesSection } from './AdminLearningResourcesSection';
 import { AdminStudentsSection } from './AdminStudentsSection';
+import { AdminAccessControlSection } from './AdminAccessControlSection';
 import { AdminQuotaMonitorSection } from './AdminQuotaMonitorSection';
 import { fetchPendingStudentCount } from '../../firebase/studentAccessService';
 
@@ -124,6 +126,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
       { id: 'students', label: 'Học sinh & Thiết bị', icon: Users },
+      { id: 'access_control', label: 'Phân quyền & Ẩn/Hiện', icon: KeyRound },
       { id: 'subjects', label: 'Quản lý môn học', icon: BookOpen },
       { id: 'exams', label: 'Quản lý bộ đề', icon: FileStack },
       { id: 'questions', label: 'Ngân hàng câu hỏi', icon: Database },
@@ -192,7 +195,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
   onExitToStudentApp,
 }) => {
   const { user, isOwner, signOut } = useAuth();
-  const { appSettings, lessons: sharedLessons } = useSharedCurriculum();
+  const { appSettings, lessons: sharedLessons, patchAppSettingsLocally } = useSharedCurriculum();
   const quotaHealth = useQuotaMonitor();
   const [activeSection, setActiveSection] = useState<AdminSectionId>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -750,6 +753,8 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             saveAppSettingsToCloud({
               ...nextCms.systemSettings,
               mockExamTimers: mockTimerConfig,
+            }).then((savedRecord) => {
+              patchAppSettingsLocally(savedRecord);
             }),
           );
         }
@@ -1123,6 +1128,9 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
 
           {activeSection === 'overview' && <AdminOverviewSection {...commonProps} />}
           {activeSection === 'students' && <AdminStudentsSection />}
+          {activeSection === 'access_control' && (
+            <AdminAccessControlSection {...commonProps} />
+          )}
           {activeSection === 'subjects' && <AdminSubjectsSection {...commonProps} />}
           {activeSection === 'exams' && <AdminExamsSection {...commonProps} />}
           {activeSection === 'questions' && <AdminQuestionsSection {...commonProps} />}

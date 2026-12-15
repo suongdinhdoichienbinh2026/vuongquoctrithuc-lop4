@@ -1,12 +1,26 @@
 import React from 'react';
+import { Lock } from 'lucide-react';
 import { useSharedCurriculum } from '../firebase/sharedCurriculumContext';
+import { resolveCatalogEntryAccess } from '../utils/accessControl';
 
 interface FooterProps {
   onNavigate: (route: 'map' | 'quests' | 'minigames' | 'catalog' | 'valley' | 'progress' | 'admin') => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
-  const { subjects } = useSharedCurriculum();
+  const { subjects, allUnfilteredSubjects, accessControl, viewerRole, getFeatureAccess } =
+    useSharedCurriculum();
+
+  const catalogAccess = resolveCatalogEntryAccess(
+    accessControl,
+    viewerRole,
+    allUnfilteredSubjects.map((s) => s.id),
+  );
+  const questsAccess = getFeatureAccess('quests');
+  const miniGamesAccess = getFeatureAccess('minigames');
+  const valleyAccess = getFeatureAccess('valley');
+  const progressAccess = getFeatureAccess('progress');
+
   return (
     <footer className="mt-16 border-t-2 border-slate-200/90 bg-white/95">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-slate-700">
@@ -33,41 +47,66 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           >
             Bản đồ {subjects.length} môn
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('catalog')}
-            className="hover:text-sky-700 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            Bài học &amp; Bộ đề
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('quests')}
-            className="hover:text-sky-700 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            Nhiệm vụ
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('minigames')}
-            className="hover:text-indigo-700 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            Mini Game
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('valley')}
-            className="hover:text-emerald-700 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            Thung lũng Rèn luyện
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('progress')}
-            className="hover:text-sky-700 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            Thành tích
-          </button>
+          {catalogAccess !== 'hidden' && (
+            <button
+              type="button"
+              onClick={() => onNavigate('catalog')}
+              className="inline-flex items-center gap-1 hover:text-sky-700 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Bài học &amp; Bộ đề</span>
+              {catalogAccess === 'locked_member_only' && (
+                <Lock className="w-3 h-3 text-amber-600" />
+              )}
+            </button>
+          )}
+          {questsAccess !== 'hidden' && (
+            <button
+              type="button"
+              onClick={() => onNavigate('quests')}
+              className="inline-flex items-center gap-1 hover:text-sky-700 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Nhiệm vụ</span>
+              {questsAccess === 'locked_member_only' && (
+                <Lock className="w-3 h-3 text-amber-600" />
+              )}
+            </button>
+          )}
+          {miniGamesAccess !== 'hidden' && (
+            <button
+              type="button"
+              onClick={() => onNavigate('minigames')}
+              className="inline-flex items-center gap-1 hover:text-indigo-700 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Mini Game</span>
+              {miniGamesAccess === 'locked_member_only' && (
+                <Lock className="w-3 h-3 text-amber-600" />
+              )}
+            </button>
+          )}
+          {valleyAccess !== 'hidden' && (
+            <button
+              type="button"
+              onClick={() => onNavigate('valley')}
+              className="inline-flex items-center gap-1 hover:text-emerald-700 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Thung lũng Rèn luyện</span>
+              {valleyAccess === 'locked_member_only' && (
+                <Lock className="w-3 h-3 text-amber-600" />
+              )}
+            </button>
+          )}
+          {progressAccess !== 'hidden' && (
+            <button
+              type="button"
+              onClick={() => onNavigate('progress')}
+              className="inline-flex items-center gap-1 hover:text-sky-700 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Thành tích</span>
+              {progressAccess === 'locked_member_only' && (
+                <Lock className="w-3 h-3 text-amber-600" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onNavigate('admin')}

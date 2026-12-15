@@ -98,7 +98,7 @@ interface QuestContextValue {
 const QuestContext = createContext<QuestContextValue | null>(null);
 
 export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isOwner, canAccessApp } = useAuth();
+  const { user, isOwner, canAccessApp, isRegisteredMember } = useAuth();
   const { subjects, exams, topics, lessons, questions } = useSharedCurriculum();
   const { state: gState, claimQuestReward } = useGamification();
 
@@ -143,12 +143,12 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // 3. Authenticated & approved student's own quest claims from Firestore
   useEffect(() => {
-    if (!canAccessApp || !user || !user.emailVerified) {
+    if (!isRegisteredMember || !user || !user.emailVerified) {
       setCloudClaims({});
       return;
     }
     return subscribeMyQuestClaims(user.uid, setCloudClaims);
-  }, [canAccessApp, user]);
+  }, [isRegisteredMember, user]);
 
   const claims = useMemo<Record<string, PlayerQuestClaimRecord>>(
     () => ({ ...localClaims, ...cloudClaims }),
@@ -330,7 +330,7 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           return updated;
         });
 
-        if (user && user.emailVerified) {
+        if (isRegisteredMember && user && user.emailVerified) {
           void syncPlayerQuestClaimToCloud(newClaim);
         }
 

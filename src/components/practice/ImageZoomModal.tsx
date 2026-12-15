@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ZoomIn } from 'lucide-react';
+import { getSafeMediaUrl } from '../../utils/safeUrl';
 
 interface ImageZoomModalProps {
   imageUrl: string | null;
@@ -13,8 +14,10 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
   caption,
   onClose,
 }) => {
+  const safeImageUrl = getSafeMediaUrl(imageUrl);
+
   useEffect(() => {
-    if (!imageUrl) return;
+    if (!safeImageUrl) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -23,9 +26,9 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [imageUrl, onClose]);
+  }, [safeImageUrl, onClose]);
 
-  if (!imageUrl || typeof document === 'undefined') return null;
+  if (!safeImageUrl || typeof document === 'undefined') return null;
 
   return createPortal(
     <div
@@ -56,7 +59,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
 
         <div className="w-full flex items-center justify-center rounded-2xl bg-white p-3 sm:p-5 shadow-2xl border-2 border-slate-200 max-h-[82vh] overflow-auto">
           <img
-            src={imageUrl}
+            src={safeImageUrl}
             alt={caption || 'Hình minh họa phóng to'}
             referrerPolicy="no-referrer"
             className="w-auto max-w-full min-h-[260px] sm:min-h-[380px] max-h-[74vh] object-contain rounded-xl"

@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowUpRight,
   Clock,
+  Compass,
   ExternalLink,
   Laptop,
   Lock,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { WORLD_MAP_BACKDROP_URL } from '../../data/subjects';
 import { useAuth } from '../../firebase/authContext';
+import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { formatDateVi } from '../../firebase/gmailService';
 
 const NEW_STUDENT_FORM_URL = 'https://forms.gle/cGSkbv6Z36Ld4MqU8';
@@ -321,12 +323,57 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({ onOpenAdmi
     signInWithGoogle,
     signInWithGoogleRedirect,
     signOut,
+    enterGuestMode,
+    guestOptedOutToLogin,
     reclaimActiveSession,
     retryDeviceBinding,
   } = useAuth();
+  const { accessControl, allUnfilteredSubjects } = useSharedCurriculum();
 
   const [isReclaiming, setIsReclaiming] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const guestEnabledKingdomCount = allUnfilteredSubjects.filter(
+    (s) =>
+      !accessControl.hiddenKingdoms.includes(s.id) &&
+      accessControl.guestAllowedKingdoms.includes(s.id),
+  ).length;
+  const guestEnabledFeatureCount = accessControl.guestAllowedFeatures.filter(
+    (f) => !accessControl.hiddenFeatures.includes(f),
+  ).length;
+
+  const renderGuestEntrySection = () => {
+    if (!accessControl.guestModeEnabled) return null;
+    return (
+      <section className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h3 className="font-display text-base font-bold text-slate-900">
+            Học thử với tư cách Khách
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Trải nghiệm trước{' '}
+            <strong className="text-slate-900 tabular-nums">{guestEnabledKingdomCount}</strong>{' '}
+            vương quốc và{' '}
+            <strong className="text-slate-900 tabular-nums">{guestEnabledFeatureCount}</strong>{' '}
+            chức năng được mở miễn phí mà chưa cần duyệt tài khoản.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={enterGuestMode}
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-50 border border-sky-300 hover:bg-sky-100 text-sky-900 text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+        >
+          <Compass className="w-4 h-4 text-sky-700 shrink-0" />
+          <span>
+            {guestOptedOutToLogin
+              ? 'Quay lại Trang chủ học thử (Khách)'
+              : 'Vào Trang chủ học thử (Khách)'}
+          </span>
+        </button>
+      </section>
+    );
+  };
 
   const handleReclaim = async () => {
     setIsReclaiming(true);
@@ -477,6 +524,8 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({ onOpenAdmi
         </a>
       </section>
 
+      {renderGuestEntrySection()}
+
       {/* Area 3: Dedicated Admin Login */}
       <section className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -565,6 +614,8 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({ onOpenAdmi
           Gmail. Sau khi được duyệt, em chỉ cần mở lại ứng dụng bằng đúng Gmail này.
         </p>
       </section>
+
+      {renderGuestEntrySection()}
     </StudentGateSplitShell>
   );
 
@@ -630,6 +681,8 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({ onOpenAdmi
           <span>Đổi tài khoản</span>
         </button>
       </div>
+
+      {renderGuestEntrySection()}
     </StudentGateSplitShell>
   );
 
