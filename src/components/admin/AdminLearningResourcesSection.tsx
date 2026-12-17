@@ -6,6 +6,7 @@ import {
   BookMarked,
   BookOpen,
   CheckCircle2,
+  Clock,
   CloudUpload,
   ExternalLink,
   Eye,
@@ -23,6 +24,7 @@ import {
   Search,
   Trash2,
   Upload,
+  Video,
   Wand2,
   X,
 } from 'lucide-react';
@@ -54,11 +56,14 @@ import {
   validateCrosswordPayload,
 } from '../../utils/crosswordEngine';
 import { validateHeyzineUrl } from '../../utils/heyzineUrl';
+import { validateYouTubeUrl } from '../../utils/youtubeUrl';
 import { CrosswordGameViewer } from '../views/CrosswordGameViewer';
 import { HeyzineLessonViewer } from '../views/HeyzineLessonViewer';
+import { YouTubeVideoLessonViewer } from '../views/YouTubeVideoLessonViewer';
 
 type CoreLearningSubjectId =
   | 'toan'
+  | 'toan_violympic'
   | 'tieng_viet'
   | 'tieng_anh'
   | 'khoa_hoc'
@@ -79,6 +84,12 @@ const SUBJECT_CONFIG: Record<
     name: 'Toán học',
     activeClass: 'bg-sky-600 text-white shadow-xs',
     accentText: 'text-sky-700',
+  },
+  toan_violympic: {
+    id: 'toan_violympic',
+    name: 'Toán Violympic',
+    activeClass: 'bg-amber-600 text-white shadow-xs',
+    accentText: 'text-amber-700',
   },
   tieng_viet: {
     id: 'tieng_viet',
@@ -114,6 +125,7 @@ const SUBJECT_CONFIG: Record<
 
 const CORE_SUBJECT_ORDER: CoreLearningSubjectId[] = [
   'toan',
+  'toan_violympic',
   'tieng_viet',
   'tieng_anh',
   'khoa_hoc',
@@ -140,6 +152,23 @@ interface HeyzineFormDraft {
   lessonNumber: number;
   semester: LearningResourceSemester;
   heyzineRawInput: string;
+  description: string;
+  linkedLessonId: string;
+  xpReward: number;
+  starReward: number;
+  order: number;
+  status: LearningResourceStatus;
+}
+
+interface VideoFormDraft {
+  id: string | null;
+  subjectId: CoreLearningSubjectId;
+  title: string;
+  topicTitle: string;
+  lessonNumber: number;
+  semester: LearningResourceSemester;
+  youtubeRawInput: string;
+  videoDurationMinutes: number;
   description: string;
   linkedLessonId: string;
   xpReward: number;
@@ -195,9 +224,12 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  // Modals: Heyzine editor, Crossword builder, Live preview
+  // Modals: Heyzine editor, YouTube Video editor, Crossword builder, Live preview
   const [heyzineDraft, setHeyzineDraft] = useState<HeyzineFormDraft | null>(null);
   const [savingHeyzine, setSavingHeyzine] = useState(false);
+
+  const [videoDraft, setVideoDraft] = useState<VideoFormDraft | null>(null);
+  const [savingVideo, setSavingVideo] = useState(false);
 
   const [crosswordDraft, setCrosswordDraft] = useState<CrosswordFormDraft | null>(null);
   const [savingCrossword, setSavingCrossword] = useState(false);
@@ -252,6 +284,7 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
   const countBySubject = useMemo(() => {
     const map: Record<CoreLearningSubjectId, number> = {
       toan: 0,
+      toan_violympic: 0,
       tieng_viet: 0,
       tieng_anh: 0,
       khoa_hoc: 0,
@@ -281,6 +314,7 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
         item.title.toLowerCase().includes(q) ||
         item.topicTitle.toLowerCase().includes(q) ||
         (item.heyzineUrl?.toLowerCase().includes(q) ?? false) ||
+        (item.youtubeUrl?.toLowerCase().includes(q) ?? false) ||
         (item.lessonNumber > 0 && `bài ${item.lessonNumber}`.includes(q))
       );
     });
@@ -291,9 +325,10 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
     const heyzineCount = subjectResources.filter(
       (r) => r.category === 'heyzine_lesson' || r.category === 'heyzine_comic',
     ).length;
+    const videoCount = subjectResources.filter((r) => r.category === 'video_lesson').length;
     const crosswordCount = subjectResources.filter((r) => r.category === 'crossword').length;
     const publishedCount = subjectResources.filter((r) => r.status === 'published').length;
-    return { total, heyzineCount, crosswordCount, publishedCount };
+    return { total, heyzineCount, videoCount, crosswordCount, publishedCount };
   }, [subjectResources]);
 
   const handleSwitchSubject = (subj: CoreLearningSubjectId) => {
@@ -423,6 +458,123 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
       });
     } finally {
       setSavingHeyzine(false);
+    }
+  };
+
+  // --- YouTube Video Modal Handlers ---
+  const openCreateVideo = () => {
+    setToast(null);
+    setVideoDraft({
+      id: null,
+      subjectId: activeSubject,
+      title: '',
+      topicTitle: '',
+      lessonNumber: 0,
+      semester: 'hk1',
+      youtubeRawInput: '',
+      videoDurationMinutes: 0,
+      description: '',
+      linkedLessonId: '',
+      xpReward: 15,
+      starReward: 1,
+      order: subjectResources.length + 1,
+      status: 'published',
+    });
+  };
+
+  const openEditVideo = (item: LearningResourceRecord) => {
+    setToast(null);
+    setVideoDraft({
+      id: item.id,
+      subjectId: (item.subjectId in SUBJECT_CONFIG
+        ? item.subjectId
+        : activeSubject) as CoreLearningSubjectId,
+      title: item.title,
+      topicTitle: item.topicTitle,
+      lessonNumber: item.lessonNumber,
+      semester: item.semester,
+      youtubeRawInput: item.youtubeUrl ?? '',
+      videoDurationMinutes: item.videoDurationMinutes ?? 0,
+      description: item.description ?? '',
+      linkedLessonId: item.linkedLessonId ?? '',
+      xpReward: item.xpReward,
+      starReward: item.starReward,
+      order: item.order,
+      status: item.status,
+    });
+  };
+
+  const youtubeUrlValidation = useMemo(() => {
+    if (!videoDraft) return null;
+    if (!videoDraft.youtubeRawInput.trim()) return null;
+    return validateYouTubeUrl(videoDraft.youtubeRawInput);
+  }, [videoDraft]);
+
+  const handleSaveVideo = async () => {
+    if (!videoDraft || savingVideo) return;
+    const title = videoDraft.title.trim();
+    if (!title) {
+      setToast({ type: 'error', text: 'Vui lòng nhập tên Video bài giảng.' });
+      return;
+    }
+    const urlCheck = validateYouTubeUrl(videoDraft.youtubeRawInput);
+    if (!urlCheck.ok || !urlCheck.url) {
+      setToast({ type: 'error', text: urlCheck.error ?? 'Đường dẫn YouTube chưa hợp lệ.' });
+      return;
+    }
+
+    setSavingVideo(true);
+    try {
+      const resourceId =
+        videoDraft.id ||
+        slugifyLearningResourceId(videoDraft.subjectId, 'video_lesson', title);
+
+      let linkedLessonId = videoDraft.linkedLessonId || undefined;
+      if (!linkedLessonId && videoDraft.lessonNumber > 0) {
+        const autoMatch = resolveLinkedLessonForResource(
+          {
+            subjectId: videoDraft.subjectId,
+            lessonNumber: videoDraft.lessonNumber,
+            title,
+          },
+          lessons,
+        );
+        if (autoMatch) linkedLessonId = autoMatch.id;
+      }
+
+      await saveLearningResourceToCloud({
+        id: resourceId,
+        subjectId: videoDraft.subjectId,
+        category: 'video_lesson',
+        title,
+        lessonNumber: videoDraft.lessonNumber,
+        topicTitle: videoDraft.topicTitle.trim() || 'Video bài giảng',
+        semester: videoDraft.semester,
+        description: videoDraft.description.trim() || undefined,
+        youtubeUrl: urlCheck.url,
+        videoDurationMinutes:
+          videoDraft.videoDurationMinutes > 0 ? videoDraft.videoDurationMinutes : undefined,
+        xpReward: videoDraft.xpReward,
+        starReward: videoDraft.starReward,
+        order: videoDraft.order,
+        status: videoDraft.status,
+        linkedLessonId,
+      });
+
+      setVideoDraft(null);
+      setToast({
+        type: 'success',
+        text: videoDraft.id
+          ? `Đã cập nhật video "${title}".`
+          : `Đã thêm Video bài giảng "${title}" vào môn ${SUBJECT_CONFIG[videoDraft.subjectId].name}.`,
+      });
+    } catch (err) {
+      setToast({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Không thể lưu Video bài giảng lên Cloud.',
+      });
+    } finally {
+      setSavingVideo(false);
     }
   };
 
@@ -907,6 +1059,15 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
 
           <button
             type="button"
+            onClick={openCreateVideo}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs sm:text-sm font-extrabold cursor-pointer shadow-xs transition-colors"
+          >
+            <Video className="w-4 h-4" />
+            <span>Thêm Video YouTube</span>
+          </button>
+
+          <button
+            type="button"
             onClick={openCreateCrossword}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold cursor-pointer shadow-xs transition-colors"
           >
@@ -930,19 +1091,25 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
       </div>
 
       {/* Row 2: Compact KPI Overview */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
         <div className="rounded-2xl bg-white border border-slate-200 p-4">
           <p className="text-xs font-semibold text-slate-500">
-            Tổng học liệu {subjectMeta.name} (Cloud)
+            Tổng học liệu {subjectMeta.name}
           </p>
           <p className="font-display text-2xl font-extrabold text-slate-950 mt-1 tabular-nums">
             {kpiStats.total}
           </p>
         </div>
         <div className="rounded-2xl bg-white border border-slate-200 p-4">
-          <p className="text-xs font-semibold text-slate-500">Bài học lý thuyết &amp; Truyện tranh</p>
+          <p className="text-xs font-semibold text-slate-500">Bài học &amp; Truyện tranh</p>
           <p className="font-display text-2xl font-extrabold text-sky-700 mt-1 tabular-nums">
             {kpiStats.heyzineCount}
+          </p>
+        </div>
+        <div className="rounded-2xl bg-white border border-slate-200 p-4">
+          <p className="text-xs font-semibold text-slate-500">Video bài giảng (YouTube)</p>
+          <p className="font-display text-2xl font-extrabold text-violet-700 mt-1 tabular-nums">
+            {kpiStats.videoCount}
           </p>
         </div>
         <div className="rounded-2xl bg-white border border-slate-200 p-4">
@@ -1008,6 +1175,7 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
             >
               <option value="all">Tất cả loại</option>
               <option value="heyzine_lesson">Bài học lý thuyết</option>
+              <option value="video_lesson">Video bài giảng (YouTube)</option>
               <option value="heyzine_comic">Truyện tranh</option>
               <option value="crossword">Game Ô chữ</option>
             </select>
@@ -1049,11 +1217,11 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
           <div className="p-8 text-center space-y-3">
             <p className="font-display text-base font-bold text-slate-800">
               {subjectResources.length === 0
-                ? `Chưa có Bài học lý thuyết, Truyện tranh hay Game Ô chữ nào cho môn ${subjectMeta.name}`
+                ? `Chưa có học liệu trực quan nào cho môn ${subjectMeta.name}`
                 : 'Không có mục nào khớp bộ lọc hiện tại'}
             </p>
             <p className="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto">
-              Dán đường dẫn sách lật bài học lý thuyết hoặc truyện tranh (doichienbinh.aflip.in), hoặc dùng trình tạo Game Ô chữ tương tác ở góc trên để thêm mới ngay cho học sinh.
+              Dán đường dẫn sách lật (Heyzine / aflip.in), video bài giảng YouTube, hoặc dùng trình tạo Game Ô chữ tương tác để thêm mới ngay cho học sinh.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button
@@ -1062,7 +1230,15 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer"
               >
                 <Link2 className="w-3.5 h-3.5" />
-                <span>Thêm Bài học / Truyện tranh đầu tiên</span>
+                <span>Thêm Bài học / Truyện tranh</span>
+              </button>
+              <button
+                type="button"
+                onClick={openCreateVideo}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer"
+              >
+                <Video className="w-3.5 h-3.5" />
+                <span>Thêm Video YouTube</span>
               </button>
               <button
                 type="button"
@@ -1078,8 +1254,15 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
           <div className="divide-y divide-slate-200">
             {filteredResources.map((item) => {
               const isCrossword = item.category === 'crossword';
+              const isVideo = item.category === 'video_lesson';
               const isComic = item.category === 'heyzine_comic';
-              const Icon = isCrossword ? Grid3X3 : isComic ? ImageIcon : BookOpen;
+              const Icon = isCrossword
+                ? Grid3X3
+                : isVideo
+                  ? Video
+                  : isComic
+                    ? ImageIcon
+                    : BookOpen;
               const linkedLesson = item.linkedLessonId
                 ? subjectLessons.find((l) => l.id === item.linkedLessonId)
                 : null;
@@ -1095,9 +1278,11 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                       className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                         isCrossword
                           ? 'bg-amber-100 text-amber-800'
-                          : isComic
-                            ? 'bg-rose-100 text-rose-700'
-                            : 'bg-sky-100 text-sky-700'
+                          : isVideo
+                            ? 'bg-violet-100 text-violet-700'
+                            : isComic
+                              ? 'bg-rose-100 text-rose-700'
+                              : 'bg-sky-100 text-sky-700'
                       }`}
                     >
                       <Icon className="w-5 h-5" />
@@ -1114,6 +1299,17 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                         <span>{item.topicTitle}</span>
                         <span>·</span>
                         <span>{SEMESTER_LABELS[item.semester]}</span>
+                        {isVideo &&
+                          item.videoDurationMinutes &&
+                          item.videoDurationMinutes > 0 && (
+                            <>
+                              <span>·</span>
+                              <span className="inline-flex items-center gap-1 text-violet-700 font-semibold">
+                                <Clock className="w-3 h-3" />
+                                {item.videoDurationMinutes} phút
+                              </span>
+                            </>
+                          )}
                         {isCrossword && item.crosswordData && (
                           <>
                             <span>·</span>
@@ -1151,6 +1347,17 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                             <span className="truncate">{item.heyzineUrl}</span>
                           </a>
                         )}
+                        {item.youtubeUrl && (
+                          <a
+                            href={item.youtubeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-violet-700 hover:underline truncate max-w-xs"
+                          >
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{item.youtubeUrl}</span>
+                          </a>
+                        )}
                         {isCrossword &&
                           item.crosswordData?.hasVerticalKeyword &&
                           item.crosswordData.verticalKeyword && (
@@ -1176,16 +1383,22 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                     >
                       {isCrossword ? (
                         <Play className="w-3.5 h-3.5 text-amber-600" />
+                      ) : isVideo ? (
+                        <Play className="w-3.5 h-3.5 text-violet-600" />
                       ) : (
                         <Eye className="w-3.5 h-3.5 text-sky-600" />
                       )}
-                      <span>{isCrossword ? 'Chơi thử' : 'Xem trước'}</span>
+                      <span>{isCrossword ? 'Chơi thử' : isVideo ? 'Xem thử' : 'Xem trước'}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() =>
-                        isCrossword ? openEditCrossword(item) : openEditHeyzine(item)
+                        isCrossword
+                          ? openEditCrossword(item)
+                          : isVideo
+                            ? openEditVideo(item)
+                            : openEditHeyzine(item)
                       }
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer"
                     >
@@ -1589,6 +1802,377 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                     <CloudUpload className="w-4 h-4" />
                   )}
                   <span>{heyzineDraft.id ? 'Lưu thay đổi' : 'Đăng lên Cloud'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* MODAL 1B: ADD / EDIT YOUTUBE VIDEO LESSON                           */}
+      {/* =================================================================== */}
+      {videoDraft && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Thêm hoặc chỉnh sửa Video bài giảng YouTube"
+          className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => {
+            if (!savingVideo) setVideoDraft(null);
+          }}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0">
+                  <Video className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg font-extrabold text-slate-950 truncate">
+                    {videoDraft.id
+                      ? 'Chỉnh sửa Video bài giảng (YouTube)'
+                      : 'Thêm Video bài giảng từ YouTube'}
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Môn {SUBJECT_CONFIG[videoDraft.subjectId].name} · Dán link YouTube (watch, youtu.be, shorts) hoặc mã nhúng &lt;iframe&gt;
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={savingVideo}
+                onClick={() => setVideoDraft(null)}
+                aria-label="Đóng"
+                className="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4">
+              {/* YouTube URL or iframe input */}
+              <label className="block space-y-1.5">
+                <span className="text-xs font-bold text-slate-700">
+                  Đường dẫn video YouTube (hoặc dán đoạn mã &lt;iframe&gt;) *
+                </span>
+                <input
+                  type="text"
+                  value={videoDraft.youtubeRawInput}
+                  onChange={(e) =>
+                    setVideoDraft((prev) =>
+                      prev ? { ...prev, youtubeRawInput: e.target.value } : prev,
+                    )
+                  }
+                  placeholder="https://www.youtube.com/watch?v=... hoặc https://youtu.be/..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-violet-500"
+                />
+                {youtubeUrlValidation && (
+                  <p
+                    className={`text-xs font-semibold flex items-center gap-1.5 ${
+                      youtubeUrlValidation.ok ? 'text-emerald-700' : 'text-rose-700'
+                    }`}
+                  >
+                    {youtubeUrlValidation.ok ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">
+                          Link YouTube hợp lệ (ID: {youtubeUrlValidation.videoId}) · Tự động phát qua chế độ riêng tư youtube-nocookie
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{youtubeUrlValidation.error}</span>
+                      </>
+                    )}
+                  </p>
+                )}
+              </label>
+
+              {/* Live Thumbnail Preview when URL is valid */}
+              {youtubeUrlValidation?.ok && youtubeUrlValidation.thumbnailUrl && (
+                <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-3 flex items-center gap-3.5">
+                  <div className="relative w-32 aspect-video rounded-lg overflow-hidden bg-slate-900 border border-slate-200 shrink-0">
+                    <img
+                      src={youtubeUrlValidation.thumbnailUrl}
+                      alt="Ảnh thu nhỏ video YouTube"
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-slate-950/25 flex items-center justify-center">
+                      <span className="w-7 h-7 rounded-full bg-white/95 text-violet-700 flex items-center justify-center shadow-xs">
+                        <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                      </span>
+                    </div>
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="text-xs font-extrabold text-violet-950">
+                      Nhận diện video YouTube thành công
+                    </p>
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      Khuyến nghị dùng video chế độ <strong>Không công khai (Unlisted)</strong> hoặc <strong>Công khai</strong> và tắt giới hạn nhúng trên YouTube Studio để học sinh xem mượt trên web.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Metadata Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="sm:col-span-2 block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">Tên Video bài giảng *</span>
+                  <input
+                    type="text"
+                    value={videoDraft.title}
+                    onChange={(e) =>
+                      setVideoDraft((prev) => (prev ? { ...prev, title: e.target.value } : prev))
+                    }
+                    placeholder="Ví dụ: Bài 12: Hai đường thẳng vuông góc (Giảng chi tiết)"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">Chủ đề / Chương</span>
+                  <input
+                    type="text"
+                    value={videoDraft.topicTitle}
+                    onChange={(e) =>
+                      setVideoDraft((prev) =>
+                        prev ? { ...prev, topicTitle: e.target.value } : prev,
+                      )
+                    }
+                    placeholder="Ví dụ: Hình học cơ bản"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">Học kì</span>
+                  <select
+                    value={videoDraft.semester}
+                    onChange={(e) =>
+                      setVideoDraft((prev) =>
+                        prev
+                          ? { ...prev, semester: e.target.value as LearningResourceSemester }
+                          : prev,
+                      )
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                  >
+                    <option value="hk1">Học kì 1</option>
+                    <option value="hk2">Học kì 2</option>
+                    <option value="all">Cả năm</option>
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">Số bài SGK (nếu có)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={500}
+                    value={videoDraft.lessonNumber}
+                    onChange={(e) => {
+                      const n = Math.max(0, Number(e.target.value) || 0);
+                      setVideoDraft((prev) => (prev ? { ...prev, lessonNumber: n } : prev));
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">Thời lượng video (phút)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={180}
+                    value={videoDraft.videoDurationMinutes}
+                    onChange={(e) => {
+                      const n = Math.max(0, Math.min(180, Number(e.target.value) || 0));
+                      setVideoDraft((prev) =>
+                        prev ? { ...prev, videoDurationMinutes: n } : prev,
+                      );
+                    }}
+                    placeholder="Ví dụ: 7"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
+                  />
+                </label>
+
+                <label className="sm:col-span-2 block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">
+                    Gắn nút "Làm bài tập SGK" ngay sau khi xem video (tùy chọn)
+                  </span>
+                  <select
+                    value={videoDraft.linkedLessonId}
+                    onChange={(e) =>
+                      setVideoDraft((prev) =>
+                        prev ? { ...prev, linkedLessonId: e.target.value } : prev,
+                      )
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                  >
+                    <option value="">-- Không gắn bài tập cụ thể --</option>
+                    {lessons
+                      .filter((l) => l.subjectId === videoDraft.subjectId)
+                      .map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {l.title}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+
+                <label className="sm:col-span-2 block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">
+                    Ghi chú / Trọng tâm cần nhớ khi xem video (tùy chọn)
+                  </span>
+                  <textarea
+                    rows={2}
+                    maxLength={400}
+                    value={videoDraft.description}
+                    onChange={(e) =>
+                      setVideoDraft((prev) =>
+                        prev ? { ...prev, description: e.target.value } : prev,
+                      )
+                    }
+                    placeholder="Ví dụ: Chú ý cách đặt ê-ke kiểm tra góc vuông ở phút 2:30, sau đó bấm Làm bài tập nhé!"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 resize-none"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">Thứ tự sắp xếp</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={5000}
+                    value={videoDraft.order}
+                    onChange={(e) => {
+                      const n = Math.max(0, Number(e.target.value) || 0);
+                      setVideoDraft((prev) => (prev ? { ...prev, order: n } : prev));
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">Trạng thái đăng</span>
+                  <select
+                    value={videoDraft.status}
+                    onChange={(e) =>
+                      setVideoDraft((prev) =>
+                        prev
+                          ? { ...prev, status: e.target.value as LearningResourceStatus }
+                          : prev,
+                      )
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                  >
+                    <option value="published">Hiển thị ngay cho học sinh</option>
+                    <option value="draft">Lưu nháp (chưa hiển thị)</option>
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">Thưởng XP khi xem</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={videoDraft.xpReward}
+                    onChange={(e) =>
+                      setVideoDraft((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              xpReward: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                            }
+                          : prev,
+                      )
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">Thưởng Sao</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={10}
+                    value={videoDraft.starReward}
+                    onChange={(e) =>
+                      setVideoDraft((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              starReward: Math.max(0, Math.min(10, Number(e.target.value) || 0)),
+                            }
+                          : prev,
+                      )
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={!youtubeUrlValidation?.ok || !youtubeUrlValidation.url}
+                onClick={() => {
+                  if (!youtubeUrlValidation?.ok || !youtubeUrlValidation.url) return;
+                  setPreviewResource({
+                    id: videoDraft.id || 'preview_video',
+                    subjectId: videoDraft.subjectId,
+                    category: 'video_lesson',
+                    title: videoDraft.title.trim() || 'Xem trước Video bài giảng',
+                    lessonNumber: videoDraft.lessonNumber,
+                    topicTitle: videoDraft.topicTitle.trim() || 'Video bài giảng',
+                    semester: videoDraft.semester,
+                    description: videoDraft.description.trim() || undefined,
+                    youtubeUrl: youtubeUrlValidation.url,
+                    videoDurationMinutes:
+                      videoDraft.videoDurationMinutes > 0
+                        ? videoDraft.videoDurationMinutes
+                        : undefined,
+                    xpReward: videoDraft.xpReward,
+                    starReward: videoDraft.starReward,
+                    order: videoDraft.order,
+                    status: videoDraft.status,
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-violet-300 bg-violet-50 hover:bg-violet-100 disabled:opacity-50 text-xs sm:text-sm font-bold text-violet-900 cursor-pointer"
+              >
+                <Play className="w-4 h-4 text-violet-600" />
+                <span>Xem thử video ngay</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={savingVideo}
+                  onClick={() => setVideoDraft(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs sm:text-sm font-bold text-slate-700 cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  disabled={savingVideo}
+                  onClick={() => void handleSaveVideo()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white text-xs sm:text-sm font-extrabold cursor-pointer"
+                >
+                  {savingVideo ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <CloudUpload className="w-4 h-4" />
+                  )}
+                  <span>{videoDraft.id ? 'Lưu thay đổi' : 'Đăng Video lên Cloud'}</span>
                 </button>
               </div>
             </div>
@@ -2313,11 +2897,18 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
       />
 
       {/* =================================================================== */}
-      {/* LIVE PREVIEW VIEWERS (Heyzine or Interactive Crossword)             */}
+      {/* LIVE PREVIEW VIEWERS (Heyzine, YouTube Video, or Crossword)         */}
       {/* =================================================================== */}
       {previewResource &&
         (previewResource.category === 'crossword' ? (
           <CrosswordGameViewer
+            resource={previewResource}
+            isAdminPreview
+            backLabel="Đóng xem thử"
+            onClose={() => setPreviewResource(null)}
+          />
+        ) : previewResource.category === 'video_lesson' ? (
+          <YouTubeVideoLessonViewer
             resource={previewResource}
             isAdminPreview
             backLabel="Đóng xem thử"

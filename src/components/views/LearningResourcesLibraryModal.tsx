@@ -5,11 +5,14 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronRight,
+  Clock,
   Grid3X3,
   Image as ImageIcon,
   Lock,
+  Play,
   Search,
   Star,
+  Video,
   X,
 } from 'lucide-react';
 import {
@@ -21,9 +24,11 @@ import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
 import { cleanCrosswordDisplayTitle } from '../../utils/crosswordEngine';
+import { extractYouTubeVideoId, getYouTubeThumbnailUrl } from '../../utils/youtubeUrl';
 
 interface LearningResourcesLibraryModalProps {
   open: boolean;
+  subjectId: string;
   subjectName: string;
   resources: LearningResourceRecord[];
   onOpenResource: (resource: LearningResourceRecord) => void;
@@ -96,6 +101,27 @@ const CATEGORY_SECTIONS: CategorySectionConfig[] = [
     ctaButtonClass: 'bg-sky-600 text-white group-hover:bg-sky-700',
   },
   {
+    id: 'video_lesson',
+    title: 'Video bài giảng',
+    subtitle: 'Xem bài giảng sinh động từ YouTube để hiểu nhanh kiến thức mới',
+    unitLabel: 'video',
+    actionLabel: 'Xem video',
+    replayLabel: 'Xem lại',
+    icon: Video,
+    tabActiveClass: 'bg-violet-600 text-white border border-violet-600 shadow-xs',
+    tabInactiveClass: 'bg-violet-50 border border-violet-200 text-violet-900 hover:bg-violet-100',
+    tabCountInactiveClass: 'text-violet-600',
+    zoneContainerClass: 'bg-violet-50/75 border-violet-200',
+    zoneDividerClass: 'border-violet-200/80',
+    headerIconClass: 'bg-violet-600 text-white shadow-xs',
+    headerTitleClass: 'text-violet-950',
+    headerSubtitleClass: 'text-violet-800/80',
+    headerCountClass: 'text-violet-900',
+    cardClass: 'bg-white border-violet-200/90 hover:border-violet-500 hover:shadow-sm',
+    cardIconClass: 'bg-violet-100 text-violet-700',
+    ctaButtonClass: 'bg-violet-600 text-white group-hover:bg-violet-700',
+  },
+  {
     id: 'heyzine_comic',
     title: 'Truyện tranh kiến thức',
     subtitle: 'Khám phá bài học qua câu chuyện minh họa sinh động',
@@ -141,6 +167,7 @@ const CATEGORY_SECTIONS: CategorySectionConfig[] = [
 
 const GENERIC_TOPIC_TITLES = new Set([
   'bài học lý thuyết',
+  'video bài giảng',
   'truyện tranh',
   'truyện tranh kiến thức',
   'game ô chữ',
@@ -175,6 +202,7 @@ function sortResourcesWithinCategory(items: LearningResourceRecord[]): LearningR
 
 export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryModalProps> = ({
   open,
+  subjectId,
   subjectName,
   resources,
   onOpenResource,
@@ -196,15 +224,19 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
 
   const lessonsAccess = getFeatureAccess('catalog_lessons');
 
-  // Filter out globally hidden or role-hidden resources while preserving locked_member_only items
+  // Filter out globally hidden, per-subject hidden, or role-hidden resources while preserving locked_member_only items
   const visibleResources = useMemo(
-    () => resources.filter((r) => getLearningResourceAccess(r) !== 'hidden'),
-    [getLearningResourceAccess, resources],
+    () =>
+      resources.filter(
+        (r) => getLearningResourceAccess({ ...r, subjectId: r.subjectId || subjectId }) !== 'hidden',
+      ),
+    [getLearningResourceAccess, resources, subjectId],
   );
 
   const visibleCategorySections = useMemo(
-    () => CATEGORY_SECTIONS.filter((cfg) => getResourceCategoryAccess(cfg.id) !== 'hidden'),
-    [getResourceCategoryAccess],
+    () =>
+      CATEGORY_SECTIONS.filter((cfg) => getResourceCategoryAccess(cfg.id, subjectId) !== 'hidden'),
+    [getResourceCategoryAccess, subjectId],
   );
 
   useEffect(() => {
@@ -230,10 +262,13 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
     }
   }, [open]);
 
+  const [failedThumbIds, setFailedThumbIds] = useState<Record<string, boolean>>({});
+
   const counts = useMemo(
     () => ({
       all: visibleResources.length,
       heyzine_lesson: visibleResources.filter((r) => r.category === 'heyzine_lesson').length,
+      video_lesson: visibleResources.filter((r) => r.category === 'video_lesson').length,
       heyzine_comic: visibleResources.filter((r) => r.category === 'heyzine_comic').length,
       crossword: visibleResources.filter((r) => r.category === 'crossword').length,
       completed: visibleResources.filter((r) => hasCompletedLearningResource(r.id)).length,
@@ -315,7 +350,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Thư viện Bài học & Ô chữ — ${subjectName}`}
+      aria-label={`Thư viện Học liệu trực quan — ${subjectName}`}
       className="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
       onClick={onClose}
     >
@@ -332,7 +367,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950 leading-tight">
-                  Thư viện Bài học &amp; Ô chữ — {subjectName}
+                  Thư viện Học liệu trực quan — {subjectName}
                 </h2>
                 <span className="text-xs sm:text-sm font-semibold text-slate-500 tabular-nums whitespace-nowrap">
                   Đã hoàn thành{' '}
@@ -364,64 +399,67 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
 
         {/* Distinct Category Tabs + Slim Utility Row */}
         <div className="px-5 sm:px-6 py-3 border-b border-slate-200 bg-slate-50/90 space-y-2.5 shrink-0">
-          {/* Row 1: Primary 3-Category Navigation */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                audioManager.play('click');
-                setCategoryFilter('all');
-              }}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
-                categoryFilter === 'all'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <span>Tất cả</span>
-              <span
-                className={`text-xs font-extrabold ${
-                  categoryFilter === 'all' ? 'text-slate-300' : 'text-slate-400'
+          {/* Row 1: Dynamic Category Navigation (only shows categories enabled for this subject) */}
+          {visibleCategorySections.length > 1 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  setCategoryFilter('all');
+                }}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
+                  categoryFilter === 'all'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                ({counts.all})
-              </span>
-            </button>
-
-            {visibleCategorySections.map((cfg) => {
-              const active = categoryFilter === cfg.id;
-              const Icon = cfg.icon;
-              const count = counts[cfg.id];
-              const catLocked = getResourceCategoryAccess(cfg.id) === 'locked_member_only';
-              return (
-                <button
-                  key={cfg.id}
-                  type="button"
-                  onClick={() => {
-                    audioManager.play('click');
-                    setCategoryFilter(cfg.id);
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
-                    active ? cfg.tabActiveClass : cfg.tabInactiveClass
+                <span>Tất cả</span>
+                <span
+                  className={`text-xs font-extrabold ${
+                    categoryFilter === 'all' ? 'text-slate-300' : 'text-slate-400'
                   }`}
                 >
-                  {catLocked ? (
-                    <Lock className="w-3.5 h-3.5 shrink-0 opacity-85" />
-                  ) : (
-                    <Icon className="w-4 h-4 shrink-0" />
-                  )}
-                  <span>{cfg.title}</span>
-                  <span
-                    className={`text-xs font-extrabold ${
-                      active ? 'opacity-85' : cfg.tabCountInactiveClass
+                  ({counts.all})
+                </span>
+              </button>
+
+              {visibleCategorySections.map((cfg) => {
+                const active = categoryFilter === cfg.id;
+                const Icon = cfg.icon;
+                const count = counts[cfg.id];
+                const catLocked =
+                  getResourceCategoryAccess(cfg.id, subjectId) === 'locked_member_only';
+                return (
+                  <button
+                    key={cfg.id}
+                    type="button"
+                    onClick={() => {
+                      audioManager.play('click');
+                      setCategoryFilter(cfg.id);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
+                      active ? cfg.tabActiveClass : cfg.tabInactiveClass
                     }`}
                   >
-                    ({count})
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                    {catLocked ? (
+                      <Lock className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                    ) : (
+                      <Icon className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{cfg.title}</span>
+                    <span
+                      className={`text-xs font-extrabold ${
+                        active ? 'opacity-85' : cfg.tabCountInactiveClass
+                      }`}
+                    >
+                      ({count})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Row 2: Compact Search + Inline Filter Selects */}
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -575,6 +613,12 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                       const isLocked = itemAccess === 'locked_member_only';
                       const completed = !isLocked && hasCompletedLearningResource(item.id);
                       const isCrossword = item.category === 'crossword';
+                      const isVideo = item.category === 'video_lesson';
+                      const ytVideoId = isVideo ? extractYouTubeVideoId(item.youtubeUrl) : null;
+                      const ytThumbUrl =
+                        ytVideoId && !failedThumbIds[item.id]
+                          ? getYouTubeThumbnailUrl(ytVideoId)
+                          : null;
                       const resolvedPractice = resolveLinkedPractice?.(item) ?? null;
                       const canPracticeLinked =
                         !isLocked &&
@@ -623,21 +667,44 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                             }`}
                           >
                             <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                              <div
-                                className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                                  isLocked
-                                    ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                    : completed
-                                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                      : config.cardIconClass
-                                }`}
-                              >
-                                {isLocked ? (
-                                  <Lock className="w-5 h-5" />
-                                ) : (
-                                  <SectionIcon className="w-5 h-5" />
-                                )}
-                              </div>
+                              {ytThumbUrl ? (
+                                <div className="relative w-24 sm:w-28 aspect-video rounded-xl overflow-hidden bg-slate-900 border border-slate-200 shrink-0">
+                                  <img
+                                    src={ytThumbUrl}
+                                    alt=""
+                                    loading="lazy"
+                                    onError={() =>
+                                      setFailedThumbIds((prev) => ({ ...prev, [item.id]: true }))
+                                    }
+                                    className={`w-full h-full object-cover ${isLocked ? 'opacity-65 grayscale-[30%]' : ''}`}
+                                  />
+                                  <div className="absolute inset-0 bg-slate-950/30 flex items-center justify-center">
+                                    <span className="w-7 h-7 rounded-full bg-white/95 text-violet-700 flex items-center justify-center shadow-xs">
+                                      {isLocked ? (
+                                        <Lock className="w-3.5 h-3.5 text-amber-700" />
+                                      ) : (
+                                        <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                                      )}
+                                    </span>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div
+                                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                                    isLocked
+                                      ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                      : completed
+                                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                        : config.cardIconClass
+                                  }`}
+                                >
+                                  {isLocked ? (
+                                    <Lock className="w-5 h-5" />
+                                  ) : (
+                                    <SectionIcon className="w-5 h-5" />
+                                  )}
+                                </div>
+                              )}
 
                               <div className="min-w-0 flex-1 space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
@@ -647,7 +714,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                                   {isLocked && (
                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-bold">
                                       <Lock className="w-3 h-3" />
-                                      Thành viên
+                                      Khóa thành viên
                                     </span>
                                   )}
                                 </div>
@@ -672,6 +739,17 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                                       <span aria-hidden="true">·</span>
                                     </>
                                   )}
+                                  {isVideo &&
+                                    item.videoDurationMinutes &&
+                                    item.videoDurationMinutes > 0 && (
+                                      <>
+                                        <span className="inline-flex items-center gap-1 font-semibold text-violet-700">
+                                          <Clock className="w-3 h-3" />
+                                          {item.videoDurationMinutes} phút
+                                        </span>
+                                        <span aria-hidden="true">·</span>
+                                      </>
+                                    )}
                                   {isCrossword && item.crosswordData && (
                                     <>
                                       <span>{item.crosswordData.rows.length} hàng ngang</span>
@@ -763,21 +841,44 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                           }`}
                         >
                           <div className="flex items-start gap-3">
-                            <div
-                              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                                isLocked
-                                  ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                  : completed
-                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                    : config.cardIconClass
-                              }`}
-                            >
-                              {isLocked ? (
-                                <Lock className="w-5 h-5" />
-                              ) : (
-                                <SectionIcon className="w-5 h-5" />
-                              )}
-                            </div>
+                            {ytThumbUrl ? (
+                              <div className="relative w-24 aspect-video rounded-xl overflow-hidden bg-slate-900 border border-slate-200 shrink-0 mt-0.5">
+                                <img
+                                  src={ytThumbUrl}
+                                  alt=""
+                                  loading="lazy"
+                                  onError={() =>
+                                    setFailedThumbIds((prev) => ({ ...prev, [item.id]: true }))
+                                  }
+                                  className={`w-full h-full object-cover ${isLocked ? 'opacity-65 grayscale-[30%]' : ''}`}
+                                />
+                                <div className="absolute inset-0 bg-slate-950/30 flex items-center justify-center">
+                                  <span className="w-7 h-7 rounded-full bg-white/95 text-violet-700 flex items-center justify-center shadow-xs">
+                                    {isLocked ? (
+                                      <Lock className="w-3.5 h-3.5 text-amber-700" />
+                                    ) : (
+                                      <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                                    )}
+                                  </span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div
+                                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                                  isLocked
+                                    ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                    : completed
+                                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                      : config.cardIconClass
+                                }`}
+                              >
+                                {isLocked ? (
+                                  <Lock className="w-5 h-5" />
+                                ) : (
+                                  <SectionIcon className="w-5 h-5" />
+                                )}
+                              </div>
+                            )}
 
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex flex-wrap items-center gap-1.5">
@@ -787,7 +888,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                                 {isLocked && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-bold shrink-0">
                                     <Lock className="w-2.5 h-2.5" />
-                                    Thành viên
+                                    Khóa thành viên
                                   </span>
                                 )}
                               </div>
@@ -808,6 +909,17 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                                     <span aria-hidden="true">·</span>
                                   </>
                                 )}
+                                {isVideo &&
+                                  item.videoDurationMinutes &&
+                                  item.videoDurationMinutes > 0 && (
+                                    <>
+                                      <span className="inline-flex items-center gap-1 font-semibold text-violet-700">
+                                        <Clock className="w-3 h-3" />
+                                        {item.videoDurationMinutes} phút
+                                      </span>
+                                      <span aria-hidden="true">·</span>
+                                    </>
+                                  )}
                                 {isCrossword && item.crosswordData && (
                                   <>
                                     <span>{item.crosswordData.rows.length} hàng ngang</span>

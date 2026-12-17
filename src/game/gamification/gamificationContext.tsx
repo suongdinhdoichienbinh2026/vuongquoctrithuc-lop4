@@ -141,7 +141,7 @@ interface GamificationContextValue {
   hasExploredSimulation: (simulationId: string) => boolean;
   awardLearningResourceCompleted: (params: {
     resourceId: string;
-    category: 'heyzine_lesson' | 'heyzine_comic' | 'crossword';
+    category: 'heyzine_lesson' | 'heyzine_comic' | 'video_lesson' | 'crossword';
     title: string;
     xpAmount: number;
     starAmount: number;
@@ -1132,7 +1132,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
   const awardLearningResourceCompleted = useCallback(
     (params: {
       resourceId: string;
-      category: 'heyzine_lesson' | 'heyzine_comic' | 'crossword';
+      category: 'heyzine_lesson' | 'heyzine_comic' | 'video_lesson' | 'crossword';
       title: string;
       xpAmount: number;
       starAmount: number;
@@ -1145,9 +1145,11 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       const isCrossword = params.category === 'crossword';
       const reasonPrefix = isCrossword
         ? 'Hoàn thành Game Ô chữ'
-        : params.category === 'heyzine_comic'
-          ? 'Đọc truyện tranh kiến thức'
-          : 'Xem bài học lý thuyết';
+        : params.category === 'video_lesson'
+          ? 'Xem video bài giảng'
+          : params.category === 'heyzine_comic'
+            ? 'Đọc truyện tranh kiến thức'
+            : 'Xem bài học lý thuyết';
 
       const outcome = grantRewardTransaction(
         stateRef.current,

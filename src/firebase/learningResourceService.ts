@@ -17,8 +17,13 @@ import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import { LessonMeta, SubjectId } from '../types/curriculum';
 import { CrosswordPayload, validateCrosswordPayload } from '../utils/crosswordEngine';
 import { validateHeyzineUrl } from '../utils/heyzineUrl';
+import { validateYouTubeUrl } from '../utils/youtubeUrl';
 
-export type LearningResourceCategory = 'heyzine_lesson' | 'heyzine_comic' | 'crossword';
+export type LearningResourceCategory =
+  | 'heyzine_lesson'
+  | 'heyzine_comic'
+  | 'video_lesson'
+  | 'crossword';
 export type LearningResourceSemester = 'hk1' | 'hk2' | 'all';
 export type LearningResourceStatus = 'draft' | 'published' | 'archived';
 
@@ -33,6 +38,10 @@ export interface LearningResourceRecord {
   description?: string;
   /** Validated https://heyzine.com/... URL for heyzine_lesson & heyzine_comic */
   heyzineUrl?: string;
+  /** Validated https://www.youtube.com/watch?v=... URL for category === 'video_lesson' */
+  youtubeUrl?: string;
+  /** Optional video duration in minutes (0..180) for category === 'video_lesson' */
+  videoDurationMinutes?: number;
   /** Structured crossword rows & vertical keyword for category === 'crossword' */
   crosswordData?: CrosswordPayload;
   xpReward: number;
@@ -56,6 +65,8 @@ export interface SaveLearningResourceInput {
   semester: LearningResourceSemester;
   description?: string;
   heyzineUrl?: string;
+  youtubeUrl?: string;
+  videoDurationMinutes?: number;
   crosswordData?: CrosswordPayload;
   xpReward: number;
   starReward: number;
@@ -67,6 +78,7 @@ export interface SaveLearningResourceInput {
 export const LEARNING_RESOURCE_CATEGORY_LABELS: Record<LearningResourceCategory, string> = {
   heyzine_lesson: 'Bài học lý thuyết',
   heyzine_comic: 'Truyện tranh kiến thức',
+  video_lesson: 'Video bài giảng',
   crossword: 'Game Ô chữ',
 };
 
@@ -108,7 +120,10 @@ function mapLearningResourceDoc(
 ): LearningResourceRecord {
   const catRaw = raw.category;
   const category: LearningResourceCategory =
-    catRaw === 'heyzine_lesson' || catRaw === 'heyzine_comic' || catRaw === 'crossword'
+    catRaw === 'heyzine_lesson' ||
+    catRaw === 'heyzine_comic' ||
+    catRaw === 'video_lesson' ||
+    catRaw === 'crossword'
       ? catRaw
       : 'heyzine_lesson';
   const semRaw = raw.semester;
@@ -135,6 +150,11 @@ function mapLearningResourceDoc(
     semester,
     description: typeof raw.description === 'string' ? raw.description : undefined,
     heyzineUrl: typeof raw.heyzineUrl === 'string' ? raw.heyzineUrl : undefined,
+    youtubeUrl: typeof raw.youtubeUrl === 'string' ? raw.youtubeUrl : undefined,
+    videoDurationMinutes:
+      typeof raw.videoDurationMinutes === 'number' && raw.videoDurationMinutes > 0
+        ? raw.videoDurationMinutes
+        : undefined,
     crosswordData: parseCrosswordData(raw.crosswordData),
     xpReward: typeof raw.xpReward === 'number' ? raw.xpReward : category === 'crossword' ? 20 : 15,
     starReward: typeof raw.starReward === 'number' ? raw.starReward : 1,
@@ -498,9 +518,11 @@ export function slugifyLearningResourceId(
   const prefix =
     category === 'crossword'
       ? `cw_${subjectId}`
-      : category === 'heyzine_comic'
-        ? `comic_${subjectId}`
-        : `hz_${subjectId}`;
+      : category === 'video_lesson'
+        ? `vid_${subjectId}`
+        : category === 'heyzine_comic'
+          ? `comic_${subjectId}`
+          : `hz_${subjectId}`;
   const ascii = title
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -527,7 +549,7 @@ export async function saveLearningResourceToCloud(
   const subjectId = input.subjectId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
   const title = input.title.trim().slice(0, 200);
   if (!title) {
-    throw new Error('Tên bài học / ô chữ không được để trống.');
+    throw new Error('Tên bài học / video / ô chữ không được để trống.');
   }
   const topicTitle = (input.topicTitle.trim() || 'Bài học bổ trợ').slice(0, 160);
   const lessonNumber = Math.max(0, Math.min(500, Math.round(Number(input.lessonNumber) || 0)));
@@ -538,6 +560,8 @@ export async function saveLearningResourceToCloud(
   const linkedLessonId = input.linkedLessonId?.trim().slice(0, 128);
 
   let validatedHeyzineUrl: string | undefined;
+  let validatedYoutubeUrl: string | undefined;
+  let validatedVideoDurationMinutes: number | undefined;
   let sanitizedCrossword: Record<string, unknown> | undefined;
 
   if (input.category === 'heyzine_lesson' || input.category === 'heyzine_comic') {
@@ -546,6 +570,16 @@ export async function saveLearningResourceToCloud(
       throw new Error(urlCheck.error ?? 'Link Heyzine không hợp lệ.');
     }
     validatedHeyzineUrl = urlCheck.url;
+  } else if (input.category === 'video_lesson') {
+    const ytCheck = validateYouTubeUrl(input.youtubeUrl ?? '');
+    if (!ytCheck.ok || !ytCheck.url) {
+      throw new Error(ytCheck.error ?? 'Link YouTube không hợp lệ.');
+    }
+    validatedYoutubeUrl = ytCheck.url;
+    const rawDuration = Number(input.videoDurationMinutes);
+    if (Number.isFinite(rawDuration) && rawDuration > 0) {
+      validatedVideoDurationMinutes = Math.max(1, Math.min(180, Math.round(rawDuration)));
+    }
   } else if (input.category === 'crossword') {
     if (!input.crosswordData) {
       throw new Error('Thiếu dữ liệu hàng ngang cho Game Ô chữ.');
@@ -603,6 +637,10 @@ export async function saveLearningResourceToCloud(
     if (description) payload.description = description;
     if (linkedLessonId) payload.linkedLessonId = linkedLessonId;
     if (validatedHeyzineUrl) payload.heyzineUrl = validatedHeyzineUrl;
+    if (validatedYoutubeUrl) payload.youtubeUrl = validatedYoutubeUrl;
+    if (validatedVideoDurationMinutes !== undefined) {
+      payload.videoDurationMinutes = validatedVideoDurationMinutes;
+    }
     if (sanitizedCrossword) payload.crosswordData = sanitizedCrossword;
 
     await setDoc(ref, payload);

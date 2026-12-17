@@ -116,6 +116,11 @@ export const LEARNING_RESOURCE_CATEGORY_DEFS: LearningResourceCategoryDef[] = [
     description: 'Truyện tranh minh họa sinh động giúp học sinh dễ nhớ bài.',
   },
   {
+    key: 'video_lesson',
+    label: 'Video bài giảng',
+    description: 'Video bài giảng trực quan nhúng từ YouTube giúp học sinh tự học dễ hiểu.',
+  },
+  {
     key: 'crossword',
     label: 'Game Ô chữ',
     description: 'Trò chơi giải ô chữ tương tác ôn từ khóa theo từng bài học.',
@@ -169,13 +174,15 @@ export interface AccessControlConfig {
   /** Features globally hidden from BOTH Guests and Registered Members */
   hiddenFeatures: AppFeatureKey[];
 
-  // --- Granular Learning Resources (Bài học lý thuyết / Truyện tranh / Game Ô chữ) ---
+  // --- Granular Learning Resources (Bài học lý thuyết / Video bài giảng / Truyện tranh / Game Ô chữ) ---
   /** Categories accessible in Guest Mode when learning_resources feature is allowed */
   guestAllowedResourceCategories: LearningResourceCategory[];
   /** Categories explicitly disabled for Registered Members */
   memberDisabledResourceCategories: LearningResourceCategory[];
-  /** Categories globally hidden from BOTH Guests and Registered Members */
+  /** Categories globally hidden from BOTH Guests and Registered Members across all subjects */
   hiddenResourceCategories: LearningResourceCategory[];
+  /** Per-subject hidden categories inside Học liệu trực quan: map of subjectId -> hidden categories */
+  hiddenResourceCategoriesBySubject: Record<string, LearningResourceCategory[]>;
   /** Whether Guests see all items in allowed categories or only explicitly selected resource IDs */
   guestResourceAccessMode: GuestResourceAccessMode;
   /** Specific LearningResourceRecord IDs allowed for Guests when guestResourceAccessMode === 'selected_only' */
@@ -206,6 +213,7 @@ export const DEFAULT_ACCESS_CONTROL: AccessControlConfig = {
   guestAllowedResourceCategories: [...ALL_RESOURCE_CATEGORY_KEYS],
   memberDisabledResourceCategories: [],
   hiddenResourceCategories: [],
+  hiddenResourceCategoriesBySubject: {},
   guestResourceAccessMode: 'all_in_allowed_categories',
   guestAllowedResourceIds: [],
   memberDisabledResourceIds: [],
@@ -241,6 +249,24 @@ function sanitizeResourceCategoryArray(raw: unknown): LearningResourceCategory[]
   return sanitizeIdArray(raw, 10, 64).filter((k): k is LearningResourceCategory =>
     VALID_RESOURCE_CATEGORY_SET.has(k),
   );
+}
+
+function sanitizeHiddenResourceCategoriesBySubject(
+  raw: unknown,
+): Record<string, LearningResourceCategory[]> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, LearningResourceCategory[]> = {};
+  let count = 0;
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    const safeKey = key.trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+    if (!safeKey) continue;
+    const cats = sanitizeResourceCategoryArray(val);
+    if (cats.length === 0) continue;
+    out[safeKey] = cats;
+    count += 1;
+    if (count >= 30) break;
+  }
+  return out;
 }
 
 /**
@@ -293,6 +319,9 @@ export function normalizeAccessControl(
     hiddenResourceCategories: Array.isArray(raw?.hiddenResourceCategories)
       ? sanitizeResourceCategoryArray(raw.hiddenResourceCategories)
       : [],
+    hiddenResourceCategoriesBySubject: sanitizeHiddenResourceCategoriesBySubject(
+      raw?.hiddenResourceCategoriesBySubject,
+    ),
     guestResourceAccessMode:
       raw?.guestResourceAccessMode === 'selected_only'
         ? 'selected_only'
@@ -340,6 +369,9 @@ export function sanitizeAccessControlForCloud(
     guestAllowedResourceCategories: norm.guestAllowedResourceCategories.slice(0, 10),
     memberDisabledResourceCategories: norm.memberDisabledResourceCategories.slice(0, 10),
     hiddenResourceCategories: norm.hiddenResourceCategories.slice(0, 10),
+    hiddenResourceCategoriesBySubject: sanitizeHiddenResourceCategoriesBySubject(
+      norm.hiddenResourceCategoriesBySubject,
+    ),
     guestResourceAccessMode: norm.guestResourceAccessMode,
     guestAllowedResourceIds: norm.guestAllowedResourceIds.slice(0, 300),
     memberDisabledResourceIds: norm.memberDisabledResourceIds.slice(0, 300),
@@ -401,17 +433,33 @@ export function resolveKingdomAccess(
 }
 
 /**
- * Resolves access to one of the 3 Learning Resource categories
- * ('heyzine_lesson' | 'heyzine_comic' | 'crossword').
+ * Checks whether a Learning Resource category is globally hidden or hidden specifically for a subject.
+ */
+export function isResourceCategoryHiddenForSubject(
+  config: AccessControlConfig,
+  category: LearningResourceCategory,
+  subjectId?: SubjectId | string,
+): boolean {
+  if (config.hiddenResourceCategories.includes(category)) return true;
+  if (!subjectId) return false;
+  const perSubjectHidden = config.hiddenResourceCategoriesBySubject?.[subjectId];
+  return Array.isArray(perSubjectHidden) && perSubjectHidden.includes(category);
+}
+
+/**
+ * Resolves access to one of the 4 Learning Resource categories
+ * ('heyzine_lesson' | 'heyzine_comic' | 'video_lesson' | 'crossword'),
+ * optionally scoped to a specific subject.
  */
 export function resolveResourceCategoryAccess(
   config: AccessControlConfig,
   role: ViewerRole,
   category: LearningResourceCategory,
+  subjectId?: SubjectId | string,
 ): AccessResolution {
   const parentAccess = resolveFeatureAccess(config, role, 'learning_resources');
   if (parentAccess === 'hidden') return 'hidden';
-  if (config.hiddenResourceCategories.includes(category)) return 'hidden';
+  if (isResourceCategoryHiddenForSubject(config, category, subjectId)) return 'hidden';
 
   const memberAllowed =
     !config.memberDisabledFeatures.includes('learning_resources') &&
@@ -436,7 +484,7 @@ export function resolveResourceCategoryAccess(
 }
 
 /**
- * Resolves access to an individual LearningResourceRecord (Bài học / Truyện tranh / Ô chữ).
+ * Resolves access to an individual LearningResourceRecord (Bài học / Video / Truyện tranh / Ô chữ).
  */
 export function resolveLearningResourceItemAccess(
   config: AccessControlConfig,
@@ -445,7 +493,7 @@ export function resolveLearningResourceItemAccess(
 ): AccessResolution {
   if (config.hiddenResourceIds.includes(item.id)) return 'hidden';
 
-  const catAccess = resolveResourceCategoryAccess(config, role, item.category);
+  const catAccess = resolveResourceCategoryAccess(config, role, item.category, item.subjectId);
   if (catAccess === 'hidden') return 'hidden';
 
   if (item.subjectId) {

@@ -80,7 +80,10 @@ interface SharedCurriculumContextValue {
   viewerRole: ViewerRole;
   getFeatureAccess: (featureKey: AppFeatureKey) => AccessResolution;
   getKingdomAccess: (subjectId: SubjectId | string) => AccessResolution;
-  getResourceCategoryAccess: (category: LearningResourceCategory) => AccessResolution;
+  getResourceCategoryAccess: (
+    category: LearningResourceCategory,
+    subjectId?: SubjectId | string,
+  ) => AccessResolution;
   getLearningResourceAccess: (item: {
     id: string;
     category: LearningResourceCategory;
@@ -196,7 +199,9 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
 
     const getResourceCategoryAccess = (
       category: LearningResourceCategory,
-    ): AccessResolution => resolveResourceCategoryAccess(accessControl, viewerRole, category);
+      subjectId?: SubjectId | string,
+    ): AccessResolution =>
+      resolveResourceCategoryAccess(accessControl, viewerRole, category, subjectId);
 
     const getLearningResourceAccess = (item: {
       id: string;

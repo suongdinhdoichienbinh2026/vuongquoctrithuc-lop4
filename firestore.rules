@@ -552,7 +552,7 @@ service cloud.firestore {
     function isValidAccessControl(ac) {
       return ac is map
         && ac.size() >= 8
-        && ac.size() <= 18
+        && ac.size() <= 19
         && ac.keys().hasOnly([
           'guestModeEnabled',
           'showLockedItemsToGuests',
@@ -565,6 +565,7 @@ service cloud.firestore {
           'guestAllowedResourceCategories',
           'memberDisabledResourceCategories',
           'hiddenResourceCategories',
+          'hiddenResourceCategoriesBySubject',
           'guestResourceAccessMode',
           'guestAllowedResourceIds',
           'memberDisabledResourceIds',
@@ -584,6 +585,7 @@ service cloud.firestore {
         && (!('guestAllowedResourceCategories' in ac) || isBoundedList(ac.guestAllowedResourceCategories, 10))
         && (!('memberDisabledResourceCategories' in ac) || isBoundedList(ac.memberDisabledResourceCategories, 10))
         && (!('hiddenResourceCategories' in ac) || isBoundedList(ac.hiddenResourceCategories, 10))
+        && (!('hiddenResourceCategoriesBySubject' in ac) || (ac.hiddenResourceCategoriesBySubject is map && ac.hiddenResourceCategoriesBySubject.size() <= 30))
         && (!('guestResourceAccessMode' in ac) || ac.guestResourceAccessMode in ['all_in_allowed_categories', 'selected_only'])
         && (!('guestAllowedResourceIds' in ac) || isBoundedList(ac.guestAllowedResourceIds, 300))
         && (!('memberDisabledResourceIds' in ac) || isBoundedList(ac.memberDisabledResourceIds, 300))
@@ -1098,19 +1100,20 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'subjectId', 'category', 'title', 'lessonNumber', 'topicTitle',
-          'semester', 'description', 'heyzineUrl', 'crosswordData',
-          'xpReward', 'starReward', 'order', 'status', 'linkedLessonId',
+          'semester', 'description', 'heyzineUrl', 'youtubeUrl', 'videoDurationMinutes',
+          'crosswordData', 'xpReward', 'starReward', 'order', 'status', 'linkedLessonId',
           'createdAt', 'updatedAt'
         ])
         && data.id == resourceId
         && isValidId(data.id)
         && isValidId(data.subjectId) && data.subjectId.size() <= 64
-        && data.category in ['heyzine_lesson', 'heyzine_comic', 'crossword']
+        && data.category in ['heyzine_lesson', 'heyzine_comic', 'video_lesson', 'crossword']
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
         && data.lessonNumber is number && data.lessonNumber >= 0 && data.lessonNumber <= 500
         && data.topicTitle is string && data.topicTitle.size() >= 1 && data.topicTitle.size() <= 160
         && data.semester in ['hk1', 'hk2', 'all']
         && isValidOptString(data, 'description', 400)
+        && (!('videoDurationMinutes' in data) || (data.videoDurationMinutes is number && data.videoDurationMinutes >= 0 && data.videoDurationMinutes <= 180))
         && (
           (
             data.category in ['heyzine_lesson', 'heyzine_comic']
@@ -1119,6 +1122,13 @@ service cloud.firestore {
             && data.heyzineUrl.size() >= 16
             && data.heyzineUrl.size() <= 500
             && data.heyzineUrl.matches('^https://([-a-zA-Z0-9]+\\.)?(heyzine\\.com|aflip\\.in)/.*$')
+          ) || (
+            data.category == 'video_lesson'
+            && 'youtubeUrl' in data
+            && data.youtubeUrl is string
+            && data.youtubeUrl.size() >= 16
+            && data.youtubeUrl.size() <= 500
+            && data.youtubeUrl.matches('^https://(www\\.)?(youtube\\.com|youtu\\.be|youtube-nocookie\\.com)/.*$')
           ) || (
             data.category == 'crossword'
             && 'crosswordData' in data
@@ -2498,8 +2508,8 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'subjectId', 'category', 'title', 'lessonNumber', 'topicTitle',
-          'semester', 'description', 'heyzineUrl', 'crosswordData',
-          'xpReward', 'starReward', 'order', 'status', 'linkedLessonId',
+          'semester', 'description', 'heyzineUrl', 'youtubeUrl', 'videoDurationMinutes',
+          'crosswordData', 'xpReward', 'starReward', 'order', 'status', 'linkedLessonId',
           'updatedAt'
         ]);
 

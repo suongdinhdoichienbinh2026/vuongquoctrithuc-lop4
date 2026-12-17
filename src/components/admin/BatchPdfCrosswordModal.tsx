@@ -55,6 +55,7 @@ import {
 
 type CoreLearningSubjectId =
   | 'toan'
+  | 'toan_violympic'
   | 'tieng_viet'
   | 'tieng_anh'
   | 'khoa_hoc'
@@ -63,6 +64,7 @@ type CoreLearningSubjectId =
 
 const SUBJECT_OPTIONS: Array<{ id: CoreLearningSubjectId; name: string }> = [
   { id: 'toan', name: 'Toán học' },
+  { id: 'toan_violympic', name: 'Toán Violympic' },
   { id: 'tieng_viet', name: 'Tiếng Việt' },
   { id: 'tieng_anh', name: 'Tiếng Anh' },
   { id: 'khoa_hoc', name: 'Khoa học' },

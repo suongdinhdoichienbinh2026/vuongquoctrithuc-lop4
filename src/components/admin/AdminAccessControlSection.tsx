@@ -20,6 +20,7 @@ import {
   Sparkles,
   UserCheck,
   Users,
+  Video,
   X,
 } from 'lucide-react';
 import {
@@ -37,6 +38,7 @@ import {
   AppFeatureKey,
   DEFAULT_GUEST_STARTER_FEATURES,
   DEFAULT_GUEST_STARTER_KINGDOMS,
+  isResourceCategoryHiddenForSubject,
   LEARNING_RESOURCE_CATEGORY_DEFS,
   normalizeAccessControl,
 } from '../../utils/accessControl';
@@ -106,6 +108,11 @@ const CATEGORY_BADGE_STYLE: Record<
     label: 'Truyện tranh',
     badgeClass: 'bg-rose-100 text-rose-800',
     Icon: ImageIcon,
+  },
+  video_lesson: {
+    label: 'Video bài giảng',
+    badgeClass: 'bg-violet-100 text-violet-800',
+    Icon: Video,
   },
   crossword: {
     label: 'Game Ô chữ',
@@ -334,13 +341,55 @@ export const AdminAccessControlSection: React.FC<AdminSectionCommonProps> = ({
     });
   };
 
+  // --- Per-Subject Learning Resource Category Visibility handlers ---
+  const toggleSubjectResCatVisible = (
+    subjectId: string,
+    cat: LearningResourceCategory,
+    visible: boolean,
+  ) => {
+    updateDraft((prev) => {
+      const nextMap = { ...prev.hiddenResourceCategoriesBySubject };
+      const hiddenSet = new Set<LearningResourceCategory>(nextMap[subjectId] ?? []);
+      if (visible) {
+        hiddenSet.delete(cat);
+      } else {
+        hiddenSet.add(cat);
+      }
+      if (hiddenSet.size === 0) {
+        delete nextMap[subjectId];
+      } else {
+        nextMap[subjectId] = Array.from(hiddenSet);
+      }
+      return { ...prev, hiddenResourceCategoriesBySubject: nextMap };
+    });
+  };
+
+  const setSubjectAllResCatsVisible = (subjectId: string, visible: boolean) => {
+    updateDraft((prev) => {
+      const nextMap = { ...prev.hiddenResourceCategoriesBySubject };
+      if (visible) {
+        delete nextMap[subjectId];
+      } else {
+        nextMap[subjectId] = [...ALL_RESOURCE_CATEGORY_KEYS];
+      }
+      return { ...prev, hiddenResourceCategoriesBySubject: nextMap };
+    });
+  };
+
+  const resetAllSubjectResCatsVisible = () => {
+    updateDraft((prev) => ({
+      ...prev,
+      hiddenResourceCategoriesBySubject: {},
+    }));
+  };
+
   // --- Individual Learning Resource Item handlers ---
   const getCurrentGuestEligibleResourceIds = (cfg: AccessControlConfig): string[] => {
     return allResources
       .filter(
         (r) =>
           !cfg.hiddenResourceIds.includes(r.id) &&
-          !cfg.hiddenResourceCategories.includes(r.category) &&
+          !isResourceCategoryHiddenForSubject(cfg, r.category, r.subjectId) &&
           cfg.guestAllowedResourceCategories.includes(r.category),
       )
       .map((r) => r.id);
@@ -1193,16 +1242,16 @@ export const AdminAccessControlSection: React.FC<AdminSectionCommonProps> = ({
             </div>
           )}
 
-          {/* Part A: 3 Categories (Bài học lý thuyết / Truyện tranh / Game Ô chữ) */}
+          {/* Part A: 4 Categories (Bài học lý thuyết / Truyện tranh / Video bài giảng / Game Ô chữ) */}
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <h3 className="font-display text-base font-bold text-slate-900">
-                  A. Phân quyền theo 3 loại Học liệu trực quan
+                  A. Phân quyền theo 4 loại Học liệu trực quan
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Ví dụ: Cho Khách chỉ xem <strong>Bài học lý thuyết</strong> hoặc chỉ xem{' '}
-                  <strong>Truyện tranh</strong> / chỉ chơi <strong>Game Ô chữ</strong>, trong khi Thành viên xem đủ cả 3.
+                  Ví dụ: Cho Khách chỉ xem <strong>Bài học lý thuyết</strong>, <strong>Video bài giảng</strong>,{' '}
+                  <strong>Truyện tranh</strong> hoặc chỉ chơi <strong>Game Ô chữ</strong>, trong khi Thành viên xem đủ cả 4.
                 </p>
               </div>
 
@@ -1218,6 +1267,18 @@ export const AdminAccessControlSection: React.FC<AdminSectionCommonProps> = ({
                   className="px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-semibold cursor-pointer"
                 >
                   Khách: Chỉ Bài học
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateDraft((prev) => ({
+                      ...prev,
+                      guestAllowedResourceCategories: ['video_lesson'],
+                    }))
+                  }
+                  className="px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-800 text-xs font-semibold cursor-pointer"
+                >
+                  Khách: Chỉ Video
                 </button>
                 <button
                   type="button"
@@ -1253,7 +1314,7 @@ export const AdminAccessControlSection: React.FC<AdminSectionCommonProps> = ({
                   }
                   className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
                 >
-                  Khách: Mở cả 3
+                  Khách: Mở cả 4
                 </button>
               </div>
             </div>
@@ -1383,16 +1444,153 @@ export const AdminAccessControlSection: React.FC<AdminSectionCommonProps> = ({
             </div>
           </div>
 
-          {/* Part B: Granular per-item permissions for individual lessons / comics / crosswords */}
+          {/* Part B: Per-Subject visibility of categories inside Học liệu trực quan */}
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-base font-bold text-slate-900">
+                  B. Chọn nội dung hiển thị trong khu Học liệu trực quan theo từng Môn học
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Tùy chỉnh riêng cho từng môn (ví dụ: Toán Violympic chỉ bật{' '}
+                  <strong>Video bài giảng</strong> và <strong>Bài học lý thuyết</strong>, ẩn{' '}
+                  <strong>Truyện tranh</strong> / <strong>Ô chữ</strong>). Nếu tắt cả 4 mục của 1 môn, thẻ Học liệu trực quan sẽ tự động ẩn ở môn đó.
+                </p>
+              </div>
+
+              {Object.keys(draft.hiddenResourceCategoriesBySubject).length > 0 && (
+                <button
+                  type="button"
+                  onClick={resetAllSubjectResCatsVisible}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer self-start lg:self-auto whitespace-nowrap"
+                >
+                  Hiện đủ 4 loại cho mọi môn
+                </button>
+              )}
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                    <th className="py-3 px-4 min-w-[190px]">Môn học / Vương quốc</th>
+                    {LEARNING_RESOURCE_CATEGORY_DEFS.map((cat) => {
+                      const meta = CATEGORY_BADGE_STYLE[cat.key];
+                      const Icon = meta.Icon;
+                      return (
+                        <th key={cat.key} className="py-3 px-3 text-center whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              className={`w-5 h-5 rounded-md inline-flex items-center justify-center ${meta.badgeClass}`}
+                            >
+                              <Icon className="w-3 h-3" />
+                            </span>
+                            <span>{meta.label}</span>
+                          </span>
+                        </th>
+                      );
+                    })}
+                    <th className="py-3 px-4 text-right whitespace-nowrap w-36">Thao tác nhanh</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {data.subjects.map((subj) => {
+                    const isKingdomHidden = draft.hiddenKingdoms.includes(subj.id);
+                    const subjectHiddenCats =
+                      draft.hiddenResourceCategoriesBySubject[subj.id] ?? [];
+                    const visibleCount = LEARNING_RESOURCE_CATEGORY_DEFS.filter(
+                      (cat) =>
+                        !draft.hiddenResourceCategories.includes(cat.key) &&
+                        !subjectHiddenCats.includes(cat.key),
+                    ).length;
+                    const allEnabledForSubj = subjectHiddenCats.length === 0;
+
+                    return (
+                      <tr
+                        key={subj.id}
+                        className={
+                          isKingdomHidden
+                            ? 'bg-slate-50/80 opacity-65'
+                            : 'hover:bg-slate-50/70'
+                        }
+                      >
+                        <td className="py-3 px-4 align-middle">
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-bold text-slate-900">{subj.name}</span>
+                              {isKingdomHidden && (
+                                <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-bold">
+                                  Môn đang ẩn
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] font-medium text-slate-500 tabular-nums">
+                              {visibleCount === 0
+                                ? 'Đang ẩn khu Học liệu ở môn này'
+                                : `Đang hiện ${visibleCount}/${LEARNING_RESOURCE_CATEGORY_DEFS.length} loại`}
+                            </p>
+                          </div>
+                        </td>
+
+                        {LEARNING_RESOURCE_CATEGORY_DEFS.map((cat) => {
+                          const globallyHidden = draft.hiddenResourceCategories.includes(cat.key);
+                          const isChecked =
+                            !globallyHidden && !subjectHiddenCats.includes(cat.key);
+                          return (
+                            <td key={cat.key} className="py-3 px-3 text-center align-middle">
+                              <div className="inline-flex flex-col items-center gap-0.5">
+                                <ToggleSwitch
+                                  checked={isChecked}
+                                  disabled={globallyHidden}
+                                  activeColor="emerald"
+                                  label={`Hiển thị ${cat.label} trong môn ${subj.name}`}
+                                  onChange={(next) =>
+                                    toggleSubjectResCatVisible(subj.id, cat.key, next)
+                                  }
+                                />
+                                {globallyHidden && (
+                                  <span className="text-[10px] text-rose-600 font-medium">
+                                    Ẩn chung
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                          );
+                        })}
+
+                        <td className="py-3 px-4 text-right align-middle">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSubjectAllResCatsVisible(subj.id, !allEnabledForSubj)
+                            }
+                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors ${
+                              allEnabledForSubj
+                                ? 'border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-slate-700'
+                                : 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
+                            }`}
+                          >
+                            {allEnabledForSubj ? 'Tắt tất cả' : 'Bật tất cả'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Part C: Granular per-item permissions for individual lessons / videos / comics / crosswords */}
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 space-y-4">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
                   <h3 className="font-display text-base font-bold text-slate-900">
-                    B. Phân quyền chi tiết từng Bài học / Truyện tranh / Ô chữ ({allResources.length})
+                    C. Phân quyền chi tiết từng Bài học / Video / Truyện tranh / Ô chữ ({allResources.length})
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Chọn chính xác từng bài cụ thể Khách được học thử, khóa bài riêng với Thành viên, hoặc ẩn bài khỏi cả hai nhóm.
+                    Chọn chính xác từng mục cụ thể Khách được học thử, khóa riêng với Thành viên, hoặc ẩn khỏi cả hai nhóm.
                   </p>
                 </div>
 
@@ -1548,7 +1746,7 @@ export const AdminAccessControlSection: React.FC<AdminSectionCommonProps> = ({
                 <table className="w-full text-left border-collapse">
                   <thead className="sticky top-0 z-10">
                     <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                      <th className="py-3 px-4">Bài học / Truyện tranh / Ô chữ</th>
+                      <th className="py-3 px-4">Bài học / Video / Truyện tranh / Ô chữ</th>
                       <th className="py-3 px-4 text-center w-36">Khách (Học thử)</th>
                       <th className="py-3 px-4 text-center w-44">Thành viên đã đăng ký</th>
                       <th className="py-3 px-4 text-right w-36">Ẩn / Hiện</th>
@@ -1563,7 +1761,11 @@ export const AdminAccessControlSection: React.FC<AdminSectionCommonProps> = ({
                           ? cleanCrosswordDisplayTitle(res.title)
                           : res.title;
                       const isItemHidden = draft.hiddenResourceIds.includes(res.id);
-                      const isCatHidden = draft.hiddenResourceCategories.includes(res.category);
+                      const isCatHidden = isResourceCategoryHiddenForSubject(
+                        draft,
+                        res.category,
+                        res.subjectId,
+                      );
                       const isHidden = isItemHidden || isCatHidden;
 
                       const parentGuestAllowed =

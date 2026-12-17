@@ -10,7 +10,14 @@ export interface ExtractedCrosswordRowClient {
 
 export interface ExtractedCrosswordClientResult {
   title: string;
-  subjectId: 'toan' | 'tieng_viet' | 'tieng_anh' | 'khoa_hoc' | 'lich_su_dia_li' | 'cong_nghe';
+  subjectId:
+    | 'toan'
+    | 'toan_violympic'
+    | 'tieng_viet'
+    | 'tieng_anh'
+    | 'khoa_hoc'
+    | 'lich_su_dia_li'
+    | 'cong_nghe';
   lessonNumber: number;
   topicTitle: string;
   description: string;

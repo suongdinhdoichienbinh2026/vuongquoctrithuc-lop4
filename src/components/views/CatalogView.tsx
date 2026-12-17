@@ -26,6 +26,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trophy,
+  Video,
   X,
   Calculator,
 } from 'lucide-react';
@@ -49,6 +50,10 @@ import {
   SubjectId,
 } from '../../types/curriculum';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
+import {
+  ALL_RESOURCE_CATEGORY_KEYS,
+  LEARNING_RESOURCE_CATEGORY_DEFS,
+} from '../../utils/accessControl';
 import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
 import { getKingdomTheme } from '../../game/kingdomThemes';
@@ -62,6 +67,7 @@ import { LearningResourcesLibraryModal } from './LearningResourcesLibraryModal';
 import { MathSimulationLibraryModal } from './MathSimulationLibraryModal';
 import { MathSimulationViewer } from './MathSimulationViewer';
 import { SubjectBannerCard } from './SubjectBannerCard';
+import { YouTubeVideoLessonViewer } from './YouTubeVideoLessonViewer';
 
 type CatalogTabMode = 'adventure' | PracticeMode;
 
@@ -119,6 +125,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     questions: ALL_QUESTIONS,
     getFeatureAccess,
     getKingdomAccess,
+    getResourceCategoryAccess,
     getLearningResourceAccess,
     getSubjectMetaById: getSubjectMeta,
     getExamsBySubject,
@@ -207,6 +214,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     const heyzineCount = visibleLearningResources.filter(
       (r) => r.category === 'heyzine_lesson' || r.category === 'heyzine_comic',
     ).length;
+    const videoCount = visibleLearningResources.filter((r) => r.category === 'video_lesson').length;
     const crosswordCount = visibleLearningResources.filter((r) => r.category === 'crossword').length;
     const completedCount = visibleLearningResources.filter((r) =>
       hasCompletedLearningResource(r.id),
@@ -214,10 +222,19 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return {
       total: visibleLearningResources.length,
       heyzineCount,
+      videoCount,
       crosswordCount,
       completedCount,
     };
   }, [hasCompletedLearningResource, visibleLearningResources]);
+
+  const visibleResourceCategoriesForSubject = useMemo(
+    () =>
+      ALL_RESOURCE_CATEGORY_KEYS.filter(
+        (cat) => getResourceCategoryAccess(cat, selectedSubjectId) !== 'hidden',
+      ),
+    [getResourceCategoryAccess, selectedSubjectId],
+  );
 
   const showSimulationCard =
     selectedSubjectId === 'toan' ||
@@ -225,13 +242,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     simulations.length > 0;
 
   const showLearningResourceCard =
-    selectedSubjectId === 'toan' ||
-    selectedSubjectId === 'tieng_viet' ||
-    selectedSubjectId === 'tieng_anh' ||
-    selectedSubjectId === 'khoa_hoc' ||
-    selectedSubjectId === 'lich_su_dia_li' ||
-    selectedSubjectId === 'cong_nghe' ||
-    visibleLearningResources.length > 0;
+    visibleResourceCategoriesForSubject.length > 0 &&
+    (selectedSubjectId === 'toan' ||
+      selectedSubjectId === 'toan_violympic' ||
+      selectedSubjectId === 'tieng_viet' ||
+      selectedSubjectId === 'tieng_anh' ||
+      selectedSubjectId === 'khoa_hoc' ||
+      selectedSubjectId === 'lich_su_dia_li' ||
+      selectedSubjectId === 'cong_nghe' ||
+      visibleLearningResources.length > 0);
 
   // Enforce access constraints when switching role or when Admin updates settings live
   useEffect(() => {
@@ -628,27 +647,39 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   if (showLearningResourceCard && learningResourcesAccess !== 'hidden') {
     const isLocked = learningResourcesAccess === 'locked_member_only';
-    const summaryText =
-      learningStats.heyzineCount > 0 && learningStats.crosswordCount > 0
-        ? `${learningStats.heyzineCount} bài · ${learningStats.crosswordCount} ô chữ`
-        : learningStats.crosswordCount > 0
-          ? `${learningStats.crosswordCount} game ô chữ`
-          : learningStats.heyzineCount > 0
-            ? `${learningStats.heyzineCount} bài đọc`
-            : 'Sẵn sàng';
+    const summaryParts: string[] = [];
+    if (learningStats.heyzineCount > 0) summaryParts.push(`${learningStats.heyzineCount} bài`);
+    if (learningStats.videoCount > 0) summaryParts.push(`${learningStats.videoCount} video`);
+    if (learningStats.crosswordCount > 0) summaryParts.push(`${learningStats.crosswordCount} ô chữ`);
+    const summaryText = summaryParts.length > 0 ? summaryParts.join(' · ') : 'Sẵn sàng';
+
+    const visibleCategoryLabels = LEARNING_RESOURCE_CATEGORY_DEFS.filter((def) =>
+      visibleResourceCategoriesForSubject.includes(def.key),
+    ).map((def) => def.label.toLowerCase());
+
+    const dynamicDescription =
+      visibleCategoryLabels.length > 0
+        ? `Khám phá ${visibleCategoryLabels.join(', ')} nhận thưởng XP.`
+        : 'Xem học liệu trực quan sinh động và nhận thưởng XP.';
+
+    const singleCategoryDef =
+      visibleResourceCategoriesForSubject.length === 1
+        ? LEARNING_RESOURCE_CATEGORY_DEFS.find(
+            (def) => def.key === visibleResourceCategoriesForSubject[0],
+          )
+        : null;
 
     learningPathCards.push({
       id: 'learning_resources',
-      shortFlowLabel: 'Bài học lý thuyết',
-      title: 'Bài học lý thuyết & Ô chữ',
+      shortFlowLabel: singleCategoryDef ? singleCategoryDef.label : 'Học liệu trực quan',
+      title: singleCategoryDef ? singleCategoryDef.label : 'Học liệu trực quan',
       countLabel: summaryText,
       progressLabel:
         learningStats.total > 0
           ? `Đã xong ${learningStats.completedCount}/${learningStats.total}`
           : undefined,
-      description:
-        'Xem bài học lý thuyết trực quan, truyện tranh kiến thức và giải Game Ô chữ nhận XP.',
-      ctaLabel: 'Mở thư viện bài học',
+      description: dynamicDescription,
+      ctaLabel: singleCategoryDef ? `Mở ${singleCategoryDef.label}` : 'Mở thư viện học liệu',
       icon: BookMarked,
       tone: 'emerald',
       disabled: false,
@@ -656,7 +687,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       onClick: () => {
         audioManager.play('click');
         if (isLocked) {
-          onRequireMember?.('Bài học lý thuyết & Game Ô chữ');
+          onRequireMember?.(singleCategoryDef ? singleCategoryDef.label : 'Học liệu trực quan');
           return;
         }
         setLearningLibraryOpen(true);
@@ -1973,22 +2004,28 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
                                       linkedLearningRes.category === 'crossword'
                                         ? 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900'
-                                        : linkedLearningRes.category === 'heyzine_comic'
-                                          ? 'border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-900'
-                                          : 'border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900'
+                                        : linkedLearningRes.category === 'video_lesson'
+                                          ? 'border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-900'
+                                          : linkedLearningRes.category === 'heyzine_comic'
+                                            ? 'border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-900'
+                                            : 'border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900'
                                     }`}
                                   >
                                     {linkedLearningRes.category === 'crossword' ? (
                                       <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
+                                    ) : linkedLearningRes.category === 'video_lesson' ? (
+                                      <Video className="w-3.5 h-3.5 shrink-0" />
                                     ) : (
                                       <BookMarked className="w-3.5 h-3.5 shrink-0" />
                                     )}
                                     <span>
                                       {linkedLearningRes.category === 'crossword'
                                         ? 'Chơi Ô chữ'
-                                        : linkedLearningRes.category === 'heyzine_comic'
-                                          ? 'Truyện tranh kiến thức'
-                                          : 'Bài học lý thuyết'}
+                                        : linkedLearningRes.category === 'video_lesson'
+                                          ? 'Xem Video bài giảng'
+                                          : linkedLearningRes.category === 'heyzine_comic'
+                                            ? 'Truyện tranh kiến thức'
+                                            : 'Bài học lý thuyết'}
                                     </span>
                                   </button>
                                 )}
@@ -2158,9 +2195,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         );
       })()}
 
-      {/* Student Library Modal: Heyzine Lessons, Comics & Interactive Crosswords */}
+      {/* Student Library Modal: Heyzine Lessons, Videos, Comics & Interactive Crosswords */}
       <LearningResourcesLibraryModal
         open={learningLibraryOpen}
+        subjectId={selectedSubjectId}
         subjectName={subject.name}
         resources={visibleLearningResources}
         onOpenResource={(res) => {
@@ -2269,6 +2307,26 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         if (activeLearningResource.category === 'crossword') {
           return (
             <CrosswordGameViewer
+              resource={activeLearningResource}
+              allResources={allowedLearningResources}
+              backLabel={learningOpenedFromLibrary ? 'Danh sách' : 'Quay lại'}
+              sessions={sessions}
+              wrongBank={wrongBank}
+              linkedPractice={lessonsAccess === 'allowed' ? linkedPractice : null}
+              onLaunchLinkedPractice={handleLaunchLinkedPractice}
+              onSelectResource={(nextRes) => {
+                if (getLearningResourceAccess(nextRes) === 'allowed') {
+                  setActiveLearningResource(nextRes);
+                }
+              }}
+              onClose={handleCloseViewer}
+            />
+          );
+        }
+
+        if (activeLearningResource.category === 'video_lesson') {
+          return (
+            <YouTubeVideoLessonViewer
               resource={activeLearningResource}
               allResources={allowedLearningResources}
               backLabel={learningOpenedFromLibrary ? 'Danh sách' : 'Quay lại'}
