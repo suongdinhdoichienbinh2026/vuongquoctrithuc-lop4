@@ -52,6 +52,7 @@ import {
   stripVietnameseAccents,
   validateCrosswordPayload,
 } from '../../utils/crosswordEngine';
+import { FreeNumberInput } from './FreeNumberInput';
 
 type CoreLearningSubjectId =
   | 'toan'
@@ -1468,28 +1469,34 @@ export const BatchPdfCrosswordModal: React.FC<BatchPdfCrosswordModalProps> = ({
                                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
                                   Bài số SGK
                                 </label>
-                                <input
-                                  type="number"
+                                <FreeNumberInput
                                   min={0}
                                   max={500}
+                                  emptyWhenZero
+                                  placeholder="VD: 19"
                                   value={item.lessonNumber}
-                                  onChange={(e) => {
-                                    const num = Math.max(0, Number(e.target.value) || 0);
-                                    const matched = resolveLinkedLessonForResource(
-                                      {
-                                        subjectId: item.subjectId,
-                                        lessonNumber: num,
-                                        title: item.title,
-                                      },
-                                      lessons,
-                                    );
+                                  onChangeValue={(num) => {
+                                    const matched =
+                                      num > 0
+                                        ? resolveLinkedLessonForResource(
+                                            {
+                                              subjectId: item.subjectId,
+                                              lessonNumber: num,
+                                              title: item.title,
+                                            },
+                                            lessons,
+                                          )
+                                        : null;
                                     updateItem(item.localId, (cur) => ({
                                       ...cur,
                                       lessonNumber: num,
-                                      linkedLessonId: matched?.id ?? cur.linkedLessonId,
+                                      linkedLessonId:
+                                        matched && matched.subjectId === cur.subjectId
+                                          ? matched.id
+                                          : cur.linkedLessonId,
                                     }));
                                   }}
-                                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-900"
+                                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-900 tabular-nums"
                                 />
                               </div>
 

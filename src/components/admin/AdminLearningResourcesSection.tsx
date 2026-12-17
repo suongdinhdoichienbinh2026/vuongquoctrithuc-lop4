@@ -31,6 +31,7 @@ import {
 import { extractCrosswordFromUploadedFile } from '../../services/crosswordExtractClient';
 import { getPdfPageCount, isPdfFile } from '../../services/pdfCrosswordBatchClient';
 import { BatchPdfCrosswordModal } from './BatchPdfCrosswordModal';
+import { FreeNumberInput } from './FreeNumberInput';
 import {
   deleteLearningResourceFromCloud,
   LEARNING_RESOURCE_CATEGORY_LABELS,
@@ -940,6 +941,21 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
         crosswordDraft.id ||
         slugifyLearningResourceId(crosswordDraft.subjectId, 'crossword', title);
 
+      let linkedLessonId = crosswordDraft.linkedLessonId || undefined;
+      if (!linkedLessonId && crosswordDraft.lessonNumber > 0) {
+        const matched = resolveLinkedLessonForResource(
+          {
+            subjectId: crosswordDraft.subjectId,
+            lessonNumber: crosswordDraft.lessonNumber,
+            title,
+          },
+          lessons,
+        );
+        if (matched && matched.subjectId === crosswordDraft.subjectId) {
+          linkedLessonId = matched.id;
+        }
+      }
+
       await saveLearningResourceToCloud({
         id: resourceId,
         subjectId: crosswordDraft.subjectId,
@@ -954,7 +970,7 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
         starReward: crosswordDraft.starReward,
         order: crosswordDraft.order,
         status: crosswordDraft.status,
-        linkedLessonId: crosswordDraft.linkedLessonId || undefined,
+        linkedLessonId,
       });
 
       setCrosswordDraft(null);
@@ -1635,15 +1651,32 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-bold text-slate-700">Số bài (nếu có)</span>
-                  <input
-                    type="number"
+                  <span className="text-xs font-bold text-slate-700">Số bài SGK (nếu có)</span>
+                  <FreeNumberInput
                     min={0}
                     max={500}
+                    emptyWhenZero
+                    placeholder="VD: 12"
                     value={heyzineDraft.lessonNumber}
-                    onChange={(e) => {
-                      const n = Math.max(0, Number(e.target.value) || 0);
-                      setHeyzineDraft((prev) => (prev ? { ...prev, lessonNumber: n } : prev));
+                    onChangeValue={(n) => {
+                      setHeyzineDraft((prev) => {
+                        if (!prev) return prev;
+                        let nextLinked = prev.linkedLessonId;
+                        if (n > 0) {
+                          const matched = resolveLinkedLessonForResource(
+                            {
+                              subjectId: prev.subjectId,
+                              lessonNumber: n,
+                              title: prev.title,
+                            },
+                            lessons,
+                          );
+                          if (matched && matched.subjectId === prev.subjectId) {
+                            nextLinked = matched.id;
+                          }
+                        }
+                        return { ...prev, lessonNumber: n, linkedLessonId: nextLinked };
+                      });
                     }}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
                   />
@@ -1651,15 +1684,14 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
 
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Thứ tự sắp xếp</span>
-                  <input
-                    type="number"
+                  <FreeNumberInput
                     min={0}
                     max={5000}
+                    placeholder="VD: 1"
                     value={heyzineDraft.order}
-                    onChange={(e) => {
-                      const n = Math.max(0, Number(e.target.value) || 0);
-                      setHeyzineDraft((prev) => (prev ? { ...prev, order: n } : prev));
-                    }}
+                    onChangeValue={(n) =>
+                      setHeyzineDraft((prev) => (prev ? { ...prev, order: n } : prev))
+                    }
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
                   />
                 </label>
@@ -1690,20 +1722,13 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
 
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Thưởng XP khi đọc</span>
-                  <input
-                    type="number"
+                  <FreeNumberInput
                     min={0}
                     max={100}
+                    placeholder="0–100"
                     value={heyzineDraft.xpReward}
-                    onChange={(e) =>
-                      setHeyzineDraft((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              xpReward: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
-                            }
-                          : prev,
-                      )
+                    onChangeValue={(n) =>
+                      setHeyzineDraft((prev) => (prev ? { ...prev, xpReward: n } : prev))
                     }
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
                   />
@@ -1711,20 +1736,13 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
 
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Thưởng Sao</span>
-                  <input
-                    type="number"
+                  <FreeNumberInput
                     min={0}
                     max={10}
+                    placeholder="0–10"
                     value={heyzineDraft.starReward}
-                    onChange={(e) =>
-                      setHeyzineDraft((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              starReward: Math.max(0, Math.min(10, Number(e.target.value) || 0)),
-                            }
-                          : prev,
-                      )
+                    onChangeValue={(n) =>
+                      setHeyzineDraft((prev) => (prev ? { ...prev, starReward: n } : prev))
                     }
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
                   />
@@ -1970,14 +1988,31 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
 
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Số bài SGK (nếu có)</span>
-                  <input
-                    type="number"
+                  <FreeNumberInput
                     min={0}
                     max={500}
+                    emptyWhenZero
+                    placeholder="VD: 12"
                     value={videoDraft.lessonNumber}
-                    onChange={(e) => {
-                      const n = Math.max(0, Number(e.target.value) || 0);
-                      setVideoDraft((prev) => (prev ? { ...prev, lessonNumber: n } : prev));
+                    onChangeValue={(n) => {
+                      setVideoDraft((prev) => {
+                        if (!prev) return prev;
+                        let nextLinked = prev.linkedLessonId;
+                        if (n > 0) {
+                          const matched = resolveLinkedLessonForResource(
+                            {
+                              subjectId: prev.subjectId,
+                              lessonNumber: n,
+                              title: prev.title,
+                            },
+                            lessons,
+                          );
+                          if (matched && matched.subjectId === prev.subjectId) {
+                            nextLinked = matched.id;
+                          }
+                        }
+                        return { ...prev, lessonNumber: n, linkedLessonId: nextLinked };
+                      });
                     }}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
                   />
@@ -1985,18 +2020,17 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
 
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Thời lượng video (phút)</span>
-                  <input
-                    type="number"
+                  <FreeNumberInput
                     min={0}
                     max={180}
+                    emptyWhenZero
+                    placeholder="Ví dụ: 7"
                     value={videoDraft.videoDurationMinutes}
-                    onChange={(e) => {
-                      const n = Math.max(0, Math.min(180, Number(e.target.value) || 0));
+                    onChangeValue={(n) =>
                       setVideoDraft((prev) =>
                         prev ? { ...prev, videoDurationMinutes: n } : prev,
-                      );
-                    }}
-                    placeholder="Ví dụ: 7"
+                      )
+                    }
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
                   />
                 </label>
@@ -2045,15 +2079,14 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
 
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Thứ tự sắp xếp</span>
-                  <input
-                    type="number"
+                  <FreeNumberInput
                     min={0}
                     max={5000}
+                    placeholder="VD: 1"
                     value={videoDraft.order}
-                    onChange={(e) => {
-                      const n = Math.max(0, Number(e.target.value) || 0);
-                      setVideoDraft((prev) => (prev ? { ...prev, order: n } : prev));
-                    }}
+                    onChangeValue={(n) =>
+                      setVideoDraft((prev) => (prev ? { ...prev, order: n } : prev))
+                    }
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
                   />
                 </label>
@@ -2078,20 +2111,13 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
 
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Thưởng XP khi xem</span>
-                  <input
-                    type="number"
+                  <FreeNumberInput
                     min={0}
                     max={100}
+                    placeholder="0–100"
                     value={videoDraft.xpReward}
-                    onChange={(e) =>
-                      setVideoDraft((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              xpReward: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
-                            }
-                          : prev,
-                      )
+                    onChangeValue={(n) =>
+                      setVideoDraft((prev) => (prev ? { ...prev, xpReward: n } : prev))
                     }
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
                   />
@@ -2099,20 +2125,13 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
 
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Thưởng Sao</span>
-                  <input
-                    type="number"
+                  <FreeNumberInput
                     min={0}
                     max={10}
+                    placeholder="0–10"
                     value={videoDraft.starReward}
-                    onChange={(e) =>
-                      setVideoDraft((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              starReward: Math.max(0, Math.min(10, Number(e.target.value) || 0)),
-                            }
-                          : prev,
-                      )
+                    onChangeValue={(n) =>
+                      setVideoDraft((prev) => (prev ? { ...prev, starReward: n } : prev))
                     }
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
                   />
@@ -2379,21 +2398,6 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-bold text-slate-700">Chủ đề / Tên bài</span>
-                  <input
-                    type="text"
-                    value={crosswordDraft.topicTitle}
-                    onChange={(e) =>
-                      setCrosswordDraft((prev) =>
-                        prev ? { ...prev, topicTitle: e.target.value } : prev,
-                      )
-                    }
-                    placeholder="Ví dụ: Bài 19: Đặc điểm chung của nấm"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
-                  />
-                </label>
-
-                <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Học kì</span>
                   <select
                     value={crosswordDraft.semester}
@@ -2410,6 +2414,67 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                     <option value="hk2">Học kì 2</option>
                     <option value="all">Cả năm</option>
                   </select>
+                </label>
+
+                <label className="sm:col-span-2 block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">Chủ đề / Tên bài</span>
+                  <input
+                    type="text"
+                    value={crosswordDraft.topicTitle}
+                    onChange={(e) =>
+                      setCrosswordDraft((prev) =>
+                        prev ? { ...prev, topicTitle: e.target.value } : prev,
+                      )
+                    }
+                    placeholder="Ví dụ: Bài 19: Đặc điểm chung của nấm"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">Số bài SGK (nếu có)</span>
+                  <FreeNumberInput
+                    min={0}
+                    max={500}
+                    emptyWhenZero
+                    placeholder="VD: 19"
+                    value={crosswordDraft.lessonNumber}
+                    onChangeValue={(n) => {
+                      setCrosswordDraft((prev) => {
+                        if (!prev) return prev;
+                        let nextLinked = prev.linkedLessonId;
+                        if (n > 0) {
+                          const matched = resolveLinkedLessonForResource(
+                            {
+                              subjectId: prev.subjectId,
+                              lessonNumber: n,
+                              title: prev.title,
+                            },
+                            lessons,
+                          );
+                          if (matched && matched.subjectId === prev.subjectId) {
+                            nextLinked = matched.id;
+                          }
+                        }
+                        return { ...prev, lessonNumber: n, linkedLessonId: nextLinked };
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">Thứ tự sắp xếp</span>
+                  <FreeNumberInput
+                    min={0}
+                    max={5000}
+                    placeholder="VD: 1"
+                    value={crosswordDraft.order}
+                    onChangeValue={(n) =>
+                      setCrosswordDraft((prev) => (prev ? { ...prev, order: n } : prev))
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
+                  />
                 </label>
 
                 <label className="sm:col-span-2 block space-y-1">
@@ -2437,20 +2502,13 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block space-y-1">
                     <span className="text-xs font-bold text-slate-700">Thưởng XP</span>
-                    <input
-                      type="number"
+                    <FreeNumberInput
                       min={0}
                       max={100}
+                      placeholder="0–100"
                       value={crosswordDraft.xpReward}
-                      onChange={(e) =>
-                        setCrosswordDraft((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                xpReward: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
-                              }
-                            : prev,
-                        )
+                      onChangeValue={(n) =>
+                        setCrosswordDraft((prev) => (prev ? { ...prev, xpReward: n } : prev))
                       }
                       className="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
                     />
@@ -2458,20 +2516,13 @@ export const AdminLearningResourcesSection: React.FC<AdminLearningResourcesSecti
 
                   <label className="block space-y-1">
                     <span className="text-xs font-bold text-slate-700">Thưởng Sao</span>
-                    <input
-                      type="number"
+                    <FreeNumberInput
                       min={0}
                       max={10}
+                      placeholder="0–10"
                       value={crosswordDraft.starReward}
-                      onChange={(e) =>
-                        setCrosswordDraft((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                starReward: Math.max(0, Math.min(10, Number(e.target.value) || 0)),
-                              }
-                            : prev,
-                        )
+                      onChangeValue={(n) =>
+                        setCrosswordDraft((prev) => (prev ? { ...prev, starReward: n } : prev))
                       }
                       className="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 tabular-nums"
                     />

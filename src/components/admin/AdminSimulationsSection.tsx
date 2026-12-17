@@ -35,6 +35,7 @@ import {
   slugifySimulationId,
 } from '../../utils/simulationHtmlParser';
 import { MathSimulationViewer } from '../views/MathSimulationViewer';
+import { FreeNumberInput } from './FreeNumberInput';
 
 type SimulationAdminSubject = 'toan' | 'khoa_hoc';
 
@@ -829,14 +830,29 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
 
                     <label className="block space-y-1">
                       <span className="text-[11px] font-bold text-slate-600">Số bài / Thứ tự</span>
-                      <input
-                        type="number"
+                      <FreeNumberInput
                         min={0}
                         max={500}
+                        emptyWhenZero
+                        placeholder="VD: 12"
                         value={item.lessonNumber}
-                        onChange={(e) => {
-                          const n = Number(e.target.value) || 0;
-                          updateQueuedItem(item.queueKey, { lessonNumber: n, order: n });
+                        onChangeValue={(n) => {
+                          const matched =
+                            n > 0
+                              ? resolveLinkedLessonForSimulation(
+                                  {
+                                    subjectId: activeSubject,
+                                    lessonNumber: n,
+                                    title: item.title,
+                                  },
+                                  subjectLessons,
+                                )
+                              : null;
+                          updateQueuedItem(item.queueKey, {
+                            lessonNumber: n,
+                            order: n,
+                            ...(matched ? { linkedLessonId: matched.id } : {}),
+                          });
                         }}
                         className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 tabular-nums"
                       />
@@ -864,32 +880,24 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
 
                     <label className="block space-y-1">
                       <span className="text-[11px] font-bold text-slate-600">Thưởng XP</span>
-                      <input
-                        type="number"
+                      <FreeNumberInput
                         min={0}
                         max={100}
+                        placeholder="0–100"
                         value={item.xpReward}
-                        onChange={(e) =>
-                          updateQueuedItem(item.queueKey, {
-                            xpReward: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
-                          })
-                        }
+                        onChangeValue={(n) => updateQueuedItem(item.queueKey, { xpReward: n })}
                         className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 tabular-nums"
                       />
                     </label>
 
                     <label className="block space-y-1">
                       <span className="text-[11px] font-bold text-slate-600">Thưởng Sao</span>
-                      <input
-                        type="number"
+                      <FreeNumberInput
                         min={0}
                         max={10}
+                        placeholder="0–10"
                         value={item.starReward}
-                        onChange={(e) =>
-                          updateQueuedItem(item.queueKey, {
-                            starReward: Math.max(0, Math.min(10, Number(e.target.value) || 0)),
-                          })
-                        }
+                        onChangeValue={(n) => updateQueuedItem(item.queueKey, { starReward: n })}
                         className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 tabular-nums"
                       />
                     </label>
@@ -1198,56 +1206,66 @@ export const AdminSimulationsSection: React.FC<AdminSimulationsSectionProps> = (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Số bài</span>
-                  <input
-                    type="number"
+                  <FreeNumberInput
                     min={0}
                     max={500}
+                    emptyWhenZero
+                    placeholder="VD: 12"
                     value={editDraft.lessonNumber}
-                    onChange={(e) =>
-                      setEditDraft({ ...editDraft, lessonNumber: Number(e.target.value) || 0 })
-                    }
+                    onChangeValue={(n) => {
+                      const matched =
+                        n > 0
+                          ? resolveLinkedLessonForSimulation(
+                              {
+                                subjectId: activeSubject,
+                                lessonNumber: n,
+                                title: editDraft.title,
+                              },
+                              subjectLessons,
+                            )
+                          : null;
+                      setEditDraft({
+                        ...editDraft,
+                        lessonNumber: n,
+                        ...(matched ? { linkedLessonId: matched.id } : {}),
+                      });
+                    }}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tabular-nums"
                   />
                 </label>
 
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Thứ tự</span>
-                  <input
-                    type="number"
+                  <FreeNumberInput
                     min={0}
                     max={5000}
+                    placeholder="VD: 1"
                     value={editDraft.order}
-                    onChange={(e) =>
-                      setEditDraft({ ...editDraft, order: Number(e.target.value) || 0 })
-                    }
+                    onChangeValue={(n) => setEditDraft({ ...editDraft, order: n })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tabular-nums"
                   />
                 </label>
 
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Thưởng XP</span>
-                  <input
-                    type="number"
+                  <FreeNumberInput
                     min={0}
                     max={100}
+                    placeholder="0–100"
                     value={editDraft.xpReward}
-                    onChange={(e) =>
-                      setEditDraft({ ...editDraft, xpReward: Number(e.target.value) || 0 })
-                    }
+                    onChangeValue={(n) => setEditDraft({ ...editDraft, xpReward: n })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tabular-nums"
                   />
                 </label>
 
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">Thưởng Sao</span>
-                  <input
-                    type="number"
+                  <FreeNumberInput
                     min={0}
                     max={10}
+                    placeholder="0–10"
                     value={editDraft.starReward}
-                    onChange={(e) =>
-                      setEditDraft({ ...editDraft, starReward: Number(e.target.value) || 0 })
-                    }
+                    onChangeValue={(n) => setEditDraft({ ...editDraft, starReward: n })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tabular-nums"
                   />
                 </label>
