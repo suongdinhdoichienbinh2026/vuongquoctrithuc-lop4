@@ -28,6 +28,7 @@ import {
   trackFirestoreWrite,
   updateQuotaMonitorSettings,
 } from './quotaMonitor';
+import { normalizeQuestionForDisplay } from '../utils/questionDisplayNormalizer';
 import {
   AchievementRecord,
   AdminLogRecord,
@@ -161,10 +162,10 @@ export function questionRecordToQuestion(rec: QuestionRecord): Question {
       step3: String(rec.hints?.step3 ?? ''),
     },
   };
-  return {
+  return normalizeQuestionForDisplay({
     ...rec.payload,
     ...base,
-  } as Question;
+  } as Question);
 }
 
 export function questionToQuestionRecord(

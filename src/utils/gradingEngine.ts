@@ -263,6 +263,9 @@ function normalizeEnglishFlexible(input: string): string {
     .replace(/\bisn't\b/g, 'is not')
     .replace(/\baren't\b/g, 'are not')
     .replace(/\bcan't\b/g, 'cannot')
+    .replace(/\bcan not\b/g, 'cannot')
+    .replace(/\bthere's\b/g, 'there is')
+    .replace(/\bthat's\b/g, 'that is')
     .replace(/\bviet nam\b/g, 'vietnam')
     .replace(/[.,!?;:"()[\]{}]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -393,14 +396,17 @@ export function gradeQuestion(
         (o) => o.id === question.correctOptionId,
       );
       const isCorrect = selectedId === question.correctOptionId;
+      const stripUnderlineTags = (s: string) => s.replace(/<\/?u>/gi, '');
       items.push({
         id: 'mc_choice',
         label: 'Chọn đáp án đúng',
         earned: isCorrect ? question.points : 0,
         max: question.points,
         isCorrect,
-        userDisplay: selectedOpt ? selectedOpt.text : 'Chưa chọn đáp án',
-        expectedDisplay: correctOpt ? correctOpt.text : '',
+        userDisplay: selectedOpt
+          ? stripUnderlineTags(selectedOpt.text)
+          : 'Chưa chọn đáp án',
+        expectedDisplay: correctOpt ? stripUnderlineTags(correctOpt.text) : '',
         note: question.explanation,
       });
       break;

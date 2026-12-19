@@ -93,6 +93,25 @@ interface InlineWordToken {
   blankIndex?: number;
 }
 
+function renderUnderlinedOptionText(text: string): React.ReactNode {
+  if (!/<u>/i.test(text)) return text;
+  const segments = text.split(/(<u>.*?<\/u>)/gi);
+  return segments.map((seg, idx) => {
+    const match = seg.match(/^<u>(.*?)<\/u>$/i);
+    if (match) {
+      return (
+        <span
+          key={idx}
+          className="underline decoration-2 decoration-sky-700 underline-offset-4 font-extrabold text-sky-900"
+        >
+          {match[1]}
+        </span>
+      );
+    }
+    return <React.Fragment key={idx}>{seg}</React.Fragment>;
+  });
+}
+
 function parseInlineLetterWords(expression: string): {
   words: InlineWordToken[][];
   totalBlanks: number;
@@ -600,7 +619,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   {OPTION_LETTERS[idx] ?? idx + 1}
                 </span>
                 <span className="flex-1 text-base sm:text-[19px] font-semibold leading-relaxed">
-                  {opt.text}
+                  {renderUnderlinedOptionText(opt.text)}
                 </span>
                 {isChecked && isCorrectOption && (
                   <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-emerald-800 shrink-0">

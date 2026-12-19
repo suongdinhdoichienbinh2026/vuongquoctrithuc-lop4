@@ -27,6 +27,7 @@ import {
   ViewerRole,
 } from '../utils/accessControl';
 import { LearningResourceCategory } from './learningResourceService';
+import { compareQuestionIdsNaturally } from '../utils/questionDisplayNormalizer';
 import { MockExamTimerConfig } from './progressService';
 import { useAuth } from './authContext';
 import {
@@ -440,7 +441,9 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
 
     const getQuestionsByExam = (examId: string): Question[] => {
       const explicitIds = cloudExamQuestionIdMap.get(examId);
-      const byTag = questions.filter((q) => q.examIds.includes(examId));
+      const byTag = questions
+        .filter((q) => q.examIds.includes(examId))
+        .sort((a, b) => compareQuestionIdsNaturally(a.id, b.id));
       if (!explicitIds || explicitIds.length === 0) return byTag;
 
       const seen = new Set<string>();
