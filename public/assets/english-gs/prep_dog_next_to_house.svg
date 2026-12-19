@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F0FDF4"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="316" height="216" rx="20" fill="url(#bg)" stroke="#E2E8F0" stroke-width="2.5"/>
+  <circle cx="288" cy="30" r="24" fill="#FFFFFF" opacity="0.45"/>
+  <circle cx="34" cy="194" r="18" fill="#FFFFFF" opacity="0.45"/>
+  <g filter="url(#sh)"><rect x="20" y="176" width="280" height="24" rx="10" fill="#86EFAC"/>
+      <polygon points="150,96 210,48 270,96" fill="#EF4444" stroke="#991B1B" stroke-width="3"/>
+      <rect x="162" y="96" width="96" height="84" fill="#FDE68A" stroke="#D97706" stroke-width="3"/>
+      <path d="M192,180 L192,134 A18,18 0 0,1 228,134 L228,180 Z" fill="#78350F"/>
+      <text x="108" y="168" text-anchor="middle" font-size="68">🐕</text></g>
+</svg>

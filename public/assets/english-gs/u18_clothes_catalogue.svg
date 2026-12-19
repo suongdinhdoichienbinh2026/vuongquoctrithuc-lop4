@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 280" width="500" height="280">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF1F2"/>
+      <stop offset="100%" stop-color="#FEFCE8"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="496" height="276" rx="20" fill="url(#bg)" stroke="#E2E8F0" stroke-width="2.5"/>
+  <circle cx="468" cy="30" r="24" fill="#FFFFFF" opacity="0.45"/>
+  <circle cx="34" cy="254" r="18" fill="#FFFFFF" opacity="0.45"/>
+  
+      <rect x="20" y="14" width="460" height="40" rx="12" fill="#EC4899"/>
+      <text x="250" y="40" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="20" font-weight="900" fill="#FFFFFF">✨ COOL CLOTHES FOR KIDS ✨</text>
+      <g filter="url(#sh)">
+        <rect x="22" y="68" width="144" height="194" rx="16" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2.5"/>
+        <text x="94" y="138" text-anchor="middle" font-size="58">👖</text>
+        <text x="94" y="176" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="17" font-weight="800" fill="#1E3A8A">Jeans</text>
+        <rect x="52" y="186" width="84" height="28" rx="14" fill="#2563EB"/>
+        <text x="94" y="205" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="16" font-weight="900" fill="#FFF">$20</text>
+        <text x="94" y="236" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12" font-weight="700" fill="#1D4ED8">Color: Blue only</text>
+        <circle cx="94" cy="250" r="7" fill="#2563EB"/>
+
+        <rect x="178" y="68" width="144" height="194" rx="16" fill="#FDF2F8" stroke="#EC4899" stroke-width="2.5"/>
+        <text x="250" y="138" text-anchor="middle" font-size="58">👕</text>
+        <text x="250" y="176" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="17" font-weight="800" fill="#9D174D">T-shirt</text>
+        <rect x="208" y="186" width="84" height="28" rx="14" fill="#DB2777"/>
+        <text x="250" y="205" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="16" font-weight="900" fill="#FFF">$10</text>
+        <text x="250" y="236" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#9D174D">Pink, Blue, Orange, Green</text>
+        <circle cx="220" cy="250" r="6" fill="#EC4899"/><circle cx="240" cy="250" r="6" fill="#3B82F6"/>
+        <circle cx="260" cy="250" r="6" fill="#F97316"/><circle cx="280" cy="250" r="6" fill="#22C55E"/>
+
+        <rect x="334" y="68" width="144" height="194" rx="16" fill="#ECFDF5" stroke="#10B981" stroke-width="2.5"/>
+        <text x="406" y="138" text-anchor="middle" font-size="58">🧢</text>
+        <text x="406" y="176" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="17" font-weight="800" fill="#065F46">Hat</text>
+        <rect x="364" y="186" width="84" height="28" rx="14" fill="#059669"/>
+        <text x="406" y="205" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="16" font-weight="900" fill="#FFF">$10</text>
+        <text x="406" y="236" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#065F46">White, Blue, Green</text>
+        <circle cx="386" cy="250" r="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+        <circle cx="406" cy="250" r="6" fill="#3B82F6"/><circle cx="426" cy="250" r="6" fill="#22C55E"/>
+      </g>
+    
+</svg>

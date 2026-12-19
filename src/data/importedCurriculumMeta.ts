@@ -1,4 +1,9 @@
 import { ExamMeta, LessonMeta, TopicMeta } from '../types/curriculum';
+import {
+  TIENG_ANH_GS_EXAMS,
+  TIENG_ANH_GS_LESSONS,
+  TIENG_ANH_GS_TOPICS,
+} from './questionBank/imported/tiengAnhGlobalSuccess';
 
 export const IMPORTED_TOPICS: TopicMeta[] = [
   // =========================================================================
@@ -271,6 +276,7 @@ export const IMPORTED_TOPICS: TopicMeta[] = [
     description:
       'Rèn luyện kỹ năng nghe tiếng Anh có file âm thanh chuẩn kèm 5 đề thi thử Học kì I (40 phút, thang điểm 10).',
   },
+  ...TIENG_ANH_GS_TOPICS,
 ];
 
 export const IMPORTED_LESSONS: LessonMeta[] = [
@@ -1282,6 +1288,7 @@ export const IMPORTED_LESSONS: LessonMeta[] = [
     summary: 'Chọn từ khác loại, trắc nghiệm ngữ pháp, đọc hiểu True/False và sắp xếp từ thành câu trong 5 đề thi thử.',
     estimatedMinutes: 25,
   },
+  ...TIENG_ANH_GS_LESSONS,
 ];
 
 // =========================================================================
@@ -1611,6 +1618,7 @@ export const IMPORTED_EXAMS: ExamMeta[] = [
   ...TOAN_PDF_EXAMS,
   ...TIENG_VIET_PDF_EXAMS,
   ...TIENG_ANH_HK1_EXAMS,
+  ...TIENG_ANH_GS_EXAMS,
   ...KHOA_HOC_PDF_EXAMS,
   ...LICH_SU_PDF_EXAMS,
   ...CONG_NGHE_PDF_EXAMS,

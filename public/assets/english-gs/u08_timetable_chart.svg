@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 260" width="560" height="260">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F0F9FF"/>
+      <stop offset="100%" stop-color="#FEFCE8"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="556" height="256" rx="20" fill="url(#bg)" stroke="#E2E8F0" stroke-width="2.5"/>
+  <circle cx="528" cy="30" r="24" fill="#FFFFFF" opacity="0.45"/>
+  <circle cx="34" cy="234" r="18" fill="#FFFFFF" opacity="0.45"/>
+  <rect x="16" y="16" width="528" height="36" rx="10" fill="#0284C7"/>
+      <text x="58" y="39" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="14" font-weight="800" fill="#FFF">Name</text><text x="148" y="39" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="13" font-weight="800" fill="#FFF">Monday</text><text x="234" y="39" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="13" font-weight="800" fill="#FFF">Tuesday</text><text x="320" y="39" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="13" font-weight="800" fill="#FFF">Wednesday</text><text x="406" y="39" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="13" font-weight="800" fill="#FFF">Thursday</text><text x="492" y="39" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="13" font-weight="800" fill="#FFF">Friday</text><rect x="16" y="60" width="84" height="54" rx="10" fill="#EC4899"/>
+        <text x="58" y="92" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="15" font-weight="800" fill="#FFF">Anna</text><rect x="106" y="60" width="80" height="54" rx="10" fill="#FCE7F3" stroke="#EC4899" stroke-width="1.5"/>
+          <text x="146" y="92" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Maths</text><rect x="192" y="60" width="80" height="54" rx="10" fill="#FCE7F3" stroke="#EC4899" stroke-width="1.5"/>
+          <text x="232" y="92" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">English</text><rect x="278" y="60" width="80" height="54" rx="10" fill="#FCE7F3" stroke="#EC4899" stroke-width="1.5"/>
+          <text x="318" y="92" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Art</text><rect x="364" y="60" width="80" height="54" rx="10" fill="#FCE7F3" stroke="#EC4899" stroke-width="1.5"/>
+          <text x="404" y="92" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">IT</text><rect x="450" y="60" width="80" height="54" rx="10" fill="#FCE7F3" stroke="#EC4899" stroke-width="1.5"/>
+          <text x="490" y="92" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">PE</text><rect x="16" y="122" width="84" height="54" rx="10" fill="#2563EB"/>
+        <text x="58" y="154" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="15" font-weight="800" fill="#FFF">Tom</text><rect x="106" y="122" width="80" height="54" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+          <text x="146" y="154" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Music</text><rect x="192" y="122" width="80" height="54" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+          <text x="232" y="154" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">English</text><rect x="278" y="122" width="80" height="54" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+          <text x="318" y="154" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">IT</text><rect x="364" y="122" width="80" height="54" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+          <text x="404" y="154" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Maths</text><rect x="450" y="122" width="80" height="54" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+          <text x="490" y="154" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Vietnamese</text><rect x="16" y="184" width="84" height="54" rx="10" fill="#059669"/>
+        <text x="58" y="216" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="15" font-weight="800" fill="#FFF">Jenny</text><rect x="106" y="184" width="80" height="54" rx="10" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+          <text x="146" y="216" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Music</text><rect x="192" y="184" width="80" height="54" rx="10" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+          <text x="232" y="216" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Science</text><rect x="278" y="184" width="80" height="54" rx="10" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+          <text x="318" y="216" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Music</text><rect x="364" y="184" width="80" height="54" rx="10" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+          <text x="404" y="216" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Maths</text><rect x="450" y="184" width="80" height="54" rx="10" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+          <text x="490" y="216" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">English</text>
+</svg>

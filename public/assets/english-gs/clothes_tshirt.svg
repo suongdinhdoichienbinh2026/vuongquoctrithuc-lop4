@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDF2F8"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="316" height="216" rx="20" fill="url(#bg)" stroke="#E2E8F0" stroke-width="2.5"/>
+  <circle cx="288" cy="30" r="24" fill="#FFFFFF" opacity="0.45"/>
+  <circle cx="34" cy="194" r="18" fill="#FFFFFF" opacity="0.45"/>
+  <g filter="url(#sh)"><path d="M122,48 L198,48 L234,82 L212,108 L196,94 L196,178 L124,178 L124,94 L108,108 L86,82 Z" fill="#14B8A6" stroke="#0F766E" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M142,48 Q160,68 178,48" fill="#E0F2FE" stroke="#0F766E" stroke-width="3"/>
+      <polygon points="160,96 165,110 180,110 168,119 172,133 160,124 148,133 152,119 140,110 155,110" fill="#FDE047"/></g>
+</svg>

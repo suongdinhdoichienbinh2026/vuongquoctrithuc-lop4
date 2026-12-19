@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F0FDF4"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="316" height="216" rx="20" fill="url(#bg)" stroke="#E2E8F0" stroke-width="2.5"/>
+  <circle cx="288" cy="30" r="24" fill="#FFFFFF" opacity="0.45"/>
+  <circle cx="34" cy="194" r="18" fill="#FFFFFF" opacity="0.45"/>
+  <g filter="url(#sh)"><rect x="96" y="106" width="128" height="82" rx="6" fill="#92400E"/>
+      <circle cx="160" cy="108" r="36" fill="#3B82F6" stroke="#1D4ED8" stroke-width="3"/>
+      <path d="M130,90 Q160,108 190,90" fill="none" stroke="#FDE047" stroke-width="8"/>
+      <path d="M126,118 Q160,136 194,118" fill="none" stroke="#EF4444" stroke-width="8"/>
+      <rect x="96" y="116" width="128" height="72" rx="6" fill="#F59E0B" stroke="#92400E" stroke-width="3"/>
+      <polygon points="96,116 74,98 112,98 124,116" fill="#FBBF24" stroke="#92400E" stroke-width="2.5"/>
+      <polygon points="224,116 246,98 208,98 196,116" fill="#FBBF24" stroke="#92400E" stroke-width="2.5"/></g>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#ECFDF5"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="316" height="216" rx="20" fill="url(#bg)" stroke="#E2E8F0" stroke-width="2.5"/>
+  <circle cx="288" cy="30" r="24" fill="#FFFFFF" opacity="0.45"/>
+  <circle cx="34" cy="194" r="18" fill="#FFFFFF" opacity="0.45"/>
+  
+    <rect x="64" y="28" width="9" height="170" rx="4" fill="#B45309"/>
+    <circle cx="68.5" cy="26" r="7" fill="#FBBF24"/>
+    <g filter="url(#sh)"><rect x="75" y="42" width="180" height="9.23" fill="#B22234"/><rect x="75" y="51.230000000000004" width="180" height="9.23" fill="#FFFFFF"/><rect x="75" y="60.46" width="180" height="9.23" fill="#B22234"/><rect x="75" y="69.69" width="180" height="9.23" fill="#FFFFFF"/><rect x="75" y="78.92" width="180" height="9.23" fill="#B22234"/><rect x="75" y="88.15" width="180" height="9.23" fill="#FFFFFF"/><rect x="75" y="97.38" width="180" height="9.23" fill="#B22234"/><rect x="75" y="106.61" width="180" height="9.23" fill="#FFFFFF"/><rect x="75" y="115.84" width="180" height="9.23" fill="#B22234"/><rect x="75" y="125.07000000000001" width="180" height="9.23" fill="#FFFFFF"/><rect x="75" y="134.3" width="180" height="9.23" fill="#B22234"/><rect x="75" y="143.53" width="180" height="9.23" fill="#FFFFFF"/><rect x="75" y="152.76" width="180" height="9.23" fill="#B22234"/><rect x="75" y="42" width="76" height="65" fill="#3C3B6E"/>
+      <text x="113" y="64" text-anchor="middle" font-size="13" fill="#FFFFFF">★ ★ ★</text>
+      <text x="113" y="80" text-anchor="middle" font-size="13" fill="#FFFFFF">★ ★ ★</text>
+      <text x="113" y="96" text-anchor="middle" font-size="13" fill="#FFFFFF">★ ★ ★</text></g>
+  
+</svg>
