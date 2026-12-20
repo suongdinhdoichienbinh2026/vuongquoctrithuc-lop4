@@ -1,0 +1,510 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+
+import { EXAMS, LESSONS, TOPICS } from '../src/data/curriculumMeta';
+import { ALL_QUESTIONS, QUESTION_MAP } from '../src/data/questionBank';
+import { SUBJECTS } from '../src/data/subjects';
+import {
+  ConvenientCalcQuestion,
+  DragDropQuestion,
+  EssayQuestion,
+  HintSteps,
+  MatchingPairsQuestion,
+  MultiPartChoiceQuestion,
+  MultipleChoiceQuestion,
+  SavedSession,
+  SentenceOrderQuestion,
+} from '../src/types/curriculum';
+import { buildDailyStudyPlan } from '../src/utils/dailyStudyPlan';
+import { gradeQuestion } from '../src/utils/gradingEngine';
+import { buildLearningReportFromSessions } from '../src/utils/learningReportBuilder';
+import {
+  hasInlineLetterBlanks,
+  normalizeInlineBlankExpression,
+  parsePromptDisplay,
+  shouldShowImageCaption,
+} from '../src/utils/questionDisplay';
+import {
+  getDueSrsQuestionIds,
+  isRecordDueForSrs,
+  recordSingleCheckIntoWrongBank,
+  SRS_INTERVAL_DAYS,
+  WrongQuestionBankMap,
+} from '../src/utils/wrongQuestionBank';
+
+const SAMPLE_HINTS: HintSteps = {
+  step1: 'Đọc kỹ yêu cầu đề bài và xác định dữ kiện chính.',
+  step2: 'Áp dụng quy tắc hoặc công thức đã học ở lớp 4.',
+  step3: 'Kiểm tra lại kết quả cuối cùng trước khi chốt đáp án.',
+};
+
+test('Grading Engine: evaluates multiple_choice, multi_part_choice, convenient_calc, sentence_order, matching_pairs, drag_drop, essay', () => {
+  const mcQ: MultipleChoiceQuestion = {
+    id: 'test_mc',
+    subjectId: 'toan',
+    topicId: 't1',
+    lessonId: 'l1',
+    examIds: [],
+    type: 'multiple_choice',
+    difficulty: 'co_ban',
+    points: 2,
+    prompt: '2 + 3 = ?',
+    options: [
+      { id: 'A', text: '4' },
+      { id: 'B', text: '5' },
+    ],
+    correctOptionId: 'B',
+    explanation: '2 cộng 3 bằng 5.',
+    hints: SAMPLE_HINTS,
+    rubricGuide: 'Chọn đáp án B.',
+  };
+  assert.equal(
+    gradeQuestion(mcQ, { kind: 'multiple_choice', selectedOptionId: 'B' }).status,
+    'correct',
+  );
+  assert.equal(
+    gradeQuestion(mcQ, { kind: 'multiple_choice', selectedOptionId: 'A' }).status,
+    'wrong',
+  );
+
+  const mpcQ: MultiPartChoiceQuestion = {
+    id: 'test_mpc',
+    subjectId: 'khoa_hoc',
+    topicId: 't1',
+    lessonId: 'l1',
+    examIds: [],
+    type: 'multi_part_choice',
+    difficulty: 'van_dung',
+    points: 2,
+    prompt: 'Chọn Đúng hoặc Sai:',
+    statements: [
+      {
+        id: 'p1',
+        label: 'a)',
+        text: 'Nước có thể tồn tại ở ba thể rắn, lỏng, khí.',
+        isTrue: true,
+        points: 1,
+        explanation: 'Nước có 3 thể: rắn, lỏng, khí.',
+      },
+      {
+        id: 'p2',
+        label: 'b)',
+        text: 'Không khí chỉ có duy nhất khí ni-tơ.',
+        isTrue: false,
+        points: 1,
+        explanation: 'Không khí gồm nhiều khí như ni-tơ, ô-xi, các-bô-níc...',
+      },
+    ],
+    hints: SAMPLE_HINTS,
+    rubricGuide: 'Đúng cả 2 ý.',
+  };
+  assert.equal(
+    gradeQuestion(mpcQ, {
+      kind: 'multi_part_choice',
+      selections: { p1: true, p2: false },
+    }).status,
+    'correct',
+  );
+  assert.equal(
+    gradeQuestion(mpcQ, {
+      kind: 'multi_part_choice',
+      selections: { p1: true, p2: true },
+    }).status,
+    'partial',
+  );
+
+  const calcQ: ConvenientCalcQuestion = {
+    id: 'test_calc',
+    subjectId: 'toan',
+    topicId: 't1',
+    lessonId: 'l1',
+    examIds: [],
+    type: 'convenient_calc',
+    difficulty: 'van_dung',
+    points: 2,
+    prompt: 'Tính bằng cách thuận tiện nhất: 25 × 7 × 4',
+    expression: '25 × 7 × 4',
+    steps: [
+      {
+        id: 's1',
+        label: 'Bước 1',
+        placeholder: 'Nhóm số tròn trăm',
+        displayAnswer: '(25 × 4) × 7',
+        acceptedAnswers: ['(25 x 4) x 7', '(25 × 4) × 7', '25 × 4 × 7'],
+        points: 1,
+      },
+      {
+        id: 's2',
+        label: 'Bước 2',
+        placeholder: 'Kết quả cuối cùng',
+        displayAnswer: '700',
+        acceptedAnswers: ['100 × 7 = 700', '700'],
+        points: 1,
+      },
+    ],
+    hints: SAMPLE_HINTS,
+    rubricGuide: 'Nhóm 25 × 4 = 100 rồi nhân 7 = 700.',
+  };
+  const calcRes = gradeQuestion(calcQ, {
+    kind: 'convenient_calc',
+    stepValues: { s1: '(25 × 4) × 7', s2: '700' },
+    freeText: '(25 × 4) × 7 = 100 × 7 = 700',
+  });
+  assert.equal(calcRes.status, 'correct');
+
+  const soQ: SentenceOrderQuestion = {
+    id: 'test_so',
+    subjectId: 'tieng_anh',
+    topicId: 't1',
+    lessonId: 'l1',
+    examIds: [],
+    type: 'sentence_order',
+    difficulty: 'co_ban',
+    points: 1,
+    prompt: 'Reorder the words:',
+    words: ['is', 'My', 'name', 'Nam', '.'],
+    correctSentence: 'My name is Nam.',
+    hints: SAMPLE_HINTS,
+    rubricGuide: 'My name is Nam.',
+  };
+  assert.equal(
+    gradeQuestion(soQ, {
+      kind: 'sentence_order',
+      selectedIndices: [1, 2, 0, 3, 4],
+    }).status,
+    'correct',
+  );
+
+  const mpQ: MatchingPairsQuestion = {
+    id: 'test_mp',
+    subjectId: 'tieng_anh',
+    topicId: 't1',
+    lessonId: 'l1',
+    examIds: [],
+    type: 'matching_pairs',
+    difficulty: 'co_ban',
+    points: 2,
+    prompt: 'Match pairs:',
+    pairs: [
+      { id: 'a', leftText: 'Cat', rightText: 'Con mèo' },
+      { id: 'b', leftText: 'Dog', rightText: 'Con chó' },
+    ],
+    hints: SAMPLE_HINTS,
+    rubricGuide: 'Cat - Con mèo, Dog - Con chó.',
+  };
+  assert.equal(
+    gradeQuestion(mpQ, {
+      kind: 'matching_pairs',
+      matches: { a: 'a', b: 'b' },
+    }).status,
+    'correct',
+  );
+
+  const ddQ: DragDropQuestion = {
+    id: 'test_dd',
+    subjectId: 'tieng_viet',
+    topicId: 't1',
+    lessonId: 'l1',
+    examIds: [],
+    type: 'drag_drop',
+    difficulty: 'co_ban',
+    points: 2,
+    prompt: 'Phân loại từ:',
+    instruction: 'Kéo từ vào nhóm phù hợp.',
+    items: [
+      { id: 'i1', label: 'chăm chỉ' },
+      { id: 'i2', label: 'lười biếng' },
+    ],
+    zones: [
+      {
+        id: 'z1',
+        label: 'Đức tính tốt',
+        acceptedItemIds: ['i1'],
+        pointsPerItem: 2,
+      },
+    ],
+    hints: SAMPLE_HINTS,
+    rubricGuide: 'Đặt chăm chỉ vào ô Đức tính tốt.',
+  };
+  assert.equal(
+    gradeQuestion(ddQ, {
+      kind: 'drag_drop',
+      placements: { i1: 'z1' },
+    }).status,
+    'correct',
+  );
+
+  const essayQ: EssayQuestion = {
+    id: 'test_essay',
+    subjectId: 'tieng_viet',
+    topicId: 't1',
+    lessonId: 'l1',
+    examIds: [],
+    type: 'essay',
+    difficulty: 'van_dung',
+    points: 3,
+    prompt: 'Viết đoạn văn tả cây bàng.',
+    minWords: 15,
+    placeholder: 'Viết đoạn văn của em...',
+    criteria: [
+      {
+        id: 'c1',
+        label: 'Giới thiệu cây',
+        points: 1.5,
+        keywords: ['cây bàng', 'sân trường'],
+        minMatches: 1,
+        sampleDetail: 'Cây bàng ở sân trường em rất cao lớn.',
+      },
+      {
+        id: 'c2',
+        label: 'Miêu tả tán lá',
+        points: 1.5,
+        keywords: ['tán lá', 'xanh mát'],
+        minMatches: 1,
+        sampleDetail: 'Tán lá xòe rộng xanh mát che bóng cho chúng em.',
+      },
+    ],
+    modelAnswer: 'Cây bàng ở sân trường em rất cao lớn với tán lá xanh mát.',
+    hints: SAMPLE_HINTS,
+    rubricGuide: 'Đủ ý giới thiệu và tả tán lá.',
+  };
+  const essayRes = gradeQuestion(essayQ, {
+    kind: 'essay',
+    text: 'Cây bàng ở giữa sân trường em rất cao lớn, tán lá xanh mát tỏa bóng che nắng cho chúng em vui chơi mỗi giờ ra chơi.',
+  });
+  assert.equal(essayRes.status, 'correct');
+});
+
+test('SRS Spaced Repetition: progresses 0 -> 1 -> 2 -> 3 -> 4 days and resets on mistake', () => {
+  assert.deepEqual([...SRS_INTERVAL_DAYS], [0, 1, 3, 7, 14]);
+  const sampleQ = ALL_QUESTIONS[0];
+  assert.ok(sampleQ, 'ALL_QUESTIONS must be non-empty');
+
+  const wrongGrade = {
+    questionId: sampleQ.id,
+    earnedPoints: 0,
+    maxPoints: sampleQ.points,
+    status: 'wrong' as const,
+    items: [],
+    summaryFeedback: 'Sai',
+  };
+  const correctGrade = {
+    questionId: sampleQ.id,
+    earnedPoints: sampleQ.points,
+    maxPoints: sampleQ.points,
+    status: 'correct' as const,
+    items: [],
+    summaryFeedback: 'Đúng',
+  };
+
+  let bank: WrongQuestionBankMap = {};
+  bank = recordSingleCheckIntoWrongBank(bank, 's1', 'Bài 1', sampleQ, wrongGrade);
+  assert.equal(bank[sampleQ.id].status, 'needs_review');
+  assert.equal(bank[sampleQ.id].srsLevel, 0);
+  assert.equal(isRecordDueForSrs(bank[sampleQ.id], Date.now()), true);
+
+  // Correct on review #1 -> level 1 (+1 day)
+  bank = recordSingleCheckIntoWrongBank(bank, 's2', 'Ôn 1', sampleQ, correctGrade);
+  assert.equal(bank[sampleQ.id].status, 'mastered');
+  assert.equal(bank[sampleQ.id].srsLevel, 1);
+  assert.equal(isRecordDueForSrs(bank[sampleQ.id], Date.now()), false);
+  assert.equal(
+    isRecordDueForSrs(bank[sampleQ.id], Date.now() + 2 * 24 * 60 * 60 * 1000),
+    true,
+  );
+
+  // Advance levels 2 -> 3 -> 4 (long-term mastery)
+  bank = recordSingleCheckIntoWrongBank(bank, 's3', 'Ôn 2', sampleQ, correctGrade);
+  assert.equal(bank[sampleQ.id].srsLevel, 2);
+  bank = recordSingleCheckIntoWrongBank(bank, 's4', 'Ôn 3', sampleQ, correctGrade);
+  assert.equal(bank[sampleQ.id].srsLevel, 3);
+  bank = recordSingleCheckIntoWrongBank(bank, 's5', 'Ôn 4', sampleQ, correctGrade);
+  assert.equal(bank[sampleQ.id].srsLevel, 4);
+  assert.equal(
+    isRecordDueForSrs(bank[sampleQ.id], Date.now() + 30 * 24 * 60 * 60 * 1000),
+    false,
+  );
+
+  // Mistake resets back to 0 and immediately due
+  bank = recordSingleCheckIntoWrongBank(bank, 's6', 'Kiểm tra lại', sampleQ, wrongGrade);
+  assert.equal(bank[sampleQ.id].status, 'needs_review');
+  assert.equal(bank[sampleQ.id].srsLevel, 0);
+  const dueIds = getDueSrsQuestionIds(bank, QUESTION_MAP);
+  assert.ok(dueIds.includes(sampleQ.id));
+});
+
+test('Daily Smart Study Plan & Learning Report Builder produce valid plans and reports', () => {
+  const sampleQ = ALL_QUESTIONS[0];
+  const nowMs = Date.now();
+  const wrongBank: WrongQuestionBankMap = {
+    [sampleQ.id]: {
+      questionId: sampleQ.id,
+      subjectId: sampleQ.subjectId,
+      topicId: sampleQ.topicId,
+      lessonId: sampleQ.lessonId,
+      wrongCount: 1,
+      correctCount: 0,
+      status: 'needs_review',
+      srsLevel: 0,
+      nextReviewAtIso: new Date(nowMs - 1000).toISOString(),
+      firstWrongAtIso: new Date(nowMs - 3600_000).toISOString(),
+      lastWrongAtIso: new Date(nowMs - 3600_000).toISOString(),
+      lastSourceTitle: 'Luyện tập',
+      lastEarnedPoints: 0,
+      maxPoints: sampleQ.points,
+      lastStatus: 'wrong',
+    },
+  };
+
+  const mockSessions: SavedSession[] = [
+    {
+      sessionId: 'sess_1',
+      mode: 'lesson',
+      studyMode: 'practice',
+      subjectId: 'toan',
+      targetId: LESSONS[0].id,
+      targetTitle: LESSONS[0].title,
+      questionIds: [sampleQ.id],
+      shuffleOptions: false,
+      optionOrderMap: {},
+      answers: {},
+      checkedMap: {},
+      hintLevels: {},
+      currentIndex: 0,
+      elapsedSeconds: 420,
+      status: 'completed',
+      score: 9,
+      maxScore: 10,
+      accuracyPercent: 90,
+      wrongQuestionIds: [],
+      createdAtIso: new Date(nowMs - 86_400_000).toISOString(),
+      updatedAtIso: new Date(nowMs - 3600_000).toISOString(),
+    },
+  ];
+
+  const plan = buildDailyStudyPlan({
+    sessions: mockSessions,
+    wrongBank,
+    subjects: SUBJECTS,
+    topics: TOPICS,
+    lessons: LESSONS,
+    questionMap: QUESTION_MAP,
+    nowMs,
+  });
+  assert.ok(plan.tasks.length >= 1 && plan.tasks.length <= 3);
+  assert.equal(plan.tasks[0].kind, 'srs_review');
+  assert.equal(plan.dueSrsCount, 1);
+
+  const report = buildLearningReportFromSessions({
+    studentName: 'Nguyễn Minh An',
+    className: '4A',
+    email: 'an@example.com',
+    sessions: mockSessions,
+    wrongBank,
+    level: 3,
+    totalXp: 450,
+    studyDays: 5,
+    nowMs,
+  });
+  assert.equal(report.totalCompletedAttempts, 1);
+  assert.equal(report.overallAvgPercent, 90);
+  assert.equal(report.weeklyMinutes, 7);
+  assert.equal(report.srsDueCount, 1);
+  assert.equal(report.subjectRows.length, SUBJECTS.length);
+  assert.ok(report.teacherRemark.includes('Nguyễn Minh An'));
+  assert.equal(report.parentActionTips.length, 3);
+});
+
+test('Question Display utilities parse headers, handle blanks, and prevent English caption leaks', () => {
+  assert.equal(hasInlineLetterBlanks('F __ I R Y'), true);
+  assert.equal(hasInlineLetterBlanks('SH _ _ P'), true);
+  assert.equal(hasInlineLetterBlanks('Normal sentence'), false);
+  assert.equal(normalizeInlineBlankExpression('SH _ _ P'), 'SH____P');
+
+  const parsed = parsePromptDisplay('Unit 10 — Phonetics Ex 1 (2/10): Choose the odd one out.');
+  assert.equal(parsed.sectionTag, 'Unit 10 · Phonetics Ex 1 (2/10)');
+  assert.equal(parsed.cleanPrompt, 'Choose the odd one out.');
+
+  const engVocabQ = {
+    ...(ALL_QUESTIONS.find((q) => q.subjectId === 'tieng_anh') ?? ALL_QUESTIONS[0]),
+    subjectId: 'tieng_anh' as const,
+    imageUrl: '/assets/english/apple.png',
+    imageCaption: 'Quả táo (Apple)',
+  };
+  assert.equal(shouldShowImageCaption(engVocabQ, false), false);
+  assert.equal(shouldShowImageCaption(engVocabQ, true), true);
+});
+
+test('Curriculum & Asset Integrity across all 7 subjects (0 duplicates, 0 orphans, 0 missing images, HK1+HK2 synced)', () => {
+  const seenIds = new Set<string>();
+  const topicIds = new Set(TOPICS.map((t) => t.id));
+  const lessonIds = new Set(LESSONS.map((l) => l.id));
+  const examIds = new Set(EXAMS.map((e) => e.id));
+
+  const missingAssets: string[] = [];
+  const rootDir = process.cwd();
+
+  const checkLocalAsset = (url?: string) => {
+    if (!url || /^https?:\/\//i.test(url) || url.startsWith('data:')) return;
+    const cleanUrl = url.split('?')[0].replace(/^\/+/, '');
+    const candidateA = path.join(rootDir, cleanUrl);
+    const candidateB = path.join(rootDir, 'public', cleanUrl);
+    if (!fs.existsSync(candidateA) && !fs.existsSync(candidateB)) {
+      missingAssets.push(url);
+    }
+  };
+
+  for (const q of ALL_QUESTIONS) {
+    assert.ok(!seenIds.has(q.id), `Duplicate question ID found: ${q.id}`);
+    seenIds.add(q.id);
+
+    assert.ok(topicIds.has(q.topicId), `Orphan topicId "${q.topicId}" on question ${q.id}`);
+    assert.ok(lessonIds.has(q.lessonId), `Orphan lessonId "${q.lessonId}" on question ${q.id}`);
+    for (const exId of q.examIds ?? []) {
+      assert.ok(examIds.has(exId), `Orphan examId "${exId}" on question ${q.id}`);
+    }
+
+    assert.ok(
+      Boolean(q.hints?.step1?.trim() && q.hints?.step2?.trim() && q.hints?.step3?.trim()),
+      `Question ${q.id} must have complete 3-step hints (step1, step2, step3)`,
+    );
+    assert.ok(
+      typeof q.rubricGuide === 'string' && q.rubricGuide.trim().length > 0,
+      `Question ${q.id} must have rubricGuide`,
+    );
+
+    checkLocalAsset(q.imageUrl);
+    if (q.type === 'multiple_choice') {
+      for (const opt of q.options) checkLocalAsset(opt.imageUrl);
+    } else if (q.type === 'matching_pairs') {
+      for (const p of q.pairs) {
+        checkLocalAsset(p.leftImageUrl);
+        checkLocalAsset(p.rightImageUrl);
+      }
+    }
+  }
+
+  assert.deepEqual(
+    missingAssets,
+    [],
+    `Found missing local image assets: ${missingAssets.slice(0, 10).join(', ')}`,
+  );
+
+  // Verify every subject has HK1 and HK2 coverage
+  for (const sub of SUBJECTS) {
+    const subLessons = LESSONS.filter((l) => l.subjectId === sub.id);
+    const subTopics = TOPICS.filter((t) => t.subjectId === sub.id);
+    const subExams = EXAMS.filter((e) => e.subjectId === sub.id);
+    const semesters = new Set([
+      ...subLessons.map((l) => l.semester).filter(Boolean),
+      ...subTopics.map((t) => t.semester).filter(Boolean),
+      ...subExams.map((e) => e.semester).filter(Boolean),
+    ]);
+    assert.ok(
+      semesters.has('hk1') && semesters.has('hk2'),
+      `Subject ${sub.id} must have both hk1 and hk2 semester coverage (found: ${[...semesters].join(', ')})`,
+    );
+  }
+});

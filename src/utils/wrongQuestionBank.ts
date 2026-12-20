@@ -12,6 +12,8 @@ export const WRONG_BANK_META_KEY = 'vqtt_wrong_bank_meta_v1';
 
 export type WrongQuestionStatus = 'needs_review' | 'mastered';
 
+export const SRS_INTERVAL_DAYS = [0, 1, 3, 7, 14] as const;
+
 export interface WrongQuestionRecord {
   questionId: string;
   subjectId: SubjectId;
@@ -23,6 +25,11 @@ export interface WrongQuestionRecord {
   firstWrongAtIso: string;
   lastWrongAtIso: string;
   lastMasteredAtIso?: string;
+  /** Spaced Repetition stage: 0 = review now, 1 = +1d, 2 = +3d, 3 = +7d, 4 = +14d / long-term */
+  srsLevel?: number;
+  /** ISO timestamp when this question next comes due for spaced review */
+  nextReviewAtIso?: string;
+  lastReviewedAtIso?: string;
   lastSourceTitle: string;
   lastEarnedPoints: number;
   maxPoints: number;
@@ -46,6 +53,7 @@ export interface WrongBankUpdateSummary {
 export interface WrongBankSubjectStats {
   pending: number;
   mastered: number;
+  dueNow: number;
   total: number;
 }
 
@@ -53,7 +61,79 @@ export interface WrongBankStats {
   totalRecords: number;
   pendingCount: number;
   masteredCount: number;
+  dueNowCount: number;
   bySubject: Record<string, WrongBankSubjectStats>;
+}
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export function computeNextReviewIso(fromIso: string, srsLevel: number): string {
+  const safeLevel = Math.max(0, Math.min(SRS_INTERVAL_DAYS.length - 1, Math.round(srsLevel)));
+  const days = SRS_INTERVAL_DAYS[safeLevel];
+  const baseMs = Date.parse(fromIso);
+  const safeBase = Number.isFinite(baseMs) ? baseMs : Date.now();
+  return new Date(safeBase + days * MS_PER_DAY).toISOString();
+}
+
+/**
+ * Returns true if the record should be reviewed now under Spaced Repetition (1-3-7-14 days).
+ * - Any `needs_review` question is immediately due.
+ * - A `mastered` question with srsLevel < 4 comes due again once `nextReviewAtIso <= now`.
+ */
+export function isRecordDueForSrs(rec: WrongQuestionRecord, nowMs = Date.now()): boolean {
+  if (rec.status === 'needs_review') return true;
+  const level = rec.srsLevel ?? 1;
+  if (level >= SRS_INTERVAL_DAYS.length - 1) return false;
+  if (!rec.nextReviewAtIso) return false;
+  const dueMs = Date.parse(rec.nextReviewAtIso);
+  return Number.isFinite(dueMs) && dueMs <= nowMs;
+}
+
+export function formatSrsScheduleLabel(rec: WrongQuestionRecord, nowMs = Date.now()): string {
+  if (rec.status === 'needs_review') {
+    return 'Cần ôn ngay hôm nay';
+  }
+  const level = rec.srsLevel ?? 1;
+  if (level >= SRS_INTERVAL_DAYS.length - 1) {
+    return 'Đã ghi nhớ bền vững (Mốc 14 ngày)';
+  }
+  const intervalDays = SRS_INTERVAL_DAYS[level] ?? 1;
+  if (isRecordDueForSrs(rec, nowMs)) {
+    return `Đến hạn nhắc lại (Mốc ${intervalDays} ngày)`;
+  }
+  if (rec.nextReviewAtIso) {
+    const dueMs = Date.parse(rec.nextReviewAtIso);
+    if (Number.isFinite(dueMs)) {
+      const remainingDays = Math.max(1, Math.ceil((dueMs - nowMs) / MS_PER_DAY));
+      return `Nhắc lại sau ${remainingDays} ngày (Mốc ${intervalDays} ngày)`;
+    }
+  }
+  return `Mốc ôn ${intervalDays} ngày`;
+}
+
+export function getDueSrsQuestionIds(
+  bank: WrongQuestionBankMap,
+  questionMap: Record<string, Question>,
+  options?: { subjectId?: SubjectId; limit?: number; nowMs?: number },
+): string[] {
+  const nowMs = options?.nowMs ?? Date.now();
+  const limit = options?.limit ?? 50;
+  return Object.values(bank)
+    .filter((rec) => {
+      const liveQ = questionMap[rec.questionId];
+      if (!liveQ) return false;
+      if (options?.subjectId && liveQ.subjectId !== options.subjectId) return false;
+      return isRecordDueForSrs(rec, nowMs);
+    })
+    .sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'needs_review' ? -1 : 1;
+      if (b.wrongCount !== a.wrongCount) return b.wrongCount - a.wrongCount;
+      const aDue = a.nextReviewAtIso ? Date.parse(a.nextReviewAtIso) : 0;
+      const bDue = b.nextReviewAtIso ? Date.parse(b.nextReviewAtIso) : 0;
+      return aDue - bDue;
+    })
+    .slice(0, limit)
+    .map((r) => r.questionId);
 }
 
 export interface WrongQuestionEntry {
@@ -316,6 +396,9 @@ export function recordSingleCheckIntoWrongBank(
           lessonId: question.lessonId,
           wrongCount: alreadyRecordedThisSession ? prev.wrongCount : prev.wrongCount + 1,
           status: 'needs_review',
+          srsLevel: 0,
+          nextReviewAtIso: nowIso,
+          lastReviewedAtIso: nowIso,
           lastWrongAtIso: nowIso,
           lastSourceTitle: sourceTitle,
           lastEarnedPoints: grade.earnedPoints,
@@ -331,6 +414,9 @@ export function recordSingleCheckIntoWrongBank(
           wrongCount: 1,
           correctCount: 0,
           status: 'needs_review',
+          srsLevel: 0,
+          nextReviewAtIso: nowIso,
+          lastReviewedAtIso: nowIso,
           firstWrongAtIso: nowIso,
           lastWrongAtIso: nowIso,
           lastSourceTitle: sourceTitle,
@@ -345,9 +431,17 @@ export function recordSingleCheckIntoWrongBank(
     return nextBank;
   }
 
-  // If answered correctly and it already exists in the bank, mark it mastered!
+  // If answered correctly and it already exists in the bank, advance SRS interval (1 -> 3 -> 7 -> 14 days)!
   if (prev) {
     const alreadyRecordedThisSession = prev.lastRecordedSessionId === sessionId;
+    const prevLevel = prev.srsLevel ?? (prev.status === 'mastered' ? 1 : 0);
+    const nextLevel = alreadyRecordedThisSession
+      ? Math.max(1, prevLevel)
+      : Math.min(SRS_INTERVAL_DAYS.length - 1, prevLevel + 1);
+    const nextReviewAtIso =
+      nextLevel >= SRS_INTERVAL_DAYS.length - 1
+        ? undefined
+        : computeNextReviewIso(nowIso, nextLevel);
     const nextRecord: WrongQuestionRecord = {
       ...prev,
       subjectId: question.subjectId,
@@ -355,6 +449,9 @@ export function recordSingleCheckIntoWrongBank(
       lessonId: question.lessonId,
       correctCount: alreadyRecordedThisSession ? prev.correctCount : prev.correctCount + 1,
       status: 'mastered',
+      srsLevel: nextLevel,
+      nextReviewAtIso,
+      lastReviewedAtIso: nowIso,
       lastMasteredAtIso: nowIso,
       lastEarnedPoints: grade.earnedPoints,
       maxPoints: grade.maxPoints,
@@ -407,6 +504,9 @@ export function recordSessionIntoWrongBank(
             lessonId: q.lessonId,
             wrongCount: alreadyRecordedThisSession ? prev.wrongCount : prev.wrongCount + 1,
             status: 'needs_review',
+            srsLevel: 0,
+            nextReviewAtIso: nowIso,
+            lastReviewedAtIso: nowIso,
             lastWrongAtIso: nowIso,
             lastSourceTitle: session.targetTitle,
             lastEarnedPoints: grade.earnedPoints,
@@ -422,6 +522,9 @@ export function recordSessionIntoWrongBank(
             wrongCount: 1,
             correctCount: 0,
             status: 'needs_review',
+            srsLevel: 0,
+            nextReviewAtIso: nowIso,
+            lastReviewedAtIso: nowIso,
             firstWrongAtIso: nowIso,
             lastWrongAtIso: nowIso,
             lastSourceTitle: session.targetTitle,
@@ -437,6 +540,14 @@ export function recordSessionIntoWrongBank(
       ) {
         newlyMasteredCount += 1;
       }
+      const prevLevel = prev.srsLevel ?? (prev.status === 'mastered' ? 1 : 0);
+      const nextLevel = alreadyRecordedThisSession
+        ? Math.max(1, prevLevel)
+        : Math.min(SRS_INTERVAL_DAYS.length - 1, prevLevel + 1);
+      const nextReviewAtIso =
+        nextLevel >= SRS_INTERVAL_DAYS.length - 1
+          ? undefined
+          : computeNextReviewIso(nowIso, nextLevel);
       nextBank[qId] = {
         ...prev,
         subjectId: q.subjectId,
@@ -444,6 +555,9 @@ export function recordSessionIntoWrongBank(
         lessonId: q.lessonId,
         correctCount: alreadyRecordedThisSession ? prev.correctCount : prev.correctCount + 1,
         status: 'mastered',
+        srsLevel: nextLevel,
+        nextReviewAtIso,
+        lastReviewedAtIso: nowIso,
         lastMasteredAtIso: nowIso,
         lastEarnedPoints: grade.earnedPoints,
         maxPoints: grade.maxPoints,
@@ -530,17 +644,19 @@ export function clearMasteredInWrongBank(
 export function getWrongBankStats(
   bank: WrongQuestionBankMap,
   questionMap: Record<string, Question>,
+  nowMs = Date.now(),
 ): WrongBankStats {
   const bySubject: Record<string, WrongBankSubjectStats> = {};
   let pendingCount = 0;
   let masteredCount = 0;
+  let dueNowCount = 0;
 
   for (const rec of Object.values(bank)) {
     const liveQ = questionMap[rec.questionId];
     if (!liveQ) continue;
     const subjId = liveQ.subjectId;
     if (!bySubject[subjId]) {
-      bySubject[subjId] = { pending: 0, mastered: 0, total: 0 };
+      bySubject[subjId] = { pending: 0, mastered: 0, dueNow: 0, total: 0 };
     }
     bySubject[subjId].total += 1;
     if (rec.status === 'needs_review') {
@@ -550,12 +666,17 @@ export function getWrongBankStats(
       masteredCount += 1;
       bySubject[subjId].mastered += 1;
     }
+    if (isRecordDueForSrs(rec, nowMs)) {
+      dueNowCount += 1;
+      bySubject[subjId].dueNow += 1;
+    }
   }
 
   return {
     totalRecords: pendingCount + masteredCount,
     pendingCount,
     masteredCount,
+    dueNowCount,
     bySubject,
   };
 }
@@ -563,10 +684,11 @@ export function getWrongBankStats(
 export function groupWrongQuestionsByTopicAndLesson(
   bank: WrongQuestionBankMap,
   subjectId: SubjectId,
-  statusFilter: 'needs_review' | 'mastered' | 'all',
+  statusFilter: 'due_srs' | 'needs_review' | 'mastered' | 'all',
   topics: TopicMeta[],
   lessons: LessonMeta[],
   questionMap: Record<string, Question>,
+  nowMs = Date.now(),
 ): WrongTopicGroup[] {
   const topicMap = new Map(topics.map((t) => [t.id, t]));
   const lessonMap = new Map(lessons.map((l) => [l.id, l]));
@@ -584,7 +706,11 @@ export function groupWrongQuestionsByTopicAndLesson(
   for (const rec of Object.values(bank)) {
     const q = questionMap[rec.questionId];
     if (!q || q.subjectId !== subjectId) continue;
-    if (statusFilter !== 'all' && rec.status !== statusFilter) continue;
+    if (statusFilter === 'due_srs') {
+      if (!isRecordDueForSrs(rec, nowMs)) continue;
+    } else if (statusFilter !== 'all' && rec.status !== statusFilter) {
+      continue;
+    }
 
     const topicMeta = topicMap.get(q.topicId);
     const lessonMeta = lessonMap.get(q.lessonId);

@@ -1,8 +1,80 @@
-import { ExamMeta, LessonMeta, TopicMeta } from '../types/curriculum';
+import { ExamMeta, LessonMeta, SemesterId, TopicMeta } from '../types/curriculum';
 import { IMPORTED_EXAMS, IMPORTED_LESSONS, IMPORTED_TOPICS } from './importedCurriculumMeta';
+import {
+  GRADE4_HK2_EXAMS,
+  GRADE4_HK2_LESSONS,
+  GRADE4_HK2_TOPICS,
+} from './questionBank/grade4Hk2Expansion';
 
-export const TOPICS: TopicMeta[] = [...IMPORTED_TOPICS];
+const HK2_TOPIC_IDS = new Set<string>([
+  'toan_hk2_cd8',
+  'toan_hk2_cd9',
+  'toan_hk2_cd10',
+  'toan_hk2_cd11',
+  'tv_hk2_cd4',
+  'tv_hk2_cd5',
+  'kh_sgk_cd4',
+  'kh_sgk_cd5',
+  'kh_sgk_cd6',
+  'lsdl_sgk_cd4',
+  'lsdl_sgk_cd5',
+  'lsdl_sgk_cd6',
+  'cn_sgk_p2',
+  'vio_cd3',
+  'vio_cd4',
+]);
 
-export const LESSONS: LessonMeta[] = [...IMPORTED_LESSONS];
+function resolveTopicSemester(topic: TopicMeta): SemesterId {
+  if (topic.semester) return topic.semester;
+  return HK2_TOPIC_IDS.has(topic.id) ? 'hk2' : 'hk1';
+}
 
-export const EXAMS: ExamMeta[] = [...IMPORTED_EXAMS];
+function resolveExamSemester(exam: ExamMeta): SemesterId {
+  if (exam.semester) return exam.semester;
+  if (exam.id.includes('_hk2_')) return 'hk2';
+  // Lịch sử & Địa lí: Bài 15–27 belong to HK2 (Miền Trung, Tây Nguyên, Nam Bộ)
+  const lsdlLessonMatch = /^lsdl_nh_b(\d+)$/.exec(exam.id);
+  if (lsdlLessonMatch) {
+    return Number(lsdlLessonMatch[1]) >= 15 ? 'hk2' : 'hk1';
+  }
+  // Công nghệ: Đề 06–10 & Bài 7–12 (Phần Hai: Thủ công kĩ thuật) belong to HK2
+  const cnPdfMatch = /^cn_pdf_de(\d+)$/.exec(exam.id);
+  if (cnPdfMatch) {
+    return Number(cnPdfMatch[1]) >= 6 ? 'hk2' : 'hk1';
+  }
+  const cnNhMatch = /^cn_nh_de(\d+)$/.exec(exam.id);
+  if (cnNhMatch) {
+    return Number(cnNhMatch[1]) >= 7 ? 'hk2' : 'hk1';
+  }
+  // Toán Violympic: Đề 05–08 nâng cao & tổng ôn HK2
+  const vioV7Match = /^vio_v7_de(\d+)$/.exec(exam.id);
+  if (vioV7Match) {
+    return Number(vioV7Match[1]) >= 5 ? 'hk2' : 'hk1';
+  }
+  return 'hk1';
+}
+
+const RAW_TOPICS: TopicMeta[] = [...IMPORTED_TOPICS, ...GRADE4_HK2_TOPICS];
+
+export const TOPICS: TopicMeta[] = RAW_TOPICS.map((topic) => ({
+  ...topic,
+  semester: resolveTopicSemester(topic),
+}));
+
+const TOPIC_SEMESTER_BY_ID: Record<string, SemesterId> = TOPICS.reduce(
+  (acc, topic) => {
+    if (topic.semester) acc[topic.id] = topic.semester;
+    return acc;
+  },
+  {} as Record<string, SemesterId>,
+);
+
+export const LESSONS: LessonMeta[] = [...IMPORTED_LESSONS, ...GRADE4_HK2_LESSONS].map((lesson) => ({
+  ...lesson,
+  semester: lesson.semester ?? TOPIC_SEMESTER_BY_ID[lesson.topicId] ?? 'hk1',
+}));
+
+export const EXAMS: ExamMeta[] = [...IMPORTED_EXAMS, ...GRADE4_HK2_EXAMS].map((exam) => ({
+  ...exam,
+  semester: resolveExamSemester(exam),
+}));

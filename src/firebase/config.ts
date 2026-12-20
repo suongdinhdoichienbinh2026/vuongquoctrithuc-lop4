@@ -16,6 +16,9 @@ import { trackFirestoreQuotaExceeded, trackFirestoreRead } from './quotaMonitor'
 export const OWNER_EMAIL = 'suongdinh1502@gmail.com';
 
 const app = initializeApp(firebaseConfig);
+const FIRESTORE_DATABASE_ID =
+  (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId ||
+  'ai-studio-a3cefcb0-264a-4a87-9b4a-74ed7738939d';
 
 function createCachedFirestore(): Firestore {
   try {
@@ -26,10 +29,10 @@ function createCachedFirestore(): Firestore {
           tabManager: persistentMultipleTabManager(),
         }),
       },
-      firebaseConfig.firestoreDatabaseId,
+      FIRESTORE_DATABASE_ID,
     );
   } catch {
-    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    return getFirestore(app, FIRESTORE_DATABASE_ID);
   }
 }
 
@@ -40,10 +43,15 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const GMAIL_SCOPES = ['https://www.googleapis.com/auth/gmail.send'] as const;
+export const SHEETS_SCOPES = ['https://www.googleapis.com/auth/spreadsheets'] as const;
+export const WORKSPACE_REPORT_SCOPES = [
+  'https://www.googleapis.com/auth/gmail.send',
+  'https://www.googleapis.com/auth/spreadsheets',
+] as const;
 
 export const ownerGmailProvider = new GoogleAuthProvider();
 ownerGmailProvider.setCustomParameters({ prompt: 'select_account' });
-for (const scope of GMAIL_SCOPES) {
+for (const scope of WORKSPACE_REPORT_SCOPES) {
   ownerGmailProvider.addScope(scope);
 }
 
@@ -157,6 +165,6 @@ export async function testConnection(): Promise<ConnectionState> {
 export function getFirebaseProjectInfo() {
   return {
     projectId: firebaseConfig.projectId,
-    databaseId: firebaseConfig.firestoreDatabaseId,
+    databaseId: FIRESTORE_DATABASE_ID,
   };
 }

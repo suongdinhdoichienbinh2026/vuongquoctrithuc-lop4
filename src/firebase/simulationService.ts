@@ -3,6 +3,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   limit,
   query,
   serverTimestamp,
@@ -228,7 +229,8 @@ function mergeWithBuiltInSamples(
   return sortSimulations(Array.from(byId.values()));
 }
 
-const PUBLISHED_SIMS_CACHE_KEY = 'vqtt_cache_published_simulations_v1';
+const LEGACY_PUBLISHED_SIMS_CACHE_KEY = 'vqtt_cache_published_simulations_v1';
+const PUBLISHED_SIMS_CACHE_KEY = 'vqtt_cache_published_simulations_v2';
 const PUBLISHED_SIMS_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 const ADMIN_SIMS_TTL_MS = 10 * 60 * 1000; // 10 minutes (patched in-place on every Admin edit)
 
@@ -253,18 +255,21 @@ function notifyAdminSimsListeners(items: MathSimulationMeta[]): void {
 function readPublishedSimsCache(): MathSimulationMeta[] | null {
   if (
     publishedSimsMemCache &&
+    publishedSimsMemCache.items.length > 0 &&
     Date.now() - publishedSimsMemCache.fetchedAtMs < PUBLISHED_SIMS_TTL_MS
   ) {
     return publishedSimsMemCache.items;
   }
   if (typeof window === 'undefined') return null;
   try {
+    window.localStorage.removeItem(LEGACY_PUBLISHED_SIMS_CACHE_KEY);
     const raw = window.localStorage.getItem(PUBLISHED_SIMS_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { fetchedAtMs: number; items: MathSimulationMeta[] };
     if (
       parsed &&
       Array.isArray(parsed.items) &&
+      parsed.items.length > 0 &&
       Date.now() - parsed.fetchedAtMs < PUBLISHED_SIMS_TTL_MS
     ) {
       publishedSimsMemCache = parsed;
@@ -277,6 +282,11 @@ function readPublishedSimsCache(): MathSimulationMeta[] | null {
 }
 
 function writePublishedSimsCache(items: MathSimulationMeta[]): void {
+  if (items.length === 0) {
+    // Never poison the 2-hour cache with an empty array (e.g. transient offline/cache miss)
+    publishedSimsMemCache = null;
+    return;
+  }
   const entry = { fetchedAtMs: Date.now(), items };
   publishedSimsMemCache = entry;
   if (typeof window === 'undefined') return;
@@ -369,18 +379,26 @@ async function fetchAllPublishedSimulationsOnce(): Promise<MathSimulationMeta[]>
     limit(200),
   );
 
-  inflightPublishedSimsFetch = getDocs(q)
-    .then((snapshot) => {
-      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
-      const cloudItems = snapshot.docs.map((d) =>
-        mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
-      );
+  inflightPublishedSimsFetch = (async () => {
+    let snapshot = await getDocs(q);
+    if (snapshot.empty && snapshot.metadata.fromCache) {
+      try {
+        snapshot = await getDocsFromServer(q);
+      } catch {
+        // Keep empty result without caching if genuinely offline
+      }
+    }
+    trackFirestoreRead('simulations', Math.max(1, snapshot.size));
+    const cloudItems = snapshot.docs.map((d) =>
+      mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
+    );
+    if (cloudItems.length > 0) {
       writePublishedSimsCache(cloudItems);
-      return cloudItems;
-    })
-    .finally(() => {
-      inflightPublishedSimsFetch = null;
-    });
+    }
+    return cloudItems;
+  })().finally(() => {
+    inflightPublishedSimsFetch = null;
+  });
 
   return inflightPublishedSimsFetch;
 }

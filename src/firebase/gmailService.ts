@@ -272,3 +272,252 @@ export async function sendStudentApprovalEmail(
     messageId: data.id || 'sent',
   };
 }
+
+export interface LearningReportEmailInput {
+  studentName: string;
+  className: string;
+  generatedDateVi: string;
+  periodLabel: string;
+  level: number;
+  totalXp: number;
+  studyDays: number;
+  totalCompletedAttempts: number;
+  weeklyAttempts: number;
+  weeklyMinutes: number;
+  overallAvgPercent: number;
+  subjectRows: Array<{
+    subjectName: string;
+    attempts: number;
+    bestPercent: number;
+    avgPercent: number;
+    statusLabel: string;
+  }>;
+  teacherRemark: string;
+  parentActionTips: string[];
+}
+
+export function buildLearningReportEmail(
+  report: LearningReportEmailInput,
+  portalUrl = STUDENT_PORTAL_URL,
+): {
+  subject: string;
+  plainPreview: string;
+  htmlBody: string;
+} {
+  const subject = `[Vương Quốc Tri Thức] Báo cáo học tập của em ${report.studentName} (${report.generatedDateVi})`;
+
+  const subjectLines = report.subjectRows
+    .map(
+      (r) =>
+        `• ${r.subjectName}: ${r.attempts} lượt | Cao nhất ${r.bestPercent}% | TB ${r.avgPercent}% (${r.statusLabel})`,
+    )
+    .join('\n');
+
+  const tipsLines = report.parentActionTips.map((tip, idx) => `${idx + 1}. ${tip}`).join('\n');
+
+  const plainPreview = [
+    `Kính gửi Quý phụ huynh em ${report.studentName} (${report.className}),`,
+    '',
+    `${report.periodLabel} — Ngày xuất: ${report.generatedDateVi}`,
+    '',
+    `• Cấp bậc: Cấp ${report.level} (${report.totalXp.toLocaleString('vi-VN')} XP)`,
+    `• Chuyên cần: ${report.studyDays} ngày học | 7 ngày qua: ${report.weeklyAttempts} bài (${report.weeklyMinutes} phút)`,
+    `• Tổng bài hoàn thành: ${report.totalCompletedAttempts} lượt | Chính xác TB: ${report.overallAvgPercent}%`,
+    '',
+    'Chi tiết 7 môn học:',
+    subjectLines,
+    '',
+    `Nhận xét học tập: ${report.teacherRemark}`,
+    '',
+    'Gợi ý đồng hành cùng con:',
+    tipsLines,
+    '',
+    `Cổng học tập: ${portalUrl}`,
+    'Trân trọng — Vương Quốc Tri Thức Lớp 4',
+  ].join('\n');
+
+  const safeStudent = escapeHtml(report.studentName);
+  const safeClass = escapeHtml(report.className);
+  const safeDate = escapeHtml(report.generatedDateVi);
+  const safePeriod = escapeHtml(report.periodLabel);
+  const safeRemark = escapeHtml(report.teacherRemark);
+  const safeUrl = escapeHtml(portalUrl);
+
+  const tableRowsHtml = report.subjectRows
+    .map((r) => {
+      const badgeBg =
+        r.statusLabel === 'Xuất sắc'
+          ? '#dcfce7;color:#166534'
+          : r.statusLabel === 'Khá tốt'
+            ? '#e0f2fe;color:#075985'
+            : r.statusLabel === 'Cần ôn thêm'
+              ? '#fef3c7;color:#92400e'
+              : '#f1f5f9;color:#475569';
+      return `<tr>
+        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;">${escapeHtml(r.subjectName)}</td>
+        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;">${r.attempts}</td>
+        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;">${r.bestPercent}%</td>
+        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;">${r.avgPercent}%</td>
+        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:center;">
+          <span style="display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;background:${badgeBg};">${escapeHtml(r.statusLabel)}</span>
+        </td>
+      </tr>`;
+    })
+    .join('');
+
+  const tipsHtml = report.parentActionTips
+    .map((tip) => `<li style="margin:0 0 6px;">${escapeHtml(tip)}</li>`)
+    .join('');
+
+  const htmlBody = `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8" /></head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:20px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #cbd5e1;">
+          <tr>
+            <td style="background:#0f172a;padding:22px 26px;color:#ffffff;">
+              <div style="font-size:11px;font-weight:bold;letter-spacing:0.08em;text-transform:uppercase;color:#7dd3fc;margin-bottom:4px;">
+                ${safePeriod}
+              </div>
+              <div style="font-size:20px;font-weight:800;line-height:1.3;">
+                Báo cáo học tập: ${safeStudent} (${safeClass})
+              </div>
+              <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">
+                Ngày lập báo cáo: ${safeDate} · Vương Quốc Tri Thức Lớp 4
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:22px 26px;font-size:14px;line-height:1.6;color:#1e293b;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 18px;border-collapse:separate;border-spacing:8px 0;">
+                <tr>
+                  <td width="25%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;">
+                    <div style="font-size:11px;color:#64748b;font-weight:700;">CHÍNH XÁC TB</div>
+                    <div style="font-size:20px;font-weight:800;color:#0369a1;margin-top:2px;">${report.overallAvgPercent}%</div>
+                  </td>
+                  <td width="25%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;">
+                    <div style="font-size:11px;color:#64748b;font-weight:700;">BÀI HOÀN THÀNH</div>
+                    <div style="font-size:20px;font-weight:800;color:#0f172a;margin-top:2px;">${report.totalCompletedAttempts}</div>
+                  </td>
+                  <td width="25%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;">
+                    <div style="font-size:11px;color:#64748b;font-weight:700;">7 NGÀY QUA</div>
+                    <div style="font-size:20px;font-weight:800;color:#059669;margin-top:2px;">${report.weeklyAttempts} bài</div>
+                  </td>
+                  <td width="25%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;">
+                    <div style="font-size:11px;color:#64748b;font-weight:700;">CẤP BẬC</div>
+                    <div style="font-size:20px;font-weight:800;color:#4f46e5;margin-top:2px;">Cấp ${report.level}</div>
+                  </td>
+                </tr>
+              </table>
+
+              <div style="font-size:14px;font-weight:800;color:#0f172a;margin:0 0 8px;">Bảng tổng hợp 7 môn học</div>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;border-collapse:collapse;font-size:13px;margin:0 0 18px;">
+                <thead>
+                  <tr style="background:#f8fafc;color:#475569;font-size:12px;">
+                    <th align="left" style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">Môn học</th>
+                    <th align="right" style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">Lượt</th>
+                    <th align="right" style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">Cao nhất</th>
+                    <th align="right" style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">TB</th>
+                    <th align="center" style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">Đánh giá</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${tableRowsHtml}
+                </tbody>
+              </table>
+
+              <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:14px 16px;margin:0 0 16px;">
+                <div style="font-size:13px;font-weight:800;color:#0369a1;margin-bottom:4px;">Nhận xét học tập</div>
+                <p style="margin:0;font-size:13px;color:#0f172a;">${safeRemark}</p>
+              </div>
+
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin:0 0 18px;">
+                <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:6px;">Gợi ý đồng hành 15 phút/ngày cùng con</div>
+                <ol style="margin:0;padding-left:18px;font-size:13px;color:#334155;">${tipsHtml}</ol>
+              </div>
+
+              <div style="text-align:center;">
+                <a href="${safeUrl}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 24px;border-radius:10px;">
+                  Mở Vương Quốc Tri Thức Lớp 4
+                </a>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:14px 26px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
+              Báo cáo được tạo tự động từ hệ thống <strong>Vương Quốc Tri Thức Lớp 4</strong>.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return { subject, plainPreview, htmlBody };
+}
+
+/**
+ * Sends a student learning report email via Gmail API using an in-memory OAuth access token.
+ */
+export async function sendLearningReportEmail(
+  accessToken: string,
+  toEmail: string,
+  report: LearningReportEmailInput,
+): Promise<SendGmailResult> {
+  if (!accessToken) {
+    throw new Error('GMAIL_TOKEN_MISSING');
+  }
+  const cleanTo = toEmail.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanTo)) {
+    throw new Error('Địa chỉ email người nhận chưa hợp lệ.');
+  }
+
+  const { subject, htmlBody } = buildLearningReportEmail(report);
+
+  const mimeMessage = [
+    `To: ${cleanTo}`,
+    `Subject: ${encodeMimeHeaderUtf8(subject)}`,
+    'MIME-Version: 1.0',
+    'Content-Type: text/html; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    utf8ToBase64(htmlBody),
+  ].join('\r\n');
+
+  const raw = utf8ToBase64Url(mimeMessage);
+
+  const response = await fetch(
+    'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ raw }),
+    },
+  );
+
+  if (response.status === 401 || response.status === 403) {
+    throw new Error('GMAIL_TOKEN_EXPIRED');
+  }
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(
+      `Không thể gửi báo cáo qua Gmail (${response.status}): ${errText.slice(0, 180)}`,
+    );
+  }
+
+  const data = (await response.json()) as { id?: string };
+  return {
+    ok: true,
+    messageId: data.id || 'sent',
+  };
+}
+

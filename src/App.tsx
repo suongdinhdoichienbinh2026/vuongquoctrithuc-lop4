@@ -363,7 +363,7 @@ const AppShell: React.FC = () => {
     if (!canAccessApp) return;
     const unsub = subscribePublishedSimulations(simulationSubjectId, setPublishedSimulations);
     return () => unsub();
-  }, [canAccessApp, simulationSubjectId]);
+  }, [canAccessApp, simulationSubjectId, user?.uid, isRegisteredMember]);
 
   useEffect(() => {
     if (route !== 'practice' && route !== 'summary') {
@@ -1124,6 +1124,7 @@ const AppShell: React.FC = () => {
               wrongBankStats={wrongBankStats}
               onSelectSubject={handlePortalToKingdom}
               onResumeSession={handleResumeSession}
+              onStartPractice={handleStartPractice}
               onOpenQuests={() => performNavigate('quests')}
               onOpenMiniGames={() => performNavigate('minigames')}
               onOpenCatalog={() => performNavigate('catalog')}

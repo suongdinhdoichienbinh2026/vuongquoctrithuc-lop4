@@ -24,6 +24,8 @@ import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { PracticeMode, StudyMode, SubjectId } from '../../types/curriculum';
 import {
   buildSafeValleyTargetId,
+  formatSrsScheduleLabel,
+  getDueSrsQuestionIds,
   getWrongBankStats,
   groupWrongQuestionsByTopicAndLesson,
   WrongQuestionBankMap,
@@ -52,7 +54,7 @@ interface TrainingValleyViewProps {
   onBackToMap: () => void;
 }
 
-type StatusTab = 'needs_review' | 'mastered' | 'all';
+type StatusTab = 'due_srs' | 'needs_review' | 'mastered' | 'all';
 
 function truncateTitle(text: string, maxLen = 150): string {
   return text.length > maxLen ? `${text.slice(0, maxLen - 1)}…` : text;
@@ -110,7 +112,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   }, [initialSubjectId, sortedSubjects, stats.bySubject, subjects]);
 
   const [activeSubjectId, setActiveSubjectId] = useState<SubjectId>(defaultSubjectId);
-  const [statusTab, setStatusTab] = useState<StatusTab>('needs_review');
+  const [statusTab, setStatusTab] = useState<StatusTab>('due_srs');
   const [selectedLessonFilterId, setSelectedLessonFilterId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedQuestionIds, setSelectedQuestionIds] = useState<string[]>([]);
@@ -141,8 +143,18 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   const activeSubjectStats = stats.bySubject[activeSubjectId] ?? {
     pending: 0,
     mastered: 0,
+    dueNow: 0,
     total: 0,
   };
+
+  const activeSubjectDueSrsIds = useMemo(
+    () =>
+      getDueSrsQuestionIds(wrongBank, questionMap, {
+        subjectId: activeSubjectId,
+        limit: 50,
+      }),
+    [activeSubjectId, questionMap, wrongBank],
+  );
 
   // All grouped topics/lessons for the active subject under current statusTab
   const rawTopicGroups = useMemo(
@@ -295,16 +307,18 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   };
 
   const launchSubjectRetry = () => {
-    if (activeSubjectPendingIds.length === 0) return;
+    const targetIds =
+      activeSubjectDueSrsIds.length > 0 ? activeSubjectDueSrsIds : activeSubjectPendingIds;
+    if (targetIds.length === 0) return;
     onStartPractice({
       mode: 'topic',
       studyMode: 'practice',
       subjectId: activeSubjectId,
-      targetId: buildSafeValleyTargetId('subject', activeSubjectId),
+      targetId: buildSafeValleyTargetId('subject_srs', activeSubjectId),
       targetTitle: truncateTitle(
-        `Thung lũng Rèn luyện — ${activeSubject.name} (${activeSubjectPendingIds.length} câu sai)`,
+        `Ôn SRS — ${activeSubject.name} (${targetIds.length} câu đến hạn)`,
       ),
-      questionIds: activeSubjectPendingIds,
+      questionIds: targetIds,
       shuffleQuestions: true,
       forceShuffleOptions: true,
     });
@@ -600,10 +614,14 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
             {/* Streamlined Subject Action & Filter Toolbar */}
             <div className="game-surface rounded-2xl p-3.5 sm:p-4 space-y-3 bg-white">
               <div className="flex flex-wrap items-center justify-between gap-2.5">
-                {/* Unified Status Segmented Tabs */}
-                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+                {/* Unified Status Segmented Tabs with SRS 1-3-7-14d Due Tab */}
+                <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl w-fit">
                   {(
                     [
+                      {
+                        id: 'due_srs' as const,
+                        label: `Đến hạn SRS (${activeSubjectStats.dueNow})`,
+                      },
                       {
                         id: 'needs_review' as const,
                         label: `Cần ôn (${activeSubjectStats.pending})`,
@@ -634,14 +652,14 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                 </div>
 
                 {/* Single Primary CTA for the Active Subject */}
-                {activeSubjectPendingIds.length > 0 ? (
+                {activeSubjectDueSrsIds.length > 0 ? (
                   <button
                     type="button"
                     onClick={launchSubjectRetry}
                     className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold game-btn-amber whitespace-nowrap cursor-pointer"
                   >
                     <RotateCcw className="w-4 h-4" />
-                    <span>Luyện tất cả ({activeSubjectPendingIds.length} câu)</span>
+                    <span>Ôn ngay ({activeSubjectDueSrsIds.length} câu đến hạn)</span>
                   </button>
                 ) : (
                   <button
@@ -1032,6 +1050,12 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                               </span>
                                               <span className="text-slate-700">
                                                 Sai {record.wrongCount} lần
+                                              </span>
+                                              <span className="text-slate-300" aria-hidden="true">
+                                                ·
+                                              </span>
+                                              <span className="text-indigo-700">
+                                                {formatSrsScheduleLabel(record)}
                                               </span>
                                               <span className="text-slate-300" aria-hidden="true">
                                                 ·

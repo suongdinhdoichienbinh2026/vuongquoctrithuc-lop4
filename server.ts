@@ -4,6 +4,10 @@ import dotenv from 'dotenv';
 import express from 'express';
 import { handleExtractCrosswordRequest } from './server/extractCrosswordHandler.ts';
 import { handleExtractQuestionsRequest } from './server/extractQuestionsHandler.ts';
+import {
+  handleGradeEssayWithAi,
+  handleTutorExplainWithAi,
+} from './server/studentAiTutorHandler.ts';
 
 dotenv.config();
 
@@ -49,6 +53,28 @@ async function startServer(): Promise<void> {
     res.setTimeout(120_000);
     const result = await handleExtractQuestionsRequest({
       authorizationHeader: req.headers.authorization,
+      body: (req.body ?? {}) as Record<string, unknown>,
+    });
+    res.status(result.status).json(result.body);
+  });
+
+  app.post('/api/ai/grade-essay', async (req, res) => {
+    req.setTimeout(60_000);
+    res.setTimeout(60_000);
+    const clientKey = req.ip || 'anonymous';
+    const result = await handleGradeEssayWithAi({
+      clientKey,
+      body: (req.body ?? {}) as Record<string, unknown>,
+    });
+    res.status(result.status).json(result.body);
+  });
+
+  app.post('/api/ai/tutor-hint', async (req, res) => {
+    req.setTimeout(60_000);
+    res.setTimeout(60_000);
+    const clientKey = req.ip || 'anonymous';
+    const result = await handleTutorExplainWithAi({
+      clientKey,
       body: (req.body ?? {}) as Record<string, unknown>,
     });
     res.status(result.status).json(result.body);

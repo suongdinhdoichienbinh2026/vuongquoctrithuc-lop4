@@ -433,6 +433,7 @@ export function subscribePublishedCurriculum(
     // 0. Ultra-fast path: if probed within the last 30 minutes and within 7-day TTL -> 0 Firestore reads!
     if (
       cached &&
+      cached.snapshot.appSettings &&
       now - cached.fetchedAtMs < PUBLISHED_CACHE_TTL_MS &&
       now - (cached.lastProbedAtMs ?? cached.fetchedAtMs) < PUBLISHED_PROBE_THROTTLE_MS
     ) {

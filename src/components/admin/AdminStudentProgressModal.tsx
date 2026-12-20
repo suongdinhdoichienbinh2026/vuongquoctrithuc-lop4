@@ -10,6 +10,7 @@ import {
   FileText,
   Gamepad2,
   Loader2,
+  Printer,
   RefreshCw,
   Sparkles,
   Star,
@@ -21,6 +22,8 @@ import {
   AdminStudentProgressSnapshot,
   fetchStudentProgressSnapshotForAdmin,
 } from '../../firebase/studentProgressAdminService';
+import { buildLearningReportFromAdminSnapshot } from '../../utils/learningReportBuilder';
+import { LearningReportModal } from '../reports/LearningReportModal';
 
 export interface AdminStudentProgressTarget {
   uid: string;
@@ -72,6 +75,7 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ModalTab>('subjects');
+  const [showReportModal, setShowReportModal] = useState(false);
 
   const loadSnapshot = async (uid: string, forceRefresh = false) => {
     setLoading(true);
@@ -101,8 +105,19 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
       return;
     }
     setActiveTab('subjects');
+    setShowReportModal(false);
     void loadSnapshot(target.uid, false);
   }, [target]);
+
+  const learningReport = useMemo(() => {
+    if (!target || !snapshot) return null;
+    return buildLearningReportFromAdminSnapshot({
+      studentName: target.studentName,
+      className: target.className,
+      email: target.email,
+      snapshot,
+    });
+  }, [target, snapshot]);
 
   const stats = useMemo(() => {
     const attempts = snapshot?.attempts ?? [];
@@ -200,7 +215,16 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={loading || !snapshot}
+              onClick={() => setShowReportModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Báo cáo (PDF / Gmail)</span>
+            </button>
             <button
               type="button"
               disabled={loading}
@@ -577,6 +601,12 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
           ) : null}
         </div>
       </div>
+
+      <LearningReportModal
+        report={showReportModal ? learningReport : null}
+        canSendViaGmail={true}
+        onClose={() => setShowReportModal(false)}
+      />
     </div>
   );
 };

@@ -140,7 +140,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     getQuestionsByTopic,
     getTopicsBySubject,
   } = useSharedCurriculum();
-  const { canAccessApp } = useAuth();
+  const { canAccessApp, user, isRegisteredMember } = useAuth();
   const { hasExploredSimulation, hasCompletedLearningResource } = useGamification();
   const { evaluateQuests } = useQuests();
 
@@ -185,13 +185,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     if (!canAccessApp || publishedSimulations !== undefined) return;
     const unsub = subscribePublishedSimulations(selectedSubjectId, setLocalSimulations);
     return () => unsub();
-  }, [canAccessApp, publishedSimulations, selectedSubjectId]);
+  }, [canAccessApp, publishedSimulations, selectedSubjectId, user?.uid, isRegisteredMember]);
 
   useEffect(() => {
     if (!canAccessApp) return;
     const unsub = subscribePublishedLearningResources(selectedSubjectId, setLearningResources);
     return () => unsub();
-  }, [canAccessApp, selectedSubjectId]);
+  }, [canAccessApp, selectedSubjectId, user?.uid, isRegisteredMember]);
 
   useEffect(() => {
     setSimLibraryOpen(false);
@@ -476,8 +476,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const matchesSemester = (sem?: SemesterId) => {
-    if (!isEnglishSubject || selectedSemester === 'all') return true;
-    return sem === selectedSemester;
+    if (selectedSemester === 'all') return true;
+    return (sem ?? 'hk1') === selectedSemester;
   };
 
   const filteredExams = useMemo(() => {
@@ -490,7 +490,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         exam.description.toLowerCase().includes(normalizedQuery)
       );
     });
-  }, [displayExams, isEnglishSubject, normalizedQuery, selectedSemester]);
+  }, [displayExams, normalizedQuery, selectedSemester]);
 
   const filteredTopics = useMemo(() => {
     return topics.filter((topic) => {
@@ -501,7 +501,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         topic.description.toLowerCase().includes(normalizedQuery)
       );
     });
-  }, [isEnglishSubject, normalizedQuery, selectedSemester, topics]);
+  }, [normalizedQuery, selectedSemester, topics]);
 
   const filteredLessonGroups = useMemo(() => {
     const targetTopics = isEnglishSubject
@@ -512,13 +512,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           }
           return t.topicCategory !== 'unit';
         })
-      : selectedTopicFilter === 'all'
-        ? topics
-        : topics.filter((t) => t.id === selectedTopicFilter);
+      : (selectedTopicFilter === 'all'
+          ? topics
+          : topics.filter((t) => t.id === selectedTopicFilter)
+        ).filter((t) => matchesSemester(t.semester));
 
     return targetTopics
       .map((topic) => {
         const lessons = getLessonsByTopic(topic.id).filter((lesson) => {
+          if (!matchesSemester(lesson.semester ?? topic.semester)) return false;
           if (!normalizedQuery) return true;
           return (
             lesson.title.toLowerCase().includes(normalizedQuery) ||
@@ -545,33 +547,31 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   );
 
   const semesterCounts = useMemo(() => {
-    if (!isEnglishSubject) return null;
     if (pickerMode === 'exam') {
-      return {
-        all: displayExams.length,
-        hk1: displayExams.filter((e) => e.semester === 'hk1').length,
-        hk2: displayExams.filter((e) => e.semester === 'hk2').length,
-      };
+      const hk1 = displayExams.filter((e) => (e.semester ?? 'hk1') === 'hk1').length;
+      const hk2 = displayExams.filter((e) => e.semester === 'hk2').length;
+      if (hk1 === 0 || hk2 === 0) return null;
+      return { all: displayExams.length, hk1, hk2 };
     }
     if (pickerMode === 'topic') {
-      return {
-        all: topics.length,
-        hk1: topics.filter((t) => t.semester === 'hk1').length,
-        hk2: topics.filter((t) => t.semester === 'hk2').length,
-      };
+      const hk1 = topics.filter((t) => (t.semester ?? 'hk1') === 'hk1').length;
+      const hk2 = topics.filter((t) => t.semester === 'hk2').length;
+      if (hk1 === 0 || hk2 === 0) return null;
+      return { all: topics.length, hk1, hk2 };
     }
-    const scopedTopics = topics.filter((t) =>
-      englishLessonTab === 'units' ? t.topicCategory === 'unit' : t.topicCategory !== 'unit',
-    );
+    const scopedTopics = isEnglishSubject
+      ? topics.filter((t) =>
+          englishLessonTab === 'units' ? t.topicCategory === 'unit' : t.topicCategory !== 'unit',
+        )
+      : topics;
     const countForSem = (sem?: SemesterId) =>
       scopedTopics
-        .filter((t) => !sem || t.semester === sem)
+        .filter((t) => !sem || (t.semester ?? 'hk1') === sem)
         .reduce((sum, t) => sum + getLessonsByTopic(t.id).length, 0);
-    return {
-      all: countForSem(),
-      hk1: countForSem('hk1'),
-      hk2: countForSem('hk2'),
-    };
+    const hk1 = countForSem('hk1');
+    const hk2 = countForSem('hk2');
+    if (hk1 === 0 || hk2 === 0) return null;
+    return { all: countForSem(), hk1, hk2 };
   }, [displayExams, englishLessonTab, getLessonsByTopic, isEnglishSubject, pickerMode, topics]);
 
   const openPicker = (mode: PracticeMode) => {
@@ -1524,41 +1524,44 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 )}
               </div>
 
-              {/* English Semester Filter & Lesson View Switcher (replaces overflowing 34-pill bar) */}
-              {isEnglishSubject && semesterCounts && (
+              {/* Synchronized HK1 / HK2 Semester Filter across all 7 subjects */}
+              {(semesterCounts || isEnglishSubject) && (
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                  <div
-                    role="group"
-                    aria-label="Lọc theo học kì"
-                    className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200"
-                  >
-                    {(
-                      [
-                        { id: 'all' as const, label: `Tất cả (${semesterCounts.all})` },
-                        { id: 'hk1' as const, label: `Học kì 1 (${semesterCounts.hk1})` },
-                        { id: 'hk2' as const, label: `Học kì 2 (${semesterCounts.hk2})` },
-                      ] as const
-                    ).map((sem) => (
-                      <button
-                        key={sem.id}
-                        type="button"
-                        aria-pressed={selectedSemester === sem.id}
-                        onClick={() => {
-                          audioManager.play('click');
-                          setSelectedSemester(sem.id);
-                        }}
-                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
-                          selectedSemester === sem.id
-                            ? 'bg-indigo-600 text-white shadow-xs'
-                            : 'text-slate-700 hover:text-slate-950'
-                        }`}
-                      >
-                        {sem.label}
-                      </button>
-                    ))}
-                  </div>
+                  {semesterCounts && (
+                    <div
+                      role="group"
+                      aria-label="Lọc theo học kì"
+                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200"
+                    >
+                      {(
+                        [
+                          { id: 'all' as const, label: `Tất cả (${semesterCounts.all})` },
+                          { id: 'hk1' as const, label: `Học kì 1 (${semesterCounts.hk1})` },
+                          { id: 'hk2' as const, label: `Học kì 2 (${semesterCounts.hk2})` },
+                        ] as const
+                      ).map((sem) => (
+                        <button
+                          key={sem.id}
+                          type="button"
+                          aria-pressed={selectedSemester === sem.id}
+                          onClick={() => {
+                            audioManager.play('click');
+                            setSelectedSemester(sem.id);
+                            setSelectedTopicFilter('all');
+                          }}
+                          className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+                            selectedSemester === sem.id
+                              ? `${subject.accentBgClass} text-white shadow-xs`
+                              : 'text-slate-700 hover:text-slate-950'
+                          }`}
+                        >
+                          {sem.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
-                  {pickerMode === 'lesson' && (
+                  {isEnglishSubject && pickerMode === 'lesson' && (
                     <div
                       role="group"
                       aria-label="Cách hiển thị bài học Tiếng Anh"
@@ -1600,7 +1603,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               )}
 
               {/* Topic Filter Strip for Bài học mode on other subjects (when there are 2+ topics) */}
-              {!isEnglishSubject && pickerMode === 'lesson' && topics.length > 1 && (
+              {!isEnglishSubject && pickerMode === 'lesson' && filteredTopics.length > 1 && (
                 <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
                   <button
                     type="button"
@@ -1611,9 +1614,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                     }`}
                   >
-                    Tất cả ({subjectLessons.length})
+                    Tất cả chủ đề
                   </button>
-                  {topics.map((topic) => {
+                  {filteredTopics.map((topic) => {
                     const count = getLessonsByTopic(topic.id).length;
                     const isSelected = selectedTopicFilter === topic.id;
                     return (

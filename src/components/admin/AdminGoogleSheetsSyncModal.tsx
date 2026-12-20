@@ -1,0 +1,443 @@
+import React, { useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  FileSpreadsheet,
+  Loader2,
+  RefreshCw,
+  ShieldAlert,
+  X,
+} from 'lucide-react';
+import { useAuth } from '../../firebase/authContext';
+import {
+  ClassGradebookStudentRow,
+  createAndSyncClassGradebookSheet,
+  downloadClassGradebookCsv,
+  extractSpreadsheetId,
+  loadLastSyncedSpreadsheet,
+  SyncedSpreadsheetInfo,
+  syncToExistingClassGradebookSheet,
+} from '../../firebase/googleSheetsService';
+import { writeAdminLogDoc } from '../../firebase/sharedDbService';
+import { fetchStudentProgressSnapshotForAdmin } from '../../firebase/studentProgressAdminService';
+
+interface AdminGoogleSheetsSyncModalProps {
+  open: boolean;
+  classLabel: string;
+  students: ClassGradebookStudentRow[];
+  onClose: () => void;
+}
+
+export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProps> = ({
+  open,
+  classLabel,
+  students,
+  onClose,
+}) => {
+  const {
+    hasGmailSendToken,
+    getGmailAccessToken,
+    clearGmailAccessToken,
+    connectGmailForSending,
+  } = useAuth();
+
+  const [mode, setMode] = useState<'create' | 'update'>('create');
+  const [sheetTitle, setSheetTitle] = useState<string>('');
+  const [existingSheetInput, setExistingSheetInput] = useState<string>('');
+  const [lastSynced, setLastSynced] = useState<SyncedSpreadsheetInfo | null>(null);
+  const [confirmChecked, setConfirmChecked] = useState<boolean>(false);
+
+  const [isLoadingSnapshots, setIsLoadingSnapshots] = useState<boolean>(false);
+  const [snapshotProgress, setSnapshotProgress] = useState<{ done: number; total: number } | null>(
+    null,
+  );
+  const [enrichedRows, setEnrichedRows] = useState<ClassGradebookStudentRow[]>([]);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncSuccess, setSyncSuccess] = useState<SyncedSpreadsheetInfo | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const saved = loadLastSyncedSpreadsheet();
+    setLastSynced(saved);
+    if (saved) {
+      setExistingSheetInput(saved.spreadsheetUrl || saved.spreadsheetId);
+    }
+    const todayStr = new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    setSheetTitle(`Sổ điểm & Báo cáo tuần (${classLabel}) — ${todayStr}`);
+    setConfirmChecked(false);
+    setSyncError(null);
+    setSyncSuccess(null);
+    setEnrichedRows(students);
+
+    // Hydrate cloud progress snapshots for enrolled students (cached 5 min in service)
+    let cancelled = false;
+    const hydrate = async () => {
+      const uidsToFetch = students.filter((s) => Boolean(s.uid));
+      if (uidsToFetch.length === 0) return;
+      setIsLoadingSnapshots(true);
+      setSnapshotProgress({ done: 0, total: uidsToFetch.length });
+      const nextRows = [...students];
+      let done = 0;
+
+      // Batch 4 students at a time to stay gentle on Firestore quota
+      for (let i = 0; i < nextRows.length; i += 4) {
+        if (cancelled) return;
+        const batch = nextRows.slice(i, i + 4);
+        await Promise.all(
+          batch.map(async (item, offset) => {
+            if (!item.uid) return;
+            try {
+              const snap = await fetchStudentProgressSnapshotForAdmin(item.uid, false);
+              nextRows[i + offset] = { ...item, snapshot: snap };
+            } catch {
+              // Keep base student row if individual snapshot fails
+            } finally {
+              done += 1;
+              if (!cancelled) {
+                setSnapshotProgress({ done, total: uidsToFetch.length });
+              }
+            }
+          }),
+        );
+      }
+
+      if (!cancelled) {
+        setEnrichedRows(nextRows);
+        setIsLoadingSnapshots(false);
+      }
+    };
+
+    void hydrate();
+    return () => {
+      cancelled = true;
+    };
+  }, [classLabel, open, students]);
+
+  if (!open) return null;
+
+  const targetRows = enrichedRows.length > 0 ? enrichedRows : students;
+  const parsedExistingId = extractSpreadsheetId(existingSheetInput);
+
+  const handleSyncToGoogleSheets = async () => {
+    if (!confirmChecked || isSyncing) return;
+    setSyncError(null);
+    setSyncSuccess(null);
+
+    if (mode === 'update' && !parsedExistingId) {
+      setSyncError('Vui lòng dán đúng link hoặc mã ID của bảng tính Google Sheets cần cập nhật.');
+      return;
+    }
+
+    setIsSyncing(true);
+    try {
+      let token = getGmailAccessToken();
+      if (!token) {
+        token = await connectGmailForSending();
+      }
+      if (!token) {
+        throw new Error(
+          'Chưa cấp quyền Google Sheets (cửa sổ đăng nhập Google đã đóng). Vui lòng thử lại.',
+        );
+      }
+
+      const executeWrite = async (activeToken: string) => {
+        if (mode === 'create') {
+          return createAndSyncClassGradebookSheet({
+            accessToken: activeToken,
+            title: sheetTitle,
+            classLabel,
+            rows: targetRows,
+          });
+        }
+        return syncToExistingClassGradebookSheet({
+          accessToken: activeToken,
+          spreadsheetId: parsedExistingId,
+          classLabel,
+          rows: targetRows,
+        });
+      };
+
+      let result: SyncedSpreadsheetInfo;
+      try {
+        result = await executeWrite(token);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (msg === 'SHEETS_TOKEN_EXPIRED' || msg === 'SHEETS_TOKEN_MISSING') {
+          clearGmailAccessToken();
+          const refreshed = await connectGmailForSending();
+          if (!refreshed) {
+            throw new Error(
+              'Phiên xác thực Google Workspace đã hết hạn hoặc thiếu quyền Google Sheets. Vui lòng kết nối lại.',
+            );
+          }
+          result = await executeWrite(refreshed);
+        } else {
+          throw err;
+        }
+      }
+
+      setSyncSuccess(result);
+      setLastSynced(result);
+      setExistingSheetInput(result.spreadsheetUrl);
+
+      void writeAdminLogDoc({
+        section: 'Google Sheets',
+        action: mode === 'create' ? 'Tạo bảng điểm Google Sheets' : 'Đồng bộ bảng điểm Google Sheets',
+        targetCollection: 'studentEnrollments',
+        targetId: result.spreadsheetId,
+        detail: `Đồng bộ ${result.studentCount} học sinh (${classLabel}) lên Google Sheets "${result.title}"`,
+      });
+    } catch (err) {
+      setSyncError(
+        err instanceof Error ? err.message : 'Không thể đồng bộ Google Sheets lúc này.',
+      );
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Đồng bộ bảng điểm & Báo cáo tuần lên Google Sheets"
+      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+    >
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-slate-200 bg-emerald-50/70 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-950 truncate">
+                Đồng bộ Google Sheets &amp; Báo cáo tuần
+              </h3>
+              <p className="text-xs text-slate-600 truncate">
+                Phạm vi: {classLabel} · {targetRows.length} học sinh · 3 trang tính chuẩn hóa
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng cửa sổ đồng bộ Google Sheets"
+            className="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {isLoadingSnapshots && snapshotProgress && (
+            <div className="rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 flex items-center gap-2.5 text-sm text-sky-900">
+              <Loader2 className="w-4 h-4 animate-spin text-sky-600 shrink-0" />
+              <span>
+                Đang tổng hợp điểm số mới nhất từ Cloud ({snapshotProgress.done}/
+                {snapshotProgress.total} học sinh)...
+              </span>
+            </div>
+          )}
+
+          {/* 3-Tab Structure Preview */}
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+            <p className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
+              Cấu trúc 3 trang tính sẽ được xuất tự động
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <div className="rounded-lg bg-white border border-slate-200 p-2.5">
+                <p className="font-bold text-slate-900">1. Tổng quan lớp</p>
+                <p className="text-slate-600 mt-0.5">
+                  Sĩ số, trạng thái duyệt, hạn dùng, số bài hoàn thành, chính xác TB, XP.
+                </p>
+              </div>
+              <div className="rounded-lg bg-white border border-slate-200 p-2.5">
+                <p className="font-bold text-slate-900">2. Chi tiết môn học</p>
+                <p className="text-slate-600 mt-0.5">
+                  Ma trận điểm cao nhất (%) theo đủ 7 môn Lớp 4 cho từng em.
+                </p>
+              </div>
+              <div className="rounded-lg bg-white border border-slate-200 p-2.5">
+                <p className="font-bold text-slate-900">3. Báo cáo tuần</p>
+                <p className="text-slate-600 mt-0.5">
+                  Tổng hợp 7 ngày gần nhất, học sinh tiêu biểu &amp; học sinh cần nhắc nhở.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Mode Selector */}
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('create');
+                  setConfirmChecked(false);
+                }}
+                className={`text-left rounded-xl border-2 p-3.5 transition-colors cursor-pointer ${
+                  mode === 'create'
+                    ? 'border-emerald-500 bg-emerald-50/70'
+                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                }`}
+              >
+                <p className="text-sm font-extrabold text-slate-900">
+                  Tạo bảng tính Google Sheets mới
+                </p>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Tạo file mới trong Google Drive của cô, không ảnh hưởng dữ liệu cũ.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('update');
+                  setConfirmChecked(false);
+                }}
+                className={`text-left rounded-xl border-2 p-3.5 transition-colors cursor-pointer ${
+                  mode === 'update'
+                    ? 'border-emerald-500 bg-emerald-50/70'
+                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                }`}
+              >
+                <p className="text-sm font-extrabold text-slate-900">
+                  Cập nhật vào bảng tính có sẵn
+                </p>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Ghi đè dữ liệu mới vào 3 trang tính của file Google Sheets đã có.
+                </p>
+              </button>
+            </div>
+
+            {mode === 'create' ? (
+              <label className="block space-y-1">
+                <span className="text-xs font-bold text-slate-700">Tên bảng tính mới</span>
+                <input
+                  type="text"
+                  value={sheetTitle}
+                  onChange={(e) => setSheetTitle(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </label>
+            ) : (
+              <label className="block space-y-1">
+                <span className="text-xs font-bold text-slate-700">
+                  Link hoặc Mã ID bảng tính Google Sheets
+                </span>
+                <input
+                  type="text"
+                  value={existingSheetInput}
+                  onChange={(e) => setExistingSheetInput(e.target.value)}
+                  placeholder="https://docs.google.com/spreadsheets/d/..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                {lastSynced && (
+                  <p className="text-[11px] text-slate-500">
+                    Lần đồng bộ gần nhất: <strong>{lastSynced.title}</strong> (
+                    {new Date(lastSynced.syncedAtIso).toLocaleString('vi-VN')})
+                  </p>
+                )}
+              </label>
+            )}
+          </div>
+
+          {/* Mandatory Explicit User Confirmation before Mutating Google Sheets */}
+          <label className="flex items-start gap-3 rounded-xl border-2 border-amber-300 bg-amber-50/70 p-3.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={confirmChecked}
+              onChange={(e) => setConfirmChecked(e.target.checked)}
+              className="mt-1 w-4 h-4 rounded border-amber-400 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+            />
+            <div className="text-xs sm:text-sm text-amber-950 leading-relaxed">
+              <p className="font-extrabold flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>Xác nhận trước khi ghi dữ liệu lên Google Sheets</span>
+              </p>
+              <p className="mt-0.5 text-amber-900">
+                {mode === 'create'
+                  ? `Tôi xác nhận tạo mới bảng tính "${sheetTitle}" và ghi dữ liệu học tập của ${targetRows.length} học sinh vào tài khoản Google của tôi.`
+                  : `Tôi xác nhận cập nhật (ghi đè 3 trang tính: Tổng quan lớp, Chi tiết môn học, Báo cáo tuần) với dữ liệu của ${targetRows.length} học sinh vào bảng tính đã chọn.`}
+              </p>
+            </div>
+          </label>
+
+          {syncError && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <span>{syncError}</span>
+            </div>
+          )}
+
+          {syncSuccess && (
+            <div className="rounded-xl bg-emerald-50 border-2 border-emerald-300 px-4 py-3.5 space-y-2">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-emerald-950">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                <span>Đồng bộ Google Sheets thành công ({syncSuccess.studentCount} học sinh)!</span>
+              </div>
+              <a
+                href={syncSuccess.spreadsheetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>Mở bảng tính Google Sheets ngay</span>
+              </a>
+            </div>
+          )}
+        </div>
+
+        {/* Footer Actions */}
+        <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+          <button
+            type="button"
+            disabled={targetRows.length === 0 || isLoadingSnapshots}
+            onClick={() => downloadClassGradebookCsv(targetRows, classLabel)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50"
+          >
+            <Download className="w-4 h-4" />
+            <span>Tải file CSV (Excel)</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer"
+            >
+              Đóng
+            </button>
+            <button
+              type="button"
+              disabled={!confirmChecked || isSyncing || isLoadingSnapshots || targetRows.length === 0}
+              onClick={() => void handleSyncToGoogleSheets()}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50"
+            >
+              {isSyncing ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <RefreshCw className="w-4 h-4" />
+              )}
+              <span>
+                {isSyncing
+                  ? 'Đang đồng bộ...'
+                  : hasGmailSendToken
+                    ? mode === 'create'
+                      ? 'Tạo & Đồng bộ Google Sheets'
+                      : 'Cập nhật Google Sheets'
+                    : 'Kết nối Google & Đồng bộ'}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

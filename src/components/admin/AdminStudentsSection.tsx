@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   Eye,
+  FileSpreadsheet,
   Laptop,
   Lock,
   Mail,
@@ -27,6 +28,8 @@ import {
   AdminStudentProgressModal,
   AdminStudentProgressTarget,
 } from './AdminStudentProgressModal';
+import { AdminGoogleSheetsSyncModal } from './AdminGoogleSheetsSyncModal';
+import { ClassGradebookStudentRow } from '../../firebase/googleSheetsService';
 import {
   DeviceLimitNoticeCard,
   SessionKickedNoticeCard,
@@ -187,6 +190,7 @@ export const AdminStudentsSection: React.FC = () => {
   const [bulkModalError, setBulkModalError] = useState<string | null>(null);
   const [progressModalTarget, setProgressModalTarget] =
     useState<AdminStudentProgressTarget | null>(null);
+  const [sheetsModalOpen, setSheetsModalOpen] = useState(false);
 
   const firebaseInfo = useMemo(() => getFirebaseProjectInfo(), []);
   const firebaseConsoleDataUrl = `https://console.firebase.google.com/project/${firebaseInfo.projectId}/firestore/databases/${firebaseInfo.databaseId}/data`;
@@ -401,6 +405,27 @@ export const AdminStudentsSection: React.FC = () => {
       );
     });
   }, [classFilter, searchText, statusFilter, unifiedStudents]);
+
+  const gradebookRows = useMemo<ClassGradebookStudentRow[]>(() => {
+    const bucketLabel: Record<UnifiedStudentItem['bucket'], string> = {
+      pending: 'Chờ duyệt',
+      approved_active: 'Đang học',
+      preapproved_unactivated: 'Đã duyệt (chưa vào học)',
+      expired: 'Hết hạn',
+      blocked: 'Tạm khóa / Từ chối',
+    };
+    return filteredStudents.map((item) => ({
+      uid: item.enrollment?.uid,
+      studentName: item.studentName,
+      className: item.className,
+      email: item.email,
+      statusLabel: bucketLabel[item.bucket],
+      expiresAtIso: item.expiresAtIso,
+      devicesText: item.enrollment
+        ? `${item.enrollment.registeredDevices.length}/${item.maxDevices}`
+        : `0/${item.maxDevices}`,
+    }));
+  }, [filteredStudents]);
 
   const filteredWhitelist = useMemo(() => {
     const q = searchText.trim().toLowerCase();
@@ -1084,7 +1109,7 @@ export const AdminStudentsSection: React.FC = () => {
         </button>
       </div>
 
-      {/* Gmail Approval Email Status Strip */}
+      {/* Google Workspace (Gmail & Google Sheets) Status Strip */}
       <div
         className={`rounded-2xl border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
           hasGmailSendToken
@@ -1105,25 +1130,36 @@ export const AdminStudentsSection: React.FC = () => {
           <div className="space-y-0.5">
             <p className="text-sm font-bold text-slate-900">
               {hasGmailSendToken
-                ? 'Gmail gửi thông báo duyệt tài khoản: Đã sẵn sàng'
-                : 'Kết nối Gmail để tự động gửi email khi duyệt học sinh'}
+                ? 'Google Workspace (Gmail & Google Sheets): Đã sẵn sàng'
+                : 'Kết nối Google Workspace để gửi Gmail & đồng bộ Google Sheets'}
             </p>
             <p className="text-xs text-slate-600">
-              Mỗi tài khoản duyệt mới tự động tính thời hạn <strong>1 năm kể từ ngày đăng ký</strong> và hiển thị khung xem trước email để xác nhận trước khi gửi.
+              Tự động gửi email duyệt tài khoản / báo cáo học tập cho phụ huynh và đồng bộ bảng điểm lớp, báo cáo tuần sang Google Sheets.
             </p>
           </div>
         </div>
-        {!hasGmailSendToken && (
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            disabled={isConnectingGmail}
-            onClick={() => void handleConnectGmailNow()}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
+            disabled={unifiedStudents.length === 0}
+            onClick={() => setSheetsModalOpen(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer disabled:opacity-50"
           >
-            <Send className="w-3.5 h-3.5" />
-            <span>{isConnectingGmail ? 'Đang kết nối...' : 'Kết nối Gmail gửi email'}</span>
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>Đồng bộ Google Sheets</span>
           </button>
-        )}
+          {!hasGmailSendToken && (
+            <button
+              type="button"
+              disabled={isConnectingGmail}
+              onClick={() => void handleConnectGmailNow()}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>{isConnectingGmail ? 'Đang kết nối...' : 'Kết nối Gmail & Sheets'}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Feedback Banner */}
@@ -2820,6 +2856,14 @@ export const AdminStudentsSection: React.FC = () => {
       <AdminStudentProgressModal
         target={progressModalTarget}
         onClose={() => setProgressModalTarget(null)}
+      />
+
+      {/* Google Sheets Class Gradebook & Weekly Report Sync Modal */}
+      <AdminGoogleSheetsSyncModal
+        open={sheetsModalOpen}
+        classLabel={classFilter === 'all' ? 'Tất cả các lớp' : `Lớp ${classFilter}`}
+        students={gradebookRows}
+        onClose={() => setSheetsModalOpen(false)}
       />
     </div>
   );

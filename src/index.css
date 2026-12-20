@@ -388,3 +388,51 @@
     animation: none !important;
   }
 }
+
+/* ============================================================================
+   PRINT / SAVE PDF LAYOUT FOR LEARNING REPORTS (A4 PORTRAIT)
+   ============================================================================ */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body.learning-report-printing {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  body.learning-report-printing > #root {
+    display: none !important;
+  }
+
+  body.learning-report-printing .learning-report-portal {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.learning-report-printing .learning-report-modal-shell {
+    max-width: none !important;
+    max-height: none !important;
+    width: 100% !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  body.learning-report-printing .learning-report-print-root {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  body.learning-report-printing .no-print {
+    display: none !important;
+  }
+}
+

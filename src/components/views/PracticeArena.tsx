@@ -26,6 +26,7 @@ import {
   X,
   ChevronDown,
   ChevronUp,
+  Pencil,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import {
@@ -62,6 +63,7 @@ import { HintAndRubricDeck } from '../practice/HintAndRubricDeck';
 import { MathGeometryDiagram } from '../practice/MathGeometryDiagram';
 import { ListeningAudioPlayer } from '../practice/ListeningAudioPlayer';
 import { ImageZoomModal } from '../practice/ImageZoomModal';
+import { MathScratchpadDrawer } from '../practice/MathScratchpadDrawer';
 import { getSafeMediaUrl } from '../../utils/safeUrl';
 
 interface PracticeArenaProps {
@@ -118,6 +120,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   const [showNavigatorGrid, setShowNavigatorGrid] = useState(false);
   const [navFilter, setNavFilter] = useState<'all' | 'unanswered' | 'flagged' | 'wrong'>('all');
   const [showHintDrawer, setShowHintDrawer] = useState(false);
+  const [scratchpadOpen, setScratchpadOpen] = useState(false);
   const [zoomedImage, setZoomedImage] = useState<{ url: string; caption?: string } | null>(null);
   const { settings } = useGameSettings();
 
@@ -1318,6 +1321,22 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setScratchpadOpen((prev) => !prev)}
+              title="Mở bảng nháp vẽ tay / đặt tính tính toán"
+              className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                scratchpadOpen
+                  ? 'bg-sky-600 border-sky-700 text-white'
+                  : session.subjectId === 'toan' || session.subjectId === 'toan_violympic'
+                    ? 'bg-sky-50 border-sky-300 text-sky-900 hover:bg-sky-100'
+                    : 'bg-white border-slate-300 text-slate-800 hover:border-sky-400 hover:text-sky-900'
+              }`}
+            >
+              <Pencil className="w-4 h-4" />
+              <span>Bảng nháp</span>
+            </button>
+
             {!isMockExam ? (
               <button
                 type="button"
@@ -1331,7 +1350,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 }`}
               >
                 <Lightbulb className="w-4 h-4" />
-                <span>Gợi ý ({currentHintLevel}/3)</span>
+                <span>Gợi ý & AI ({currentHintLevel}/3)</span>
                 {showHintDrawer ? (
                   <ChevronUp className="w-4 h-4" />
                 ) : (
@@ -1365,10 +1384,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           </div>
         </div>
 
-        {/* Collapsible 3-Step Hint Drawer (Practice Mode Only) */}
+        {/* Collapsible 3-Step Hint & AI Tutor Drawer (Practice Mode Only) */}
         {!isMockExam && showHintDrawer && (
           <HintAndRubricDeck
             question={currentQuestion}
+            subjectName={subject.name}
+            studentEssayText={currentAnswer?.kind === 'essay' ? currentAnswer.text : ''}
             canUnlockHint={canUnlockHint}
             unlockedHintLevel={currentHintLevel}
             isChecked={isCurrentChecked}
@@ -1644,6 +1665,13 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           </div>
         </div>
       </div>
+
+      <MathScratchpadDrawer
+        open={scratchpadOpen}
+        questionKey={`${session.sessionId}:${currentQuestion.id}`}
+        questionTitle={`Câu ${session.currentIndex + 1}/${questions.length} · ${subject.name}`}
+        onClose={() => setScratchpadOpen(false)}
+      />
 
       <ImageZoomModal
         imageUrl={zoomedImage?.url ?? null}

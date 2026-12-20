@@ -21,6 +21,7 @@ import {
   MessageSquareText,
   CheckCircle2,
   Clock,
+  Printer,
 } from 'lucide-react';
 import { PROGRESS_HALL_HERO_URL } from '../../data/subjects';
 import { useAuth } from '../../firebase/authContext';
@@ -30,6 +31,8 @@ import { fetchMyStudentAnswers } from '../../firebase/sharedDbService';
 import { StudentAnswerRecord } from '../../firebase/sharedDbTypes';
 import { SavedSession } from '../../types/curriculum';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
+import { buildLearningReportFromSessions } from '../../utils/learningReportBuilder';
+import { LearningReportModal } from '../reports/LearningReportModal';
 import { useGameSettings } from '../../game/gameSettingsContext';
 import { useGamification } from '../../game/gamification/gamificationContext';
 import {
@@ -138,7 +141,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   onOpenValley,
   onBackToMap,
 }) => {
-  const { user, enrollment } = useAuth();
+  const { user, enrollment, isOwner } = useAuth();
   const { settings } = useGameSettings();
   const {
     state: gState,
@@ -170,6 +173,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const [loadingEssays, setLoadingEssays] = useState(false);
   const [essayFilter, setEssayFilter] = useState<'all' | 'graded' | 'pending'>('all');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
 
   useEffect(() => {
     setNameInput(gState.profile.displayName);
@@ -253,6 +257,40 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     }
     return myEssayAnswers;
   }, [essayFilter, myEssayAnswers]);
+
+  const learningReport = useMemo(() => {
+    if (!showReportModal) return null;
+    return buildLearningReportFromSessions({
+      studentName:
+        enrollment?.studentName ||
+        gState.profile.displayName ||
+        user?.displayName ||
+        'Chiến binh Tri Thức',
+      className: enrollment?.className || 'Lớp 4',
+      email: user?.email || '',
+      sessions,
+      wrongBank,
+      level: levelProgress.currentLevelDef.level,
+      totalXp: levelProgress.totalXp,
+      studyDays: gState.profile.activeStudyDates.length,
+      essayGradedCount: gradedEssayCount,
+      essayPendingCount: pendingEssayCount,
+    });
+  }, [
+    showReportModal,
+    enrollment?.studentName,
+    enrollment?.className,
+    gState.profile.displayName,
+    gState.profile.activeStudyDates.length,
+    user?.displayName,
+    user?.email,
+    sessions,
+    wrongBank,
+    levelProgress.currentLevelDef.level,
+    levelProgress.totalXp,
+    gradedEssayCount,
+    pendingEssayCount,
+  ]);
 
   const refreshCloud = async () => {
     if (!user || !user.emailVerified) return;
@@ -480,6 +518,14 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                       ? `Thung lũng (${pendingWrongCount} câu sai)`
                       : 'Thung lũng Rèn luyện'}
                   </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReportModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-sm font-bold cursor-pointer whitespace-nowrap transition-colors"
+                >
+                  <Printer className="w-4 h-4 text-sky-200" />
+                  <span>Báo cáo học tập (PDF)</span>
                 </button>
                 {gradedEssayCount > 0 && (
                   <button
@@ -1466,6 +1512,12 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           </section>
         </div>
       )}
+
+      <LearningReportModal
+        report={learningReport}
+        canSendViaGmail={isOwner}
+        onClose={() => setShowReportModal(false)}
+      />
     </div>
   );
 };

@@ -118,6 +118,7 @@ export default defineConfig(() => {
       },
     },
     build: {
+      chunkSizeWarningLimit: 1800,
       rollupOptions: {
         output: {
           manualChunks(id) {
@@ -136,6 +137,26 @@ export default defineConfig(() => {
               }
               if (id.includes('react-dom') || id.includes('/react/') || id.includes('scheduler')) {
                 return 'vendor-react';
+              }
+              return undefined;
+            }
+            if (id.includes('/src/data/questionBank/')) {
+              if (
+                id.includes('tiengAnh') ||
+                id.includes('tiengAnhGlobalSuccess')
+              ) {
+                return 'bank-english';
+              }
+              if (
+                id.includes('toan') ||
+                id.includes('khoaHoc') ||
+                id.includes('congNghe') ||
+                id.includes('grade4Hk2Expansion')
+              ) {
+                return 'bank-stem';
+              }
+              if (id.includes('tiengViet') || id.includes('lichSu')) {
+                return 'bank-humanities';
               }
             }
             return undefined;

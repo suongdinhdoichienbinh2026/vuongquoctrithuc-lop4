@@ -28,8 +28,10 @@ import {
   WORLD_MAP_BACKDROP_URL,
 } from '../../data/subjects';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
-import { SavedSession, SubjectId, SubjectMeta } from '../../types/curriculum';
+import { PracticeMode, SavedSession, StudyMode, SubjectId, SubjectMeta } from '../../types/curriculum';
 import { WrongBankStats, WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
+import { buildDailyStudyPlan } from '../../utils/dailyStudyPlan';
+import { DailySmartPlanCard } from './DailySmartPlanCard';
 import { audioManager } from '../../game/audioManager';
 import { useGameSettings } from '../../game/gameSettingsContext';
 import { useGamification } from '../../game/gamification/gamificationContext';
@@ -51,6 +53,16 @@ interface WorldMapHomeProps {
   wrongBankStats: WrongBankStats;
   onSelectSubject: (subjectId: SubjectId) => void;
   onResumeSession: (session: SavedSession) => void;
+  onStartPractice?: (params: {
+    mode: PracticeMode;
+    studyMode?: StudyMode;
+    subjectId: SubjectId;
+    targetId: string;
+    targetTitle: string;
+    questionIds: string[];
+    shuffleQuestions?: boolean;
+    forceShuffleOptions?: boolean;
+  }) => void;
   onOpenQuests: () => void;
   onOpenMiniGames: () => void;
   onOpenCatalog: () => void;
@@ -154,6 +166,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   wrongBankStats,
   onSelectSubject,
   onResumeSession,
+  onStartPractice,
   onOpenQuests,
   onOpenMiniGames,
   onOpenValley,
@@ -185,6 +198,9 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   );
   const {
     subjects: SUBJECTS,
+    topics: ALL_TOPICS,
+    lessons: ALL_LESSONS,
+    questionMap,
     getFeatureAccess,
     getKingdomAccess,
     getMiniGameAccess,
@@ -193,6 +209,21 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
     getQuestionsBySubject,
     getTopicsBySubject,
   } = useSharedCurriculum();
+
+  const dailyStudyPlan = React.useMemo(() => {
+    const allowedSet = new Set(
+      SUBJECTS.filter((s) => getKingdomAccess(s.id) === 'allowed').map((s) => s.id),
+    );
+    return buildDailyStudyPlan({
+      sessions,
+      wrongBank,
+      subjects: SUBJECTS,
+      topics: ALL_TOPICS,
+      lessons: ALL_LESSONS,
+      questionMap,
+      allowedSubjectIds: allowedSet,
+    });
+  }, [ALL_LESSONS, ALL_TOPICS, SUBJECTS, getKingdomAccess, questionMap, sessions, wrongBank]);
 
   const questsAccess = getFeatureAccess('quests');
   const miniGamesAccess = getFeatureAccess('minigames');
@@ -837,6 +868,16 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
       </section>
 
       <GameControlPanelDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+      {/* 1.5 Smart Daily Self-Learning Plan (SRS + Draft/Weak Topic + Next Lesson) */}
+      {onStartPractice && dailyStudyPlan.tasks.length > 0 && (
+        <DailySmartPlanCard
+          plan={dailyStudyPlan}
+          onResumeSession={onResumeSession}
+          onStartPractice={onStartPractice}
+          onOpenValley={() => onOpenValley()}
+        />
+      )}
 
       {/* 2. Core Knowledge Kingdoms (Hidden kingdoms are omitted automatically) */}
       {coreSubjects.length > 0 && (

@@ -4,6 +4,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   limit,
   query,
   serverTimestamp,
@@ -227,8 +228,10 @@ export function resolveLinkedLessonForResource(
   return pool.find((l) => idRegex.test(l.id)) ?? null;
 }
 
-// Quota-minimal 2-hour cache across all 4 subjects (1 fetch per student per 2h)
-const PUBLISHED_RESOURCES_CACHE_KEY = 'vqtt_cache_published_learning_resources_v1';
+// Quota-minimal 2-hour cache across all subjects (1 fetch per student per 2h)
+// Bumped to v2 to immediately purge any stale empty v1 cache from temporary offline states.
+const LEGACY_PUBLISHED_RESOURCES_CACHE_KEY = 'vqtt_cache_published_learning_resources_v1';
+const PUBLISHED_RESOURCES_CACHE_KEY = 'vqtt_cache_published_learning_resources_v2';
 const PUBLISHED_RESOURCES_TTL_MS = 2 * 60 * 60 * 1000;
 let publishedResourcesMemCache: {
   fetchedAtMs: number;
@@ -239,12 +242,14 @@ let inflightPublishedFetch: Promise<LearningResourceRecord[]> | null = null;
 function readPublishedResourcesCache(): LearningResourceRecord[] | null {
   if (
     publishedResourcesMemCache &&
+    publishedResourcesMemCache.items.length > 0 &&
     Date.now() - publishedResourcesMemCache.fetchedAtMs < PUBLISHED_RESOURCES_TTL_MS
   ) {
     return publishedResourcesMemCache.items;
   }
   if (typeof window === 'undefined') return null;
   try {
+    window.localStorage.removeItem(LEGACY_PUBLISHED_RESOURCES_CACHE_KEY);
     const raw = window.localStorage.getItem(PUBLISHED_RESOURCES_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as {
@@ -254,6 +259,7 @@ function readPublishedResourcesCache(): LearningResourceRecord[] | null {
     if (
       parsed &&
       Array.isArray(parsed.items) &&
+      parsed.items.length > 0 &&
       Date.now() - parsed.fetchedAtMs < PUBLISHED_RESOURCES_TTL_MS
     ) {
       publishedResourcesMemCache = parsed;
@@ -266,6 +272,11 @@ function readPublishedResourcesCache(): LearningResourceRecord[] | null {
 }
 
 function writePublishedResourcesCache(items: LearningResourceRecord[]): void {
+  if (items.length === 0) {
+    // Never poison the 2-hour cache with an empty array (e.g. transient offline/cache miss)
+    publishedResourcesMemCache = null;
+    return;
+  }
   const entry = { fetchedAtMs: Date.now(), items };
   publishedResourcesMemCache = entry;
   if (typeof window === 'undefined') return;
@@ -377,18 +388,26 @@ async function fetchAllPublishedResourcesOnce(): Promise<LearningResourceRecord[
     limit(250),
   );
 
-  inflightPublishedFetch = getDocs(q)
-    .then((snapshot) => {
-      trackFirestoreRead('learning_resources', Math.max(1, snapshot.size));
-      const cloudItems = snapshot.docs.map((d) =>
-        mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),
-      );
+  inflightPublishedFetch = (async () => {
+    let snapshot = await getDocs(q);
+    if (snapshot.empty && snapshot.metadata.fromCache) {
+      try {
+        snapshot = await getDocsFromServer(q);
+      } catch {
+        // Keep empty result without caching if genuinely offline
+      }
+    }
+    trackFirestoreRead('learning_resources', Math.max(1, snapshot.size));
+    const cloudItems = snapshot.docs.map((d) =>
+      mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),
+    );
+    if (cloudItems.length > 0) {
       writePublishedResourcesCache(cloudItems);
-      return cloudItems;
-    })
-    .finally(() => {
-      inflightPublishedFetch = null;
-    });
+    }
+    return cloudItems;
+  })().finally(() => {
+    inflightPublishedFetch = null;
+  });
 
   return inflightPublishedFetch;
 }
