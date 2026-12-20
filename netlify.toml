@@ -27,6 +27,18 @@
   status = 200
   force = true
 
+[[redirects]]
+  from = "/api/ai/tutor-hint"
+  to = "/.netlify/functions/tutor-hint"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/ai/grade-essay"
+  to = "/.netlify/functions/grade-essay"
+  status = 200
+  force = true
+
 # SPA fallback so /admin and deep routes work cleanly on page reload
 [[redirects]]
   from = "/*"

@@ -52,6 +52,7 @@ export interface StudentWhitelistRecord {
   parentPhone?: string;
   maxDevices: number;
   enforceSingleSession: boolean;
+  aiTutorEnabled: boolean;
   expiresAtIso?: string;
   active: boolean;
   note?: string;
@@ -68,6 +69,7 @@ export interface StudentEnrollmentRecord {
   status: StudentEnrollmentStatus;
   maxDevices: number;
   enforceSingleSession: boolean;
+  aiTutorEnabled: boolean;
   registeredDevices: RegisteredDeviceEntry[];
   activeSessionId?: string;
   activeDeviceId?: string;
@@ -141,6 +143,7 @@ function mapEnrollmentDoc(
         : 2,
     enforceSingleSession:
       typeof d.enforceSingleSession === 'boolean' ? d.enforceSingleSession : true,
+    aiTutorEnabled: d.aiTutorEnabled === true,
     registeredDevices: parseRegisteredDevices(d.registeredDevices),
     activeSessionId:
       typeof d.activeSessionId === 'string' ? d.activeSessionId : undefined,
@@ -173,6 +176,7 @@ function mapWhitelistDoc(
         : 2,
     enforceSingleSession:
       typeof d.enforceSingleSession === 'boolean' ? d.enforceSingleSession : true,
+    aiTutorEnabled: d.aiTutorEnabled === true,
     expiresAtIso:
       typeof d.expiresAtIso === 'string' ? d.expiresAtIso : undefined,
     active: typeof d.active === 'boolean' ? d.active : true,
@@ -294,6 +298,7 @@ export async function createWhitelistedEnrollment(params: {
     status: 'approved',
     maxDevices: params.whitelist.maxDevices,
     enforceSingleSession: params.whitelist.enforceSingleSession,
+    aiTutorEnabled: Boolean(params.whitelist.aiTutorEnabled),
     registeredDevices: [
       serializeDeviceEntry({
         deviceId: effectiveDeviceId,
@@ -376,6 +381,7 @@ export async function submitStudentRegistration(params: {
       status: 'pending',
       maxDevices: 2,
       enforceSingleSession: true,
+      aiTutorEnabled: false,
       registeredDevices: [],
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -420,6 +426,7 @@ export async function activateEnrollmentFromWhitelist(
     approvedBy: 'whitelist',
     maxDevices: whitelist.maxDevices,
     enforceSingleSession: whitelist.enforceSingleSession,
+    aiTutorEnabled: Boolean(whitelist.aiTutorEnabled),
     updatedAt: serverTimestamp(),
   };
   if (whitelist.expiresAtIso !== undefined) {
@@ -659,6 +666,7 @@ export async function adminUpdateStudentEnrollment(
     status: StudentEnrollmentStatus;
     maxDevices: number;
     enforceSingleSession: boolean;
+    aiTutorEnabled: boolean;
     registeredDevices: RegisteredDeviceEntry[];
     activeSessionId: string;
     activeDeviceId: string;
@@ -694,6 +702,9 @@ export async function adminUpdateStudentEnrollment(
   }
   if (patch.enforceSingleSession !== undefined) {
     cleanPatch.enforceSingleSession = Boolean(patch.enforceSingleSession);
+  }
+  if (patch.aiTutorEnabled !== undefined) {
+    cleanPatch.aiTutorEnabled = Boolean(patch.aiTutorEnabled);
   }
   if (patch.registeredDevices !== undefined) {
     cleanPatch.registeredDevices = patch.registeredDevices
@@ -796,6 +807,7 @@ export interface WhitelistUpsertInput {
   parentPhone?: string;
   maxDevices?: number;
   enforceSingleSession?: boolean;
+  aiTutorEnabled?: boolean;
   expiresAtIso?: string;
   active?: boolean;
   note?: string;
@@ -817,6 +829,12 @@ export async function adminUpsertWhitelistEntry(
     const maxDevices = Math.max(1, Math.min(5, Math.round(input.maxDevices ?? 2)));
     const enforceSingleSession = input.enforceSingleSession ?? true;
     const active = input.active ?? true;
+    const resolvedAiTutorEnabled =
+      input.aiTutorEnabled !== undefined
+        ? Boolean(input.aiTutorEnabled)
+        : existingSnap.exists()
+          ? existingSnap.data().aiTutorEnabled === true
+          : false;
 
     if (existingSnap.exists()) {
       await updateDoc(refDoc, {
@@ -825,6 +843,7 @@ export async function adminUpsertWhitelistEntry(
         parentPhone: (input.parentPhone ?? '').trim().slice(0, 30),
         maxDevices,
         enforceSingleSession,
+        aiTutorEnabled: resolvedAiTutorEnabled,
         expiresAtIso: (input.expiresAtIso ?? '').trim().slice(0, 40),
         active,
         note: (input.note ?? '').trim().slice(0, 400),
@@ -839,6 +858,7 @@ export async function adminUpsertWhitelistEntry(
         parentPhone: (input.parentPhone ?? '').trim().slice(0, 30),
         maxDevices,
         enforceSingleSession,
+        aiTutorEnabled: resolvedAiTutorEnabled,
         expiresAtIso: (input.expiresAtIso ?? '').trim().slice(0, 40),
         active,
         note: (input.note ?? '').trim().slice(0, 400),
@@ -895,12 +915,17 @@ export async function adminBulkUpsertWhitelist(
       const active = item.active ?? true;
 
       if (existingSnap.exists()) {
+        const resolvedAi =
+          item.aiTutorEnabled !== undefined
+            ? Boolean(item.aiTutorEnabled)
+            : existingSnap.data().aiTutorEnabled === true;
         batch.update(refDoc, {
           studentName: (item.studentName ?? existingSnap.data().studentName ?? '').trim().slice(0, 100),
           className: (item.className ?? existingSnap.data().className ?? '').trim().slice(0, 40),
           parentPhone: (item.parentPhone ?? existingSnap.data().parentPhone ?? '').trim().slice(0, 30),
           maxDevices,
           enforceSingleSession,
+          aiTutorEnabled: resolvedAi,
           expiresAtIso: (item.expiresAtIso ?? existingSnap.data().expiresAtIso ?? '').trim().slice(0, 40),
           active,
           note: (item.note ?? existingSnap.data().note ?? '').trim().slice(0, 400),
@@ -916,6 +941,7 @@ export async function adminBulkUpsertWhitelist(
           parentPhone: (item.parentPhone ?? '').trim().slice(0, 30),
           maxDevices,
           enforceSingleSession,
+          aiTutorEnabled: Boolean(item.aiTutorEnabled ?? false),
           expiresAtIso: (item.expiresAtIso ?? '').trim().slice(0, 40),
           active,
           note: (item.note ?? '').trim().slice(0, 400),
@@ -975,4 +1001,52 @@ export async function adminDeleteWhitelistEntry(
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
+}
+
+/**
+ * Revokes AI Tutor permission for all students currently having aiTutorEnabled === true
+ * across both studentEnrollments and studentWhitelist in safe 40-op Firestore batches.
+ */
+export async function adminBulkDisableAllStudentAi(
+  enrollments: StudentEnrollmentRecord[],
+  whitelist: StudentWhitelistRecord[],
+): Promise<number> {
+  const targets: Array<{ collectionName: string; id: string }> = [];
+  for (const e of enrollments) {
+    if (e.aiTutorEnabled) {
+      targets.push({ collectionName: STUDENT_ACCESS_COLLECTIONS.enrollments, id: e.uid });
+    }
+  }
+  for (const w of whitelist) {
+    if (w.aiTutorEnabled) {
+      targets.push({ collectionName: STUDENT_ACCESS_COLLECTIONS.whitelist, id: w.id });
+    }
+  }
+  if (targets.length === 0) return 0;
+
+  for (let i = 0; i < targets.length; i += 40) {
+    const chunk = targets.slice(i, i + 40);
+    const batch = writeBatch(db);
+    for (const t of chunk) {
+      batch.update(doc(db, t.collectionName, t.id), {
+        aiTutorEnabled: false,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+      trackFirestoreWrite('students', chunk.length);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, STUDENT_ACCESS_COLLECTIONS.enrollments);
+    }
+  }
+
+  void writeAdminLogDoc({
+    section: 'Quản lý Học sinh',
+    action: 'Tắt quyền Gia sư AI hàng loạt',
+    targetCollection: STUDENT_ACCESS_COLLECTIONS.enrollments,
+    detail: `Đã thu hồi quyền dùng Gia sư AI của ${targets.length} hồ sơ học sinh.`,
+  });
+
+  return targets.length;
 }

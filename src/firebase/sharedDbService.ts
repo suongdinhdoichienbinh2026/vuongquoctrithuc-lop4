@@ -342,6 +342,7 @@ function mapAppSettingsDoc(id: string, d: Record<string, unknown>): AppSettingsR
     defaultShuffleOptions: Boolean(d.defaultShuffleOptions ?? true),
     defaultSoundEnabled: Boolean(d.defaultSoundEnabled ?? true),
     allowGuestPractice: Boolean(d.allowGuestPractice ?? accessControl.guestModeEnabled),
+    aiTutorEnabled: Boolean(d.aiTutorEnabled ?? false),
     mockExamLowTimePercent: Number(d.mockExamLowTimePercent ?? 20),
     mockExamTimers: (d.mockExamTimers as Partial<Record<SubjectId, number>>) || {},
     announcementBanner: typeof d.announcementBanner === 'string' ? d.announcementBanner : '',
@@ -1881,6 +1882,7 @@ export async function saveAppSettingsToCloud(params: {
   defaultShuffleOptions: boolean;
   defaultSoundEnabled: boolean;
   allowGuestPractice: boolean;
+  aiTutorEnabled?: boolean;
   mockExamLowTimePercent: number;
   mockExamTimers: Partial<Record<SubjectId, number>>;
   announcementBanner: string;
@@ -1896,7 +1898,7 @@ export async function saveAppSettingsToCloud(params: {
 
   let existingData: Record<string, unknown> | null = null;
   let resolvedHidden = sanitizeHiddenBaselineIds(params.hiddenBaselineIds);
-  if (!resolvedHidden || !params.accessControl) {
+  if (!resolvedHidden || !params.accessControl || params.aiTutorEnabled === undefined) {
     try {
       const existingSnap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
       trackFirestoreRead('admin', 1);
@@ -1934,6 +1936,10 @@ export async function saveAppSettingsToCloud(params: {
   };
 
   const allowGuest = Boolean(cleanAccessControl.guestModeEnabled);
+  const resolvedAiTutorEnabled =
+    params.aiTutorEnabled !== undefined
+      ? Boolean(params.aiTutorEnabled)
+      : Boolean(existingData?.aiTutorEnabled ?? false);
   const appDisplayName = (params.appDisplayName.trim() || 'Vương Quốc Tri Thức').slice(0, 120);
   const mockExamLowTimePercent = Math.max(
     5,
@@ -1950,6 +1956,7 @@ export async function saveAppSettingsToCloud(params: {
       defaultShuffleOptions: Boolean(params.defaultShuffleOptions),
       defaultSoundEnabled: Boolean(params.defaultSoundEnabled),
       allowGuestPractice: allowGuest,
+      aiTutorEnabled: resolvedAiTutorEnabled,
       mockExamLowTimePercent,
       mockExamTimers: cleanTimers,
       announcementBanner,
@@ -1962,6 +1969,7 @@ export async function saveAppSettingsToCloud(params: {
       'defaultShuffleOptions',
       'defaultSoundEnabled',
       'allowGuestPractice',
+      'aiTutorEnabled',
       'mockExamLowTimePercent',
       'mockExamTimers',
       'announcementBanner',
@@ -1979,6 +1987,7 @@ export async function saveAppSettingsToCloud(params: {
     defaultShuffleOptions: Boolean(params.defaultShuffleOptions),
     defaultSoundEnabled: Boolean(params.defaultSoundEnabled),
     allowGuestPractice: allowGuest,
+    aiTutorEnabled: resolvedAiTutorEnabled,
     mockExamLowTimePercent,
     mockExamTimers: cleanTimers as Partial<Record<SubjectId, number>>,
     announcementBanner,
@@ -2004,6 +2013,53 @@ export async function saveAppSettingsToCloud(params: {
   }
 
   return savedRecord;
+}
+
+/**
+ * Toggles the global AI Tutor & AI Essay Grading master switch in `/appSettings/global`
+ * while preserving every other system setting and logging an audit entry.
+ */
+export async function saveGlobalAiTutorSettingToCloud(
+  enabled: boolean,
+  currentSettings?: AppSettingsRecord | null,
+): Promise<AppSettingsRecord> {
+  let base = currentSettings ?? null;
+  if (!base) {
+    try {
+      const snap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
+      trackFirestoreRead('admin', 1);
+      if (snap.exists()) {
+        base = mapAppSettingsDoc(snap.id, snap.data() as Record<string, unknown>);
+      }
+    } catch {
+      // Fall back to defaults below
+    }
+  }
+
+  const saved = await saveAppSettingsToCloud({
+    appDisplayName: base?.appDisplayName || 'Vương Quốc Tri Thức',
+    defaultShuffleOptions: base?.defaultShuffleOptions ?? true,
+    defaultSoundEnabled: base?.defaultSoundEnabled ?? true,
+    allowGuestPractice: base?.allowGuestPractice ?? false,
+    aiTutorEnabled: Boolean(enabled),
+    mockExamLowTimePercent: base?.mockExamLowTimePercent ?? 20,
+    mockExamTimers: base?.mockExamTimers ?? {},
+    announcementBanner: base?.announcementBanner ?? '',
+    hiddenBaselineIds: base?.hiddenBaselineIds,
+    accessControl: base?.accessControl,
+  });
+
+  void writeAdminLogDoc({
+    section: 'Quản lý Học sinh',
+    action: enabled ? 'Bật Gia sư AI toàn hệ thống' : 'Tắt Gia sư AI toàn hệ thống',
+    targetCollection: SHARED_COLLECTIONS.appSettings,
+    targetId: 'global',
+    detail: enabled
+      ? 'Đã BẬT Gia sư AI (chỉ học sinh được cấp quyền mới sử dụng được).'
+      : 'Đã TẮT Gia sư AI trên toàn hệ thống để tiết kiệm hạn mức.',
+  });
+
+  return saved;
 }
 
 let lastCurriculumTouchMs = 0;

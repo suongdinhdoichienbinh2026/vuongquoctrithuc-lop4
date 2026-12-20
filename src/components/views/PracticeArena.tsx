@@ -34,6 +34,7 @@ import {
   parsePromptDisplay,
   shouldShowImageCaption,
 } from '../../utils/questionDisplay';
+import { useAuth } from '../../firebase/authContext';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { MathSimulationMeta } from '../../firebase/simulationService';
 import {
@@ -150,8 +151,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.sessionId]);
 
-  const { questionMap, getSubjectMetaById: getSubjectMeta } = useSharedCurriculum();
+  const { isOwner, isRegisteredMember, enrollment } = useAuth();
+  const { questionMap, appSettings, getSubjectMetaById: getSubjectMeta } = useSharedCurriculum();
   void getSubjectMeta;
+  const aiTutorAllowed =
+    Boolean(appSettings?.aiTutorEnabled) &&
+    (isOwner || (isRegisteredMember && Boolean(enrollment?.aiTutorEnabled)));
   const questions = useMemo(
     () =>
       session.questionIds
@@ -1350,7 +1355,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 }`}
               >
                 <Lightbulb className="w-4 h-4" />
-                <span>Gợi ý & AI ({currentHintLevel}/3)</span>
+                <span>
+                  {aiTutorAllowed
+                    ? `Gợi ý & AI (${currentHintLevel}/3)`
+                    : `Gợi ý (${currentHintLevel}/3)`}
+                </span>
                 {showHintDrawer ? (
                   <ChevronUp className="w-4 h-4" />
                 ) : (
@@ -1384,7 +1393,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           </div>
         </div>
 
-        {/* Collapsible 3-Step Hint & AI Tutor Drawer (Practice Mode Only) */}
+        {/* Collapsible 3-Step Hint & Optional AI Tutor Drawer (Practice Mode Only) */}
         {!isMockExam && showHintDrawer && (
           <HintAndRubricDeck
             question={currentQuestion}
@@ -1396,6 +1405,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             gradeResult={currentGrade}
             onUnlockNextHint={handleUnlockNextHint}
             showRubric={false}
+            aiTutorAllowed={aiTutorAllowed}
           />
         )}
       </div>

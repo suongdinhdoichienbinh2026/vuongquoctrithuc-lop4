@@ -64,6 +64,7 @@ async function startServer(): Promise<void> {
     const clientKey = req.ip || 'anonymous';
     const result = await handleGradeEssayWithAi({
       clientKey,
+      authorizationHeader: req.headers.authorization,
       body: (req.body ?? {}) as Record<string, unknown>,
     });
     res.status(result.status).json(result.body);
@@ -75,6 +76,7 @@ async function startServer(): Promise<void> {
     const clientKey = req.ip || 'anonymous';
     const result = await handleTutorExplainWithAi({
       clientKey,
+      authorizationHeader: req.headers.authorization,
       body: (req.body ?? {}) as Record<string, unknown>,
     });
     res.status(result.status).json(result.body);

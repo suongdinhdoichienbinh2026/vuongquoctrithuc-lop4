@@ -598,7 +598,7 @@ service cloud.firestore {
     function isValidAppSettingsRecord(data, settingId) {
       return data.keys().hasOnly([
           'id', 'appDisplayName', 'defaultShuffleOptions', 'defaultSoundEnabled',
-          'allowGuestPractice', 'mockExamLowTimePercent', 'mockExamTimers',
+          'allowGuestPractice', 'aiTutorEnabled', 'mockExamLowTimePercent', 'mockExamTimers',
           'announcementBanner', 'hiddenBaselineIds', 'accessControl', 'status',
           'createdAt', 'updatedAt'
         ])
@@ -608,6 +608,7 @@ service cloud.firestore {
         && data.defaultShuffleOptions is bool
         && data.defaultSoundEnabled is bool
         && data.allowGuestPractice is bool
+        && (!('aiTutorEnabled' in data) || data.aiTutorEnabled is bool)
         && data.mockExamLowTimePercent is number && data.mockExamLowTimePercent >= 5 && data.mockExamLowTimePercent <= 50
         && data.mockExamTimers is map && data.mockExamTimers.size() <= 20
         && isValidOptString(data, 'announcementBanner', 400)
@@ -625,7 +626,7 @@ service cloud.firestore {
         && data.updatedAt == request.time
         && data.diff(oldData).affectedKeys().hasOnly([
           'appDisplayName', 'defaultShuffleOptions', 'defaultSoundEnabled',
-          'allowGuestPractice', 'mockExamLowTimePercent', 'mockExamTimers',
+          'allowGuestPractice', 'aiTutorEnabled', 'mockExamLowTimePercent', 'mockExamTimers',
           'announcementBanner', 'hiddenBaselineIds', 'accessControl', 'status', 'updatedAt'
         ]);
     }
@@ -976,7 +977,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'email', 'studentName', 'className', 'parentPhone',
-          'maxDevices', 'enforceSingleSession', 'expiresAtIso',
+          'maxDevices', 'enforceSingleSession', 'aiTutorEnabled', 'expiresAtIso',
           'active', 'note', 'createdAt', 'updatedAt'
         ])
         && data.id == emailKey
@@ -987,6 +988,7 @@ service cloud.firestore {
         && isValidOptString(data, 'parentPhone', 30)
         && data.maxDevices is number && data.maxDevices >= 1 && data.maxDevices <= 5
         && data.enforceSingleSession is bool
+        && (!('aiTutorEnabled' in data) || data.aiTutorEnabled is bool)
         && isValidOptString(data, 'expiresAtIso', 40)
         && data.active is bool
         && isValidOptString(data, 'note', 400)
@@ -1002,7 +1004,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'uid', 'email', 'studentName', 'className', 'parentPhone', 'status',
-          'maxDevices', 'enforceSingleSession', 'registeredDevices',
+          'maxDevices', 'enforceSingleSession', 'aiTutorEnabled', 'registeredDevices',
           'activeSessionId', 'activeDeviceId', 'activeSessionLabel',
           'expiresAtIso', 'note', 'approvedBy', 'createdAt', 'updatedAt'
         ])
@@ -1015,6 +1017,7 @@ service cloud.firestore {
         && data.status in ['pending', 'approved', 'rejected', 'suspended']
         && data.maxDevices is number && data.maxDevices >= 1 && data.maxDevices <= 5
         && data.enforceSingleSession is bool
+        && (!('aiTutorEnabled' in data) || data.aiTutorEnabled is bool)
         && isValidDeviceList(data.registeredDevices, data.maxDevices)
         && isValidOptString(data, 'activeSessionId', 128)
         && isValidOptString(data, 'activeDeviceId', 128)
@@ -1024,6 +1027,14 @@ service cloud.firestore {
         && isValidOptString(data, 'approvedBy', 160)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function matchesWhitelistAiTutorFlag(data, wlData) {
+      return (
+        (!('aiTutorEnabled' in data) && (!('aiTutorEnabled' in wlData) || wlData.aiTutorEnabled == false))
+        || ('aiTutorEnabled' in data && !('aiTutorEnabled' in wlData) && data.aiTutorEnabled == false)
+        || ('aiTutorEnabled' in data && 'aiTutorEnabled' in wlData && data.aiTutorEnabled == wlData.aiTutorEnabled)
+      );
     }
 
     function isValidMathSimulationRecord(data, simId) {
@@ -2306,7 +2317,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'studentName', 'className', 'parentPhone', 'maxDevices',
-          'enforceSingleSession', 'expiresAtIso', 'active', 'note', 'updatedAt'
+          'enforceSingleSession', 'aiTutorEnabled', 'expiresAtIso', 'active', 'note', 'updatedAt'
         ]);
 
       allow delete: if isAdmin() && isValidId(emailKey);
@@ -2336,6 +2347,7 @@ service cloud.firestore {
                 incoming().status == 'pending'
                 && incoming().maxDevices == 2
                 && incoming().enforceSingleSession == true
+                && (!('aiTutorEnabled' in incoming()) || incoming().aiTutorEnabled == false)
                 && incoming().registeredDevices.size() == 0
                 && !('approvedBy' in incoming())
                 && !('expiresAtIso' in incoming())
@@ -2347,6 +2359,7 @@ service cloud.firestore {
                 && incoming().approvedBy == 'whitelist'
                 && incoming().maxDevices == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.maxDevices
                 && incoming().enforceSingleSession == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.enforceSingleSession
+                && matchesWhitelistAiTutorFlag(incoming(), get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data)
                 && (!('expiresAtIso' in get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data)
                   || incoming().expiresAtIso == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.expiresAtIso)
                 && incoming().registeredDevices.size() <= 1
@@ -2385,12 +2398,12 @@ service cloud.firestore {
             && incoming().createdAt == existing().createdAt
             && incoming().updatedAt == request.time
             && (
-              // Tier 1: Owner / Admin full management (approve, suspend, set maxDevices, reset devices)
+              // Tier 1: Owner / Admin full management (approve, suspend, set maxDevices, toggle AI Tutor, reset devices)
               (
                 isAdmin()
                 && incoming().diff(existing()).affectedKeys().hasOnly([
                   'studentName', 'className', 'parentPhone', 'status',
-                  'maxDevices', 'enforceSingleSession', 'registeredDevices',
+                  'maxDevices', 'enforceSingleSession', 'aiTutorEnabled', 'registeredDevices',
                   'activeSessionId', 'activeDeviceId', 'activeSessionLabel',
                   'expiresAtIso', 'note', 'approvedBy', 'updatedAt'
                 ])
@@ -2413,10 +2426,11 @@ service cloud.firestore {
                 && incoming().approvedBy == 'whitelist'
                 && incoming().maxDevices == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.maxDevices
                 && incoming().enforceSingleSession == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.enforceSingleSession
+                && matchesWhitelistAiTutorFlag(incoming(), get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data)
                 && (!('expiresAtIso' in get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data)
                   || incoming().expiresAtIso == get(/databases/$(database)/documents/studentWhitelist/$(normalizedAuthEmailKey())).data.expiresAtIso)
                 && incoming().diff(existing()).affectedKeys().hasOnly([
-                  'status', 'approvedBy', 'maxDevices', 'enforceSingleSession', 'expiresAtIso', 'updatedAt'
+                  'status', 'approvedBy', 'maxDevices', 'enforceSingleSession', 'aiTutorEnabled', 'expiresAtIso', 'updatedAt'
                 ])
               )
             )

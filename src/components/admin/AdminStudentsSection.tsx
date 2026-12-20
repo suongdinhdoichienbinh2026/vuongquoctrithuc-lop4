@@ -16,6 +16,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Unlock,
   Upload,
@@ -43,8 +44,13 @@ import {
   sendStudentApprovalEmail,
   toVietnamDateInput,
 } from '../../firebase/gmailService';
-import { writeAdminLogDoc } from '../../firebase/sharedDbService';
+import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import {
+  saveGlobalAiTutorSettingToCloud,
+  writeAdminLogDoc,
+} from '../../firebase/sharedDbService';
+import {
+  adminBulkDisableAllStudentAi,
   adminBulkUpsertWhitelist,
   adminDeleteStudentEnrollment,
   adminDeleteWhitelistEntry,
@@ -73,6 +79,7 @@ interface ApprovalModalState {
   expiresAtIso: string;
   maxDevices: number;
   enforceSingleSession: boolean;
+  aiTutorEnabled?: boolean;
   isReactivate?: boolean;
 }
 
@@ -87,7 +94,7 @@ interface BulkEmailTarget {
 }
 
 type StudentSubTab = 'enrollments' | 'whitelist' | 'guide';
-type StatusFilter = 'all' | 'pending' | 'approved' | 'not_logged_in' | 'blocked';
+type StatusFilter = 'all' | 'pending' | 'approved' | 'not_logged_in' | 'ai_enabled' | 'blocked';
 
 interface UnifiedStudentItem {
   key: string;
@@ -100,6 +107,7 @@ interface UnifiedStudentItem {
   expiresAtIso?: string;
   maxDevices: number;
   enforceSingleSession: boolean;
+  aiTutorEnabled: boolean;
   isManualWhitelist: boolean;
   bucket: 'pending' | 'approved_active' | 'preapproved_unactivated' | 'expired' | 'blocked';
   enrollment?: StudentEnrollmentRecord;
@@ -128,6 +136,8 @@ export const AdminStudentsSection: React.FC = () => {
     clearGmailAccessToken,
     connectGmailForSending,
   } = useAuth();
+  const { appSettings, patchAppSettingsLocally } = useSharedCurriculum();
+  const globalAiTutorEnabled = Boolean(appSettings?.aiTutorEnabled);
 
   const [subTab, setSubTab] = useState<StudentSubTab>('enrollments');
   const [enrollments, setEnrollments] = useState<StudentEnrollmentRecord[]>([]);
@@ -144,6 +154,8 @@ export const AdminStudentsSection: React.FC = () => {
   const [classFilter, setClassFilter] = useState<string>('all');
   const [searchText, setSearchText] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [isTogglingGlobalAi, setIsTogglingGlobalAi] = useState(false);
+  const [isDisablingAllAi, setIsDisablingAllAi] = useState(false);
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
   const [bannerMsg, setBannerMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [deviceScreenPreview, setDeviceScreenPreview] = useState<
@@ -165,6 +177,7 @@ export const AdminStudentsSection: React.FC = () => {
   const [wlPhone, setWlPhone] = useState('');
   const [wlMaxDevices, setWlMaxDevices] = useState<number>(2);
   const [wlSingleSession, setWlSingleSession] = useState<boolean>(true);
+  const [wlAiTutorEnabled, setWlAiTutorEnabled] = useState<boolean>(false);
   const [wlRegisteredDate, setWlRegisteredDate] = useState(() => toVietnamDateInput());
   const [wlExpires, setWlExpires] = useState(() =>
     computeOneYearExpiryDate(toVietnamDateInput()),
@@ -289,6 +302,7 @@ export const AdminStudentsSection: React.FC = () => {
         expiresAtIso: effectiveExpires || undefined,
         maxDevices: enr.maxDevices,
         enforceSingleSession: enr.enforceSingleSession,
+        aiTutorEnabled: Boolean(enr.aiTutorEnabled),
         isManualWhitelist: enr.approvedBy === 'whitelist' || Boolean(matchedWl),
         bucket,
         enrollment: enr,
@@ -317,6 +331,7 @@ export const AdminStudentsSection: React.FC = () => {
         expiresAtIso: entry.expiresAtIso,
         maxDevices: entry.maxDevices,
         enforceSingleSession: entry.enforceSingleSession,
+        aiTutorEnabled: Boolean(entry.aiTutorEnabled),
         isManualWhitelist: true,
         bucket,
         whitelistEntry: entry,
@@ -345,11 +360,13 @@ export const AdminStudentsSection: React.FC = () => {
     let loggedInApproved = 0;
     let notLoggedIn = 0;
     let blocked = 0;
+    let aiEnabled = 0;
     for (const item of unifiedStudents) {
       if (item.bucket === 'pending') pending += 1;
       else if (item.bucket === 'approved_active') loggedInApproved += 1;
       else if (item.bucket === 'preapproved_unactivated') notLoggedIn += 1;
       else blocked += 1;
+      if (item.aiTutorEnabled) aiEnabled += 1;
     }
     const activeWhitelist = whitelist.filter((w) => w.active).length;
     return {
@@ -359,6 +376,7 @@ export const AdminStudentsSection: React.FC = () => {
       loggedInApproved,
       notLoggedIn,
       blocked,
+      aiEnabled,
       activeWhitelist,
     };
   }, [unifiedStudents, whitelist]);
@@ -384,6 +402,9 @@ export const AdminStudentsSection: React.FC = () => {
         return false;
       }
       if (statusFilter === 'not_logged_in' && item.bucket !== 'preapproved_unactivated') {
+        return false;
+      }
+      if (statusFilter === 'ai_enabled' && !item.aiTutorEnabled) {
         return false;
       }
       if (
@@ -556,12 +577,57 @@ export const AdminStudentsSection: React.FC = () => {
     }
   };
 
+  const handleToggleGlobalAiTutor = async () => {
+    if (isTogglingGlobalAi) return;
+    const nextEnabled = !globalAiTutorEnabled;
+    setIsTogglingGlobalAi(true);
+    setBannerMsg(null);
+    try {
+      const saved = await saveGlobalAiTutorSettingToCloud(nextEnabled, appSettings);
+      patchAppSettingsLocally(saved);
+      setBannerMsg({
+        type: 'ok',
+        text: nextEnabled
+          ? 'Đã BẬT Gia sư AI toàn hệ thống. Chỉ Admin và những học sinh được cô bật quyền "Gia sư AI" mới sử dụng được.'
+          : 'Đã TẮT Gia sư AI toàn hệ thống. Học sinh vẫn sử dụng đầy đủ 3 bước gợi ý chuẩn mà không tốn hạn mức AI.',
+      });
+    } catch (err) {
+      setBannerMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Không thể lưu trạng thái Gia sư AI.',
+      });
+    } finally {
+      setIsTogglingGlobalAi(false);
+    }
+  };
+
+  const handleBulkDisableAllStudentAi = async () => {
+    if (isDisablingAllAi || stats.aiEnabled === 0) return;
+    setIsDisablingAllAi(true);
+    setBannerMsg(null);
+    try {
+      const revokedCount = await adminBulkDisableAllStudentAi(enrollments, whitelist);
+      setBannerMsg({
+        type: 'ok',
+        text: `Đã tắt quyền Gia sư AI cho toàn bộ ${revokedCount} hồ sơ học sinh đang được cấp quyền.`,
+      });
+    } catch (err) {
+      setBannerMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Không thể tắt quyền AI hàng loạt.',
+      });
+    } finally {
+      setIsDisablingAllAi(false);
+    }
+  };
+
   const resetSingleWhitelistForm = () => {
     const today = toVietnamDateInput();
     setWlEmail('');
     setWlName('');
     setWlClass('');
     setWlPhone('');
+    setWlAiTutorEnabled(false);
     setWlRegisteredDate(today);
     setWlExpires(computeOneYearExpiryDate(today));
   };
@@ -602,6 +668,7 @@ export const AdminStudentsSection: React.FC = () => {
           parentPhone: targetWithExpiry.parentPhone || '',
           maxDevices: targetWithExpiry.maxDevices,
           enforceSingleSession: targetWithExpiry.enforceSingleSession,
+          aiTutorEnabled: Boolean(targetWithExpiry.aiTutorEnabled),
           expiresAtIso: effectiveExpiry,
           active: true,
         });
@@ -718,6 +785,7 @@ export const AdminStudentsSection: React.FC = () => {
           parentPhone: target.parentPhone || '',
           maxDevices: target.maxDevices,
           enforceSingleSession: target.enforceSingleSession,
+          aiTutorEnabled: Boolean(target.aiTutorEnabled),
           expiresAtIso: effectiveExpiry,
           active: true,
         });
@@ -775,6 +843,7 @@ export const AdminStudentsSection: React.FC = () => {
         expiresAtIso: effectiveExpiry,
         maxDevices: wlMaxDevices,
         enforceSingleSession: wlSingleSession,
+        aiTutorEnabled: wlAiTutorEnabled,
       });
       return;
     }
@@ -789,6 +858,7 @@ export const AdminStudentsSection: React.FC = () => {
         parentPhone: wlPhone.trim(),
         maxDevices: wlMaxDevices,
         enforceSingleSession: wlSingleSession,
+        aiTutorEnabled: wlAiTutorEnabled,
         expiresAtIso: effectiveExpiry,
         active: true,
       });
@@ -1162,6 +1232,80 @@ export const AdminStudentsSection: React.FC = () => {
         </div>
       </div>
 
+      {/* Global AI Tutor & Essay Grading Master Switch Card */}
+      <div
+        className={`rounded-2xl border px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 ${
+          globalAiTutorEnabled
+            ? 'bg-indigo-50/80 border-indigo-200'
+            : 'bg-slate-50 border-slate-200'
+        }`}
+      >
+        <div className="flex items-start sm:items-center gap-3">
+          <div
+            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+              globalAiTutorEnabled
+                ? 'bg-indigo-100 text-indigo-700'
+                : 'bg-slate-200 text-slate-600'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+          </div>
+          <div className="space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-bold text-slate-900">
+                Gia sư AI &amp; Chấm gợi ý tự luận:{' '}
+                <span className={globalAiTutorEnabled ? 'text-indigo-700' : 'text-slate-600'}>
+                  {globalAiTutorEnabled ? 'Đang BẬT' : 'Đang TẮT (Mặc định)'}
+                </span>
+              </p>
+              <span className="text-xs font-bold text-slate-600">
+                · {stats.aiEnabled}/{stats.total} học sinh được cấp quyền
+              </span>
+            </div>
+            <p className="text-xs text-slate-600">
+              {globalAiTutorEnabled
+                ? 'Chỉ Admin và những học sinh được cô bật "Gia sư AI" ở từng thẻ bên dưới mới thấy và gọi được tính năng AI.'
+                : 'Mặc định tắt để tiết kiệm hạn mức Gemini AI. Khi cần, cô bật công tắc này và chọn từng học sinh được phép sử dụng bên dưới.'}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {stats.aiEnabled > 0 && (
+            <button
+              type="button"
+              disabled={isDisablingAllAi}
+              onClick={() => void handleBulkDisableAllStudentAi()}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-800 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              <span>
+                {isDisablingAllAi ? 'Đang tắt...' : `Tắt AI tất cả (${stats.aiEnabled})`}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={globalAiTutorEnabled}
+            disabled={isTogglingGlobalAi}
+            onClick={() => void handleToggleGlobalAiTutor()}
+            className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors disabled:opacity-60 ${
+              globalAiTutorEnabled
+                ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                : 'bg-slate-900 hover:bg-slate-800 text-white'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>
+              {isTogglingGlobalAi
+                ? 'Đang lưu...'
+                : globalAiTutorEnabled
+                  ? 'Đang BẬT · Bấm để Tắt AI'
+                  : 'Đang TẮT · Bấm để Bật AI'}
+            </span>
+          </button>
+        </div>
+      </div>
+
       {/* Feedback Banner */}
       {bannerMsg && (
         <div
@@ -1274,6 +1418,7 @@ export const AdminStudentsSection: React.FC = () => {
                   { id: 'pending', label: `Chờ duyệt (${stats.pending})` },
                   { id: 'approved', label: `Đang học (${stats.approved})` },
                   { id: 'not_logged_in', label: `Chưa đăng nhập (${stats.notLoggedIn})` },
+                  { id: 'ai_enabled', label: `Có quyền AI (${stats.aiEnabled})` },
                   { id: 'blocked', label: `Hết hạn / Khóa (${stats.blocked})` },
                 ] as const
               ).map((f) => (
@@ -1406,6 +1551,7 @@ export const AdminStudentsSection: React.FC = () => {
                         parentPhone: wlEntry.parentPhone,
                         maxDevices: wlEntry.maxDevices,
                         enforceSingleSession: wlEntry.enforceSingleSession,
+                        aiTutorEnabled: wlEntry.aiTutorEnabled,
                         expiresAtIso: wlEntry.expiresAtIso,
                         active: wlEntry.active,
                         ...patch,
@@ -1671,8 +1817,8 @@ export const AdminStudentsSection: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Controls Bar: Max Devices (1 or 2) + Single Session + Expiry (+1 năm quick button) */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+                    {/* Controls Bar: Max Devices + Single Session + Per-Student AI Tutor + Expiry */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
                       {/* 1. Max Devices */}
                       <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
                         <span className="font-semibold text-slate-700">Giới hạn thiết bị:</span>
@@ -1759,7 +1905,71 @@ export const AdminStudentsSection: React.FC = () => {
                         </button>
                       </div>
 
-                      {/* 3. Expiry Date + 1-click +1 năm */}
+                      {/* 3. Per-Student AI Tutor Permission Toggle (Default OFF) */}
+                      <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                        <div className="min-w-0">
+                          <span className="font-semibold text-slate-700 inline-flex items-center gap-1">
+                            <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                            <span>Gia sư AI:</span>
+                          </span>
+                          {item.aiTutorEnabled && !globalAiTutorEnabled && (
+                            <p className="text-[10px] text-amber-700 font-semibold leading-tight">
+                              Chờ bật công tắc AI tổng
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={item.aiTutorEnabled}
+                          disabled={isBusy}
+                          onClick={() => {
+                            const nextVal = !item.aiTutorEnabled;
+                            if (student) {
+                              void runAction(
+                                item.key,
+                                async () => {
+                                  await adminUpdateStudentEnrollment(
+                                    student.uid,
+                                    { aiTutorEnabled: nextVal },
+                                    `${nextVal ? 'Cấp' : 'Thu hồi'} quyền dùng Gia sư AI cho ${student.studentName} (${student.email})`,
+                                  );
+                                  if (wlEntry) {
+                                    await adminUpsertWhitelistEntry({
+                                      email: wlEntry.email,
+                                      studentName: wlEntry.studentName,
+                                      className: wlEntry.className,
+                                      parentPhone: wlEntry.parentPhone,
+                                      maxDevices: wlEntry.maxDevices,
+                                      enforceSingleSession: wlEntry.enforceSingleSession,
+                                      aiTutorEnabled: nextVal,
+                                      expiresAtIso: wlEntry.expiresAtIso,
+                                      active: wlEntry.active,
+                                      note: wlEntry.note,
+                                    });
+                                  }
+                                },
+                                `Đã ${nextVal ? 'cấp' : 'tắt'} quyền sử dụng Gia sư AI cho ${student.studentName}.`,
+                              );
+                            } else {
+                              updateWhitelistField(
+                                { aiTutorEnabled: nextVal },
+                                `Đã ${nextVal ? 'cấp' : 'tắt'} quyền sử dụng Gia sư AI cho ${item.studentName}.`,
+                              );
+                            }
+                          }}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold cursor-pointer shrink-0 ${
+                            item.aiTutorEnabled
+                              ? 'bg-indigo-100 text-indigo-800 border border-indigo-300'
+                              : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                          }`}
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          <span>{item.aiTutorEnabled ? 'Được dùng' : 'Đang tắt'}</span>
+                        </button>
+                      </div>
+
+                      {/* 4. Expiry Date + 1-click +1 năm */}
                       <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
                         <span className="font-semibold text-slate-700 inline-flex items-center gap-1 shrink-0">
                           <Calendar className="w-3.5 h-3.5 text-slate-500" />
@@ -2100,6 +2310,16 @@ export const AdminStudentsSection: React.FC = () => {
                       className="rounded border-slate-300 text-sky-600"
                     />
                     <span>Chỉ cho phép 1 máy học tại cùng một thời điểm (khuyên bật)</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 text-xs font-semibold text-indigo-900 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={wlAiTutorEnabled}
+                      onChange={(e) => setWlAiTutorEnabled(e.target.checked)}
+                      className="rounded border-indigo-300 text-indigo-600"
+                    />
+                    <span>Cấp quyền dùng Gia sư AI cho học sinh này (mặc định tắt)</span>
                   </label>
 
                   <label className="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">

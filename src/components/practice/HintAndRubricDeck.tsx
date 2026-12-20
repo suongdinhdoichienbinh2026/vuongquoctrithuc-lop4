@@ -27,6 +27,7 @@ interface HintAndRubricDeckProps {
   gradeResult?: QuestionGradeResult;
   onUnlockNextHint: () => void;
   showRubric?: boolean;
+  aiTutorAllowed?: boolean;
 }
 
 export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
@@ -39,6 +40,7 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
   gradeResult,
   onUnlockNextHint,
   showRubric = true,
+  aiTutorAllowed = false,
 }) => {
   const [tutorQuestion, setTutorQuestion] = useState('');
   const [tutorLoading, setTutorLoading] = useState(false);
@@ -65,7 +67,7 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
   ];
 
   const handleAskAiTutor = async () => {
-    if (tutorLoading) return;
+    if (!aiTutorAllowed || tutorLoading) return;
     setTutorLoading(true);
     setTutorError(null);
     try {
@@ -89,7 +91,7 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
   };
 
   const handleAiGradeEssay = async () => {
-    if (essayLoading || question.type !== 'essay') return;
+    if (!aiTutorAllowed || essayLoading || question.type !== 'essay') return;
     const trimmed = studentEssayText.trim();
     if (!trimmed) {
       setEssayError('Con hãy viết câu trả lời tự luận vào khung bài làm trước khi nhờ AI nhận xét nhé.');
@@ -141,7 +143,9 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
 
         {!canUnlockHint ? (
           <p className="text-sm text-slate-700 leading-relaxed">
-            Con hãy thử chọn hoặc nhập câu trả lời trước để rèn tư duy độc lập. Sau khi bắt đầu làm bài, hệ thống sẽ mở khóa từng bước gợi ý và Gia sư AI!
+            {aiTutorAllowed
+              ? 'Con hãy thử chọn hoặc nhập câu trả lời trước để rèn tư duy độc lập. Sau khi bắt đầu làm bài, hệ thống sẽ mở khóa từng bước gợi ý và Gia sư AI!'
+              : 'Con hãy thử chọn hoặc nhập câu trả lời trước để rèn tư duy độc lập. Sau khi bắt đầu làm bài, hệ thống sẽ mở khóa từng bước gợi ý!'}
           </p>
         ) : (
           <div className="space-y-2.5">
@@ -177,65 +181,67 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
               </p>
             )}
 
-            {/* Socratic AI Tutor — "Giải thích dễ hiểu hơn" */}
-            <div className="pt-3 border-t border-amber-200/80 space-y-2.5">
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={tutorQuestion}
-                  onChange={(e) => setTutorQuestion(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      void handleAskAiTutor();
-                    }
-                  }}
-                  placeholder="Chỗ nào con chưa rõ? (Để trống nếu muốn giải thích dễ hiểu hơn)"
-                  className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
-                />
-                <button
-                  type="button"
-                  disabled={tutorLoading}
-                  onClick={() => void handleAskAiTutor()}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-60 transition-colors"
-                >
-                  {tutorLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="w-4 h-4" />
-                  )}
-                  <span>{tutorLoading ? 'Đang giải thích...' : 'Giải thích dễ hiểu hơn'}</span>
-                </button>
-              </div>
-
-              {tutorError && (
-                <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-sm text-rose-800 flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-                  <span>{tutorError}</span>
+            {/* Socratic AI Tutor — "Giải thích dễ hiểu hơn" (only shown when enabled by teacher) */}
+            {aiTutorAllowed && (
+              <div className="pt-3 border-t border-amber-200/80 space-y-2.5">
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={tutorQuestion}
+                    onChange={(e) => setTutorQuestion(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleAskAiTutor();
+                      }
+                    }}
+                    placeholder="Chỗ nào con chưa rõ? (Để trống nếu muốn giải thích dễ hiểu hơn)"
+                    className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={tutorLoading}
+                    onClick={() => void handleAskAiTutor()}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-60 transition-colors"
+                  >
+                    {tutorLoading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-4 h-4" />
+                    )}
+                    <span>{tutorLoading ? 'Đang giải thích...' : 'Giải thích dễ hiểu hơn'}</span>
+                  </button>
                 </div>
-              )}
 
-              {tutorResponse && (
-                <div className="rounded-xl bg-sky-50/90 border border-sky-200 p-3.5 text-sm sm:text-base text-slate-800 leading-relaxed whitespace-pre-line">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-sky-800 uppercase tracking-wide mb-1.5">
-                    <MessageSquareText className="w-3.5 h-3.5" />
-                    <span>
-                      Gia sư AI{' '}
-                      {isChecked || unlockedHintLevel >= 3
-                        ? '· Giải thích chi tiết'
-                        : '· Gợi mở tư duy (chưa lộ đáp án)'}
-                    </span>
+                {tutorError && (
+                  <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-sm text-rose-800 flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                    <span>{tutorError}</span>
                   </div>
-                  <p>{tutorResponse}</p>
-                </div>
-              )}
-            </div>
+                )}
+
+                {tutorResponse && (
+                  <div className="rounded-xl bg-sky-50/90 border border-sky-200 p-3.5 text-sm sm:text-base text-slate-800 leading-relaxed whitespace-pre-line">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-sky-800 uppercase tracking-wide mb-1.5">
+                      <MessageSquareText className="w-3.5 h-3.5" />
+                      <span>
+                        Gia sư AI{' '}
+                        {isChecked || unlockedHintLevel >= 3
+                          ? '· Giải thích chi tiết'
+                          : '· Gợi mở tư duy (chưa lộ đáp án)'}
+                      </span>
+                    </div>
+                    <p>{tutorResponse}</p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {/* 1B. Instant AI Essay Rubric Feedback (for Essay Questions) */}
-      {question.type === 'essay' && (
+      {/* 1B. Instant AI Essay Rubric Feedback (only when AI Tutor is enabled by teacher) */}
+      {aiTutorAllowed && question.type === 'essay' && (
         <div className="rounded-2xl bg-indigo-50/60 border-2 border-indigo-200 p-4 sm:p-5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>

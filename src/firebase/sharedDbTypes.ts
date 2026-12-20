@@ -280,6 +280,7 @@ export interface AppSettingsRecord extends BaseSharedRecord {
   defaultShuffleOptions: boolean;
   defaultSoundEnabled: boolean;
   allowGuestPractice: boolean;
+  aiTutorEnabled?: boolean;
   mockExamLowTimePercent: number;
   mockExamTimers: Partial<Record<SubjectId, number>>;
   announcementBanner?: string;

@@ -20,14 +20,14 @@ const ALLOWED_MIME_TYPES = new Set<string>([
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB decoded
 
-interface FirebaseAppletConfig {
+export interface FirebaseAppletConfig {
   projectId: string;
   firestoreDatabaseId?: string;
 }
 
 let cachedFirebaseConfig: FirebaseAppletConfig | null = null;
 
-function loadFirebaseAppletConfig(): FirebaseAppletConfig {
+export function loadFirebaseAppletConfig(): FirebaseAppletConfig {
   if (cachedFirebaseConfig) return cachedFirebaseConfig;
 
   const baseDirs: string[] = [process.cwd()];
@@ -97,13 +97,13 @@ function base64UrlToBuffer(input: string): Buffer {
   return Buffer.from(padded, 'base64');
 }
 
-interface VerifiedFirebaseUser {
+export interface VerifiedFirebaseUser {
   uid: string;
   email: string;
   emailVerified: boolean;
 }
 
-async function verifyFirebaseIdToken(
+export async function verifyFirebaseIdToken(
   idToken: string,
   firebaseConfig: FirebaseAppletConfig,
 ): Promise<VerifiedFirebaseUser | null> {
@@ -168,7 +168,7 @@ async function verifyFirebaseIdToken(
   };
 }
 
-async function isAuthorizedAdmin(
+export async function isAuthorizedAdmin(
   user: VerifiedFirebaseUser,
   rawIdToken: string,
   firebaseConfig: FirebaseAppletConfig,
