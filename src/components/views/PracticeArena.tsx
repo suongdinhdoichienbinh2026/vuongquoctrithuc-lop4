@@ -20,8 +20,18 @@ import {
   ZoomIn,
   FlaskConical,
   Headphones,
+  Keyboard,
+  Lightbulb,
+  LayoutGrid,
+  X,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
+import {
+  parsePromptDisplay,
+  shouldShowImageCaption,
+} from '../../utils/questionDisplay';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { MathSimulationMeta } from '../../firebase/simulationService';
 import {
@@ -103,6 +113,10 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [showShortcutsPopover, setShowShortcutsPopover] = useState(false);
+  const [showNavigatorGrid, setShowNavigatorGrid] = useState(false);
+  const [navFilter, setNavFilter] = useState<'all' | 'unanswered' | 'flagged' | 'wrong'>('all');
+  const [showHintDrawer, setShowHintDrawer] = useState(false);
   const [zoomedImage, setZoomedImage] = useState<{ url: string; caption?: string } | null>(null);
   const { settings } = useGameSettings();
 
@@ -122,6 +136,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     };
     setElapsed(session.elapsedSeconds);
     setShowSubmitConfirm(false);
+    setShowNavigatorGrid(false);
+    setShowHintDrawer(false);
+    setNavFilter('all');
     setSaveNotice(null);
     hasAutoSubmittedRef.current = false;
     warnedLowRef.current = false;
@@ -365,6 +382,8 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     (idx: number) => {
       const clamped = Math.max(0, Math.min(questions.length - 1, idx));
       setShowSubmitConfirm(false);
+      const nextQ = questions[clamped];
+      setShowHintDrawer(nextQ ? (session.hintLevels[nextQ.id] ?? 0) > 0 : false);
       onUpdateSession({
         ...session,
         currentIndex: clamped,
@@ -372,7 +391,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         updatedAtIso: new Date().toISOString(),
       });
     },
-    [elapsed, onUpdateSession, questions.length, session],
+    [elapsed, onUpdateSession, questions, session],
   );
 
   const handleFinishAll = useCallback(
@@ -539,6 +558,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         currentHintLevel < 3
       ) {
         e.preventDefault();
+        setShowHintDrawer(true);
         handleUnlockNextHint();
         return;
       }
@@ -608,6 +628,66 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     session.optionOrderMap,
   ]);
 
+  const wrongIndices = useMemo(() => {
+    if (isMockExam) return [] as number[];
+    const indices: number[] = [];
+    questions.forEach((q, idx) => {
+      const g = checkedGrades[q.id];
+      if (g && g.status !== 'correct') {
+        indices.push(idx);
+      }
+    });
+    return indices;
+  }, [checkedGrades, isMockExam, questions]);
+
+  // Windowed indices for long exams (> 16 questions)
+  const useCompactNavigator = questions.length > 16;
+  const windowedNavItems = useMemo(() => {
+    if (!useCompactNavigator) {
+      return questions.map((_, idx) => idx);
+    }
+    const total = questions.length;
+    const cur = session.currentIndex;
+    const radius = 5;
+    let start = Math.max(0, cur - radius);
+    let end = Math.min(total - 1, start + radius * 2);
+    if (end - start < radius * 2) {
+      start = Math.max(0, end - radius * 2);
+    }
+    const items: (number | 'ellipsis-left' | 'ellipsis-right')[] = [];
+    if (start > 0) {
+      items.push(0);
+      if (start > 1) items.push('ellipsis-left');
+    }
+    for (let i = start; i <= end; i += 1) {
+      items.push(i);
+    }
+    if (end < total - 1) {
+      if (end < total - 2) items.push('ellipsis-right');
+      items.push(total - 1);
+    }
+    return items;
+  }, [questions, session.currentIndex, useCompactNavigator]);
+
+  const filteredDrawerIndices = useMemo(() => {
+    return questions
+      .map((q, idx) => ({ q, idx }))
+      .filter(({ q }) => {
+        if (navFilter === 'unanswered') {
+          return !hasAttemptedQuestion(q, session.answers[q.id]);
+        }
+        if (navFilter === 'flagged') {
+          return flaggedSet.has(q.id);
+        }
+        if (navFilter === 'wrong') {
+          const g = checkedGrades[q.id];
+          return Boolean(g && g.status !== 'correct');
+        }
+        return true;
+      })
+      .map(({ idx }) => idx);
+  }, [checkedGrades, flaggedSet, navFilter, questions, session.answers]);
+
   if (!currentQuestion) {
     return null;
   }
@@ -657,17 +737,152 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       'Con đã điền câu trả lời. Bấm "Kiểm tra câu này" hoặc nhấn Enter để xem kết quả!';
   }
 
+  // Derived display attributes for the current question
+  const { sectionTag, cleanPrompt } = parsePromptDisplay(currentQuestion.prompt);
+  const safeQuestionImg = getSafeMediaUrl(currentQuestion.imageUrl);
+  const showImageCaption = shouldShowImageCaption(
+    currentQuestion,
+    !isMockExam && isCurrentChecked,
+  );
+  const isWideChartImg = Boolean(
+    safeQuestionImg &&
+      /timetable_chart|clothes_catalogue|park_scene|road_signs|clock_8_/i.test(
+        safeQuestionImg,
+      ),
+  );
+  const isCompactPictureLetterBlank = Boolean(
+    safeQuestionImg &&
+      currentQuestion.type === 'convenient_calc' &&
+      currentQuestion.inlineLetterBlanks &&
+      currentQuestion.steps.length === 1 &&
+      currentQuestion.expression.includes('__') &&
+      !currentQuestion.contextPassage,
+  );
+  const isSplitReadingLayout = Boolean(
+    currentQuestion.contextPassage && currentQuestion.contextPassage.trim().length >= 160,
+  );
+
+  const renderQuestionNavButton = (idx: number, compact = false) => {
+    const q = questions[idx];
+    if (!q) return null;
+    const isCurrent = idx === session.currentIndex;
+    const g = checkedGrades[q.id];
+    const attempted = hasAttemptedQuestion(q, session.answers[q.id]);
+    const flagged = flaggedSet.has(q.id);
+
+    let style = 'bg-white border-slate-300 text-slate-800 hover:border-sky-500';
+    if (!isMockExam && g) {
+      if (g.status === 'correct') {
+        style = 'bg-emerald-600 border-emerald-700 text-white';
+      } else if (g.status === 'partial') {
+        style = 'bg-amber-500 border-amber-600 text-white';
+      } else {
+        style = 'bg-rose-600 border-rose-700 text-white';
+      }
+    } else if (isMockExam && flagged) {
+      style = attempted
+        ? 'bg-amber-100 border-amber-500 text-amber-950'
+        : 'bg-amber-50 border-amber-500 text-amber-900';
+    } else if (attempted) {
+      style = 'bg-sky-100 border-sky-500 text-sky-950';
+    }
+
+    return (
+      <button
+        key={q.id}
+        type="button"
+        onClick={() => {
+          goToIndex(idx);
+          if (compact) setShowNavigatorGrid(false);
+        }}
+        className={`relative rounded-xl border-2 font-mono text-sm font-bold tabular-nums transition-all shrink-0 cursor-pointer inline-flex items-center justify-center gap-1 ${
+          compact ? 'h-10 w-full px-1.5' : 'min-w-[42px] h-10 px-2.5'
+        } ${style} ${isCurrent ? 'ring-2 ring-offset-1 ring-sky-600' : ''}`}
+        title={
+          isMockExam
+            ? `Câu ${idx + 1}${q.audioUrl ? ' (Bài nghe)' : ''}${attempted ? ' — Đã làm' : ' — Chưa làm'}${flagged ? ' — Đánh dấu xem lại' : ''}`
+            : `Câu ${idx + 1}${q.audioUrl ? ' (Bài nghe)' : ''}`
+        }
+      >
+        {q.audioUrl && <Headphones className="w-3 h-3 shrink-0 opacity-85" />}
+        <span>{idx + 1}</span>
+        {isMockExam && flagged && (
+          <span
+            aria-label="Đã đánh dấu xem lại"
+            className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-xs"
+          >
+            <Flag className="w-2 h-2 fill-current" />
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  const renderFigure = (compactSide = false) => {
+    if (!safeQuestionImg) return null;
+    const imgSizeClass = compactSide
+      ? 'h-[170px] sm:h-[190px] w-full object-contain'
+      : isWideChartImg
+        ? 'min-h-[180px] max-h-[340px] w-auto max-w-full object-contain'
+        : 'min-h-[150px] sm:min-h-[180px] max-h-[240px] w-auto max-w-full object-contain';
+
+    return (
+      <figure
+        className={`rounded-2xl bg-slate-50/90 border-2 border-slate-200 flex flex-col items-center justify-center gap-2 ${
+          compactSide ? 'p-3' : 'p-3.5 sm:p-4'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() =>
+            setZoomedImage({
+              url: safeQuestionImg,
+              caption: showImageCaption ? currentQuestion.imageCaption : undefined,
+            })
+          }
+          className="group relative inline-flex items-center justify-center rounded-xl overflow-hidden cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-sky-500 w-full"
+          title="Bấm vào hình để phóng to"
+        >
+          <img
+            src={safeQuestionImg}
+            alt={
+              showImageCaption && currentQuestion.imageCaption
+                ? currentQuestion.imageCaption
+                : 'Hình minh họa câu hỏi'
+            }
+            referrerPolicy="no-referrer"
+            className={`${imgSizeClass} rounded-xl bg-white transition-transform group-hover:scale-[1.015]`}
+          />
+          <span
+            aria-hidden="true"
+            className="absolute bottom-2 right-2 inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-900/65 text-white shadow-xs group-hover:bg-sky-600 transition-colors"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </span>
+        </button>
+        {showImageCaption && currentQuestion.imageCaption && (
+          <figcaption className="text-xs sm:text-sm font-semibold text-slate-700 text-center">
+            {currentQuestion.subjectId === 'tieng_anh' && !isWideChartImg
+              ? `Nghĩa minh họa: ${currentQuestion.imageCaption}`
+              : currentQuestion.imageCaption}
+          </figcaption>
+        )}
+      </figure>
+    );
+  };
+
   return (
-    <div className="space-y-5 animate-page-reveal">
+    <div className="space-y-4 animate-page-reveal">
       <GameControlPanelDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      {/* Top Bar — Visually Distinct between Practice Mode & Mock Exam Arena */}
+
+      {/* Top Bar — Clean & Compact */}
       <div
-        className={`game-surface rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
+        className={`game-surface rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
           isMockExam ? 'border-amber-400 bg-gradient-to-r from-amber-50/70 via-white to-white' : ''
         }`}
       >
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
+        <div className="space-y-0.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold">
             <span
               className={`inline-flex items-center gap-1.5 ${
                 isMockExam ? 'text-amber-800' : 'text-sky-800'
@@ -684,19 +899,19 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             <span className="text-slate-700">{subject.name}</span>
             <span className="text-slate-400">·</span>
             <span className="text-slate-600">
-              {session.shuffleOptions ? 'Đã đảo đáp án' : 'Thứ tự đáp án gốc'}
+              {session.shuffleOptions ? 'Đã đảo đáp án' : 'Thứ tự gốc'}
             </span>
           </div>
-          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
+          <h1 className="font-display text-lg sm:text-xl font-extrabold text-slate-950 truncate">
             {session.targetTitle}
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Timer: Countdown in Mock Exam vs Count-up in Practice */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          {/* Timer */}
           {isMockExam && remainingSeconds !== null ? (
             <div
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 font-mono text-base font-extrabold tabular-nums transition-colors ${
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 font-mono text-sm sm:text-base font-extrabold tabular-nums transition-colors ${
                 isCriticalTime
                   ? 'bg-rose-600 border-rose-700 text-white animate-pulse'
                   : isLowTime
@@ -705,13 +920,13 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               }`}
               title="Thời gian còn lại của bài thi thử"
             >
-              <Timer className="w-5 h-5" />
+              <Timer className="w-4 h-4" />
               <span>Còn {formatTimer(remainingSeconds)}</span>
             </div>
           ) : (
             <div
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-300 text-slate-900 font-mono text-sm font-bold tabular-nums"
-              title="Không giới hạn thời gian"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-900 font-mono text-sm font-bold tabular-nums"
+              title="Thời gian đã làm"
             >
               <Clock className="w-4 h-4 text-sky-700" />
               <span>{formatTimer(elapsed)}</span>
@@ -726,23 +941,75 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 onOpenLinkedSimulation(linkedSimulation);
               }}
               title={`Mở bài mô phỏng trực quan: ${linkedSimulation.title}`}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold whitespace-nowrap cursor-pointer shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold whitespace-nowrap cursor-pointer shadow-xs transition-colors"
             >
               <FlaskConical className="w-4 h-4 shrink-0" />
-              <span>Xem mô phỏng</span>
+              <span>Mô phỏng</span>
             </button>
           )}
+
+          {/* Keyboard Shortcuts Popover Toggle */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowShortcutsPopover((prev) => !prev)}
+              aria-label="Xem phím tắt bàn phím"
+              title="Phím tắt bàn phím"
+              className={`inline-flex items-center justify-center w-10 h-10 rounded-xl border-2 transition-colors cursor-pointer ${
+                showShortcutsPopover
+                  ? 'border-sky-500 bg-sky-50 text-sky-800'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Keyboard className="w-4 h-4" />
+            </button>
+            {showShortcutsPopover && (
+              <div className="absolute right-0 mt-2 w-64 rounded-2xl border-2 border-slate-200 bg-white shadow-xl p-4 z-40 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-extrabold text-slate-900">Phím tắt bàn phím</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowShortcutsPopover(false)}
+                    className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                    aria-label="Đóng"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="space-y-1.5 text-xs sm:text-sm text-slate-700">
+                  <div className="flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5">
+                    <span>Chọn đáp án</span>
+                    <kbd className="font-mono font-bold text-slate-900">1–4 / A–D</kbd>
+                  </div>
+                  <div className="flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5">
+                    <span>Chuyển câu</span>
+                    <kbd className="font-mono font-bold text-slate-900">← / →</kbd>
+                  </div>
+                  <div className="flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5">
+                    <span>{isMockExam ? 'Câu tiếp theo' : 'Kiểm tra / Tiếp'}</span>
+                    <kbd className="font-mono font-bold text-slate-900">Enter</kbd>
+                  </div>
+                  <div className="flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5">
+                    <span>{isMockExam ? 'Đánh dấu xem lại' : 'Mở gợi ý'}</span>
+                    <kbd className="font-mono font-bold text-slate-900">
+                      {isMockExam ? 'F' : 'H'}
+                    </kbd>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
             onClick={onToggleSound}
             aria-label={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
-            className="inline-flex items-center justify-center w-11 h-11 rounded-xl border-2 border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-xl border-2 border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer"
           >
             {soundEnabled ? (
-              <Volume2 className="w-5 h-5 text-emerald-700" />
+              <Volume2 className="w-4 h-4 text-emerald-700" />
             ) : (
-              <VolumeX className="w-5 h-5 text-slate-500" />
+              <VolumeX className="w-4 h-4 text-slate-500" />
             )}
           </button>
 
@@ -754,16 +1021,16 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             }}
             aria-label="Tùy chỉnh âm thanh và đồ họa"
             title="Cài đặt âm thanh & đồ họa"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-xl border-2 border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-xl border-2 border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer"
           >
-            <SlidersHorizontal className="w-5 h-5 text-sky-700" />
+            <SlidersHorizontal className="w-4 h-4 text-sky-700" />
           </button>
 
           <button
             type="button"
             disabled={isSaving}
             onClick={() => void handleSavePauseClick()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
             <span>Lưu & tạm dừng</span>
@@ -773,7 +1040,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             type="button"
             disabled={isSaving}
             onClick={handleRequestSubmit}
-            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-60 ${
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-60 ${
               isMockExam
                 ? 'bg-amber-600 hover:bg-amber-700 game-btn-amber'
                 : 'bg-emerald-600 hover:bg-emerald-700 game-btn-emerald'
@@ -793,7 +1060,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       {isMockExam && isLowTime && remainingSeconds !== null && (
         <div
           role="alert"
-          className={`rounded-2xl px-5 py-4 border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          className={`rounded-2xl px-5 py-3.5 border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
             isCriticalTime
               ? 'bg-rose-50 border-rose-500 text-rose-950'
               : 'bg-amber-50 border-amber-400 text-amber-950'
@@ -801,7 +1068,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         >
           <div className="flex items-start gap-3">
             <AlertTriangle
-              className={`w-6 h-6 shrink-0 mt-0.5 ${
+              className={`w-5 h-5 shrink-0 mt-0.5 ${
                 isCriticalTime ? 'text-rose-600' : 'text-amber-600'
               }`}
             />
@@ -811,8 +1078,8 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   ? `Cảnh báo khẩn: Chỉ còn ${formatTimer(remainingSeconds)} trước khi hết giờ!`
                   : `Sắp hết thời gian làm bài (còn ${formatTimer(remainingSeconds)}).`}
               </p>
-              <p className="font-medium mt-0.5">
-                Hãy rà soát nhanh các câu chưa làm hoặc câu đã đánh dấu xem lại. Hệ thống sẽ tự động nộp bài khi đồng hồ về 00:00.
+              <p className="font-medium text-sm mt-0.5">
+                Rà soát nhanh các câu chưa làm hoặc câu đánh dấu xem lại. Hệ thống tự nộp khi hết giờ.
               </p>
             </div>
           </div>
@@ -828,12 +1095,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         </div>
       )}
 
-      {/* Inline Submit Confirmation Panel (Mock Exam Only — replaces window.confirm) */}
+      {/* Inline Submit Confirmation Panel (Mock Exam Only) */}
       {isMockExam && showSubmitConfirm && (
         <div
           role="region"
           aria-label="Xác nhận nộp bài thi thử"
-          className="rounded-2xl bg-white border-2 border-amber-500 shadow-md p-5 sm:p-6 space-y-4"
+          className="rounded-2xl bg-white border-2 border-amber-500 shadow-md p-5 space-y-4"
         >
           <div className="flex items-start gap-3">
             <ShieldAlert className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
@@ -871,12 +1138,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             {unansweredIndices.length > 0 && (
               <button
                 type="button"
                 onClick={jumpToNextUnanswered}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 border-2 border-rose-300 hover:bg-rose-100 text-rose-900 text-sm font-bold cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-50 border-2 border-rose-300 hover:bg-rose-100 text-rose-900 text-sm font-bold cursor-pointer"
               >
                 <HelpCircle className="w-4 h-4" />
                 <span>Quay lại câu chưa làm</span>
@@ -886,7 +1153,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               <button
                 type="button"
                 onClick={jumpToNextFlagged}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 border-2 border-amber-300 hover:bg-amber-100 text-amber-900 text-sm font-bold cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-50 border-2 border-amber-300 hover:bg-amber-100 text-amber-900 text-sm font-bold cursor-pointer"
               >
                 <Flag className="w-4 h-4" />
                 <span>Xem câu đánh dấu ({flaggedIndices.length})</span>
@@ -895,7 +1162,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             <button
               type="button"
               onClick={() => setShowSubmitConfirm(false)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-bold cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-bold cursor-pointer"
             >
               <span>Tiếp tục làm bài</span>
             </button>
@@ -903,7 +1170,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               type="button"
               disabled={isSaving}
               onClick={() => void handleFinishAll(false)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold game-btn-emerald cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold game-btn-emerald cursor-pointer disabled:opacity-60"
             >
               <Send className="w-4 h-4" />
               <span>Xác nhận nộp bài ngay</span>
@@ -913,160 +1180,318 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       )}
 
       {saveNotice && (
-        <div className="rounded-xl bg-emerald-50 border-2 border-emerald-300 px-4 py-3 text-sm font-bold text-emerald-900">
+        <div className="rounded-xl bg-emerald-50 border-2 border-emerald-300 px-4 py-2.5 text-sm font-bold text-emerald-900">
           {saveNotice}
         </div>
       )}
 
-      {/* Question Navigator Strip */}
-      <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
-        {questions.map((q, idx) => {
-          const isCurrent = idx === session.currentIndex;
-          const g = checkedGrades[q.id];
-          const attempted = hasAttemptedQuestion(q, session.answers[q.id]);
-          const flagged = flaggedSet.has(q.id);
-
-          let style = 'bg-white border-slate-300 text-slate-800 hover:border-sky-500';
-          if (!isMockExam && g) {
-            if (g.status === 'correct') {
-              style = 'bg-emerald-600 border-emerald-700 text-white';
-            } else if (g.status === 'partial') {
-              style = 'bg-amber-500 border-amber-600 text-white';
-            } else {
-              style = 'bg-rose-600 border-rose-700 text-white';
-            }
-          } else if (isMockExam && flagged) {
-            style = attempted
-              ? 'bg-amber-100 border-amber-500 text-amber-950'
-              : 'bg-amber-50 border-amber-500 text-amber-900';
-          } else if (attempted) {
-            style = 'bg-sky-100 border-sky-500 text-sky-950';
-          }
-
-          return (
-            <button
-              key={q.id}
-              type="button"
-              onClick={() => goToIndex(idx)}
-              className={`relative min-w-[46px] h-11 px-3 rounded-xl border-2 font-mono text-sm font-bold tabular-nums transition-all shrink-0 cursor-pointer inline-flex items-center justify-center gap-1 ${style} ${
-                isCurrent ? 'ring-2 ring-offset-2 ring-sky-600' : ''
-              }`}
-              title={
-                isMockExam
-                  ? `Câu ${idx + 1}${q.audioUrl ? ' (Bài nghe)' : ''}${attempted ? ' — Đã làm' : ' — Chưa làm'}${flagged ? ' — Đánh dấu xem lại' : ''}`
-                  : `Câu ${idx + 1}${q.audioUrl ? ' (Bài nghe)' : ''}`
-              }
-            >
-              {q.audioUrl && <Headphones className="w-3.5 h-3.5 shrink-0 opacity-85" />}
-              <span>{idx + 1}</span>
-              {isMockExam && flagged && (
-                <span
-                  aria-label="Đã đánh dấu xem lại"
-                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-xs"
-                >
-                  <Flag className="w-2.5 h-2.5 fill-current" />
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Main Two-Zone Educational Stage */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Zone (~66%): Interactive Question Stage */}
-        <div className="lg:col-span-8 space-y-5">
-          <div className="game-surface rounded-3xl p-6 sm:p-8 space-y-6">
-            {/* Question Header Metadata */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b-2 border-slate-100">
-              <div className="text-sm sm:text-base font-bold text-slate-700">
-                Câu {session.currentIndex + 1}/{questions.length} ·{' '}
-                {getQuestionTypeLabel(currentQuestion.type, currentQuestion.subjectId)}
-              </div>
-
-              <div className="flex items-center gap-3">
-                {isMockExam && (
+      {/* Smart Question Navigator Bar + Expandable Filterable Drawer */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 flex-1 min-w-0">
+            {windowedNavItems.map((item) => {
+              if (item === 'ellipsis-left' || item === 'ellipsis-right') {
+                return (
                   <button
+                    key={item}
                     type="button"
-                    onClick={handleToggleFlagCurrent}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-2 text-sm font-bold transition-colors cursor-pointer ${
-                      isCurrentFlagged
-                        ? 'bg-amber-100 border-amber-500 text-amber-950'
-                        : 'bg-white border-slate-300 text-slate-700 hover:border-amber-400 hover:text-amber-900'
+                    onClick={() => setShowNavigatorGrid(true)}
+                    className="px-1.5 text-slate-400 hover:text-sky-700 font-bold text-sm shrink-0 cursor-pointer"
+                    title="Mở toàn bộ danh sách câu"
+                  >
+                    …
+                  </button>
+                );
+              }
+              return renderQuestionNavButton(item, false);
+            })}
+          </div>
+
+          {(useCompactNavigator || isMockExam) && (
+            <button
+              type="button"
+              onClick={() => setShowNavigatorGrid((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border-2 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                showNavigatorGrid
+                  ? 'bg-sky-600 border-sky-700 text-white'
+                  : 'bg-white border-slate-300 text-slate-800 hover:border-sky-500'
+              }`}
+            >
+              <LayoutGrid className="w-4 h-4" />
+              <span>Danh sách ({answeredCount}/{questions.length})</span>
+            </button>
+          )}
+        </div>
+
+        {/* Filterable Full Question Drawer */}
+        {showNavigatorGrid && (
+          <div className="game-surface rounded-2xl p-4 space-y-3 border-sky-200">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'all' as const, label: `Tất cả (${questions.length})` },
+                  { id: 'unanswered' as const, label: `Chưa làm (${unansweredIndices.length})` },
+                  ...(isMockExam
+                    ? [{ id: 'flagged' as const, label: `Đánh dấu (${flaggedIndices.length})` }]
+                    : [{ id: 'wrong' as const, label: `Cần xem lại (${wrongIndices.length})` }]),
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setNavFilter(tab.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                      navFilter === tab.id
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
-                    <Flag
-                      className={`w-4 h-4 ${
-                        isCurrentFlagged ? 'text-amber-600 fill-amber-500' : 'text-slate-500'
-                      }`}
-                    />
-                    <span>{isCurrentFlagged ? 'Đã đánh dấu xem lại' : 'Đánh dấu xem lại'}</span>
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {unansweredIndices.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      jumpToNextUnanswered();
+                      setShowNavigatorGrid(false);
+                    }}
+                    className="text-xs sm:text-sm font-bold text-sky-700 hover:text-sky-900 whitespace-nowrap cursor-pointer"
+                  >
+                    Đến câu chưa làm →
                   </button>
                 )}
-
-                <div className="font-mono text-sm sm:text-base font-extrabold text-sky-800 tabular-nums">
-                  {currentQuestion.points} điểm
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowNavigatorGrid(false)}
+                  aria-label="Đóng danh sách câu"
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
-            {/* Optional Reading Passage (Warm Eye-Comfort Paper Surface) */}
+            {filteredDrawerIndices.length === 0 ? (
+              <p className="text-sm text-slate-600 font-medium py-3 text-center">
+                Không có câu hỏi nào trong mục này.
+              </p>
+            ) : (
+              <div className="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-12 gap-1.5 max-h-[220px] overflow-y-auto pr-1">
+                {filteredDrawerIndices.map((idx) => renderQuestionNavButton(idx, true))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Slim Companion + Progress + Hint/Status Action Strip */}
+      <div className="space-y-3">
+        <div className="game-surface rounded-2xl px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-gradient-to-r from-sky-50/75 via-white to-white">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-11 h-11 rounded-xl bg-sky-100/80 border border-sky-200 flex items-center justify-center shrink-0 overflow-hidden">
+              <CharacterAvatar
+                character={isMockExam ? 'robot_helper' : kingdomTheme.guideCharacter}
+                mood={companionMood}
+                size="xs"
+                animated={!settings.reduceMotion}
+                className="w-11 h-11"
+              />
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs sm:text-sm font-semibold text-slate-800 leading-snug">
+                  {companionMessage}
+                </p>
+                <span className="font-mono text-xs font-bold text-slate-600 tabular-nums shrink-0">
+                  {answeredCount}/{questions.length} câu ({answeredPercent}%)
+                </span>
+              </div>
+              <GameProgressBar
+                percent={answeredPercent}
+                barClassName={isMockExam ? 'bg-amber-500' : 'bg-sky-600'}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {!isMockExam ? (
+              <button
+                type="button"
+                onClick={() => setShowHintDrawer((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  showHintDrawer
+                    ? 'bg-amber-500 border-amber-600 text-white'
+                    : currentHintLevel > 0
+                      ? 'bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100'
+                      : 'bg-white border-slate-300 text-slate-800 hover:border-amber-400 hover:text-amber-900'
+                }`}
+              >
+                <Lightbulb className="w-4 h-4" />
+                <span>Gợi ý ({currentHintLevel}/3)</span>
+                {showHintDrawer ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+              </button>
+            ) : (
+              <>
+                {unansweredIndices.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={jumpToNextUnanswered}
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+                  >
+                    <HelpCircle className="w-4 h-4 text-sky-700" />
+                    <span>Chưa làm ({unansweredIndices.length})</span>
+                  </button>
+                )}
+                {flaggedIndices.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={jumpToNextFlagged}
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+                  >
+                    <Flag className="w-4 h-4 text-amber-600" />
+                    <span>Xem lại ({flaggedIndices.length})</span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Collapsible 3-Step Hint Drawer (Practice Mode Only) */}
+        {!isMockExam && showHintDrawer && (
+          <HintAndRubricDeck
+            question={currentQuestion}
+            canUnlockHint={canUnlockHint}
+            unlockedHintLevel={currentHintLevel}
+            isChecked={isCurrentChecked}
+            gradeResult={currentGrade}
+            onUnlockNextHint={handleUnlockNextHint}
+            showRubric={false}
+          />
+        )}
+      </div>
+
+      {/* Main Spacious Question Stage (Full Width, Prompt-First, Format-Adaptive) */}
+      <div className="game-surface rounded-3xl p-5 sm:p-7 space-y-5">
+        {/* Question Header Metadata — Clean Inline Typography (Zero Pills) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-slate-100">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-bold text-slate-600">
+            <span className="text-slate-900">
+              Câu {session.currentIndex + 1}/{questions.length}
+            </span>
+            {sectionTag && (
+              <>
+                <span aria-hidden="true" className="text-slate-400">·</span>
+                <span className="text-sky-800">{sectionTag}</span>
+              </>
+            )}
+            <span aria-hidden="true" className="text-slate-400">·</span>
+            <span>
+              {getQuestionTypeLabel(
+                currentQuestion.type,
+                currentQuestion.subjectId,
+                currentQuestion,
+              )}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {isMockExam && (
+              <button
+                type="button"
+                onClick={handleToggleFlagCurrent}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  isCurrentFlagged
+                    ? 'bg-amber-100 border-amber-500 text-amber-950'
+                    : 'bg-white border-slate-300 text-slate-700 hover:border-amber-400 hover:text-amber-900'
+                }`}
+              >
+                <Flag
+                  className={`w-3.5 h-3.5 ${
+                    isCurrentFlagged ? 'text-amber-600 fill-amber-500' : 'text-slate-500'
+                  }`}
+                />
+                <span>{isCurrentFlagged ? 'Đã đánh dấu xem lại' : 'Đánh dấu xem lại'}</span>
+              </button>
+            )}
+
+            <div className="font-mono text-sm sm:text-base font-extrabold text-sky-800 tabular-nums">
+              {currentQuestion.points} điểm
+            </div>
+          </div>
+        </div>
+
+        {/* Prompt ALWAYS First so students immediately read what is asked */}
+        <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug whitespace-pre-line">
+          {cleanPrompt}
+        </h2>
+
+        {/* Optional Listening Audio Player */}
+        {(currentQuestion.audioUrl || currentQuestion.audioScript) && (
+          <ListeningAudioPlayer
+            questionId={currentQuestion.id}
+            audioUrl={currentQuestion.audioUrl}
+            audioScript={currentQuestion.audioScript}
+            audioLang={currentQuestion.audioLang}
+            caption={currentQuestion.audioTranscriptCaption}
+            allowTranscript={!isMockExam && isCurrentChecked}
+          />
+        )}
+
+        {/* Adaptive Body Layout:
+            1) Compact Side-by-Side for Picture + Inline Letter-Blanks
+            2) Split 2-Column Reading Layout for Long Passages
+            3) Standard Clean Vertical Flow */}
+        {isCompactPictureLetterBlank ? (
+          <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] items-center gap-5">
+            {renderFigure(true)}
+            <QuestionRenderer
+              question={currentQuestion}
+              answer={currentAnswer}
+              optionOrder={session.optionOrderMap[currentQuestion.id]}
+              isChecked={isMockExam ? false : isCurrentChecked}
+              gradeResult={isMockExam ? undefined : currentGrade}
+              onChangeAnswer={handleChangeAnswer}
+              onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
+            />
+          </div>
+        ) : isSplitReadingLayout ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-5 lg:sticky lg:top-4 space-y-4">
+              <div className="reading-paper-surface rounded-2xl p-4 sm:p-5 text-base sm:text-[17px] leading-relaxed whitespace-pre-line max-h-[58vh] overflow-y-auto">
+                {currentQuestion.contextPassage}
+              </div>
+              {renderFigure(false)}
+            </div>
+            <div className="lg:col-span-7">
+              <QuestionRenderer
+                question={currentQuestion}
+                answer={currentAnswer}
+                optionOrder={session.optionOrderMap[currentQuestion.id]}
+                isChecked={isMockExam ? false : isCurrentChecked}
+                gradeResult={isMockExam ? undefined : currentGrade}
+                onChangeAnswer={handleChangeAnswer}
+                onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
             {currentQuestion.contextPassage && (
-              <div className="reading-paper-surface rounded-2xl p-5 sm:p-6 text-base sm:text-[19px] leading-loose whitespace-pre-line">
+              <div className="reading-paper-surface rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 text-base sm:text-lg leading-relaxed whitespace-pre-line">
                 {currentQuestion.contextPassage}
               </div>
             )}
 
-            {/* Optional Listening Audio Player (English / Listening Exams) */}
-            {(currentQuestion.audioUrl || currentQuestion.audioScript) && (
-              <ListeningAudioPlayer
-                questionId={currentQuestion.id}
-                audioUrl={currentQuestion.audioUrl}
-                audioScript={currentQuestion.audioScript}
-                audioLang={currentQuestion.audioLang}
-                caption={currentQuestion.audioTranscriptCaption}
-                allowTranscript={!isMockExam && isCurrentChecked}
-              />
-            )}
+            {renderFigure(false)}
 
-            {/* Optional Textbook Figure / Map / Picture — larger view + click-to-zoom */}
-            {(() => {
-              const safeQuestionImg = getSafeMediaUrl(currentQuestion.imageUrl);
-              if (!safeQuestionImg) return null;
-              return (
-                <figure className="rounded-2xl bg-slate-50 border-2 border-slate-200 p-4 sm:p-5 flex flex-col items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setZoomedImage({
-                        url: safeQuestionImg,
-                        caption: currentQuestion.imageCaption ?? 'Hình minh họa câu hỏi',
-                      })
-                    }
-                    className="group relative inline-flex items-center justify-center rounded-xl overflow-hidden cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-sky-500"
-                    title="Bấm vào hình để phóng to"
-                  >
-                    <img
-                      src={safeQuestionImg}
-                      alt={currentQuestion.imageCaption ?? 'Hình minh họa câu hỏi'}
-                      referrerPolicy="no-referrer"
-                      className="min-h-[210px] sm:min-h-[260px] max-h-[440px] w-auto max-w-full rounded-xl object-contain border border-slate-300 bg-white shadow-xs transition-transform group-hover:scale-[1.015]"
-                    />
-                    <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/80 text-white text-xs sm:text-sm font-bold shadow-sm group-hover:bg-sky-700 transition-colors">
-                      <ZoomIn className="w-4 h-4" />
-                      <span>Phóng to</span>
-                    </span>
-                  </button>
-                  {currentQuestion.imageCaption && (
-                    <figcaption className="text-sm font-medium text-slate-700 text-center">
-                      {currentQuestion.imageCaption}
-                    </figcaption>
-                  )}
-                </figure>
-              );
-            })()}
-
-            {/* Optional Geometric Angle SVG Diagram */}
             {currentQuestion.angleDiagram && (
               <div
                 onClick={() => {
@@ -1078,12 +1503,6 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               </div>
             )}
 
-            {/* Prompt */}
-            <h2 className="font-display text-xl sm:text-[26px] font-extrabold text-slate-900 leading-relaxed whitespace-pre-line">
-              {currentQuestion.prompt}
-            </h2>
-
-            {/* Interactive Format Renderer (Always editable and unrevealed in Mock Exam mode) */}
             <QuestionRenderer
               question={currentQuestion}
               answer={currentAnswer}
@@ -1093,269 +1512,136 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               onChangeAnswer={handleChangeAnswer}
               onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
             />
+          </div>
+        )}
 
-            {/* Immediate Feedback Banner after checking (Practice Mode Only) */}
-            {!isMockExam && isCurrentChecked && currentGrade && (
-              <div
-                className={`rounded-2xl p-4 sm:p-5 border-2 flex items-start gap-3 ${
-                  currentGrade.status === 'correct'
-                    ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
+        {/* Immediate Feedback & Detailed Rubric Breakdown after checking (Practice Mode Only) */}
+        {!isMockExam && isCurrentChecked && currentGrade && (
+          <div className="space-y-3">
+            <div
+              className={`rounded-2xl p-4 border-2 flex items-start gap-3 ${
+                currentGrade.status === 'correct'
+                  ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
+                  : currentGrade.status === 'partial'
+                    ? 'bg-amber-50 border-amber-400 text-amber-950'
+                    : 'bg-rose-50 border-rose-400 text-rose-950'
+              }`}
+            >
+              {currentGrade.status === 'correct' ? (
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+              ) : (
+                <AlertCircle
+                  className={`w-5 h-5 shrink-0 mt-0.5 ${
+                    currentGrade.status === 'partial'
+                      ? 'text-amber-700'
+                      : 'text-rose-700'
+                  }`}
+                />
+              )}
+              <div className="space-y-0.5 text-sm sm:text-base flex-1">
+                <p className="font-extrabold">
+                  {currentGrade.status === 'correct'
+                    ? 'Chính xác hoàn toàn'
                     : currentGrade.status === 'partial'
-                      ? 'bg-amber-50 border-amber-400 text-amber-950'
-                      : 'bg-rose-50 border-rose-400 text-rose-950'
-                }`}
-              >
-                {currentGrade.status === 'correct' ? (
-                  <CheckCircle2 className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
-                ) : (
-                  <AlertCircle
-                    className={`w-6 h-6 shrink-0 mt-0.5 ${
-                      currentGrade.status === 'partial'
-                        ? 'text-amber-700'
-                        : 'text-rose-700'
-                    }`}
-                  />
-                )}
-                <div className="space-y-1 text-base">
-                  <p className="font-extrabold">
-                    {currentGrade.status === 'correct'
-                      ? 'Chính xác hoàn toàn'
-                      : currentGrade.status === 'partial'
-                        ? 'Đạt một phần điểm'
-                        : 'Cần xem lại câu này'}{' '}
-                    ({currentGrade.earnedPoints}/{currentGrade.maxPoints} điểm)
-                  </p>
-                  <p className="text-sm sm:text-base font-medium">
-                    {currentGrade.summaryFeedback}
-                  </p>
+                      ? 'Đạt một phần điểm'
+                      : 'Cần xem lại câu này'}{' '}
+                  ({currentGrade.earnedPoints}/{currentGrade.maxPoints} điểm)
+                </p>
+                <p className="font-medium">{currentGrade.summaryFeedback}</p>
+              </div>
+            </div>
+
+            {(currentGrade.status !== 'correct' || currentGrade.items.length > 1) && (
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
+                <p className="text-sm font-bold text-slate-900">
+                  Hướng dẫn chấm: <span className="font-medium text-slate-700">{currentQuestion.rubricGuide}</span>
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {currentGrade.items.map((item) => (
+                    <div
+                      key={item.id}
+                      className={`rounded-xl px-3 py-2.5 border text-sm ${
+                        item.isCorrect
+                          ? 'bg-emerald-50/75 border-emerald-300 text-emerald-950'
+                          : 'bg-rose-50/75 border-rose-300 text-rose-950'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-bold">{item.label}</span>
+                        <span className="font-mono font-bold tabular-nums shrink-0">
+                          {item.earned}/{item.max}đ
+                        </span>
+                      </div>
+                      <p className="text-slate-800 mt-0.5">
+                        Bài làm: <span className="font-semibold">{item.userDisplay}</span>
+                      </p>
+                      {!item.isCorrect && (
+                        <p className="text-emerald-900 mt-0.5">
+                          Đáp án đúng: <span className="font-bold">{item.expectedDisplay}</span>
+                        </p>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
+          </div>
+        )}
 
-            {/* Action Footer Controls */}
-            <div className="pt-5 border-t-2 border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        {/* Action Footer Controls */}
+        <div className="pt-4 border-t-2 border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            disabled={session.currentIndex === 0}
+            onClick={() => goToIndex(session.currentIndex - 1)}
+            className="inline-flex items-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm sm:text-base font-bold disabled:opacity-40 cursor-pointer whitespace-nowrap"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Câu trước</span>
+          </button>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {!isMockExam && !isCurrentChecked && (
               <button
                 type="button"
-                disabled={session.currentIndex === 0}
-                onClick={() => goToIndex(session.currentIndex - 1)}
-                className="inline-flex items-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm sm:text-base font-bold disabled:opacity-40 cursor-pointer"
+                onClick={handleCheckCurrent}
+                className="inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm sm:text-base font-bold game-btn-primary cursor-pointer whitespace-nowrap"
               >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Câu trước</span>
+                <CheckCircle2 className="w-5 h-5" />
+                <span>Kiểm tra câu này</span>
               </button>
+            )}
 
-              <div className="flex flex-wrap items-center gap-3">
-                {!isMockExam && !isCurrentChecked && (
-                  <button
-                    type="button"
-                    onClick={handleCheckCurrent}
-                    className="inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm sm:text-base font-bold game-btn-primary cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-5 h-5" />
-                    <span>Kiểm tra câu này</span>
-                  </button>
-                )}
-
-                {session.currentIndex < questions.length - 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => goToIndex(session.currentIndex + 1)}
-                    className="inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm sm:text-base font-bold cursor-pointer"
-                  >
-                    <span>Câu tiếp theo</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={isSaving}
-                    onClick={handleRequestSubmit}
-                    className={`inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl text-white text-sm sm:text-base font-bold cursor-pointer disabled:opacity-60 ${
-                      isMockExam
-                        ? 'bg-amber-600 hover:bg-amber-700 game-btn-amber'
-                        : 'bg-emerald-600 hover:bg-emerald-700 game-btn-emerald'
-                    }`}
-                  >
-                    <Send className="w-4 h-4" />
-                    <span>
-                      {isMockExam
-                        ? 'Nộp bài & Công bố kết quả'
-                        : 'Hoàn thành & Xem tổng kết'}
-                    </span>
-                  </button>
-                )}
-              </div>
-            </div>
+            {session.currentIndex < questions.length - 1 ? (
+              <button
+                type="button"
+                onClick={() => goToIndex(session.currentIndex + 1)}
+                className="inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm sm:text-base font-bold cursor-pointer whitespace-nowrap"
+              >
+                <span>Câu tiếp theo</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={handleRequestSubmit}
+                className={`inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl text-white text-sm sm:text-base font-bold cursor-pointer disabled:opacity-60 whitespace-nowrap ${
+                  isMockExam
+                    ? 'bg-amber-600 hover:bg-amber-700 game-btn-amber'
+                    : 'bg-emerald-600 hover:bg-emerald-700 game-btn-emerald'
+                }`}
+              >
+                <Send className="w-4 h-4" />
+                <span>
+                  {isMockExam
+                    ? 'Nộp bài & Công bố kết quả'
+                    : 'Hoàn thành & Xem tổng kết'}
+                </span>
+              </button>
+            )}
           </div>
         </div>
-
-        {/* Right Zone (~34%): Non-obtrusive Companion + Practice Hint/Rubric Deck OR Mock Exam Control Panel */}
-        <aside className="lg:col-span-4 space-y-5">
-          {/* Compact Live-Reacting Kingdom Guide / Robot Assistant Card */}
-          <div className="game-surface rounded-2xl p-4 flex items-center gap-3.5 bg-gradient-to-r from-sky-50/80 via-white to-white">
-            <div className="w-16 h-16 rounded-2xl bg-sky-100/70 border border-sky-200 flex items-center justify-center shrink-0 overflow-hidden">
-              <CharacterAvatar
-                character={isMockExam ? 'robot_helper' : kingdomTheme.guideCharacter}
-                mood={companionMood}
-                size="xs"
-                animated={!settings.reduceMotion}
-                className="w-16 h-16"
-              />
-            </div>
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <p className="text-sm font-extrabold text-sky-900">
-                {isMockExam ? 'Robot Trợ Lý · Đồng hành thi thử' : `${kingdomTheme.kingdomVietnamese} · Trợ lý`}
-              </p>
-              <p className="text-sm font-semibold text-slate-800 leading-relaxed">
-                {companionMessage}
-              </p>
-              <GameProgressBar
-                percent={answeredPercent}
-                barClassName={isMockExam ? 'bg-amber-500' : 'bg-sky-600'}
-              />
-            </div>
-          </div>
-
-          {!isMockExam ? (
-            <HintAndRubricDeck
-              question={currentQuestion}
-              canUnlockHint={canUnlockHint}
-              unlockedHintLevel={currentHintLevel}
-              isChecked={isCurrentChecked}
-              gradeResult={currentGrade}
-              onUnlockNextHint={handleUnlockNextHint}
-            />
-          ) : (
-            <div className="game-surface rounded-3xl p-5 sm:p-6 space-y-5 border-amber-300">
-              <div className="space-y-1">
-                <h3 className="font-display text-lg font-extrabold text-slate-950 flex items-center gap-2">
-                  <Trophy className="w-5 h-5 text-amber-600" />
-                  <span>Phiếu theo dõi bài thi thử</span>
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Đáp án và hướng dẫn giải được ẩn trong giờ làm bài và sẽ công bố ngay sau khi nộp bài hoặc hết giờ.
-                </p>
-              </div>
-
-              {/* Progress Counters */}
-              <div className="grid grid-cols-3 gap-2.5 text-center">
-                <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3">
-                  <p className="font-mono text-2xl font-extrabold text-sky-900 tabular-nums">
-                    {answeredCount}
-                  </p>
-                  <p className="text-xs font-bold text-slate-700 mt-0.5">Đã làm</p>
-                </div>
-                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3">
-                  <p className="font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
-                    {unansweredIndices.length}
-                  </p>
-                  <p className="text-xs font-bold text-slate-700 mt-0.5">Chưa làm</p>
-                </div>
-                <div className="rounded-2xl bg-amber-50 border border-amber-300 p-3">
-                  <p className="font-mono text-2xl font-extrabold text-amber-900 tabular-nums">
-                    {flaggedIndices.length}
-                  </p>
-                  <p className="text-xs font-bold text-amber-900 mt-0.5">Xem lại</p>
-                </div>
-              </div>
-
-              {/* Quick Navigation Actions */}
-              <div className="space-y-2.5">
-                <button
-                  type="button"
-                  disabled={unansweredIndices.length === 0}
-                  onClick={jumpToNextUnanswered}
-                  className="w-full inline-flex items-center justify-between px-4 py-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-bold disabled:opacity-45 cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <HelpCircle className="w-4 h-4 text-sky-700" />
-                    <span>Quay lại câu chưa làm</span>
-                  </span>
-                  <span className="font-mono text-xs font-extrabold text-slate-600 tabular-nums">
-                    {unansweredIndices.length} câu
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={flaggedIndices.length === 0}
-                  onClick={jumpToNextFlagged}
-                  className="w-full inline-flex items-center justify-between px-4 py-3 rounded-xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-sm font-bold disabled:opacity-45 cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <Flag className="w-4 h-4 text-amber-600" />
-                    <span>Đi tới câu đánh dấu xem lại</span>
-                  </span>
-                  <span className="font-mono text-xs font-extrabold text-amber-900 tabular-nums">
-                    {flaggedIndices.length} câu
-                  </span>
-                </button>
-              </div>
-
-              {/* Numbered Question Grid */}
-              <div className="space-y-2.5 pt-2 border-t border-slate-200">
-                <p className="text-sm font-bold text-slate-700">
-                  Chọn nhanh câu hỏi ({questions.length} câu)
-                </p>
-                <div className="grid grid-cols-5 gap-2">
-                  {questions.map((q, idx) => {
-                    const isCurrent = idx === session.currentIndex;
-                    const attempted = hasAttemptedQuestion(q, session.answers[q.id]);
-                    const flagged = flaggedSet.has(q.id);
-
-                    let cellClass =
-                      'bg-white border-slate-300 text-slate-800 hover:border-sky-500';
-                    if (flagged) {
-                      cellClass = attempted
-                        ? 'bg-amber-100 border-amber-500 text-amber-950'
-                        : 'bg-amber-50 border-amber-500 text-amber-900';
-                    } else if (attempted) {
-                      cellClass = 'bg-sky-100 border-sky-500 text-sky-950';
-                    }
-
-                    return (
-                      <button
-                        key={q.id}
-                        type="button"
-                        onClick={() => goToIndex(idx)}
-                        className={`relative h-11 rounded-xl border-2 font-mono text-sm sm:text-base font-bold tabular-nums cursor-pointer ${cellClass} ${
-                          isCurrent ? 'ring-2 ring-offset-1 ring-slate-900' : ''
-                        }`}
-                      >
-                        {idx + 1}
-                        {flagged && (
-                          <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-500 border border-white" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Clear Legend */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 text-sm font-semibold text-slate-700">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-3.5 h-3.5 rounded bg-sky-100 border border-sky-500 inline-block" />
-                    Đã làm
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-3.5 h-3.5 rounded bg-white border border-slate-300 inline-block" />
-                    Chưa làm
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-3.5 h-3.5 rounded bg-amber-100 border border-amber-500 inline-block" />
-                    Xem lại
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-slate-200 text-sm font-medium text-slate-700 leading-relaxed">
-                Phím tắt: <strong className="text-slate-900">← / →</strong> chuyển câu ·{' '}
-                <strong className="text-slate-900">A–D / 1–4</strong> chọn đáp án ·{' '}
-                <strong className="text-slate-900">F</strong> đánh dấu xem lại.
-              </div>
-            </div>
-          )}
-        </aside>
       </div>
 
       <ImageZoomModal

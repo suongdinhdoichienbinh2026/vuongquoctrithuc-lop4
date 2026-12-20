@@ -17,7 +17,7 @@ export interface GsScope {
 }
 
 export function gsImg(slug: string): string {
-  return `/assets/english-gs/${slug}.svg`;
+  return `/assets/english-gs/${slug}.png?v=9`;
 }
 
 /**

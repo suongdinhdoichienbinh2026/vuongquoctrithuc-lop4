@@ -71,16 +71,28 @@ export function getExamsBySubject(subjectId: SubjectId): ExamMeta[] {
 export function getQuestionTypeLabel(
   type: Question['type'],
   subjectId?: SubjectId,
+  question?: Question,
 ): string {
   switch (type) {
     case 'multiple_choice':
       return 'Trắc nghiệm';
     case 'multi_part_choice':
-      return subjectId === 'tieng_anh' ? 'True / False từng ý' : 'Đúng / Sai từng ý';
+      return subjectId === 'tieng_anh' ? 'Đọc hiểu True / False' : 'Đúng / Sai từng ý';
     case 'vertical_math':
       return 'Đặt tính rồi tính';
-    case 'convenient_calc':
-      return subjectId === 'tieng_anh' ? 'Tự luận điền từ' : 'Tự luận toán';
+    case 'convenient_calc': {
+      if (question?.type === 'convenient_calc') {
+        if (question.inlineLetterBlanks) return 'Điền chữ cái';
+        if (question.underlineSentence) return 'Tìm & sửa lỗi sai';
+        if (subjectId === 'tieng_anh') {
+          const isSentenceWriting = question.steps.some(
+            (st) => st.displayAnswer.trim().split(/\s+/).length >= 4,
+          );
+          return isSentenceWriting ? 'Viết câu tiếng Anh' : 'Điền từ vào chỗ trống';
+        }
+      }
+      return subjectId === 'tieng_anh' ? 'Điền từ / Viết câu' : 'Tự luận toán';
+    }
     case 'drag_drop':
       return 'Kéo thả phân loại';
     case 'word_problem':
@@ -90,7 +102,7 @@ export function getQuestionTypeLabel(
     case 'sentence_order':
       return 'Sắp xếp câu';
     case 'matching_pairs':
-      return 'Nối từ / Ghép cặp';
+      return 'Nối cặp';
   }
 }
 

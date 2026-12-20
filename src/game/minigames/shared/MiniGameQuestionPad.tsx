@@ -15,6 +15,10 @@ import { hasAttemptedQuestion } from '../../../utils/gradingEngine';
 import { ImageZoomModal } from '../../../components/practice/ImageZoomModal';
 import { MathGeometryDiagram } from '../../../components/practice/MathGeometryDiagram';
 import { QuestionRenderer } from '../../../components/practice/QuestionRenderer';
+import {
+  parsePromptDisplay,
+  shouldShowImageCaption,
+} from '../../../utils/questionDisplay';
 
 interface MiniGameQuestionPadProps {
   question: Question;
@@ -279,53 +283,61 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
       )}
 
       {/* Main Prompt & Zoomable Illustration */}
-      <div className="space-y-3">
-        <h3
-          className={`font-display text-xl sm:text-2xl font-extrabold leading-relaxed whitespace-pre-line ${
-            isDark ? 'text-white' : 'text-slate-900'
-          }`}
-        >
-          {question.prompt}
-        </h3>
-
-        {question.imageUrl && (
-          <div className="rounded-2xl overflow-hidden border-2 border-slate-200 bg-white max-w-xl mx-auto shadow-xs">
-            <button
-              type="button"
-              onClick={() =>
-                setZoomedImage({
-                  url: question.imageUrl!,
-                  caption: question.imageCaption || question.prompt.split('\n')[0],
-                })
-              }
-              title="Bấm để phóng to hình"
-              className="group relative w-full bg-white p-3 flex items-center justify-center cursor-zoom-in focus:outline-none"
+      {(() => {
+        const { cleanPrompt } = parsePromptDisplay(question.prompt);
+        const showCaption = shouldShowImageCaption(question, isAnswered);
+        return (
+          <div className="space-y-3">
+            <h3
+              className={`font-display text-xl sm:text-2xl font-extrabold leading-relaxed whitespace-pre-line ${
+                isDark ? 'text-white' : 'text-slate-900'
+              }`}
             >
-              <img
-                src={question.imageUrl}
-                alt={question.imageCaption || 'Hình minh họa câu hỏi'}
-                referrerPolicy="no-referrer"
-                className="w-full min-h-[180px] sm:min-h-[220px] max-h-[360px] object-contain transition-transform duration-200 group-hover:scale-[1.02]"
-              />
-              <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/80 group-hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-colors">
-                <ZoomIn className="w-3.5 h-3.5" />
-                <span>Phóng to</span>
-              </span>
-            </button>
-            {question.imageCaption && (
-              <p className="px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 border-t border-slate-200 text-center">
-                {question.imageCaption}
-              </p>
+              {cleanPrompt}
+            </h3>
+
+            {question.imageUrl && (
+              <div className="rounded-2xl overflow-hidden border-2 border-slate-200 bg-white max-w-md mx-auto shadow-xs">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setZoomedImage({
+                      url: question.imageUrl!,
+                      caption: showCaption ? question.imageCaption : undefined,
+                    })
+                  }
+                  title="Bấm để phóng to hình"
+                  className="group relative w-full bg-white p-3 flex items-center justify-center cursor-zoom-in focus:outline-none"
+                >
+                  <img
+                    src={question.imageUrl}
+                    alt={showCaption && question.imageCaption ? question.imageCaption : 'Hình minh họa câu hỏi'}
+                    referrerPolicy="no-referrer"
+                    className="w-full min-h-[160px] sm:min-h-[190px] max-h-[300px] object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-2.5 right-2.5 inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-900/65 group-hover:bg-sky-600 text-white shadow-sm transition-colors"
+                  >
+                    <ZoomIn className="w-4 h-4" />
+                  </span>
+                </button>
+                {showCaption && question.imageCaption && (
+                  <p className="px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 border-t border-slate-200 text-center">
+                    {question.imageCaption}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {question.angleDiagram && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-3 max-w-xs">
+                <MathGeometryDiagram spec={question.angleDiagram} compact />
+              </div>
             )}
           </div>
-        )}
-
-        {question.angleDiagram && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 max-w-xs">
-            <MathGeometryDiagram spec={question.angleDiagram} compact />
-          </div>
-        )}
-      </div>
+        );
+      })()}
 
       {/* Optional Warrior Hint unlocked by Game 03 lifeline */}
       {lifelineHintText && !isAnswered && (

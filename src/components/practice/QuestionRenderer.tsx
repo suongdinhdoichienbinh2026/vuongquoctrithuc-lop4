@@ -28,6 +28,7 @@ import {
   isFreeFormConvenientCalc,
 } from '../../utils/gradingEngine';
 import { VerticalMathDisplay } from './VerticalMathDisplay';
+import { isGenericImagePairLabel } from '../../utils/questionDisplay';
 
 /**
  * Splits multi-part expressions (e.g. "a) ... | b) ..." or "a) ...\nb) ...")
@@ -143,8 +144,8 @@ function extractExpectedBlankLetters(
   expression: string,
   targetText: string,
 ): string[] {
-  const normExpr = expression.trim().replace(/\s+/g, ' ');
-  const normTarget = targetText.trim().replace(/\s+/g, ' ');
+  const normExpr = expression.replace(/\s+/g, '');
+  const normTarget = targetText.replace(/\s+/g, '');
   const lowerTarget = normTarget.toLowerCase();
   const rawTokens = normExpr.split(/(__)/g);
   const blanks: string[] = [];
@@ -367,35 +368,32 @@ const InlineLetterBlankField: React.FC<InlineLetterBlankFieldProps> = ({
   return (
     <div className="space-y-4">
       <div
-        className={`rounded-2xl border-2 p-5 sm:p-7 space-y-5 transition-colors ${
+        className={`relative rounded-2xl border-2 px-4 py-5 sm:px-6 sm:py-6 space-y-4 transition-colors ${
           isChecked
             ? gradedItem?.isCorrect
               ? 'bg-emerald-50/75 border-emerald-400'
               : 'bg-rose-50/70 border-rose-300'
-            : 'bg-sky-50/70 border-sky-300'
+            : 'bg-sky-50/65 border-sky-300'
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm sm:text-base font-bold text-slate-800">
-            Điền trực tiếp từng chữ cái còn thiếu vào các ô trống:
-          </p>
-          {!isChecked && hasAnyFilled && (
+        {!isChecked && hasAnyFilled && (
+          <div className="flex justify-end -mb-1">
             <button
               type="button"
               onClick={() => {
                 commitBlanks(Array(totalBlanks).fill(''));
                 inputRefs.current[0]?.focus();
               }}
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-slate-950 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-950 cursor-pointer"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-3.5 h-3.5" />
               <span>Xóa điền lại</span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Inline Word + Missing Letter Input Boxes */}
-        <div className="flex flex-wrap items-start justify-center gap-x-7 sm:gap-x-10 gap-y-6 py-3">
+        <div className="flex flex-wrap items-start justify-center gap-x-6 sm:gap-x-8 gap-y-5 py-2">
           {words.map((tokens, wordIdx) => (
             <div
               key={`${questionId}_w_${wordIdx}`}
@@ -597,10 +595,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                       }
                     }}
                     title="Phóng to hình"
-                    className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold cursor-zoom-in transition-colors"
+                    aria-label="Phóng to hình"
+                    className="absolute bottom-2 right-2 inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-900/65 hover:bg-sky-600 text-white cursor-zoom-in transition-colors shadow-xs"
                   >
-                    <ZoomIn className="w-3.5 h-3.5" />
-                    <span>Phóng to</span>
+                    <ZoomIn className="w-4 h-4" />
                   </span>
                 </div>
               )}
@@ -982,54 +980,73 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           </div>
         )}
 
-        <div className="space-y-3.5">
-          {question.steps.map((step) => {
-            const val = current.stepValues[step.id] ?? '';
-            const gradedItem = gradeResult?.items.find((it) => it.id === step.id);
-            return (
-              <div
-                key={step.id}
-                className={`rounded-2xl border-2 p-4 sm:p-5 ${
-                  isChecked
-                    ? gradedItem?.isCorrect
-                      ? 'bg-emerald-50/80 border-emerald-400'
-                      : 'bg-rose-50/80 border-rose-400'
-                    : 'bg-white border-slate-300'
-                }`}
-              >
-                <label
-                  htmlFor={`cc_${step.id}`}
-                  className="block text-base font-bold text-slate-900 mb-2.5"
-                >
-                  {step.label}
-                </label>
-                <input
-                  id={`cc_${step.id}`}
-                  type="text"
-                  disabled={isChecked}
-                  value={val}
-                  onChange={(e) => updateStep(step.id, e.target.value)}
-                  placeholder={step.placeholder}
-                  className={`w-full px-4 py-3.5 rounded-xl border-2 border-slate-400 bg-white text-base sm:text-lg font-semibold text-slate-900 placeholder:text-slate-500 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 ${
-                    isEnglishFill ? 'font-sans' : 'font-mono'
-                  }`}
-                />
-                {isChecked && gradedItem && (
-                  <p className="mt-2.5 text-sm sm:text-base font-medium text-slate-800">
-                    Đáp án chuẩn:{' '}
-                    <span
-                      className={`font-bold text-emerald-800 ${
+        {(() => {
+          const useTwoColGrid =
+            isEnglishFill &&
+            !question.underlineSentence &&
+            question.steps.length >= 4 &&
+            question.steps.every(
+              (st) => st.displayAnswer.trim().length <= 24 && st.label.length <= 105,
+            );
+          return (
+            <div
+              className={
+                useTwoColGrid
+                  ? 'grid grid-cols-1 md:grid-cols-2 gap-3'
+                  : 'space-y-3'
+              }
+            >
+              {question.steps.map((step) => {
+                const val = current.stepValues[step.id] ?? '';
+                const gradedItem = gradeResult?.items.find((it) => it.id === step.id);
+                return (
+                  <div
+                    key={step.id}
+                    className={`rounded-2xl border-2 ${
+                      useTwoColGrid ? 'p-3.5 sm:p-4' : 'p-4 sm:p-5'
+                    } ${
+                      isChecked
+                        ? gradedItem?.isCorrect
+                          ? 'bg-emerald-50/80 border-emerald-400'
+                          : 'bg-rose-50/80 border-rose-400'
+                        : 'bg-white border-slate-300'
+                    }`}
+                  >
+                    <label
+                      htmlFor={`cc_${step.id}`}
+                      className="block text-sm sm:text-base font-bold text-slate-900 mb-2 leading-snug"
+                    >
+                      {step.label}
+                    </label>
+                    <input
+                      id={`cc_${step.id}`}
+                      type="text"
+                      disabled={isChecked}
+                      value={val}
+                      onChange={(e) => updateStep(step.id, e.target.value)}
+                      placeholder={step.placeholder}
+                      className={`w-full px-3.5 py-2.5 sm:py-3 rounded-xl border-2 border-slate-400 bg-white text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 ${
                         isEnglishFill ? 'font-sans' : 'font-mono'
                       }`}
-                    >
-                      {step.displayAnswer}
-                    </span>
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                    />
+                    {isChecked && gradedItem && (
+                      <p className="mt-2 text-sm font-medium text-slate-800">
+                        Đáp án chuẩn:{' '}
+                        <span
+                          className={`font-bold text-emerald-800 ${
+                            isEnglishFill ? 'font-sans' : 'font-mono'
+                          }`}
+                        >
+                          {step.displayAnswer}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
       </div>
     );
   }
@@ -1564,40 +1581,56 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     >
                       {idx + 1}
                     </span>
-                    <div className="flex-1 space-y-2.5">
+                    <div className="flex-1 space-y-2">
                       {pair.leftImageUrl && (
                         <div className="relative inline-block">
                           <img
                             src={pair.leftImageUrl}
-                            alt={pair.leftText}
+                            alt={
+                              isGenericImagePairLabel(pair.leftText)
+                                ? `Hình ${idx + 1}`
+                                : pair.leftText
+                            }
                             referrerPolicy="no-referrer"
-                            className="h-32 sm:h-40 w-auto max-w-full rounded-xl object-contain border border-slate-200 bg-white p-1"
+                            className="h-32 sm:h-40 w-auto max-w-full rounded-xl object-contain border border-slate-200 bg-white"
                           />
                           <span
                             role="button"
                             tabIndex={0}
                             onClick={(e) => {
                               e.stopPropagation();
-                              openZoom(pair.leftImageUrl!, pair.leftText);
+                              openZoom(
+                                pair.leftImageUrl!,
+                                isGenericImagePairLabel(pair.leftText)
+                                  ? `Hình ${idx + 1}`
+                                  : pair.leftText,
+                              );
                             }}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' || e.key === ' ') {
                                 e.preventDefault();
                                 e.stopPropagation();
-                                openZoom(pair.leftImageUrl!, pair.leftText);
+                                openZoom(
+                                  pair.leftImageUrl!,
+                                  isGenericImagePairLabel(pair.leftText)
+                                    ? `Hình ${idx + 1}`
+                                    : pair.leftText,
+                                );
                               }
                             }}
                             title="Bấm để phóng to hình"
-                            className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900/80 hover:bg-sky-700 text-white text-xs font-bold cursor-zoom-in transition-colors shadow-xs"
+                            aria-label="Phóng to hình"
+                            className="absolute bottom-1.5 right-1.5 inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-900/65 hover:bg-sky-600 text-white cursor-zoom-in transition-colors shadow-xs"
                           >
                             <ZoomIn className="w-3.5 h-3.5" />
-                            <span>Phóng to</span>
                           </span>
                         </div>
                       )}
-                      <span className="block text-base sm:text-lg font-bold leading-snug">
-                        {pair.leftText}
-                      </span>
+                      {(!pair.leftImageUrl || !isGenericImagePairLabel(pair.leftText)) && (
+                        <span className="block text-base sm:text-lg font-bold leading-snug">
+                          {pair.leftText}
+                        </span>
+                      )}
                     </div>
                   </button>
 
@@ -1677,7 +1710,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                           src={pair.rightImageUrl}
                           alt={pair.rightText}
                           referrerPolicy="no-referrer"
-                          className="h-32 sm:h-40 w-auto max-w-full rounded-xl object-contain border border-slate-200 bg-white p-1"
+                          className="h-28 sm:h-32 w-auto max-w-full rounded-xl object-contain border border-slate-200 bg-white p-1"
                         />
                         <span
                           role="button"
@@ -1694,10 +1727,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                             }
                           }}
                           title="Bấm để phóng to hình"
-                          className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900/80 hover:bg-sky-700 text-white text-xs font-bold cursor-zoom-in transition-colors shadow-xs"
+                          aria-label="Phóng to hình"
+                          className="absolute bottom-1.5 right-1.5 inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-900/65 hover:bg-sky-600 text-white cursor-zoom-in transition-colors shadow-xs"
                         >
                           <ZoomIn className="w-3.5 h-3.5" />
-                          <span>Phóng to</span>
                         </span>
                       </div>
                     )}
