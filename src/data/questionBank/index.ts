@@ -11,12 +11,14 @@ import { CONG_NGHE_BANK_108_QUESTIONS } from './imported/congNgheBank108Bank';
 import { TOAN_VIOLYMPIC_QUESTIONS } from './imported/toanViolympicBank';
 import { TOAN_VIOLYMPIC_V7_QUESTIONS } from './imported/toanViolympicV7Bank';
 import { TIENG_ANH_HK1_QUESTIONS } from './imported/tiengAnhHk1Bank';
+import { TIENG_ANH_HK2_MOCK_EXAM_QUESTIONS } from './imported/tiengAnhHk2MockExams';
 import { TIENG_ANH_GLOBAL_SUCCESS_QUESTIONS } from './imported/tiengAnhGlobalSuccess';
 
 export const ALL_QUESTIONS: Question[] = [
   ...TOAN_PDF_QUESTIONS,
   ...TIENG_VIET_PDF_QUESTIONS,
   ...TIENG_ANH_HK1_QUESTIONS,
+  ...TIENG_ANH_HK2_MOCK_EXAM_QUESTIONS,
   ...TIENG_ANH_GLOBAL_SUCCESS_QUESTIONS,
   ...KHOA_HOC_PDF_QUESTIONS,
   ...KHOA_HOC_BANK_378_QUESTIONS,
@@ -83,7 +85,12 @@ export function getQuestionTypeLabel(
     case 'convenient_calc': {
       if (question?.type === 'convenient_calc') {
         if (question.inlineLetterBlanks) return 'Điền chữ cái';
-        if (question.underlineSentence) return 'Tìm & sửa lỗi sai';
+        if (
+          question.underlineSentence ||
+          (subjectId === 'tieng_anh' && /mistake|lỗi sai|sửa lỗi/i.test(question.prompt))
+        ) {
+          return 'Tìm & sửa lỗi sai';
+        }
         if (subjectId === 'tieng_anh') {
           const isSentenceWriting = question.steps.some(
             (st) => st.displayAnswer.trim().split(/\s+/).length >= 4,

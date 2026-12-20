@@ -251,6 +251,8 @@ export type Question =
   | SentenceOrderQuestion
   | MatchingPairsQuestion;
 
+export type SemesterId = 'hk1' | 'hk2';
+
 export interface LessonMeta {
   id: string;
   subjectId: SubjectId;
@@ -259,6 +261,7 @@ export interface LessonMeta {
   title: string;
   summary: string;
   estimatedMinutes: number;
+  semester?: SemesterId;
 }
 
 export interface TopicMeta {
@@ -267,6 +270,8 @@ export interface TopicMeta {
   order: number;
   title: string;
   description: string;
+  semester?: SemesterId;
+  topicCategory?: 'skill' | 'unit';
 }
 
 export interface ExamMeta {
@@ -277,6 +282,9 @@ export interface ExamMeta {
   description: string;
   durationMinutes: number;
   difficulty: 'co_ban' | 'nang_cao';
+  semester?: SemesterId;
+  /** Distinguishes real mock exams / review sets from per-unit practice packs */
+  examCategory?: 'mock_exam' | 'review' | 'unit_practice';
   /** When set (e.g. 'mock_exam'), launching this exam defaults to that study mode */
   defaultStudyMode?: StudyMode;
   /** Highlights that this exam includes a Listening audio track for students */

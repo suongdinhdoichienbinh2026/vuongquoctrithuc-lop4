@@ -45,8 +45,8 @@ const UNIT_11: GsQuestionList = [
     'Unit 11 · Phonetics · Ex 2: Kéo các từ vào đúng nhóm phát âm /ɪ/ hoặc /iː/.',
     'Phân loại từng từ theo âm của chữ cái được gạch chân: /ɪ/ (ngắn) hay /iː/ (dài).',
     [
-      { id: 'short_i', label: 'Âm /ɪ/', description: 'i ngắn (minute, drink...)', words: ['minute', 'drink', 'milk'] },
-      { id: 'long_i', label: 'Âm /iː/', description: 'i dài (cheap, see...)', words: ['cheap', 'see', 'believe'] },
+      { id: 'short_i', label: 'Âm /ɪ/', description: 'Âm i ngắn', words: ['m<u>i</u>nute', 'dr<u>i</u>nk', 'm<u>i</u>lk'] },
+      { id: 'long_i', label: 'Âm /iː/', description: 'Âm i dài', words: ['ch<u>ea</u>p', 's<u>ee</u>', 'bel<u>ie</u>ve'] },
     ],
   ),
 
@@ -287,8 +287,8 @@ const UNIT_12: GsQuestionList = [
     'Unit 12 · Phonetics · Ex 2: Kéo các từ vào đúng nhóm phát âm /ɑː/ hoặc /ɜː/.',
     'Phân loại các từ dựa theo âm của phần gạch chân: /ɑː/ hay /ɜː/.',
     [
-      { id: 'ar_sound', label: 'Âm /ɑː/', description: 'a dài (dance, class...)', words: ['dance', 'class', 'afternoon'] },
-      { id: 'er_sound', label: 'Âm /ɜː/', description: 'ơ dài (learn, bird...)', words: ['learn', 'firm', 'bird'] },
+      { id: 'ar_sound', label: 'Âm /ɑː/', description: 'Âm a dài', words: ['d<u>a</u>nce', 'cl<u>a</u>ss', '<u>a</u>fternoon'] },
+      { id: 'er_sound', label: 'Âm /ɜː/', description: 'Âm ơ dài', words: ['l<u>ear</u>n', 'f<u>ir</u>m', 'b<u>ir</u>d'] },
     ],
   ),
 
@@ -521,8 +521,8 @@ const UNIT_13: GsQuestionList = [
     'Unit 13 · Phonetics · Ex 2: Kéo các từ vào đúng nhóm âm /l/ hoặc /r/.',
     'Phân loại từng từ vào đúng nhóm phát âm của chữ cái gạch chân: /l/ hay /r/.',
     [
-      { id: 'sound_l', label: 'Âm /l/', description: 'lunch, family...', words: ['lunch', 'family', 'slim', 'tall'] },
-      { id: 'sound_r', label: 'Âm /r/', description: 'roof, orange...', words: ['roof', 'orange'] },
+      { id: 'sound_l', label: 'Âm /l/', description: 'Phụ âm /l/', words: ['<u>l</u>unch', 'fami<u>l</u>y', 's<u>l</u>im', 'ta<u>ll</u>'] },
+      { id: 'sound_r', label: 'Âm /r/', description: 'Phụ âm /r/', words: ['<u>r</u>oof', 'o<u>r</u>ange'] },
     ],
   ),
 
@@ -775,8 +775,8 @@ const UNIT_14: GsQuestionList = [
     'Unit 14 · Phonetics · Ex 2: Kéo các từ vào đúng nhóm phát âm /ʃ/ hoặc /tʃ/.',
     'Phân loại từng từ theo âm của phần gạch chân: /ʃ/ hay /tʃ/.',
     [
-      { id: 'sh_sound', label: 'Âm /ʃ/', description: 'nation, sure...', words: ['nation', 'sure', 'social'] },
-      { id: 'ch_sound', label: 'Âm /tʃ/', description: 'question, child...', words: ['question', 'future', 'child'] },
+      { id: 'sh_sound', label: 'Âm /ʃ/', description: 'Âm /ʃ/ (nhẹ)', words: ['na<u>ti</u>on', '<u>s</u>ure', 'so<u>ci</u>al'] },
+      { id: 'ch_sound', label: 'Âm /tʃ/', description: 'Âm /tʃ/ (bật hơi)', words: ['ques<u>ti</u>on', 'fu<u>t</u>ure', '<u>ch</u>ild'] },
     ],
   ),
 
@@ -1022,8 +1022,8 @@ const UNIT_15: GsQuestionList = [
     'Unit 15 · Phonetics · Ex 2: Kéo các từ vào đúng nhóm phát âm /g/ hoặc /ʒ/.',
     'Phân loại từng từ theo âm của phần gạch chân: /g/ hay /ʒ/.',
     [
-      { id: 'sound_g', label: 'Âm /g/', description: 'egg, goat, go', words: ['egg', 'go', 'goat'] },
-      { id: 'sound_zh', label: 'Âm /ʒ/', description: 'garage, massage, Asian', words: ['garage', 'massage', 'Asian'] },
+      { id: 'sound_g', label: 'Âm /g/', description: 'Phụ âm /g/', words: ['e<u>gg</u>', '<u>g</u>o', '<u>g</u>oat'] },
+      { id: 'sound_zh', label: 'Âm /ʒ/', description: 'Phụ âm /ʒ/', words: ['gara<u>g</u>e', 'massa<u>g</u>e', 'A<u>s</u>ian'] },
     ],
   ),
 

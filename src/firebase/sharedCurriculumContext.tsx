@@ -299,14 +299,18 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         }
       }
     }
+    const baselineTopicById = new Map(TOPICS.map((t) => [t.id, t]));
     for (const ct of cloud.topics) {
       if (hiddenTopics.has(ct.id) || !visibleSubjectIds.has(ct.subjectId)) continue;
+      const baseTopic = baselineTopicById.get(ct.id);
       topicById.set(ct.id, {
         id: ct.id,
         subjectId: ct.subjectId,
         title: ct.title,
         description: ct.description ?? '',
         order: ct.order,
+        semester: baseTopic?.semester,
+        topicCategory: baseTopic?.topicCategory,
       });
     }
     const topics = Array.from(topicById.values()).sort((a, b) => a.order - b.order);
@@ -324,6 +328,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         }
       }
     }
+    const baselineLessonById = new Map(LESSONS.map((l) => [l.id, l]));
     for (const cl of cloud.lessons) {
       if (
         hiddenLessons.has(cl.id) ||
@@ -332,6 +337,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
       ) {
         continue;
       }
+      const baseLesson = baselineLessonById.get(cl.id);
       lessonById.set(cl.id, {
         id: cl.id,
         subjectId: cl.subjectId,
@@ -340,6 +346,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         summary: cl.summary ?? '',
         estimatedMinutes: cl.estimatedMinutes,
         order: cl.order,
+        semester: baseLesson?.semester,
       });
     }
     const lessons = Array.from(lessonById.values()).sort((a, b) => a.order - b.order);
@@ -365,6 +372,8 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         durationMinutes: ce.durationMinutes,
         description: ce.description ?? '',
         difficulty: ce.difficulty,
+        semester: baseEx?.semester,
+        examCategory: baseEx?.examCategory,
         defaultStudyMode: baseEx?.defaultStudyMode,
         hasListeningAudio: baseEx?.hasListeningAudio,
       });

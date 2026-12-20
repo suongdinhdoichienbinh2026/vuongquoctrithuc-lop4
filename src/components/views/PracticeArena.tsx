@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import {
+  hasInlineLetterBlanks,
   parsePromptDisplay,
   shouldShowImageCaption,
 } from '../../utils/questionDisplay';
@@ -755,7 +756,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       currentQuestion.type === 'convenient_calc' &&
       currentQuestion.inlineLetterBlanks &&
       currentQuestion.steps.length === 1 &&
-      currentQuestion.expression.includes('__') &&
+      hasInlineLetterBlanks(currentQuestion.expression) &&
       !currentQuestion.contextPassage,
   );
   const isSplitReadingLayout = Boolean(
@@ -800,11 +801,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         } ${style} ${isCurrent ? 'ring-2 ring-offset-1 ring-sky-600' : ''}`}
         title={
           isMockExam
-            ? `Câu ${idx + 1}${q.audioUrl ? ' (Bài nghe)' : ''}${attempted ? ' — Đã làm' : ' — Chưa làm'}${flagged ? ' — Đánh dấu xem lại' : ''}`
-            : `Câu ${idx + 1}${q.audioUrl ? ' (Bài nghe)' : ''}`
+            ? `Câu ${idx + 1}${q.audioUrl || q.audioScript ? ' (Bài nghe)' : ''}${attempted ? ' — Đã làm' : ' — Chưa làm'}${flagged ? ' — Đánh dấu xem lại' : ''}`
+            : `Câu ${idx + 1}${q.audioUrl || q.audioScript ? ' (Bài nghe)' : ''}`
         }
       >
-        {q.audioUrl && <Headphones className="w-3 h-3 shrink-0 opacity-85" />}
+        {(q.audioUrl || q.audioScript) && <Headphones className="w-3 h-3 shrink-0 opacity-85" />}
         <span>{idx + 1}</span>
         {isMockExam && flagged && (
           <span

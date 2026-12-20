@@ -1,4 +1,4 @@
-import { ExamMeta, LessonMeta, Question, TopicMeta } from '../../../../types/curriculum';
+import { ExamMeta, LessonMeta, Question, SemesterId, TopicMeta } from '../../../../types/curriculum';
 import { GS_BLOCK1_QUESTIONS } from './block1Units1to5';
 import { GS_BLOCK2_QUESTIONS } from './block2Units6to10';
 import { GS_BLOCK3_QUESTIONS } from './block3Units11to15';
@@ -11,6 +11,7 @@ interface UnitDef {
   title: string;
   description: string;
   kind: 'starter' | 'unit' | 'review';
+  semester: SemesterId;
   examId: string;
   difficulty: 'co_ban' | 'nang_cao';
 }
@@ -22,6 +23,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Global Success 4 — Starter',
     description: 'Ôn tập lời chào, giới thiệu bản thân, lớp học và điền chữ cái qua tranh màu sắc.',
     kind: 'starter',
+    semester: 'hk1',
     examId: 'ta_gs_exam_starter',
     difficulty: 'co_ban',
   },
@@ -31,6 +33,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 1: My Friends',
     description: 'Ngữ âm /ə/ – /ɪə/, từ vựng quốc gia – quốc tịch, mẫu câu Where are you from?, Đọc hiểu và Viết câu.',
     kind: 'unit',
+    semester: 'hk1',
     examId: 'ta_gs_exam_u01',
     difficulty: 'co_ban',
   },
@@ -40,6 +43,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 2: Time and Daily Routines',
     description: 'Ngữ âm /t/ – /d/, từ vựng giờ giấc – sinh hoạt hằng ngày, mẫu câu What time is it?, What time do you...?',
     kind: 'unit',
+    semester: 'hk1',
     examId: 'ta_gs_exam_u02',
     difficulty: 'co_ban',
   },
@@ -49,6 +53,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 3: My Week',
     description: 'Ngữ âm /juː/ – /ʌ/, các thứ trong tuần, động từ thì hiện tại đơn và hoạt động theo ngày.',
     kind: 'unit',
+    semester: 'hk1',
     examId: 'ta_gs_exam_u03',
     difficulty: 'co_ban',
   },
@@ -58,6 +63,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 4: My Birthday Party',
     description: 'Ngữ âm /dʒ/ – /w/, 12 tháng trong năm, đồ ăn – đồ uống, tính từ sở hữu và mẫu câu When\'s your birthday?.',
     kind: 'unit',
+    semester: 'hk1',
     examId: 'ta_gs_exam_u04',
     difficulty: 'co_ban',
   },
@@ -67,6 +73,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 5: Things We Can Do',
     description: 'Ngữ âm /j/ – /n/, các hoạt động thể thao – nghệ thuật, mẫu câu can / can\'t hỏi và nói về khả năng.',
     kind: 'unit',
+    semester: 'hk1',
     examId: 'ta_gs_exam_u05',
     difficulty: 'co_ban',
   },
@@ -76,6 +83,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Review 1 (Units 1–5)',
     description: 'Tổng hợp kiến thức Units 1–5: quốc kì, từ để hỏi, nối tranh – từ, trắc nghiệm, nối hội thoại và điền từ tranh.',
     kind: 'review',
+    semester: 'hk1',
     examId: 'ta_gs_exam_r1',
     difficulty: 'co_ban',
   },
@@ -85,6 +93,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 6: Our School Facilities',
     description: 'Ngữ âm /z/ – /ɪz/, cơ sở vật chất trường học, cấu trúc There is / There are và How many...?.',
     kind: 'unit',
+    semester: 'hk1',
     examId: 'ta_gs_exam_u06',
     difficulty: 'co_ban',
   },
@@ -94,6 +103,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 7: Our Timetables',
     description: 'Ngữ âm /z/ – /s/, tên các môn học, thời khóa biểu, mẫu câu What subjects do you have today? và When do you have...?.',
     kind: 'unit',
+    semester: 'hk1',
     examId: 'ta_gs_exam_u07',
     difficulty: 'co_ban',
   },
@@ -103,6 +113,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 8: My Favourite Subjects',
     description: 'Ngữ âm /t/ – /k/, môn học yêu thích, nghề nghiệp mơ ước và mẫu câu hỏi lí do Why ...? – Because ....',
     kind: 'unit',
+    semester: 'hk1',
     examId: 'ta_gs_exam_u08',
     difficulty: 'co_ban',
   },
@@ -112,6 +123,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 9: Our Sports Day',
     description: 'Ngữ âm /ɪ/ – /aɪ/, ngày hội thể thao, các tháng trong năm và mẫu câu Is your sports day in ...? / When\'s your sports day?.',
     kind: 'unit',
+    semester: 'hk1',
     examId: 'ta_gs_exam_u09',
     difficulty: 'co_ban',
   },
@@ -121,6 +133,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 10: Our Summer Holidays',
     description: 'Ngữ âm /ɜː/ – /eə/, địa điểm du lịch kì nghỉ hè và thì quá khứ đơn với was / were.',
     kind: 'unit',
+    semester: 'hk1',
     examId: 'ta_gs_exam_u10',
     difficulty: 'co_ban',
   },
@@ -130,6 +143,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Review 2 (Units 6–10)',
     description: 'Tổng ôn Units 6–10: nối tranh, giới từ in/on/at, đặt câu hỏi, đọc hiểu True/False và nhìn tranh hoàn thành bài viết.',
     kind: 'review',
+    semester: 'hk1',
     examId: 'ta_gs_exam_r2',
     difficulty: 'co_ban',
   },
@@ -139,8 +153,9 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 11: My Home',
     description: 'Ngữ âm /ɪ/ – /iː/, địa chỉ nhà, miêu tả đường phố – làng quê và mẫu câu Where do you live? / What\'s the ... like?.',
     kind: 'unit',
+    semester: 'hk2',
     examId: 'ta_gs_exam_u11',
-    difficulty: 'nang_cao',
+    difficulty: 'co_ban',
   },
   {
     id: 'ta_gs_u12',
@@ -148,8 +163,9 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 12: Jobs',
     description: 'Ngữ âm /ɑː/ – /ɜː/, từ vựng nghề nghiệp – nơi làm việc và mẫu câu What does he/she do? / Where does he/she work?.',
     kind: 'unit',
+    semester: 'hk2',
     examId: 'ta_gs_exam_u12',
-    difficulty: 'nang_cao',
+    difficulty: 'co_ban',
   },
   {
     id: 'ta_gs_u13',
@@ -157,8 +173,9 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 13: Appearance',
     description: 'Ngữ âm /l/ – /r/, miêu tả ngoại hình (cao, thấp, gầy, khuôn mặt, mái tóc) và mẫu câu What does he/she look like?.',
     kind: 'unit',
+    semester: 'hk2',
     examId: 'ta_gs_exam_u13',
-    difficulty: 'nang_cao',
+    difficulty: 'co_ban',
   },
   {
     id: 'ta_gs_u14',
@@ -166,8 +183,9 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 14: Daily Activities',
     description: 'Ngữ âm /ʃ/ – /tʃ/, việc nhà và hoạt động theo các buổi trong ngày (morning, noon, afternoon, evening).',
     kind: 'unit',
+    semester: 'hk2',
     examId: 'ta_gs_exam_u14',
-    difficulty: 'nang_cao',
+    difficulty: 'co_ban',
   },
   {
     id: 'ta_gs_u15',
@@ -175,8 +193,9 @@ const UNIT_DEFS: UnitDef[] = [
     title: "Unit 15: My Family's Weekends",
     description: 'Ngữ âm /g/ – /ʒ/, hoạt động cuối tuần của gia đình và mẫu câu Where does ... go on Saturdays/Sundays?.',
     kind: 'unit',
+    semester: 'hk2',
     examId: 'ta_gs_exam_u15',
-    difficulty: 'nang_cao',
+    difficulty: 'co_ban',
   },
   {
     id: 'ta_gs_r3',
@@ -184,8 +203,9 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Review 3 (Units 11–15)',
     description: 'Tổng ôn Units 11–15: nghề nghiệp, nơi làm việc, ngoại hình, hoạt động thường ngày và cuối tuần.',
     kind: 'review',
+    semester: 'hk2',
     examId: 'ta_gs_exam_r3',
-    difficulty: 'nang_cao',
+    difficulty: 'co_ban',
   },
   {
     id: 'ta_gs_u16',
@@ -193,8 +213,9 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 16: Weather',
     description: 'Số âm tiết – trọng âm, từ vựng thời tiết – cửa hàng và mẫu câu hỏi thời tiết hiện tại/quá khứ, lời mời Do you want to...?.',
     kind: 'unit',
+    semester: 'hk2',
     examId: 'ta_gs_exam_u16',
-    difficulty: 'nang_cao',
+    difficulty: 'co_ban',
   },
   {
     id: 'ta_gs_u17',
@@ -202,8 +223,9 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 17: In the City',
     description: 'Số âm tiết – trọng âm, biển báo giao thông, hỏi và chỉ đường trong thành phố (How can I get to...?).',
     kind: 'unit',
+    semester: 'hk2',
     examId: 'ta_gs_exam_u17',
-    difficulty: 'nang_cao',
+    difficulty: 'co_ban',
   },
   {
     id: 'ta_gs_u18',
@@ -211,8 +233,9 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 18: At the Shopping Centre',
     description: 'Giới từ chỉ vị trí (near, behind, between, opposite), hỏi giá tiền (How much is/are...?) và mua sắm.',
     kind: 'unit',
+    semester: 'hk2',
     examId: 'ta_gs_exam_u18',
-    difficulty: 'nang_cao',
+    difficulty: 'co_ban',
   },
   {
     id: 'ta_gs_u19',
@@ -220,8 +243,9 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 19: The Animal World',
     description: 'Thế giới động vật hoang dã, trạng từ chỉ thể cách (loudly, quickly, merrily, beautifully) và mẫu câu Why do you like...?.',
     kind: 'unit',
+    semester: 'hk2',
     examId: 'ta_gs_exam_u19',
-    difficulty: 'nang_cao',
+    difficulty: 'co_ban',
   },
   {
     id: 'ta_gs_u20',
@@ -229,8 +253,9 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Unit 20: At Summer Camp',
     description: 'Hoạt động cắm trại mùa hè và thì Hiện tại tiếp diễn (Present Continuous: am/is/are + V-ing).',
     kind: 'unit',
+    semester: 'hk2',
     examId: 'ta_gs_exam_u20',
-    difficulty: 'nang_cao',
+    difficulty: 'co_ban',
   },
   {
     id: 'ta_gs_r4',
@@ -238,6 +263,7 @@ const UNIT_DEFS: UnitDef[] = [
     title: 'Review 4 (Units 16–20)',
     description: 'Tổng ôn Units 16–20: trọng âm, trang phục, loài vật, giới từ vị trí qua tranh, hoạt động và thì Hiện tại tiếp diễn.',
     kind: 'review',
+    semester: 'hk2',
     examId: 'ta_gs_exam_r4',
     difficulty: 'nang_cao',
   },
@@ -246,14 +272,16 @@ const UNIT_DEFS: UnitDef[] = [
 export const TIENG_ANH_GS_TOPICS: TopicMeta[] = UNIT_DEFS.map((u, idx) => ({
   id: u.id,
   subjectId: 'tieng_anh',
-  order: 9 + idx,
+  order: 10 + idx,
   title: u.title,
   description: u.description,
+  semester: u.semester,
+  topicCategory: 'unit',
 }));
 
 const buildLessons = (): LessonMeta[] => {
   const lessons: LessonMeta[] = [];
-  let order = 28; // Continues cleanly after HK1 lessons (1..27)
+  let order = 30; // Continues cleanly after HK1 + HK2 skill lessons (1..29)
   for (const u of UNIT_DEFS) {
     if (u.kind === 'starter') {
       lessons.push({
@@ -264,6 +292,7 @@ const buildLessons = (): LessonMeta[] => {
         title: 'Starter — Nhìn tranh điền chữ cái (10 câu)',
         summary: 'Luyện chính tả 10 từ vựng mở đầu kèm tranh minh họa màu sắc sinh động.',
         estimatedMinutes: 10,
+        semester: u.semester,
       });
     } else if (u.kind === 'unit') {
       const parts: Array<{
@@ -312,6 +341,7 @@ const buildLessons = (): LessonMeta[] => {
           title: p.label,
           summary: p.summary,
           estimatedMinutes: p.mins,
+          semester: u.semester,
         });
       }
     } else {
@@ -324,6 +354,7 @@ const buildLessons = (): LessonMeta[] => {
           title: `${u.code} · Phần 1: Từ vựng, Tranh ảnh & Ngữ pháp cơ bản`,
           summary: 'Ôn tập từ vựng qua tranh màu sắc, nối cặp, giới từ và trắc nghiệm trọng tâm.',
           estimatedMinutes: 15,
+          semester: u.semester,
         },
         {
           id: `${u.id}_part2`,
@@ -333,6 +364,7 @@ const buildLessons = (): LessonMeta[] => {
           title: `${u.code} · Phần 2: Hội thoại, Đọc hiểu & Luyện tập tổng hợp`,
           summary: 'Luyện nối câu hỏi – trả lời, chia động từ, đọc hiểu và hoàn thành câu.',
           estimatedMinutes: 15,
+          semester: u.semester,
         },
       );
     }
@@ -346,10 +378,12 @@ export const TIENG_ANH_GS_EXAMS: ExamMeta[] = UNIT_DEFS.map((u) => ({
   id: u.examId,
   subjectId: 'tieng_anh',
   code: `Global Success · ${u.code}`,
-  title: `Bài tập ${u.title}`,
+  title: u.kind === 'review' ? `Tổng ôn ${u.title}` : `Bài tập ${u.title}`,
   description: u.description,
   durationMinutes: u.kind === 'starter' ? 15 : u.kind === 'review' ? 35 : 45,
   difficulty: u.difficulty,
+  semester: u.semester,
+  examCategory: u.kind === 'review' ? 'review' : 'unit_practice',
 }));
 
 export const TIENG_ANH_GLOBAL_SUCCESS_QUESTIONS: Question[] = [

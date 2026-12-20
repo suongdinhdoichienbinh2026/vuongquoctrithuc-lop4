@@ -951,7 +951,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
       exp as string,
       {
         imageSlug: 'u18_clothes_catalogue',
-        imageCaption: 'COOL CLOTHES FOR KIDS — Jeans $20 (blue) · T-shirt $10 (pink, blue, orange, green) · Hat $10 (white, blue, green)',
+        imageCaption: 'Bảng giá cửa hàng COOL CLOTHES FOR KIDS',
       },
     ),
   ),

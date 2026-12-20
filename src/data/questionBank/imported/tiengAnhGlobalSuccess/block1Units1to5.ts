@@ -60,11 +60,11 @@ const UNIT1_QUESTIONS: Question[] = [
   gsDragSort(
     u1P,
     'ta_gs_u01_p2_01',
-    'Unit 1 · Phonetics Ex 2: Match the bold letter(s) in each word with its sound (/ə/ or /ɪə/).',
+    'Unit 1 · Phonetics Ex 2: Match the underlined letter(s) in each word with its sound (/ə/ or /ɪə/).',
     'Kéo thả hoặc bấm chọn từng từ vào đúng nhóm phát âm /ə/ hoặc /ɪə/.',
     [
-      { id: 'schwa', label: 'Âm /ə/', description: 'Ví dụ: bigger, answer, breakfast', words: ['bigger', 'answer', 'breakfast'] },
-      { id: 'ear', label: 'Âm /ɪə/', description: 'Ví dụ: clear, cheers, near', words: ['clear', 'cheers', 'near'] },
+      { id: 'schwa', label: 'Âm /ə/', description: 'Âm ngắn nhẹ (schwa)', words: ['bigg<u>er</u>', 'answ<u>er</u>', 'breakf<u>a</u>st'] },
+      { id: 'ear', label: 'Âm /ɪə/', description: 'Nguyên âm đôi /ɪə/', words: ['cl<u>ear</u>', 'ch<u>ee</u>rs', 'n<u>ear</u>'] },
     ],
   ),
 
@@ -287,9 +287,9 @@ const UNIT2_QUESTIONS: Question[] = [
   gsLetterBlank(u2P, 'ta_gs_u02_p1_10', 'Unit 2 · Phonetics Ex 1 (10): Write T or D to complete the word.', 'D A __', 'DAD', { imageSlug: 'dad', imageCaption: 'Bố' }),
 
   // Phonetics Ex 2 (Drag sort /t/ vs /d/)
-  gsDragSort(u2P, 'ta_gs_u02_p2_01', 'Unit 2 · Phonetics Ex 2: Match each word with its bold consonant sound (/t/ or /d/).', 'Kéo thả hoặc chọn từng từ vào đúng nhóm âm /t/ hoặc /d/.', [
-    { id: 't_sound', label: 'Âm /t/', words: ['team', 'light'] },
-    { id: 'd_sound', label: 'Âm /d/', words: ['good', 'difficult', 'food', 'lady'] },
+  gsDragSort(u2P, 'ta_gs_u02_p2_01', 'Unit 2 · Phonetics Ex 2: Match each word with its underlined consonant sound (/t/ or /d/).', 'Kéo thả hoặc chọn từng từ vào đúng nhóm âm /t/ hoặc /d/.', [
+    { id: 't_sound', label: 'Âm /t/', words: ['<u>t</u>eam', 'ligh<u>t</u>'] },
+    { id: 'd_sound', label: 'Âm /d/', words: ['goo<u>d</u>', '<u>d</u>ifficult', 'foo<u>d</u>', 'la<u>d</u>y'] },
   ]),
 
   // Phonetics Ex 3 (Underlined odd one out)

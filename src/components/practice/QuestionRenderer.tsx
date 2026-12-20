@@ -11,8 +11,10 @@ import {
 import { ImageZoomModal } from './ImageZoomModal';
 import {
   ConvenientCalcAnswer,
+  ConvenientCalcStep,
   DragDropAnswer,
   EssayAnswer,
+  GradedRubricItem,
   MatchingPairsAnswer,
   MultiPartChoiceAnswer,
   MultipleChoiceAnswer,
@@ -28,7 +30,11 @@ import {
   isFreeFormConvenientCalc,
 } from '../../utils/gradingEngine';
 import { VerticalMathDisplay } from './VerticalMathDisplay';
-import { isGenericImagePairLabel } from '../../utils/questionDisplay';
+import {
+  hasInlineLetterBlanks,
+  isGenericImagePairLabel,
+  normalizeInlineBlankExpression,
+} from '../../utils/questionDisplay';
 
 /**
  * Splits multi-part expressions (e.g. "a) ... | b) ..." or "a) ...\nb) ...")
@@ -94,18 +100,25 @@ interface InlineWordToken {
   blankIndex?: number;
 }
 
-function renderUnderlinedOptionText(text: string): React.ReactNode {
-  if (!/<u>/i.test(text)) return text;
-  const segments = text.split(/(<u>.*?<\/u>)/gi);
+function renderUnderlinedOptionText(
+  text: string,
+  inverted = false,
+): React.ReactNode {
+  if (!/<(?:u|b|strong)>/i.test(text)) return text;
+  const segments = text.split(/(<(?:u|b|strong)>.*?<\/(?:u|b|strong)>)/gi);
   return segments.map((seg, idx) => {
-    const match = seg.match(/^<u>(.*?)<\/u>$/i);
+    const match = seg.match(/^<(u|b|strong)>(.*?)<\/\1>$/i);
     if (match) {
       return (
         <span
           key={idx}
-          className="underline decoration-2 decoration-sky-700 underline-offset-4 font-extrabold text-sky-900"
+          className={
+            inverted
+              ? 'underline decoration-2 decoration-white underline-offset-4 font-extrabold text-white'
+              : 'underline decoration-2 decoration-sky-700 underline-offset-4 font-extrabold text-sky-900'
+          }
         >
-          {match[1]}
+          {match[2]}
         </span>
       );
     }
@@ -213,6 +226,182 @@ interface InlineLetterBlankFieldProps {
   gradeResult?: QuestionGradeResult;
   onChangeAnswer: (next: UserAnswer) => void;
 }
+
+interface MistakeCorrectionStepCardProps {
+  step: ConvenientCalcStep;
+  value: string;
+  disabled: boolean;
+  isChecked: boolean;
+  gradedItem?: GradedRubricItem;
+  onChange: (nextVal: string) => void;
+}
+
+function cleanWordToken(tok: string): string {
+  return tok.replace(/^[.,!?;:"'()[\]–—-]+|[.,!?;:"'()[\]–—-]+$/g, '');
+}
+
+const MistakeCorrectionStepCard: React.FC<MistakeCorrectionStepCardProps> = ({
+  step,
+  value,
+  disabled,
+  isChecked,
+  gradedItem,
+  onChange,
+}) => {
+  // Strip any legacy spoiler suffix like `→ Sửa "are" thành:` so students find the mistake themselves
+  const { numberPrefix, tokens } = useMemo(() => {
+    const cleanedLabel = step.label
+      .replace(/\s*(?:→|->)\s*Sửa\s+["“']?[^"”']+["”']?\s*thành:?\s*$/i, '')
+      .trim();
+    const numMatch = cleanedLabel.match(/^(\d+\.)\s+(.*)$/);
+    const prefix = numMatch ? numMatch[1] : '';
+    const sentenceBody = numMatch ? numMatch[2] : cleanedLabel;
+    return {
+      numberPrefix: prefix,
+      tokens: sentenceBody.split(/\s+/).filter(Boolean),
+    };
+  }, [step.label]);
+
+  const supportsArrow = useMemo(
+    () =>
+      step.displayAnswer.includes('->') ||
+      step.displayAnswer.includes('→') ||
+      step.acceptedAnswers.some((a) => a.includes('->') || a.includes('→')),
+    [step.acceptedAnswers, step.displayAnswer],
+  );
+
+  // Parse arrow value if already persisted (e.g. "wants -> want")
+  const arrowParts = useMemo(() => {
+    const match = value.match(/^(.*?)\s*(?:->|→)\s*(.*)$/);
+    if (!match) return null;
+    return { wrong: match[1].trim(), right: match[2] };
+  }, [value]);
+
+  const [pickedTokenIdx, setPickedTokenIdx] = useState<number | null>(() => {
+    if (!arrowParts?.wrong) return null;
+    const target = arrowParts.wrong.toLowerCase();
+    const idx = tokens.findIndex((t) => cleanWordToken(t).toLowerCase() === target);
+    return idx >= 0 ? idx : null;
+  });
+
+  const activeWrongWord =
+    pickedTokenIdx !== null && tokens[pickedTokenIdx]
+      ? cleanWordToken(tokens[pickedTokenIdx])
+      : arrowParts?.wrong ?? '';
+
+  const rightInputValue = arrowParts ? arrowParts.right : value;
+
+  const commitChange = (nextWrong: string, nextRight: string) => {
+    const trimmedRight = nextRight;
+    if (supportsArrow && nextWrong && trimmedRight.trim()) {
+      onChange(`${nextWrong} -> ${trimmedRight.trim()}`);
+    } else {
+      onChange(trimmedRight);
+    }
+  };
+
+  const handleToggleToken = (idx: number, rawTok: string) => {
+    if (disabled) return;
+    const clean = cleanWordToken(rawTok);
+    if (!clean) return;
+    if (pickedTokenIdx === idx) {
+      setPickedTokenIdx(null);
+      commitChange('', rightInputValue);
+    } else {
+      setPickedTokenIdx(idx);
+      commitChange(clean, rightInputValue);
+    }
+  };
+
+  return (
+    <div
+      className={`rounded-2xl border-2 p-4 sm:p-5 space-y-3 transition-colors ${
+        isChecked
+          ? gradedItem?.isCorrect
+            ? 'bg-emerald-50/80 border-emerald-400'
+            : 'bg-rose-50/80 border-rose-400'
+          : 'bg-white border-slate-300'
+      }`}
+    >
+      {/* Clickable sentence words */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {numberPrefix && (
+          <span className="font-mono text-sm font-extrabold text-slate-500 mr-1 tabular-nums">
+            {numberPrefix}
+          </span>
+        )}
+        {tokens.map((tok, idx) => {
+          const clean = cleanWordToken(tok);
+          const isPunctOnly = !clean;
+          if (isPunctOnly) {
+            return (
+              <span key={idx} className="text-base font-bold text-slate-500 px-0.5">
+                {tok}
+              </span>
+            );
+          }
+          const isSelected =
+            pickedTokenIdx === idx ||
+            (pickedTokenIdx === null &&
+              Boolean(arrowParts?.wrong) &&
+              clean.toLowerCase() === arrowParts!.wrong.toLowerCase());
+          return (
+            <button
+              key={idx}
+              type="button"
+              disabled={disabled}
+              onClick={() => handleToggleToken(idx, tok)}
+              className={`px-2.5 py-1 rounded-lg border text-sm sm:text-base font-bold transition-all cursor-pointer disabled:cursor-default ${
+                isSelected
+                  ? 'bg-rose-100 border-rose-500 text-rose-800 underline decoration-rose-600 decoration-wavy decoration-2 underline-offset-4'
+                  : 'bg-slate-50 border-slate-200 text-slate-900 hover:border-rose-400 hover:bg-rose-50/60'
+              }`}
+            >
+              {tok}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Replacement input bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-700 shrink-0">
+          {activeWrongWord ? (
+            <>
+              <span className="text-rose-700 line-through decoration-rose-500 decoration-2">
+                {activeWrongWord}
+              </span>
+              <span aria-hidden="true" className="text-slate-400">
+                →
+              </span>
+              <span>Sửa thành:</span>
+            </>
+          ) : (
+            <label htmlFor={`cc_${step.id}`}>Sửa thành:</label>
+          )}
+        </div>
+        <input
+          id={`cc_${step.id}`}
+          type="text"
+          disabled={disabled}
+          value={rightInputValue}
+          onChange={(e) => commitChange(activeWrongWord, e.target.value)}
+          placeholder="Nhập từ sửa đúng..."
+          className="flex-1 min-w-0 px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-white text-sm sm:text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 font-sans"
+        />
+      </div>
+
+      {isChecked && gradedItem && (
+        <p className="text-sm font-medium text-slate-800">
+          Đáp án chuẩn:{' '}
+          <span className="font-bold text-emerald-800 font-sans">
+            {step.displayAnswer}
+          </span>
+        </p>
+      )}
+    </div>
+  );
+};
 
 const InlineLetterBlankField: React.FC<InlineLetterBlankFieldProps> = ({
   questionId,
@@ -876,16 +1065,16 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       );
     }
 
-    // Direct inline missing-letter boxes (e.g., English Part 6 & Part 8: __et __p, M__NDA__)
+    // Direct inline missing-letter boxes (e.g., English Part 6/8 & Global Success HK1/HK2)
     if (
       question.inlineLetterBlanks &&
       question.steps.length === 1 &&
-      question.expression.includes('__')
+      hasInlineLetterBlanks(question.expression)
     ) {
       return (
         <InlineLetterBlankField
           questionId={question.id}
-          expression={question.expression}
+          expression={normalizeInlineBlankExpression(question.expression)}
           step={question.steps[0]}
           current={current}
           isChecked={isChecked}
@@ -981,6 +1170,36 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         )}
 
         {(() => {
+          const isEnglishMistakeSteps =
+            isEnglishFill &&
+            !question.underlineSentence &&
+            /mistake|lỗi sai|sửa lỗi/i.test(question.prompt);
+
+          if (isEnglishMistakeSteps) {
+            return (
+              <div className="space-y-3">
+                <p className="text-xs sm:text-sm font-semibold text-slate-600">
+                  Chạm vào từ sai trong câu để gạch chân đỏ, sau đó nhập từ sửa đúng vào ô bên dưới.
+                </p>
+                {question.steps.map((step) => {
+                  const val = current.stepValues[step.id] ?? '';
+                  const gradedItem = gradeResult?.items.find((it) => it.id === step.id);
+                  return (
+                    <MistakeCorrectionStepCard
+                      key={step.id}
+                      step={step}
+                      value={val}
+                      disabled={isChecked}
+                      isChecked={isChecked}
+                      gradedItem={gradedItem}
+                      onChange={(nextVal) => updateStep(step.id, nextVal)}
+                    />
+                  );
+                })}
+              </div>
+            );
+          }
+
           const useTwoColGrid =
             isEnglishFill &&
             !question.underlineSentence &&
@@ -1132,7 +1351,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     }`}
                   >
                     <GripVertical className="w-4 h-4 opacity-60 shrink-0" />
-                    <span className="text-left">{item.label}</span>
+                    <span className="text-left">
+                      {renderUnderlinedOptionText(item.label, isSelected)}
+                    </span>
                   </button>
                 );
               })}
@@ -1198,7 +1419,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                               : 'bg-sky-50 border-sky-300 text-sky-950'
                           }`}
                         >
-                          <span>{item.label}</span>
+                          <span>{renderUnderlinedOptionText(item.label)}</span>
                           {!isChecked ? (
                             <button
                               type="button"

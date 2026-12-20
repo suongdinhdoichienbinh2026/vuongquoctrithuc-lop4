@@ -115,7 +115,7 @@ export function shuffleQuestionIdsPreservingParts(
   const listeningIds: string[] = [];
   const otherIds: string[] = [];
   for (const id of questionIds) {
-    if (questionMap[id]?.audioUrl) {
+    if (questionMap[id]?.audioUrl || questionMap[id]?.audioScript) {
       listeningIds.push(id);
     } else {
       otherIds.push(id);

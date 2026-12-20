@@ -26,7 +26,8 @@ export function shouldShowImageCaption(
 }
 
 /**
- * Extracts redundant leading metadata prefix (e.g. "Unit 10 — Phonetics Ex 1 (2/10):")
+ * Extracts redundant leading metadata prefix (e.g. "Unit 10 — Phonetics Ex 1 (2/10):",
+ * "Unit 1 · Phonetics Ex 1 (1):", "Part 4 – Câu 3:", "Part A – Listening (Task 1, Q1):")
  * into a quiet inline section tag so the main question heading reads cleanly.
  */
 export function parsePromptDisplay(prompt: string): {
@@ -34,13 +35,17 @@ export function parsePromptDisplay(prompt: string): {
   cleanPrompt: string;
 } {
   const trimmed = prompt.trim();
-  const match = trimmed.match(
-    /^((?:Starter|Unit\s+\d+|Review\s+\d+)\s*[—–-]\s*[^:\n]+):\s*(?:\n+)?([\s\S]+)$/i,
-  );
+  const match =
+    trimmed.match(
+      /^((?:Starter|Unit\s+\d+|Review\s+\d+)\s*[—–\-·]\s*[^:\n]+):\s*(?:\n+)?([\s\S]+)$/i,
+    ) ??
+    trimmed.match(
+      /^(Part\s+(?:[A-D]|\d+)\s*[—–\-·]\s*[^:\n]+):\s*(?:\n+)?([\s\S]+)$/i,
+    );
   if (!match) {
     return { cleanPrompt: prompt };
   }
-  const rawTag = match[1].replace(/\s*[—–]\s*/g, ' · ').trim();
+  const rawTag = match[1].replace(/\s*[—–·]\s*/g, ' · ').replace(/\s{2,}/g, ' ').trim();
   const body = match[2].trim();
   if (!body) {
     return { cleanPrompt: prompt };
@@ -49,6 +54,32 @@ export function parsePromptDisplay(prompt: string): {
     sectionTag: rawTag,
     cleanPrompt: body,
   };
+}
+
+/**
+ * Detects whether an expression contains inline missing-letter blanks
+ * using either double underscores ("F __ I R Y") or spaced single underscores ("SH _ _ P").
+ */
+export function hasInlineLetterBlanks(expression: string): boolean {
+  if (!expression) return false;
+  if (expression.includes('__')) return true;
+  return /(?:^|[\sA-Za-z])_(?:$|[\sA-Za-z])/.test(expression);
+}
+
+/**
+ * Normalizes inline-letter-blank expressions so single-underscore HK2 patterns
+ * (e.g. "SH _ _ P", "S _ _ _ _ _ _ _   P _ _ _") use the same "__" blank token
+ * as HK1 patterns without losing multi-word boundaries.
+ */
+export function normalizeInlineBlankExpression(expression: string): string {
+  const trimmed = expression.trim();
+  if (!trimmed) return '';
+  if (trimmed.includes('__')) return trimmed;
+  if (!trimmed.includes('_')) return trimmed;
+  return trimmed
+    .split(/\s{2,}/)
+    .map((word) => word.replace(/\s+/g, '').replace(/_/g, '__'))
+    .join(' ');
 }
 
 /**

@@ -6,6 +6,7 @@ import {
   BookMarked,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Clock,
   Compass,
@@ -44,10 +45,13 @@ import {
   subscribePublishedLearningResources,
 } from '../../firebase/learningResourceService';
 import {
+  ExamMeta,
   PracticeMode,
   SavedSession,
+  SemesterId,
   StudyMode,
   SubjectId,
+  TopicMeta,
 } from '../../types/curriculum';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
 import {
@@ -158,6 +162,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   );
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTopicFilter, setSelectedTopicFilter] = useState<string>('all');
+  const [selectedSemester, setSelectedSemester] = useState<'all' | SemesterId>('all');
+  const [englishLessonTab, setEnglishLessonTab] = useState<'units' | 'skills'>('units');
+  const [expandedUnitIds, setExpandedUnitIds] = useState<Record<string, boolean>>({});
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Interactive HTML simulations for the current subject (e.g. Vương quốc Toán học)
@@ -293,11 +300,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     }
   }, [adventureMapAccess, getFeatureAccess, initialCatalogMode]);
 
-  // Reset search & topic filter when switching subject or picker category
+  // Reset search, topic & semester filter when switching subject or picker category
   useEffect(() => {
     setSearchQuery('');
     setSelectedTopicFilter('all');
+    setExpandedUnitIds({});
   }, [selectedSubjectId, pickerMode]);
+
+  useEffect(() => {
+    setSelectedSemester('all');
+    setEnglishLessonTab('units');
+  }, [selectedSubjectId]);
 
   // Close picker modal cleanly on Escape key & prevent background scroll
   useEffect(() => {
@@ -374,10 +387,27 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     wrongBank,
   ]);
 
+  const isEnglishSubject = subject.id === 'tieng_anh';
+
+  // For English, Step 4 showcases real Mock Exams & Review sets (hiding duplicate per-unit practice packs)
+  // while keeping all unit_practice IDs in EXAMS so existing student drafts still resume cleanly.
+  const displayExams = useMemo(() => {
+    if (!isEnglishSubject) return exams;
+    return exams.filter((ex) => ex.examCategory !== 'unit_practice');
+  }, [exams, isEnglishSubject]);
+
+  const englishUnitTopicsCount = useMemo(
+    () =>
+      isEnglishSubject
+        ? topics.filter((t) => t.topicCategory === 'unit' && /^Unit\s+\d+/i.test(t.title)).length
+        : 0,
+    [isEnglishSubject, topics],
+  );
+
   // Real subject completion progress — aligned with KingdomAdventureMap playable targets
   const playableTargetIds = useMemo(() => {
     const ids = new Set<string>();
-    for (const exam of exams) ids.add(exam.id);
+    for (const exam of displayExams) ids.add(exam.id);
     for (const topic of topics) {
       const topicLessons = subjectLessons.filter((l) => l.topicId === topic.id);
       if (topicLessons.length > 0) {
@@ -387,7 +417,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       }
     }
     return ids;
-  }, [exams, subjectLessons, topics]);
+  }, [displayExams, subjectLessons, topics]);
 
   const subjCompleted = sessions.filter(
     (s) => s.status === 'completed' && s.subjectId === subject.id,
@@ -445,27 +475,44 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
+  const matchesSemester = (sem?: SemesterId) => {
+    if (!isEnglishSubject || selectedSemester === 'all') return true;
+    return sem === selectedSemester;
+  };
+
   const filteredExams = useMemo(() => {
-    if (!normalizedQuery) return exams;
-    return exams.filter(
-      (exam) =>
+    return displayExams.filter((exam) => {
+      if (!matchesSemester(exam.semester)) return false;
+      if (!normalizedQuery) return true;
+      return (
         exam.title.toLowerCase().includes(normalizedQuery) ||
-        exam.code.toLowerCase().includes(normalizedQuery),
-    );
-  }, [exams, normalizedQuery]);
+        exam.code.toLowerCase().includes(normalizedQuery) ||
+        exam.description.toLowerCase().includes(normalizedQuery)
+      );
+    });
+  }, [displayExams, isEnglishSubject, normalizedQuery, selectedSemester]);
 
   const filteredTopics = useMemo(() => {
-    if (!normalizedQuery) return topics;
-    return topics.filter(
-      (topic) =>
+    return topics.filter((topic) => {
+      if (!matchesSemester(topic.semester)) return false;
+      if (!normalizedQuery) return true;
+      return (
         topic.title.toLowerCase().includes(normalizedQuery) ||
-        topic.description.toLowerCase().includes(normalizedQuery),
-    );
-  }, [normalizedQuery, topics]);
+        topic.description.toLowerCase().includes(normalizedQuery)
+      );
+    });
+  }, [isEnglishSubject, normalizedQuery, selectedSemester, topics]);
 
   const filteredLessonGroups = useMemo(() => {
-    const targetTopics =
-      selectedTopicFilter === 'all'
+    const targetTopics = isEnglishSubject
+      ? topics.filter((t) => {
+          if (!matchesSemester(t.semester)) return false;
+          if (englishLessonTab === 'units') {
+            return t.topicCategory === 'unit';
+          }
+          return t.topicCategory !== 'unit';
+        })
+      : selectedTopicFilter === 'all'
         ? topics
         : topics.filter((t) => t.id === selectedTopicFilter);
 
@@ -482,12 +529,50 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         return { topic, lessons };
       })
       .filter((group) => group.lessons.length > 0);
-  }, [getLessonsByTopic, normalizedQuery, selectedTopicFilter, topics]);
+  }, [
+    englishLessonTab,
+    getLessonsByTopic,
+    isEnglishSubject,
+    normalizedQuery,
+    selectedSemester,
+    selectedTopicFilter,
+    topics,
+  ]);
 
   const totalFilteredLessons = useMemo(
     () => filteredLessonGroups.reduce((sum, g) => sum + g.lessons.length, 0),
     [filteredLessonGroups],
   );
+
+  const semesterCounts = useMemo(() => {
+    if (!isEnglishSubject) return null;
+    if (pickerMode === 'exam') {
+      return {
+        all: displayExams.length,
+        hk1: displayExams.filter((e) => e.semester === 'hk1').length,
+        hk2: displayExams.filter((e) => e.semester === 'hk2').length,
+      };
+    }
+    if (pickerMode === 'topic') {
+      return {
+        all: topics.length,
+        hk1: topics.filter((t) => t.semester === 'hk1').length,
+        hk2: topics.filter((t) => t.semester === 'hk2').length,
+      };
+    }
+    const scopedTopics = topics.filter((t) =>
+      englishLessonTab === 'units' ? t.topicCategory === 'unit' : t.topicCategory !== 'unit',
+    );
+    const countForSem = (sem?: SemesterId) =>
+      scopedTopics
+        .filter((t) => !sem || t.semester === sem)
+        .reduce((sum, t) => sum + getLessonsByTopic(t.id).length, 0);
+    return {
+      all: countForSem(),
+      hk1: countForSem('hk1'),
+      hk2: countForSem('hk2'),
+    };
+  }, [displayExams, englishLessonTab, getLessonsByTopic, isEnglishSubject, pickerMode, topics]);
 
   const openPicker = (mode: PracticeMode) => {
     audioManager.play('click');
@@ -653,14 +738,23 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     if (learningStats.crosswordCount > 0) summaryParts.push(`${learningStats.crosswordCount} ô chữ`);
     const summaryText = summaryParts.length > 0 ? summaryParts.join(' · ') : 'Sẵn sàng';
 
+    const availableLabels: string[] = [];
+    if (learningStats.heyzineCount > 0) availableLabels.push('bài học lý thuyết & truyện tranh');
+    if (learningStats.videoCount > 0) availableLabels.push('video bài giảng');
+    if (learningStats.crosswordCount > 0) availableLabels.push('game ô chữ tương tác');
+
     const visibleCategoryLabels = LEARNING_RESOURCE_CATEGORY_DEFS.filter((def) =>
       visibleResourceCategoriesForSubject.includes(def.key),
     ).map((def) => def.label.toLowerCase());
 
     const dynamicDescription =
-      visibleCategoryLabels.length > 0
-        ? `Khám phá ${visibleCategoryLabels.join(', ')} nhận thưởng XP.`
-        : 'Xem học liệu trực quan sinh động và nhận thưởng XP.';
+      learningStats.total > 0 && availableLabels.length > 0
+        ? learningStats.crosswordCount === learningStats.total
+          ? `Chơi ${learningStats.crosswordCount} game ô chữ từ vựng tương tác theo từng bài học và nhận thưởng XP.`
+          : `Khám phá ${availableLabels.join(', ')} nhận thưởng XP.`
+        : visibleCategoryLabels.length > 0
+          ? `Khám phá ${visibleCategoryLabels.join(', ')} nhận thưởng XP.`
+          : 'Xem học liệu trực quan sinh động và nhận thưởng XP.';
 
     const singleCategoryDef =
       visibleResourceCategoriesForSubject.length === 1
@@ -701,8 +795,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       id: 'lesson',
       shortFlowLabel: 'Thực hành Bài tập theo từng Bài học',
       title: 'Thực hành Bài tập theo từng Bài học',
-      countLabel: subjectLessons.length > 0 ? `${subjectLessons.length} bài học` : 'Đang cập nhật',
-      description: 'Chọn đúng bài theo sách giáo khoa để luyện tập chắc từng phần kiến thức.',
+      countLabel:
+        subjectLessons.length > 0
+          ? isEnglishSubject && englishUnitTopicsCount > 0
+            ? `${englishUnitTopicsCount} Unit · ${subjectLessons.length} phần`
+            : `${subjectLessons.length} bài học`
+          : 'Đang cập nhật',
+      description: isEnglishSubject
+        ? 'Chia rõ Học kì 1 (Units 1–10) và Học kì 2 (Units 11–20), mở từng Unit luyện đủ 5 kỹ năng.'
+        : 'Chọn đúng bài theo sách giáo khoa để luyện tập chắc từng phần kiến thức.',
       ctaLabel: 'Chọn bài học',
       icon: BookOpen,
       tone: 'subject',
@@ -726,7 +827,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       shortFlowLabel: 'Thực hành Bài tập theo Chuyên đề',
       title: 'Thực hành Bài tập theo Chuyên đề',
       countLabel: topics.length > 0 ? `${topics.length} chuyên đề` : 'Đang cập nhật',
-      description: 'Ôn tổng hợp toàn bộ câu hỏi trọng tâm theo từng chủ đề của môn học.',
+      description: isEnglishSubject
+        ? 'Ôn tập trung theo Chuyên đề kỹ năng (Nghe hiểu, Xem giờ, Sắp xếp câu...) hoặc tổng hợp trọn bộ từng Unit.'
+        : 'Ôn tổng hợp toàn bộ câu hỏi trọng tâm theo từng chủ đề của môn học.',
       ctaLabel: 'Chọn chuyên đề',
       icon: Layers,
       tone: 'subject',
@@ -780,14 +883,16 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       id: 'exam',
       shortFlowLabel: 'Bộ đề tổng hợp',
       title: 'Bộ đề ôn tập tổng hợp',
-      countLabel: exams.length > 0 ? `${exams.length} bộ đề` : 'Đang cập nhật',
-      description: 'Làm trọn vẹn các bộ đề ôn tập và kiểm tra định kì chuẩn lớp 4.',
+      countLabel: displayExams.length > 0 ? `${displayExams.length} bộ đề` : 'Đang cập nhật',
+      description: isEnglishSubject
+        ? '10 Đề thi thử chuẩn 40 phút có bài nghe (5 HK1 · 5 HK2) kèm bộ đề Tổng ôn Review 1–4.'
+        : 'Làm trọn vẹn các bộ đề ôn tập và kiểm tra định kì chuẩn lớp 4.',
       ctaLabel: 'Chọn bộ đề',
       icon: FileSpreadsheet,
       tone: 'exam',
-      disabled: !isLocked && exams.length === 0,
+      disabled: !isLocked && displayExams.length === 0,
       locked: isLocked,
-      isHighlightedExam: !isLocked && exams.length > 0,
+      isHighlightedExam: !isLocked && displayExams.length > 0,
       onClick: () => {
         if (isLocked) {
           audioManager.play('click');
@@ -808,13 +913,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   const pickerCountText =
     pickerMode === 'exam'
-      ? `${filteredExams.length}/${exams.length} bộ đề`
+      ? `${filteredExams.length}/${displayExams.length} bộ đề`
       : pickerMode === 'topic'
         ? `${filteredTopics.length}/${topics.length} chuyên đề`
         : `${totalFilteredLessons}/${subjectLessons.length} bài học`;
 
   const showSearchInput =
-    (pickerMode === 'exam' && exams.length > 6) ||
+    (pickerMode === 'exam' && displayExams.length > 6) ||
     (pickerMode === 'topic' && topics.length > 6) ||
     (pickerMode === 'lesson' && subjectLessons.length > 6);
 
@@ -916,7 +1021,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       {/* Row 3: Graphic Subject Banner + Study Mode Control */}
       <SubjectBannerCard
         subject={subject}
-        examsCount={exams.length}
+        examsCount={displayExams.length}
         topicsCount={topics.length}
         lessonsCount={subjectLessons.length}
         questionsCount={subjectQuestions.length}
@@ -1017,26 +1122,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         )
       ) : (
         <section aria-label="Lộ trình học tập" className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="space-y-1">
-              <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                Lộ trình học môn {subject.name}
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                {learningPathCards.map((step, idx) => (
-                  <React.Fragment key={step.id}>
-                    <span className="font-semibold text-slate-700 tabular-nums">
-                      {idx + 1}. {step.shortFlowLabel}
-                    </span>
-                    {idx < learningPathCards.length - 1 && (
-                      <span aria-hidden="true" className="text-slate-400">
-                        →
-                      </span>
-                    )}
-                  </React.Fragment>
-                ))}
-              </p>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
+              Lộ trình học môn {subject.name}
+            </h2>
 
             {adventureMapAccess !== 'hidden' && (
               <button
@@ -1374,7 +1463,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       },
                       {
                         id: 'exam' as const,
-                        label: `Bộ đề (${exams.length})`,
+                        label: `Bộ đề (${displayExams.length})`,
                         access: examsAccess,
                         memberTitle: 'Bộ đề ôn tập tổng hợp',
                       },
@@ -1435,8 +1524,83 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 )}
               </div>
 
-              {/* Topic Filter Strip for Bài học mode (when there are 2+ topics) */}
-              {pickerMode === 'lesson' && topics.length > 1 && (
+              {/* English Semester Filter & Lesson View Switcher (replaces overflowing 34-pill bar) */}
+              {isEnglishSubject && semesterCounts && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  <div
+                    role="group"
+                    aria-label="Lọc theo học kì"
+                    className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200"
+                  >
+                    {(
+                      [
+                        { id: 'all' as const, label: `Tất cả (${semesterCounts.all})` },
+                        { id: 'hk1' as const, label: `Học kì 1 (${semesterCounts.hk1})` },
+                        { id: 'hk2' as const, label: `Học kì 2 (${semesterCounts.hk2})` },
+                      ] as const
+                    ).map((sem) => (
+                      <button
+                        key={sem.id}
+                        type="button"
+                        aria-pressed={selectedSemester === sem.id}
+                        onClick={() => {
+                          audioManager.play('click');
+                          setSelectedSemester(sem.id);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+                          selectedSemester === sem.id
+                            ? 'bg-indigo-600 text-white shadow-xs'
+                            : 'text-slate-700 hover:text-slate-950'
+                        }`}
+                      >
+                        {sem.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {pickerMode === 'lesson' && (
+                    <div
+                      role="group"
+                      aria-label="Cách hiển thị bài học Tiếng Anh"
+                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200"
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={englishLessonTab === 'units'}
+                        onClick={() => {
+                          audioManager.play('click');
+                          setEnglishLessonTab('units');
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                          englishLessonTab === 'units'
+                            ? 'bg-white text-slate-950 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-950'
+                        }`}
+                      >
+                        Theo Unit SGK
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={englishLessonTab === 'skills'}
+                        onClick={() => {
+                          audioManager.play('click');
+                          setEnglishLessonTab('skills');
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                          englishLessonTab === 'skills'
+                            ? 'bg-white text-slate-950 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-950'
+                        }`}
+                      >
+                        Kỹ năng & Nghe hiểu
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Topic Filter Strip for Bài học mode on other subjects (when there are 2+ topics) */}
+              {!isEnglishSubject && pickerMode === 'lesson' && topics.length > 1 && (
                 <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
                   <button
                     type="button"
@@ -1476,65 +1640,56 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-2.5 bg-slate-50/60">
               {/* List 1: Bộ đề */}
               {pickerMode === 'exam' &&
-                (exams.length === 0 ? (
+                (displayExams.length === 0 ? (
                   renderEmptyIslandState('bộ đề')
                 ) : filteredExams.length === 0 ? (
                   <div className="py-12 text-center space-y-3">
                     <p className="text-base font-bold text-slate-700">
-                      Không tìm thấy bộ đề nào khớp với “{searchQuery}”.
+                      Không tìm thấy bộ đề nào phù hợp.
                     </p>
                     <button
                       type="button"
-                      onClick={() => setSearchQuery('')}
+                      onClick={() => {
+                        setSearchQuery('');
+                        setSelectedSemester('all');
+                      }}
                       className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
                     >
                       Xem tất cả bộ đề
                     </button>
                   </div>
                 ) : (
-                  filteredExams.map((exam, idx) => {
-                    const qs = getQuestionsByExam(exam.id);
-                    const hasQuestions = qs.length > 0;
-                    const totalPoints = Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
-                    const isDedicatedMock = exam.defaultStudyMode === 'mock_exam';
-                    const rowStudyMode: StudyMode = isDedicatedMock ? 'mock_exam' : studyMode;
-                    const rowIsMock = rowStudyMode === 'mock_exam';
-                    const hasAudio = Boolean(
-                      exam.hasListeningAudio || qs.some((q) => Boolean(q.audioUrl)),
-                    );
-                    const draft = findDraftForTarget('exam', exam.id, rowStudyMode);
-                    const best = findBestCompleted('exam', exam.id, rowStudyMode);
-                    const practiceDraft = isDedicatedMock
-                      ? findDraftForTarget('exam', exam.id, 'practice')
-                      : undefined;
-                    const practiceBest = isDedicatedMock
-                      ? findBestCompleted('exam', exam.id, 'practice')
-                      : null;
-                    const effectiveDuration = adminDurationOverride ?? exam.durationMinutes;
+                  (() => {
+                    const renderExamRow = (exam: ExamMeta, idx: number) => {
+                      const qs = getQuestionsByExam(exam.id);
+                      const hasQuestions = qs.length > 0;
+                      const totalPoints =
+                        Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
+                      const isDedicatedMock = exam.defaultStudyMode === 'mock_exam';
+                      const rowStudyMode: StudyMode = isDedicatedMock ? 'mock_exam' : studyMode;
+                      const rowIsMock = rowStudyMode === 'mock_exam';
+                      const hasAudio = Boolean(
+                        exam.hasListeningAudio ||
+                          qs.some((q) => Boolean(q.audioUrl || q.audioScript)),
+                      );
+                      const draft = findDraftForTarget('exam', exam.id, rowStudyMode);
+                      const best = findBestCompleted('exam', exam.id, rowStudyMode);
+                      const practiceDraft = isDedicatedMock
+                        ? findDraftForTarget('exam', exam.id, 'practice')
+                        : undefined;
+                      const practiceBest = isDedicatedMock
+                        ? findBestCompleted('exam', exam.id, 'practice')
+                        : null;
+                      const effectiveDuration = adminDurationOverride ?? exam.durationMinutes;
 
-                    return (
-                      <div
-                        key={exam.id}
-                        role="button"
-                        tabIndex={hasQuestions ? 0 : -1}
-                        aria-disabled={!hasQuestions}
-                        onClick={() => {
-                          if (!hasQuestions) return;
-                          launchItem({
-                            mode: 'exam',
-                            durationMinutes: effectiveDuration,
-                            targetId: exam.id,
-                            targetTitle: exam.title,
-                            questionIds: qs.map((q) => q.id),
-                            draft,
-                            best,
-                            overrideStudyMode: rowStudyMode,
-                          });
-                        }}
-                        onKeyDown={(e) => {
-                          if (!hasQuestions) return;
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
+                      return (
+                        <div
+                          key={exam.id}
+                          role="button"
+                          tabIndex={hasQuestions ? 0 : -1}
+                          aria-disabled={!hasQuestions}
+                          onClick={() => {
+                            if (!hasQuestions) return;
                             launchItem({
                               mode: 'exam',
                               durationMinutes: effectiveDuration,
@@ -1545,144 +1700,205 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               best,
                               overrideStudyMode: rowStudyMode,
                             });
-                          }
-                        }}
-                        className={`group w-full rounded-2xl bg-white border border-slate-200 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                          hasQuestions
-                            ? 'hover:border-sky-400 hover:bg-sky-50/50 cursor-pointer'
-                            : 'opacity-65 cursor-not-allowed'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          <span className="font-mono text-sm font-bold text-slate-500 w-7 shrink-0 tabular-nums">
-                            {String(idx + 1).padStart(2, '0')}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
-                              {exam.title}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-600 mt-0.5 tabular-nums">
-                              <span>{qs.length} câu hỏi</span>
-                              {hasQuestions && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span>{totalPoints} điểm</span>
-                                </>
-                              )}
-                              {hasQuestions && rowIsMock && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
-                                    <Clock className="w-3.5 h-3.5" />
-                                    {effectiveDuration} phút
-                                  </span>
-                                </>
-                              )}
-                              {hasAudio && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="inline-flex items-center gap-1 text-indigo-700 font-semibold">
-                                    <Headphones className="w-3.5 h-3.5" />
-                                    Có file nghe
-                                  </span>
-                                </>
-                              )}
-                              {isDedicatedMock && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="text-amber-800 font-bold">
-                                    Đề thi thử
-                                  </span>
-                                </>
-                              )}
-                              {draft && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
-                                    <RotateCcw className="w-3.5 h-3.5" />
-                                    Đang làm dở (Câu {Math.min(draft.currentIndex + 1, draft.questionIds.length)}/{draft.questionIds.length})
-                                  </span>
-                                </>
-                              )}
-                              {!draft && best && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                    Cao nhất {best.accuracyPercent}%
-                                  </span>
-                                </>
-                              )}
+                          }}
+                          onKeyDown={(e) => {
+                            if (!hasQuestions) return;
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              launchItem({
+                                mode: 'exam',
+                                durationMinutes: effectiveDuration,
+                                targetId: exam.id,
+                                targetTitle: exam.title,
+                                questionIds: qs.map((q) => q.id),
+                                draft,
+                                best,
+                                overrideStudyMode: rowStudyMode,
+                              });
+                            }
+                          }}
+                          className={`group w-full rounded-2xl bg-white border border-slate-200 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                            hasQuestions
+                              ? 'hover:border-sky-400 hover:bg-sky-50/50 cursor-pointer'
+                              : 'opacity-65 cursor-not-allowed'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <span className="font-mono text-sm font-bold text-slate-500 w-7 shrink-0 tabular-nums">
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
+                                {exam.title}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-600 mt-0.5 tabular-nums">
+                                {isEnglishSubject && exam.semester && (
+                                  <>
+                                    <span className="font-extrabold text-indigo-700">
+                                      {exam.semester === 'hk1' ? 'HK1' : 'HK2'}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                <span>{qs.length} câu hỏi</span>
+                                {hasQuestions && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{totalPoints} điểm</span>
+                                  </>
+                                )}
+                                {hasQuestions && rowIsMock && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
+                                      <Clock className="w-3.5 h-3.5" />
+                                      {effectiveDuration} phút
+                                    </span>
+                                  </>
+                                )}
+                                {hasAudio && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="inline-flex items-center gap-1 text-indigo-700 font-semibold">
+                                      <Headphones className="w-3.5 h-3.5" />
+                                      Có bài nghe
+                                    </span>
+                                  </>
+                                )}
+                                {isDedicatedMock && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="text-amber-800 font-bold">
+                                      Đề thi thử
+                                    </span>
+                                  </>
+                                )}
+                                {draft && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+                                      <RotateCcw className="w-3.5 h-3.5" />
+                                      Đang làm dở (Câu {Math.min(draft.currentIndex + 1, draft.questionIds.length)}/{draft.questionIds.length})
+                                    </span>
+                                  </>
+                                )}
+                                {!draft && best && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                      Cao nhất {best.accuracyPercent}%
+                                    </span>
+                                  </>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          {hasQuestions ? (
-                            <>
-                              {isDedicatedMock && !draft && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    launchItem({
-                                      mode: 'exam',
-                                      durationMinutes: effectiveDuration,
-                                      targetId: exam.id,
-                                      targetTitle: exam.title,
-                                      questionIds: qs.map((q) => q.id),
-                                      draft: practiceDraft,
-                                      best: practiceBest,
-                                      overrideStudyMode: 'practice',
-                                    });
-                                  }}
-                                  className="hidden sm:inline-flex px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                          <div className="flex items-center gap-2 shrink-0">
+                            {hasQuestions ? (
+                              <>
+                                {isDedicatedMock && !draft && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      launchItem({
+                                        mode: 'exam',
+                                        durationMinutes: effectiveDuration,
+                                        targetId: exam.id,
+                                        targetTitle: exam.title,
+                                        questionIds: qs.map((q) => q.id),
+                                        draft: practiceDraft,
+                                        best: practiceBest,
+                                        overrideStudyMode: 'practice',
+                                      });
+                                    }}
+                                    className="hidden sm:inline-flex px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                                  >
+                                    Luyện tập
+                                  </button>
+                                )}
+                                {draft && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      launchItem({
+                                        mode: 'exam',
+                                        durationMinutes: effectiveDuration,
+                                        targetId: exam.id,
+                                        targetTitle: exam.title,
+                                        questionIds: qs.map((q) => q.id),
+                                        draft,
+                                        best,
+                                        forceFresh: true,
+                                        overrideStudyMode: rowStudyMode,
+                                      });
+                                    }}
+                                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                                  >
+                                    Làm mới
+                                  </button>
+                                )}
+                                <span
+                                  className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
+                                    draft || rowIsMock ? 'text-amber-700' : 'text-sky-700'
+                                  }`}
                                 >
-                                  Luyện tập
-                                </button>
-                              )}
-                              {draft && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    launchItem({
-                                      mode: 'exam',
-                                      durationMinutes: effectiveDuration,
-                                      targetId: exam.id,
-                                      targetTitle: exam.title,
-                                      questionIds: qs.map((q) => q.id),
-                                      draft,
-                                      best,
-                                      forceFresh: true,
-                                      overrideStudyMode: rowStudyMode,
-                                    });
-                                  }}
-                                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
-                                >
-                                  Làm mới
-                                </button>
-                              )}
-                              <span
-                                className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
-                                  draft || rowIsMock ? 'text-amber-700' : 'text-sky-700'
-                                }`}
-                              >
-                                <span className="hidden sm:inline">
-                                  {draft ? 'Tiếp tục' : rowIsMock ? 'Thi thử' : 'Làm bài'}
+                                  <span className="hidden sm:inline">
+                                    {draft ? 'Tiếp tục' : rowIsMock ? 'Thi thử' : 'Làm bài'}
+                                  </span>
+                                  <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
                                 </span>
-                                <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+                              </>
+                            ) : (
+                              <span className="text-xs font-bold text-slate-400 whitespace-nowrap">
+                                Chưa có câu hỏi
                               </span>
-                            </>
-                          ) : (
-                            <span className="text-xs font-bold text-slate-400 whitespace-nowrap">
-                              Chưa có câu hỏi
-                            </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    };
+
+                    if (isEnglishSubject) {
+                      const mockExams = filteredExams.filter((e) => e.examCategory === 'mock_exam');
+                      const reviewExams = filteredExams.filter((e) => e.examCategory !== 'mock_exam');
+                      return (
+                        <div className="space-y-5">
+                          {mockExams.length > 0 && (
+                            <div className="space-y-2.5">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                  Đề thi thử chuẩn 40 phút (Có bài nghe)
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {mockExams.length} đề
+                                </span>
+                              </div>
+                              {mockExams.map((exam, idx) => renderExamRow(exam, idx))}
+                            </div>
+                          )}
+                          {reviewExams.length > 0 && (
+                            <div className="space-y-2.5">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                  Bộ đề Tổng ôn Review & Đề cương
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {reviewExams.length} bộ đề
+                                </span>
+                              </div>
+                              {reviewExams.map((exam, idx) => renderExamRow(exam, idx))}
+                            </div>
                           )}
                         </div>
-                      </div>
-                    );
-                  })
+                      );
+                    }
+
+                    return filteredExams.map((exam, idx) => renderExamRow(exam, idx));
+                  })()
                 ))}
 
               {/* List 2: Chuyên đề */}
@@ -1692,50 +1908,41 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 ) : filteredTopics.length === 0 ? (
                   <div className="py-12 text-center space-y-3">
                     <p className="text-base font-bold text-slate-700">
-                      Không tìm thấy chuyên đề nào khớp với “{searchQuery}”.
+                      Không tìm thấy chuyên đề nào phù hợp.
                     </p>
                     <button
                       type="button"
-                      onClick={() => setSearchQuery('')}
+                      onClick={() => {
+                        setSearchQuery('');
+                        setSelectedSemester('all');
+                      }}
                       className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
                     >
                       Xem tất cả chuyên đề
                     </button>
                   </div>
                 ) : (
-                  filteredTopics.map((topic, idx) => {
-                    const qs = getQuestionsByTopic(topic.id);
-                    const hasQuestions = qs.length > 0;
-                    const lessons = getLessonsByTopic(topic.id);
-                    const totalPoints = Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
-                    const draft = findDraftForTarget('topic', topic.id);
-                    const best = findBestCompleted('topic', topic.id);
-                    const topicMinutes =
-                      adminDurationOverride ??
-                      Math.max(15, Math.min(60, Math.round(qs.length * 1.5)));
+                  (() => {
+                    const renderTopicRow = (topic: TopicMeta, idx: number) => {
+                      const qs = getQuestionsByTopic(topic.id);
+                      const hasQuestions = qs.length > 0;
+                      const lessons = getLessonsByTopic(topic.id);
+                      const totalPoints =
+                        Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
+                      const draft = findDraftForTarget('topic', topic.id);
+                      const best = findBestCompleted('topic', topic.id);
+                      const topicMinutes =
+                        adminDurationOverride ??
+                        Math.max(15, Math.min(60, Math.round(qs.length * 1.5)));
 
-                    return (
-                      <div
-                        key={topic.id}
-                        role="button"
-                        tabIndex={hasQuestions ? 0 : -1}
-                        aria-disabled={!hasQuestions}
-                        onClick={() => {
-                          if (!hasQuestions) return;
-                          launchItem({
-                            mode: 'topic',
-                            durationMinutes: topicMinutes,
-                            targetId: topic.id,
-                            targetTitle: topic.title,
-                            questionIds: qs.map((q) => q.id),
-                            draft,
-                            best,
-                          });
-                        }}
-                        onKeyDown={(e) => {
-                          if (!hasQuestions) return;
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
+                      return (
+                        <div
+                          key={topic.id}
+                          role="button"
+                          tabIndex={hasQuestions ? 0 : -1}
+                          aria-disabled={!hasQuestions}
+                          onClick={() => {
+                            if (!hasQuestions) return;
                             launchItem({
                               mode: 'topic',
                               durationMinutes: topicMinutes,
@@ -1745,113 +1952,173 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               draft,
                               best,
                             });
-                          }
-                        }}
-                        className={`group w-full rounded-2xl bg-white border border-slate-200 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                          hasQuestions
-                            ? 'hover:border-sky-400 hover:bg-sky-50/50 cursor-pointer'
-                            : 'opacity-65 cursor-not-allowed'
-                        }`}
-                      >
-                        <div className="flex items-start gap-3.5 min-w-0">
-                          <span className="font-mono text-sm font-bold text-slate-500 w-7 pt-0.5 shrink-0 tabular-nums">
-                            {String(idx + 1).padStart(2, '0')}
-                          </span>
-                          <div className="min-w-0 space-y-1">
-                            <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
-                              {topic.title}
-                            </p>
-                            <p className="text-sm text-slate-600 line-clamp-1">
-                              {topic.description}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-600 tabular-nums">
-                              <span>{lessons.length} bài học</span>
-                              <span aria-hidden="true">·</span>
-                              <span>{qs.length} câu hỏi</span>
-                              {hasQuestions && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span>{totalPoints} điểm</span>
-                                </>
-                              )}
-                              {hasQuestions && isMockMode && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
-                                    <Clock className="w-3.5 h-3.5" />
-                                    {topicMinutes} phút
-                                  </span>
-                                </>
-                              )}
-                              {draft && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
-                                    <RotateCcw className="w-3.5 h-3.5" />
-                                    Đang làm dở
-                                  </span>
-                                </>
-                              )}
-                              {!draft && best && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                    Cao nhất {best.accuracyPercent}%
-                                  </span>
-                                </>
-                              )}
+                          }}
+                          onKeyDown={(e) => {
+                            if (!hasQuestions) return;
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              launchItem({
+                                mode: 'topic',
+                                durationMinutes: topicMinutes,
+                                targetId: topic.id,
+                                targetTitle: topic.title,
+                                questionIds: qs.map((q) => q.id),
+                                draft,
+                                best,
+                              });
+                            }
+                          }}
+                          className={`group w-full rounded-2xl bg-white border border-slate-200 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                            hasQuestions
+                              ? 'hover:border-sky-400 hover:bg-sky-50/50 cursor-pointer'
+                              : 'opacity-65 cursor-not-allowed'
+                          }`}
+                        >
+                          <div className="flex items-start gap-3.5 min-w-0">
+                            <span className="font-mono text-sm font-bold text-slate-500 w-7 pt-0.5 shrink-0 tabular-nums">
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <div className="min-w-0 space-y-1">
+                              <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
+                                {topic.title}
+                              </p>
+                              <p className="text-sm text-slate-600 line-clamp-1">
+                                {topic.description}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-600 tabular-nums">
+                                {isEnglishSubject && topic.semester && (
+                                  <>
+                                    <span className="font-extrabold text-indigo-700">
+                                      {topic.semester === 'hk1' ? 'HK1' : 'HK2'}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                <span>{lessons.length} bài học</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{qs.length} câu hỏi</span>
+                                {hasQuestions && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{totalPoints} điểm</span>
+                                  </>
+                                )}
+                                {hasQuestions && isMockMode && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
+                                      <Clock className="w-3.5 h-3.5" />
+                                      {topicMinutes} phút
+                                    </span>
+                                  </>
+                                )}
+                                {draft && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+                                      <RotateCcw className="w-3.5 h-3.5" />
+                                      Đang làm dở
+                                    </span>
+                                  </>
+                                )}
+                                {!draft && best && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                      Cao nhất {best.accuracyPercent}%
+                                    </span>
+                                  </>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          {hasQuestions ? (
-                            <>
-                              {draft && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    launchItem({
-                                      mode: 'topic',
-                                      durationMinutes: topicMinutes,
-                                      targetId: topic.id,
-                                      targetTitle: topic.title,
-                                      questionIds: qs.map((q) => q.id),
-                                      draft,
-                                      best,
-                                      forceFresh: true,
-                                    });
-                                  }}
-                                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                          <div className="flex items-center gap-2 shrink-0">
+                            {hasQuestions ? (
+                              <>
+                                {draft && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      launchItem({
+                                        mode: 'topic',
+                                        durationMinutes: topicMinutes,
+                                        targetId: topic.id,
+                                        targetTitle: topic.title,
+                                        questionIds: qs.map((q) => q.id),
+                                        draft,
+                                        best,
+                                        forceFresh: true,
+                                      });
+                                    }}
+                                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                                  >
+                                    Làm mới
+                                  </button>
+                                )}
+                                <span
+                                  className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
+                                    draft || isMockMode ? 'text-amber-700' : 'text-sky-700'
+                                  }`}
                                 >
-                                  Làm mới
-                                </button>
-                              )}
-                              <span
-                                className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
-                                  draft || isMockMode ? 'text-amber-700' : 'text-sky-700'
-                                }`}
-                              >
-                                <span className="hidden sm:inline">
-                                  {draft ? 'Tiếp tục' : isMockMode ? 'Thi thử' : 'Làm bài'}
+                                  <span className="hidden sm:inline">
+                                    {draft ? 'Tiếp tục' : isMockMode ? 'Thi thử' : 'Làm bài'}
+                                  </span>
+                                  <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
                                 </span>
-                                <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+                              </>
+                            ) : (
+                              <span className="text-xs font-bold text-slate-400 whitespace-nowrap">
+                                Chưa có câu hỏi
                               </span>
-                            </>
-                          ) : (
-                            <span className="text-xs font-bold text-slate-400 whitespace-nowrap">
-                              Chưa có câu hỏi
-                            </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    };
+
+                    if (isEnglishSubject) {
+                      const skillTopics = filteredTopics.filter((t) => t.topicCategory !== 'unit');
+                      const unitTopics = filteredTopics.filter((t) => t.topicCategory === 'unit');
+                      return (
+                        <div className="space-y-5">
+                          {skillTopics.length > 0 && (
+                            <div className="space-y-2.5">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                  Chuyên đề kỹ năng trọng tâm (Nghe hiểu, Xem giờ, Sắp xếp câu...)
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {skillTopics.length} chuyên đề
+                                </span>
+                              </div>
+                              {skillTopics.map((topic, idx) => renderTopicRow(topic, idx))}
+                            </div>
+                          )}
+                          {unitTopics.length > 0 && (
+                            <div className="space-y-2.5">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                  Tổng hợp trọn bộ theo Unit SGK (Global Success 4)
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {unitTopics.length} chủ đề
+                                </span>
+                              </div>
+                              {unitTopics.map((topic, idx) => renderTopicRow(topic, idx))}
+                            </div>
                           )}
                         </div>
-                      </div>
-                    );
-                  })
+                      );
+                    }
+
+                    return filteredTopics.map((topic, idx) => renderTopicRow(topic, idx));
+                  })()
                 ))}
 
-              {/* List 3: Bài học (grouped cleanly by Topic with thin headers) */}
+              {/* List 3: Bài học (English: Expandable Unit -> 5 Skills | Other subjects: grouped by Topic) */}
               {pickerMode === 'lesson' &&
                 (subjectLessons.length === 0 ? (
                   renderEmptyIslandState('bài học')
@@ -1865,17 +2132,228 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       onClick={() => {
                         setSearchQuery('');
                         setSelectedTopicFilter('all');
+                        setSelectedSemester('all');
                       }}
                       className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
                     >
                       Xem tất cả bài học
                     </button>
                   </div>
+                ) : isEnglishSubject && englishLessonTab === 'units' ? (
+                  <div className="space-y-2.5">
+                    {filteredLessonGroups.map(({ topic, lessons }, groupIdx) => {
+                      const isExpanded =
+                        Boolean(normalizedQuery) ||
+                        expandedUnitIds[topic.id] === true ||
+                        (Object.keys(expandedUnitIds).length === 0 && groupIdx === 0);
+                      const unitQuestionCount = lessons.reduce(
+                        (sum, l) => sum + getQuestionsByLesson(l.id).length,
+                        0,
+                      );
+                      const completedInUnit = lessons.filter((l) =>
+                        Boolean(findBestCompleted('lesson', l.id)),
+                      ).length;
+                      const hasDraftInUnit = lessons.some((l) =>
+                        Boolean(findDraftForTarget('lesson', l.id)),
+                      );
+
+                      return (
+                        <div
+                          key={topic.id}
+                          className="rounded-2xl bg-white border border-slate-200 overflow-hidden transition-colors"
+                        >
+                          <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            onClick={() => {
+                              audioManager.play('click');
+                              setExpandedUnitIds((prev) => ({
+                                ...prev,
+                                [topic.id]: !isExpanded,
+                              }));
+                            }}
+                            className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 transition-colors cursor-pointer"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug">
+                                {topic.title}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-medium text-slate-600 tabular-nums">
+                                {topic.semester && (
+                                  <>
+                                    <span className="font-extrabold text-indigo-700">
+                                      {topic.semester === 'hk1' ? 'HK1' : 'HK2'}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                <span>{lessons.length} phần kỹ năng</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{unitQuestionCount} câu hỏi</span>
+                                {completedInUnit > 0 && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="text-emerald-700 font-bold">
+                                      Đã xong {completedInUnit}/{lessons.length}
+                                    </span>
+                                  </>
+                                )}
+                                {hasDraftInUnit && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="text-amber-700 font-bold">
+                                      Đang làm dở
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 text-slate-700 shrink-0">
+                              {isExpanded ? (
+                                <ChevronDown className="w-4 h-4" />
+                              ) : (
+                                <ChevronRight className="w-4 h-4" />
+                              )}
+                            </span>
+                          </button>
+
+                          {isExpanded && (
+                            <div className="px-3 sm:px-4 pb-3.5 pt-2 border-t border-slate-100 bg-slate-50/70 space-y-2">
+                              {lessons.map((lesson, lIdx) => {
+                                const qs = getQuestionsByLesson(lesson.id);
+                                const hasQuestions = qs.length > 0;
+                                const totalPoints =
+                                  Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
+                                const draft = findDraftForTarget('lesson', lesson.id);
+                                const best = findBestCompleted('lesson', lesson.id);
+                                const linkedLearningRes = learningResourceByLinkedLessonId.get(
+                                  lesson.id,
+                                );
+                                const lessonMinutes =
+                                  adminDurationOverride ?? Math.max(5, lesson.estimatedMinutes);
+
+                                return (
+                                  <div
+                                    key={lesson.id}
+                                    role="button"
+                                    tabIndex={hasQuestions ? 0 : -1}
+                                    aria-disabled={!hasQuestions}
+                                    onClick={() => {
+                                      if (!hasQuestions) return;
+                                      launchItem({
+                                        mode: 'lesson',
+                                        durationMinutes: lessonMinutes,
+                                        targetId: lesson.id,
+                                        targetTitle: lesson.title,
+                                        questionIds: qs.map((q) => q.id),
+                                        draft,
+                                        best,
+                                      });
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (!hasQuestions) return;
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        launchItem({
+                                          mode: 'lesson',
+                                          durationMinutes: lessonMinutes,
+                                          targetId: lesson.id,
+                                          targetTitle: lesson.title,
+                                          questionIds: qs.map((q) => q.id),
+                                          draft,
+                                          best,
+                                        });
+                                      }
+                                    }}
+                                    className={`group w-full rounded-xl bg-white border border-slate-200 px-3.5 sm:px-4 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                                      hasQuestions
+                                        ? 'hover:border-sky-400 hover:bg-sky-50/50 cursor-pointer'
+                                        : 'opacity-65 cursor-not-allowed'
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <span className="font-mono text-xs font-extrabold text-indigo-700 bg-indigo-50 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 tabular-nums">
+                                        {lIdx + 1}
+                                      </span>
+                                      <div className="min-w-0">
+                                        <p className="font-display text-sm sm:text-[15px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
+                                          {lesson.title}
+                                        </p>
+                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-medium text-slate-600 mt-0.5 tabular-nums">
+                                          <span>{qs.length} câu hỏi</span>
+                                          {hasQuestions && (
+                                            <>
+                                              <span aria-hidden="true">·</span>
+                                              <span>{totalPoints} điểm</span>
+                                            </>
+                                          )}
+                                          {draft && (
+                                            <>
+                                              <span aria-hidden="true">·</span>
+                                              <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+                                                <RotateCcw className="w-3.5 h-3.5" />
+                                                Đang làm dở
+                                              </span>
+                                            </>
+                                          )}
+                                          {!draft && best && (
+                                            <>
+                                              <span aria-hidden="true">·</span>
+                                              <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                                Cao nhất {best.accuracyPercent}%
+                                              </span>
+                                            </>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 shrink-0 ml-auto">
+                                      {linkedLearningRes && (
+                                        <button
+                                          type="button"
+                                          title={`Mở ${linkedLearningRes.title}`}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            audioManager.play('portal');
+                                            setPickerMode(null);
+                                            setLearningOpenedFromLibrary(false);
+                                            setActiveLearningResource(linkedLearningRes);
+                                          }}
+                                          className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                                        >
+                                          <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
+                                          <span>Chơi Ô chữ</span>
+                                        </button>
+                                      )}
+                                      {hasQuestions && (
+                                        <span
+                                          className={`inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold whitespace-nowrap ${
+                                            draft || isMockMode ? 'text-amber-700' : 'text-sky-700'
+                                          }`}
+                                        >
+                                          <span className="hidden sm:inline">
+                                            {draft ? 'Tiếp tục' : isMockMode ? 'Thi thử' : 'Làm bài'}
+                                          </span>
+                                          <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 ) : (
                   <div className="space-y-5">
                     {filteredLessonGroups.map(({ topic, lessons }) => (
                       <div key={topic.id} className="space-y-2">
-                        {selectedTopicFilter === 'all' && (
+                        {(selectedTopicFilter === 'all' || isEnglishSubject) && (
                           <div className="px-1 pt-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
                             <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
                               {topic.title}
@@ -1889,7 +2367,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         {lessons.map((lesson) => {
                           const qs = getQuestionsByLesson(lesson.id);
                           const hasQuestions = qs.length > 0;
-                          const totalPoints = Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
+                          const totalPoints =
+                            Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
                           const draft = findDraftForTarget('lesson', lesson.id);
                           const best = findBestCompleted('lesson', lesson.id);
                           const linkedSim = simulationByLinkedLessonId.get(lesson.id);
@@ -1940,7 +2419,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             >
                               <div
                                 className={`flex items-center gap-3.5 min-w-0 ${
-                                  !hasQuestions && (linkedSim || linkedLearningRes) ? 'opacity-75' : ''
+                                  !hasQuestions && (linkedSim || linkedLearningRes)
+                                    ? 'opacity-75'
+                                    : ''
                                 }`}
                               >
                                 <span className="font-mono text-sm font-bold text-slate-500 w-7 shrink-0 tabular-nums">
@@ -1951,6 +2432,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     {lesson.title}
                                   </p>
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-600 mt-0.5 tabular-nums">
+                                    {isEnglishSubject && lesson.semester && (
+                                      <>
+                                        <span className="font-extrabold text-indigo-700">
+                                          {lesson.semester === 'hk1' ? 'HK1' : 'HK2'}
+                                        </span>
+                                        <span aria-hidden="true">·</span>
+                                      </>
+                                    )}
                                     <span>{qs.length} câu hỏi</span>
                                     {hasQuestions && (
                                       <>
