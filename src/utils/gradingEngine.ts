@@ -50,6 +50,9 @@ function roundPoints(value: number): number {
  * "Tính giá trị biểu thức") versus independent sub-items ("Ý a)", "Ý b)").
  */
 export function isFreeFormConvenientCalc(question: ConvenientCalcQuestion): boolean {
+  if (question.subjectId !== 'toan' && question.subjectId !== 'toan_violympic') {
+    return false;
+  }
   return (
     question.steps.some((s) => /^Bước\s*\d+/i.test(s.label)) ||
     (/thuận tiện/i.test(question.prompt) && question.steps.length <= 3) ||
@@ -292,6 +295,40 @@ export function matchesEnglishFillAnswer(
   });
 }
 
+function normalizeVietnameseFillPhrase(input: string): string {
+  return input
+    .trim()
+    .toLowerCase()
+    .normalize('NFC')
+    .replace(/[–—\-/]/g, ' ')
+    .replace(/[.,!?;:"'()[\]{}]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function matchesVietnameseFillAnswer(
+  userValue: string,
+  accepted: string[],
+): boolean {
+  const normUser = normalizeVietnameseFillPhrase(userValue);
+  if (!normUser) return false;
+  const plainUser = stripVietnameseTones(normUser);
+  const compactUser = plainUser.replace(/\s+/g, '');
+
+  return accepted.some((acc) => {
+    const normAcc = normalizeVietnameseFillPhrase(acc);
+    if (!normAcc) return false;
+    if (normAcc === normUser) return true;
+    const plainAcc = stripVietnameseTones(normAcc);
+    if (plainAcc === plainUser) return true;
+    // Accept hyphenated/spaced scientific terms such as "ô-xi" / "oxi", "các-bô-níc" / "cacbonic", "vắc-xin" / "vacxin"
+    if (compactUser.length >= 2 && compactUser === plainAcc.replace(/\s+/g, '')) {
+      return true;
+    }
+    return false;
+  });
+}
+
 function stripIntegerThousandsSeparators(input: string): string {
   const compact = input.trim().replace(/\s+/g, '');
   if (/^\d{1,3}([.,]\d{3})+$/.test(compact)) {
@@ -500,11 +537,15 @@ export function gradeQuestion(
       } else {
         const stepValues = ans?.stepValues ?? {};
         const isEnglishFill = question.subjectId === 'tieng_anh';
+        const isMathFill =
+          question.subjectId === 'toan' || question.subjectId === 'toan_violympic';
         for (const step of question.steps) {
           const userVal = stepValues[step.id] ?? '';
           const isCorrect = isEnglishFill
             ? matchesEnglishFillAnswer(userVal, step.acceptedAnswers)
-            : matchesMathAnswer(userVal, step.acceptedAnswers);
+            : isMathFill
+              ? matchesMathAnswer(userVal, step.acceptedAnswers)
+              : matchesVietnameseFillAnswer(userVal, step.acceptedAnswers);
           items.push({
             id: step.id,
             label: step.label,

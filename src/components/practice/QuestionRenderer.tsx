@@ -1200,6 +1200,12 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             );
           }
 
+          const isVietnameseFill =
+            !isEnglishFill &&
+            question.subjectId !== 'toan' &&
+            question.subjectId !== 'toan_violympic';
+          const useSansFont = isEnglishFill || isVietnameseFill;
+
           const useTwoColEnglish =
             isEnglishFill &&
             !question.underlineSentence &&
@@ -1208,7 +1214,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               (st) => st.displayAnswer.trim().length <= 24 && st.label.length <= 105,
             );
           const isCompactMathGrid =
-            !isEnglishFill &&
+            !useSansFont &&
             !question.underlineSentence &&
             !question.imageUrl &&
             question.steps.length >= 2 &&
@@ -1221,6 +1227,26 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             question.steps.every((st) => st.label.length <= 24);
           const useTwoColGrid = useTwoColEnglish || (isCompactMathGrid && !useThreeColMath);
 
+          const renderLabelWithBlanks = (labelText: string) => {
+            if (!isVietnameseFill || !/_{3,}/.test(labelText)) {
+              return labelText;
+            }
+            const segments = labelText.split(/(_{3,})/);
+            return segments.map((seg, segIdx) =>
+              /^_{3,}$/.test(seg) ? (
+                <span
+                  key={segIdx}
+                  aria-label="chỗ trống cần điền"
+                  className="inline-block min-w-[78px] border-b-2 border-dashed border-sky-500 mx-1.5 align-baseline translate-y-[1px]"
+                >
+                  &nbsp;
+                </span>
+              ) : (
+                <React.Fragment key={segIdx}>{seg}</React.Fragment>
+              ),
+            );
+          };
+
           return (
             <div
               className={
@@ -1228,14 +1254,16 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   ? 'grid grid-cols-1 md:grid-cols-3 gap-3'
                   : useTwoColGrid
                     ? 'grid grid-cols-1 md:grid-cols-2 gap-3'
-                    : 'space-y-3'
+                    : isVietnameseFill
+                      ? 'space-y-3.5'
+                      : 'space-y-3'
               }
             >
               {question.steps.map((step) => {
                 const val = current.stepValues[step.id] ?? '';
                 const gradedItem = gradeResult?.items.find((it) => it.id === step.id);
                 const isInlineMathRow =
-                  !isEnglishFill &&
+                  !useSansFont &&
                   !question.underlineSentence &&
                   step.label.length <= 32 &&
                   (step.label.trim().endsWith('=') ||
@@ -1276,9 +1304,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                       <>
                         <label
                           htmlFor={`cc_${step.id}`}
-                          className="block text-sm sm:text-base font-bold text-slate-900 mb-2 leading-snug"
+                          className={`block text-sm sm:text-base font-bold text-slate-900 mb-2.5 ${
+                            isVietnameseFill ? 'leading-relaxed' : 'leading-snug'
+                          }`}
                         >
-                          {step.label}
+                          {renderLabelWithBlanks(step.label)}
                         </label>
                         <input
                           id={`cc_${step.id}`}
@@ -1288,7 +1318,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                           onChange={(e) => updateStep(step.id, e.target.value)}
                           placeholder={step.placeholder}
                           className={`w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-slate-50/40 text-base font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-sans placeholder:text-sm focus:bg-white focus:border-sky-600 focus:outline-none disabled:bg-slate-100 ${
-                            isEnglishFill ? 'font-sans' : 'font-mono'
+                            useSansFont ? 'font-sans' : 'font-mono'
                           }`}
                         />
                       </>
@@ -1298,7 +1328,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                         Đáp án chuẩn:{' '}
                         <span
                           className={`font-bold text-emerald-800 ${
-                            isEnglishFill ? 'font-sans' : 'font-mono'
+                            useSansFont ? 'font-sans' : 'font-mono'
                           }`}
                         >
                           {step.displayAnswer}

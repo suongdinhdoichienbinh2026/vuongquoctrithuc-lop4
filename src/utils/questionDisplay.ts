@@ -41,6 +41,9 @@ export function parsePromptDisplay(prompt: string): {
     ) ??
     trimmed.match(
       /^(Part\s+(?:[A-D]|\d+)\s*[—–\-·]\s*[^:\n]+):\s*(?:\n+)?([\s\S]+)$/i,
+    ) ??
+    trimmed.match(
+      /^(Trạm\s+\d+\s*[—–\-·]\s*[^:\n]+):\s*(?:\n+)?([\s\S]+)$/i,
     );
   if (!match) {
     return { cleanPrompt: prompt };

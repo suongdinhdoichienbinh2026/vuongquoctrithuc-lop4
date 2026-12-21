@@ -18,6 +18,10 @@ import { TOAN_HK2_INTENSIVE_QUESTIONS } from './toanHk2Intensive';
 import { TOAN_PTNL_TAP2_PART1_QUESTIONS } from './toanPtnlTap2Part1';
 import { TOAN_PTNL_TAP2_PART2_QUESTIONS } from './toanPtnlTap2Part2';
 import { TIENG_VIET_HK2_INTENSIVE_QUESTIONS } from './tiengVietHk2Intensive';
+import { KHOA_HOC_PHIEU_CD1_QUESTIONS } from './khoaHocPhieuCd1';
+import { KHOA_HOC_PHIEU_CD2_QUESTIONS } from './khoaHocPhieuCd2';
+import { KHOA_HOC_PHIEU_CD34_QUESTIONS } from './khoaHocPhieuCd34';
+import { KHOA_HOC_PHIEU_CD56_QUESTIONS } from './khoaHocPhieuCd56';
 
 export const ALL_QUESTIONS: Question[] = [
   ...TOAN_PDF_QUESTIONS,
@@ -27,6 +31,10 @@ export const ALL_QUESTIONS: Question[] = [
   ...TIENG_ANH_GLOBAL_SUCCESS_QUESTIONS,
   ...KHOA_HOC_PDF_QUESTIONS,
   ...KHOA_HOC_BANK_378_QUESTIONS,
+  ...KHOA_HOC_PHIEU_CD1_QUESTIONS,
+  ...KHOA_HOC_PHIEU_CD2_QUESTIONS,
+  ...KHOA_HOC_PHIEU_CD34_QUESTIONS,
+  ...KHOA_HOC_PHIEU_CD56_QUESTIONS,
   ...LICH_SU_PDF_QUESTIONS,
   ...LICH_SU_BANK_483_QUESTIONS,
   ...CONG_NGHE_PDF_QUESTIONS,
@@ -108,7 +116,11 @@ export function getQuestionTypeLabel(
           return isSentenceWriting ? 'Viết câu tiếng Anh' : 'Điền từ vào chỗ trống';
         }
       }
-      return subjectId === 'tieng_anh' ? 'Điền từ / Viết câu' : 'Tự luận toán';
+      if (subjectId === 'tieng_anh') return 'Điền từ / Viết câu';
+      if (subjectId === 'toan' || subjectId === 'toan_violympic' || !subjectId) {
+        return 'Tự luận toán';
+      }
+      return 'Điền khuyết';
     }
     case 'drag_drop':
       return 'Kéo thả phân loại';
