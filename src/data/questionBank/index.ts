@@ -14,6 +14,8 @@ import { TIENG_ANH_HK1_QUESTIONS } from './imported/tiengAnhHk1Bank';
 import { TIENG_ANH_HK2_MOCK_EXAM_QUESTIONS } from './imported/tiengAnhHk2MockExams';
 import { TIENG_ANH_GLOBAL_SUCCESS_QUESTIONS } from './imported/tiengAnhGlobalSuccess';
 import { GRADE4_HK2_QUESTIONS } from './grade4Hk2Expansion';
+import { TOAN_HK2_INTENSIVE_QUESTIONS } from './toanHk2Intensive';
+import { TIENG_VIET_HK2_INTENSIVE_QUESTIONS } from './tiengVietHk2Intensive';
 
 export const ALL_QUESTIONS: Question[] = [
   ...TOAN_PDF_QUESTIONS,
@@ -30,6 +32,8 @@ export const ALL_QUESTIONS: Question[] = [
   ...TOAN_VIOLYMPIC_QUESTIONS,
   ...TOAN_VIOLYMPIC_V7_QUESTIONS,
   ...GRADE4_HK2_QUESTIONS,
+  ...TOAN_HK2_INTENSIVE_QUESTIONS,
+  ...TIENG_VIET_HK2_INTENSIVE_QUESTIONS,
 ];
 
 export const QUESTION_MAP: Record<string, Question> = ALL_QUESTIONS.reduce(

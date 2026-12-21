@@ -232,7 +232,7 @@ async function runInteractionWithFallback(
     };
   },
 ): Promise<string> {
-  const candidates = ['gemini-helium', 'gemini-3.5-flash-lite'] as const;
+  const candidates = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'] as const;
   let lastError: unknown = null;
 
   for (let i = 0; i < candidates.length; i += 1) {

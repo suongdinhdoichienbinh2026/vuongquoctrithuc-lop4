@@ -133,6 +133,7 @@
         "title": { "type": "string", "minLength": 1, "maxLength": 220 },
         "description": { "type": "string", "maxLength": 800 },
         "order": { "type": "number" },
+        "semester": { "type": "string", "enum": ["hk1", "hk2"] },
         "status": { "type": "string", "enum": ["draft", "published", "archived"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -152,6 +153,7 @@
         "summary": { "type": "string", "maxLength": 800 },
         "estimatedMinutes": { "type": "number" },
         "order": { "type": "number" },
+        "semester": { "type": "string", "enum": ["hk1", "hk2"] },
         "status": { "type": "string", "enum": ["draft", "published", "archived"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -190,6 +192,7 @@
         "difficulty": { "type": "string", "enum": ["co_ban", "nang_cao"] },
         "questionIds": { "type": "array" },
         "order": { "type": "number" },
+        "semester": { "type": "string", "enum": ["hk1", "hk2"] },
         "status": { "type": "string", "enum": ["draft", "published", "archived"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }

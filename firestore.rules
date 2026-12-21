@@ -232,7 +232,7 @@ service cloud.firestore {
 
     function isValidTopicRecord(data, topicId) {
       return data.keys().hasAll(['id', 'subjectId', 'title', 'order', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'subjectId', 'chapterId', 'title', 'description', 'order', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'subjectId', 'chapterId', 'title', 'description', 'order', 'semester', 'status', 'createdAt', 'updatedAt'])
         && data.id == topicId
         && isValidId(data.id)
         && isValidId(data.subjectId) && data.subjectId.size() <= 64
@@ -240,6 +240,7 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 220
         && isValidOptString(data, 'description', 800)
         && data.order is number && data.order >= 0 && data.order <= 1000
+        && (!('semester' in data) || data.semester in ['hk1', 'hk2'])
         && isValidContentStatus(data.status)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -247,7 +248,7 @@ service cloud.firestore {
 
     function isValidLessonRecord(data, lessonId) {
       return data.keys().hasAll(['id', 'subjectId', 'topicId', 'title', 'estimatedMinutes', 'order', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'subjectId', 'topicId', 'chapterId', 'title', 'summary', 'estimatedMinutes', 'order', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'subjectId', 'topicId', 'chapterId', 'title', 'summary', 'estimatedMinutes', 'order', 'semester', 'status', 'createdAt', 'updatedAt'])
         && data.id == lessonId
         && isValidId(data.id)
         && isValidId(data.subjectId) && data.subjectId.size() <= 64
@@ -257,6 +258,7 @@ service cloud.firestore {
         && isValidOptString(data, 'summary', 800)
         && data.estimatedMinutes is number && data.estimatedMinutes >= 1 && data.estimatedMinutes <= 300
         && data.order is number && data.order >= 0 && data.order <= 1000
+        && (!('semester' in data) || data.semester in ['hk1', 'hk2'])
         && isValidContentStatus(data.status)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -280,7 +282,7 @@ service cloud.firestore {
 
     function isValidExamSetRecord(data, examSetId) {
       return data.keys().hasAll(['id', 'subjectId', 'code', 'title', 'durationMinutes', 'difficulty', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'subjectId', 'code', 'title', 'description', 'durationMinutes', 'difficulty', 'questionIds', 'order', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'subjectId', 'code', 'title', 'description', 'durationMinutes', 'difficulty', 'questionIds', 'order', 'semester', 'status', 'createdAt', 'updatedAt'])
         && data.id == examSetId
         && isValidId(data.id)
         && isValidId(data.subjectId) && data.subjectId.size() <= 64
@@ -291,6 +293,7 @@ service cloud.firestore {
         && data.difficulty in ['co_ban', 'nang_cao']
         && (!('questionIds' in data) || isValidStringList(data.questionIds, 100))
         && (!('order' in data) || (data.order is number && data.order >= 0 && data.order <= 5000))
+        && (!('semester' in data) || data.semester in ['hk1', 'hk2'])
         && isValidContentStatus(data.status)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;

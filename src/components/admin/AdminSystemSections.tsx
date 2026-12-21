@@ -393,12 +393,19 @@ export const AdminBackupRestoreSection: React.FC<AdminSectionCommonProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <h3 className="font-display text-base font-bold text-slate-900">
               Đồng bộ toàn bộ ngân hàng lên Cloud Firestore
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Đẩy toàn bộ 5 môn học, 17 chuyên đề, 51 bài học, 51 bộ đề và 537 câu hỏi gốc lên Cloud Firestore theo định dạng chuẩn ID độc lập.
+              Kho gốc ({data.subjects.length} môn · {data.exams.length} bộ đề ·{' '}
+              {data.questions.length.toLocaleString('vi-VN')} câu) đã được đóng gói sẵn để học sinh tải
+              với <strong>0 lượt đọc Firestore</strong>. Chỉ cần dùng nút này nếu cô muốn lưu bản sao
+              toàn bộ lên Cloud.
+            </p>
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed">
+              Khuyến nghị tiết kiệm hạn mức: Giữ nguyên kho gốc đóng gói sẵn và chỉ lưu các đề/câu hỏi
+              mới tạo lên Cloud để tránh tốn lượt đọc khi nhiều học sinh mở máy mới cùng ngày.
             </p>
           </div>
           <button

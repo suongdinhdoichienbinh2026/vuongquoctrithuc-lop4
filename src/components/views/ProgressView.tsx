@@ -50,11 +50,20 @@ import { getKingdomTheme } from '../../game/kingdomThemes';
 import { CharacterAvatar } from '../../game/svg/CharacterAvatar';
 import { AchievementBadgeSvg, Trophy3DSvg } from '../../game/svg/GameArtAssets';
 import { GameProgressBar } from '../../game/ui/GameDesignSystem';
+import {
+  buildSemesterLookupMaps,
+  getSemesterFilterLabel,
+  matchesSemesterFilter,
+  ReportSemesterFilter,
+  resolveAttemptSemester,
+} from '../../utils/semesterUtils';
 
 interface ProgressViewProps {
   sessions: SavedSession[];
   wrongBank: WrongQuestionBankMap;
   pendingWrongCount: number;
+  selectedSemester: ReportSemesterFilter;
+  onSelectSemester: (semester: ReportSemesterFilter) => void;
   onResumeSession: (session: SavedSession) => void;
   onViewCompletedSummary: (session: SavedSession) => void;
   onDeleteDraft: (sessionId: string) => Promise<void>;
@@ -134,6 +143,8 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   sessions,
   wrongBank,
   pendingWrongCount,
+  selectedSemester,
+  onSelectSemester,
   onResumeSession,
   onViewCompletedSummary,
   onDeleteDraft,
@@ -159,9 +170,16 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const {
     subjects: SUBJECTS,
     exams: EXAMS,
+    topics: TOPICS,
+    lessons: LESSONS,
     questionMap,
     getSubjectMetaById: getSubjectMeta,
   } = useSharedCurriculum();
+
+  const semesterLookup = useMemo(
+    () => buildSemesterLookupMaps({ exams: EXAMS, topics: TOPICS, lessons: LESSONS }),
+    [EXAMS, TOPICS, LESSONS],
+  );
 
   const [activeTab, setActiveTab] = useState<ProfileTabId>('badges');
   const [editingName, setEditingName] = useState(false);
@@ -179,13 +197,30 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     setNameInput(gState.profile.displayName);
   }, [gState.profile.displayName]);
 
+  const scopedSessions = useMemo(() => {
+    if (selectedSemester === 'all') return sessions;
+    return sessions.filter((s) => {
+      const resolved = resolveAttemptSemester(
+        { targetId: s.targetId, targetType: s.mode, title: s.targetTitle },
+        semesterLookup,
+      );
+      const effectiveSem = resolved === 'unknown' ? 'hk1' : resolved;
+      return matchesSemesterFilter(effectiveSem, selectedSemester);
+    });
+  }, [selectedSemester, semesterLookup, sessions]);
+
+  const scopedExams = useMemo(() => {
+    if (selectedSemester === 'all') return EXAMS;
+    return EXAMS.filter((ex) => (ex.semester ?? 'hk1') === selectedSemester);
+  }, [EXAMS, selectedSemester]);
+
   const drafts = useMemo(
-    () => sessions.filter((s) => s.status === 'in_progress'),
-    [sessions],
+    () => scopedSessions.filter((s) => s.status === 'in_progress'),
+    [scopedSessions],
   );
   const completed = useMemo(
-    () => sessions.filter((s) => s.status === 'completed'),
-    [sessions],
+    () => scopedSessions.filter((s) => s.status === 'completed'),
+    [scopedSessions],
   );
   const perfectCount = useMemo(
     () => completed.filter((s) => s.accuracyPercent === 100).length,
@@ -275,6 +310,8 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       studyDays: gState.profile.activeStudyDates.length,
       essayGradedCount: gradedEssayCount,
       essayPendingCount: pendingEssayCount,
+      semester: selectedSemester,
+      semesterLookup,
     });
   }, [
     showReportModal,
@@ -290,6 +327,8 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     levelProgress.totalXp,
     gradedEssayCount,
     pendingEssayCount,
+    selectedSemester,
+    semesterLookup,
   ]);
 
   const refreshCloud = async () => {
@@ -366,9 +405,9 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
   return (
     <div className="space-y-7 animate-page-reveal">
-      {/* Unified Top Return Breadcrumb */}
-      {onBackToMap && (
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Unified Top Return Breadcrumb + HK1/HK2 Semester Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {onBackToMap ? (
           <button
             type="button"
             onClick={onBackToMap}
@@ -377,12 +416,43 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             <ArrowLeft className="w-5 h-5" />
             <span>Quay lại Bản đồ Vương quốc</span>
           </button>
-
+        ) : (
           <p className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
-            Hồ sơ Chiến binh · Cấp {levelProgress.currentLevelDef.level} · {levelProgress.totalXp.toLocaleString('vi-VN')} XP
+            Hồ sơ Chiến binh · Cấp {levelProgress.currentLevelDef.level} ·{' '}
+            {levelProgress.totalXp.toLocaleString('vi-VN')} XP
           </p>
+        )}
+
+        <div
+          className="inline-flex items-center p-1 rounded-xl bg-white border border-slate-200 shadow-xs"
+          role="group"
+          aria-label="Lọc thành tích theo học kỳ"
+        >
+          {(
+            [
+              { id: 'all' as const, label: 'Cả năm' },
+              { id: 'hk1' as const, label: 'Học kỳ 1' },
+              { id: 'hk2' as const, label: 'Học kỳ 2' },
+            ] as const
+          ).map((opt) => {
+            const isActive = selectedSemester === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onSelectSemester(opt.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                  isActive
+                    ? 'bg-sky-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-950 hover:bg-slate-50'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
-      )}
+      </div>
 
       {/* 1. Cohesive 3D Hall of Achievements Profile Hero Header */}
       <section className="relative rounded-3xl overflow-hidden game-hero-frame bg-slate-900">
@@ -1041,7 +1111,9 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             <div className="flex flex-wrap items-end justify-between gap-2">
               <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-sky-700" />
-                <span>Bộ đề đã chinh phục ({conqueredExams.length}/{EXAMS.length})</span>
+                <span>
+                  Bộ đề đã chinh phục — {getSemesterFilterLabel(selectedSemester)} ({conqueredExams.length}/{scopedExams.length})
+                </span>
               </h2>
             </div>
 

@@ -378,6 +378,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               description: ex.description,
               durationMinutes: ex.durationMinutes,
               difficulty: ex.difficulty,
+              semester: ex.semester,
               status: 'published',
               createdAtIso: nowIso,
               updatedAtIso: nowIso,
@@ -396,6 +397,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               ...base,
               title: ov.title ?? base.title,
               durationMinutes: ov.durationMinutes ?? base.durationMinutes,
+              semester: ov.semester ?? base.semester,
             };
             tasks.push(upsertExamSetDoc(mergedEx, nextStatus, qIds));
             if (nextPublished !== base.published) {
@@ -410,6 +412,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               durationMinutes: mergedEx.durationMinutes,
               difficulty: mergedEx.difficulty,
               questionIds: qIds,
+              semester: mergedEx.semester,
               status: nextStatus,
               createdAtIso: nowIso,
               updatedAtIso: nowIso,
@@ -450,6 +453,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               title: t.title,
               description: t.description,
               order: t.order,
+              semester: t.semester,
               status: 'published',
               createdAtIso: nowIso,
               updatedAtIso: nowIso,
@@ -466,6 +470,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               title: ov.title ?? base.title,
               description: ov.description ?? base.description,
               order: ov.order ?? base.order,
+              semester: ov.semester ?? base.semester,
             };
             tasks.push(upsertTopicDoc(mergedTopic, nextStatus));
             if (nextPublished !== base.published) {
@@ -477,6 +482,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               title: mergedTopic.title,
               description: mergedTopic.description,
               order: mergedTopic.order,
+              semester: mergedTopic.semester,
               status: nextStatus,
               createdAtIso: nowIso,
               updatedAtIso: nowIso,
@@ -517,6 +523,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               summary: l.summary,
               estimatedMinutes: l.estimatedMinutes,
               order: l.order,
+              semester: l.semester,
               status: 'published',
               createdAtIso: nowIso,
               updatedAtIso: nowIso,
@@ -534,6 +541,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               summary: ov.summary ?? base.summary,
               topicId: ov.topicId ?? base.topicId,
               order: ov.order ?? base.order,
+              semester: ov.semester ?? base.semester,
             };
             tasks.push(upsertLessonDoc(mergedLesson, nextStatus));
             if (nextPublished !== base.published) {
@@ -547,6 +555,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               summary: mergedLesson.summary,
               estimatedMinutes: mergedLesson.estimatedMinutes,
               order: mergedLesson.order,
+              semester: mergedLesson.semester,
               status: nextStatus,
               createdAtIso: nowIso,
               updatedAtIso: nowIso,

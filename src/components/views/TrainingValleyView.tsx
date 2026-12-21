@@ -32,10 +32,18 @@ import {
 } from '../../utils/wrongQuestionBank';
 import { useGameSettings } from '../../game/gameSettingsContext';
 import { CharacterAvatar } from '../../game/svg/CharacterAvatar';
+import {
+  buildSemesterLookupMaps,
+  matchesSemesterFilter,
+  ReportSemesterFilter,
+  resolveAttemptSemester,
+} from '../../utils/semesterUtils';
 
 interface TrainingValleyViewProps {
   wrongBank: WrongQuestionBankMap;
   initialSubjectId?: SubjectId;
+  selectedSemester: ReportSemesterFilter;
+  onSelectSemester: (semester: ReportSemesterFilter) => void;
   onStartPractice: (params: {
     mode: PracticeMode;
     studyMode?: StudyMode;
@@ -63,6 +71,8 @@ function truncateTitle(text: string, maxLen = 150): string {
 export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   wrongBank,
   initialSubjectId,
+  selectedSemester,
+  onSelectSemester,
   onStartPractice,
   onMarkMastered,
   onRequeueQuestion,
@@ -76,13 +86,53 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
     subjects,
     topics,
     lessons,
+    exams,
     questionMap,
     getSubjectMetaById,
   } = useSharedCurriculum();
 
+  const semesterLookup = useMemo(
+    () => buildSemesterLookupMaps({ exams, topics, lessons }),
+    [exams, topics, lessons],
+  );
+
+  const scopedWrongBank = useMemo<WrongQuestionBankMap>(() => {
+    if (selectedSemester === 'all') return wrongBank;
+    const filtered: WrongQuestionBankMap = {};
+    for (const [qId, record] of Object.entries(wrongBank)) {
+      const q = questionMap[qId];
+      if (!q) continue;
+      let resolved = resolveAttemptSemester(
+        {
+          targetId: q.lessonId || q.topicId || q.examIds?.[0],
+          targetType: q.lessonId ? 'lesson' : q.topicId ? 'topic' : 'exam',
+          title: record.lastSourceTitle,
+        },
+        semesterLookup,
+      );
+      if (resolved === 'unknown' && q.topicId) {
+        resolved = resolveAttemptSemester(
+          { targetId: q.topicId, targetType: 'topic', title: record.lastSourceTitle },
+          semesterLookup,
+        );
+      }
+      if (resolved === 'unknown' && q.examIds?.length) {
+        resolved = resolveAttemptSemester(
+          { targetId: q.examIds[0], targetType: 'exam', title: record.lastSourceTitle },
+          semesterLookup,
+        );
+      }
+      const effectiveSem = resolved === 'unknown' ? 'hk1' : resolved;
+      if (matchesSemesterFilter(effectiveSem, selectedSemester)) {
+        filtered[qId] = record;
+      }
+    }
+    return filtered;
+  }, [questionMap, selectedSemester, semesterLookup, wrongBank]);
+
   const stats = useMemo(
-    () => getWrongBankStats(wrongBank, questionMap),
-    [wrongBank, questionMap],
+    () => getWrongBankStats(scopedWrongBank, questionMap),
+    [scopedWrongBank, questionMap],
   );
 
   // Rank subjects so those needing review appear first (most pending -> most mastered -> empty)
@@ -149,25 +199,25 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
 
   const activeSubjectDueSrsIds = useMemo(
     () =>
-      getDueSrsQuestionIds(wrongBank, questionMap, {
+      getDueSrsQuestionIds(scopedWrongBank, questionMap, {
         subjectId: activeSubjectId,
         limit: 50,
       }),
-    [activeSubjectId, questionMap, wrongBank],
+    [activeSubjectId, questionMap, scopedWrongBank],
   );
 
   // All grouped topics/lessons for the active subject under current statusTab
   const rawTopicGroups = useMemo(
     () =>
       groupWrongQuestionsByTopicAndLesson(
-        wrongBank,
+        scopedWrongBank,
         activeSubjectId,
         statusTab,
         topics,
         lessons,
         questionMap,
       ),
-    [activeSubjectId, lessons, questionMap, statusTab, topics, wrongBank],
+    [activeSubjectId, lessons, questionMap, scopedWrongBank, statusTab, topics],
   );
 
   // Available lessons dropdown options for this subject + statusTab
@@ -242,7 +292,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   // All pending question IDs for active subject
   const activeSubjectPendingIds = useMemo(() => {
     const groups = groupWrongQuestionsByTopicAndLesson(
-      wrongBank,
+      scopedWrongBank,
       activeSubjectId,
       'needs_review',
       topics,
@@ -258,7 +308,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
       }
     }
     return ids;
-  }, [activeSubjectId, lessons, questionMap, topics, wrongBank]);
+  }, [activeSubjectId, lessons, questionMap, scopedWrongBank, topics]);
 
   // Subjects that still have pending wrong questions
   const subjectsWithPending = useMemo(
@@ -406,7 +456,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
 
   return (
     <div className="space-y-5 animate-page-reveal">
-      {/* Unified Top Return Breadcrumb */}
+      {/* Unified Top Return Breadcrumb + HK1/HK2 Semester Filter */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
@@ -416,6 +466,36 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
           <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
           <span>Quay lại Bản đồ Vương quốc</span>
         </button>
+
+        <div
+          className="inline-flex items-center p-1 rounded-xl bg-white border border-slate-200 shadow-xs"
+          role="group"
+          aria-label="Lọc câu sai theo học kỳ"
+        >
+          {(
+            [
+              { id: 'all' as const, label: 'Cả năm' },
+              { id: 'hk1' as const, label: 'Học kỳ 1' },
+              { id: 'hk2' as const, label: 'Học kỳ 2' },
+            ] as const
+          ).map((opt) => {
+            const isActive = selectedSemester === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onSelectSemester(opt.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                  isActive
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-950 hover:bg-slate-50'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* 1. Compact Hero Banner (~145px) with Merged Smoked-Glass Stats & Robot Companion */}
@@ -499,13 +579,26 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
           </div>
           <div className="max-w-lg mx-auto space-y-1.5">
             <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900">
-              Ngân hàng câu sai của em đang hoàn toàn trống!
+              {selectedSemester === 'all'
+                ? 'Ngân hàng câu sai của em đang hoàn toàn trống!'
+                : `Chưa có câu sai nào trong ${selectedSemester === 'hk2' ? 'Học kỳ 2' : 'Học kỳ 1'}!`}
             </h2>
             <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-              Chưa có câu hỏi nào làm sai. Khi em luyện tập hoặc thi thử, các câu chưa đúng sẽ tự động lưu tại đây theo từng môn và bài học để em ôn lại dễ dàng.
+              {selectedSemester === 'all'
+                ? 'Chưa có câu hỏi nào làm sai. Khi em luyện tập hoặc thi thử, các câu chưa đúng sẽ tự động lưu tại đây theo từng môn và bài học để em ôn lại dễ dàng.'
+                : 'Em có thể chuyển sang "Cả năm" để xem toàn bộ ngân hàng câu sai hoặc chọn bài học mới để luyện tập.'}
             </p>
           </div>
-          <div className="pt-1">
+          <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
+            {selectedSemester !== 'all' && Object.keys(wrongBank).length > 0 && (
+              <button
+                type="button"
+                onClick={() => onSelectSemester('all')}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm sm:text-base font-bold cursor-pointer"
+              >
+                <span>Xem tất cả (Cả năm)</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onOpenCatalog()}

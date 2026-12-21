@@ -309,7 +309,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         title: ct.title,
         description: ct.description ?? '',
         order: ct.order,
-        semester: baseTopic?.semester,
+        semester: ct.semester ?? baseTopic?.semester,
         topicCategory: baseTopic?.topicCategory,
       });
     }
@@ -346,7 +346,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         summary: cl.summary ?? '',
         estimatedMinutes: cl.estimatedMinutes,
         order: cl.order,
-        semester: baseLesson?.semester,
+        semester: cl.semester ?? baseLesson?.semester,
       });
     }
     const lessons = Array.from(lessonById.values()).sort((a, b) => a.order - b.order);
@@ -372,7 +372,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         durationMinutes: ce.durationMinutes,
         description: ce.description ?? '',
         difficulty: ce.difficulty,
-        semester: baseEx?.semester,
+        semester: ce.semester ?? baseEx?.semester,
         examCategory: baseEx?.examCategory,
         defaultStudyMode: baseEx?.defaultStudyMode,
         hasListeningAudio: baseEx?.hasListeningAudio,

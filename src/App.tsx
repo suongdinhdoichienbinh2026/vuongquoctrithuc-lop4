@@ -1340,6 +1340,8 @@ const AppShell: React.FC = () => {
             <TrainingValleyView
               wrongBank={wrongBank}
               initialSubjectId={valleyFocusSubjectId}
+              selectedSemester={selectedSemester}
+              onSelectSemester={handleChangeSemester}
               onStartPractice={handleStartPractice}
               onMarkMastered={(qId) =>
                 setWrongBank((prev) => markQuestionMasteredInBank(prev, qId))
@@ -1430,6 +1432,8 @@ const AppShell: React.FC = () => {
                 sessions={sessions}
                 wrongBank={wrongBank}
                 pendingWrongCount={wrongBankStats.pendingCount}
+                selectedSemester={selectedSemester}
+                onSelectSemester={handleChangeSemester}
                 onResumeSession={handleResumeSession}
                 onViewCompletedSummary={(completedSession) => {
                   setSelectedSubjectId(completedSession.subjectId);

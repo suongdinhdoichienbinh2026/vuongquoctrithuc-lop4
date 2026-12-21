@@ -55,6 +55,7 @@ export interface SubjectOverride {
 export interface ExamOverride {
   title?: string;
   durationMinutes?: number;
+  semester?: 'hk1' | 'hk2';
   published?: boolean;
 }
 
@@ -62,6 +63,7 @@ export interface TopicOverride {
   title?: string;
   description?: string;
   order?: number;
+  semester?: 'hk1' | 'hk2';
   published?: boolean;
 }
 
@@ -70,6 +72,7 @@ export interface LessonOverride {
   summary?: string;
   topicId?: string;
   order?: number;
+  semester?: 'hk1' | 'hk2';
   published?: boolean;
 }
 

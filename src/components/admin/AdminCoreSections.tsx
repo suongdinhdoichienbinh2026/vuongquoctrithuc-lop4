@@ -710,15 +710,18 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
   onUpdateCms,
 }) => {
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
+  const [semesterFilter, setSemesterFilter] = useState<'all' | 'hk1' | 'hk2'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'visible' | 'hidden'>('all');
   const [search, setSearch] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
   const [newSubject, setNewSubject] = useState<SubjectId>('toan');
+  const [newSemester, setNewSemester] = useState<'hk1' | 'hk2'>('hk2');
   const [newTitle, setNewTitle] = useState('');
   const [newDuration, setNewDuration] = useState('40');
   const [editingExamId, setEditingExamId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDuration, setEditDuration] = useState('40');
+  const [editSemester, setEditSemester] = useState<'hk1' | 'hk2'>('hk1');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const query = (search || globalSearch).trim().toLowerCase();
@@ -726,6 +729,8 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
   const filteredExams = useMemo(() => {
     return data.exams.filter((ex) => {
       if (subjectFilter !== 'all' && ex.subjectId !== subjectFilter) return false;
+      const exSemester = ex.semester ?? 'hk1';
+      if (semesterFilter !== 'all' && exSemester !== semesterFilter) return false;
       if (statusFilter === 'visible' && !ex.published) return false;
       if (statusFilter === 'hidden' && ex.published) return false;
       if (query && !ex.title.toLowerCase().includes(query) && !ex.id.toLowerCase().includes(query)) {
@@ -733,7 +738,7 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
       }
       return true;
     });
-  }, [data.exams, query, statusFilter, subjectFilter]);
+  }, [data.exams, query, semesterFilter, statusFilter, subjectFilter]);
 
   const handleAddExam = () => {
     if (!newTitle.trim()) return;
@@ -746,6 +751,7 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
       durationMinutes: mins,
       description: '',
       difficulty: 'co_ban',
+      semester: newSemester,
     };
     onUpdateCms(
       (prev) => ({
@@ -754,7 +760,7 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
       }),
       'Quản lý bộ đề',
       'Thêm bộ đề mới',
-      `${exam.title} (${mins} phút)`,
+      `${exam.title} (${newSemester === 'hk2' ? 'Học kỳ 2' : 'Học kỳ 1'} · ${mins} phút)`,
     );
     setNewTitle('');
     setShowAddForm(false);
@@ -787,6 +793,15 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
             ))}
           </select>
           <select
+            value={semesterFilter}
+            onChange={(e) => setSemesterFilter(e.target.value as 'all' | 'hk1' | 'hk2')}
+            className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700"
+          >
+            <option value="all">Cả năm (HK1 & HK2)</option>
+            <option value="hk1">Học kỳ 1</option>
+            <option value="hk2">Học kỳ 2</option>
+          </select>
+          <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | 'visible' | 'hidden')}
             className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700"
@@ -810,7 +825,7 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
       {showAddForm && (
         <div className="bg-white border border-sky-300 rounded-xl p-5 space-y-4">
           <h3 className="font-display text-sm font-bold text-slate-900">Tạo bộ đề mới</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <label className="block space-y-1">
               <span className="text-xs font-semibold text-slate-700">Môn học</span>
               <select
@@ -826,12 +841,23 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
               </select>
             </label>
             <label className="block space-y-1">
+              <span className="text-xs font-semibold text-slate-700">Học kỳ</span>
+              <select
+                value={newSemester}
+                onChange={(e) => setNewSemester(e.target.value as 'hk1' | 'hk2')}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              >
+                <option value="hk1">Học kỳ 1</option>
+                <option value="hk2">Học kỳ 2</option>
+              </select>
+            </label>
+            <label className="block space-y-1">
               <span className="text-xs font-semibold text-slate-700">Tên bộ đề</span>
               <input
                 type="text"
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="Ví dụ: Đề ôn tập số 16"
+                placeholder="Ví dụ: Đề ôn tập giữa HK2 số 1"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
               />
             </label>
@@ -874,6 +900,7 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
               <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
                 <th className="py-3 px-4">Tên bộ đề</th>
                 <th className="py-3 px-4">Môn học</th>
+                <th className="py-3 px-4">Học kỳ</th>
                 <th className="py-3 px-4 text-right">Số câu</th>
                 <th className="py-3 px-4 text-right">Tổng điểm</th>
                 <th className="py-3 px-4 text-right">Thời lượng</th>
@@ -888,6 +915,7 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
                 const totalPts =
                   Math.round(examQs.reduce((s, q) => s + q.points, 0) * 100) / 100;
                 const isEditing = editingExamId === ex.id;
+                const exSem = ex.semester ?? 'hk1';
 
                 return (
                   <tr key={ex.id} className={`hover:bg-slate-50/70 ${!ex.published ? 'bg-slate-50/80 opacity-75' : ''}`}>
@@ -905,6 +933,28 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
                     </td>
                     <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
                       {subj?.name ?? ex.subjectId}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      {isEditing ? (
+                        <select
+                          value={editSemester}
+                          onChange={(e) => setEditSemester(e.target.value as 'hk1' | 'hk2')}
+                          className="px-2 py-1 rounded border border-slate-300 bg-white text-xs font-semibold text-slate-800"
+                        >
+                          <option value="hk1">Học kỳ 1</option>
+                          <option value="hk2">Học kỳ 2</option>
+                        </select>
+                      ) : (
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded text-xs font-semibold ${
+                            exSem === 'hk2'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-sky-50 text-sky-700 border border-sky-200'
+                          }`}
+                        >
+                          {exSem === 'hk2' ? 'HK2' : 'HK1'}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums">
                       {examQs.length}
@@ -951,12 +1001,13 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
                                       ...prev.examOverrides[ex.id],
                                       title: editTitle.trim() || ex.title,
                                       durationMinutes: mins,
+                                      semester: editSemester,
                                     },
                                   },
                                 }),
                                 'Quản lý bộ đề',
                                 'Cập nhật bộ đề',
-                                `${editTitle.trim() || ex.title} (${mins} phút)`,
+                                `${editTitle.trim() || ex.title} (${editSemester === 'hk2' ? 'HK2' : 'HK1'} · ${mins} phút)`,
                               );
                               setEditingExamId(null);
                             }}
@@ -1010,6 +1061,7 @@ export const AdminExamsSection: React.FC<AdminSectionCommonProps> = ({
                               setEditingExamId(ex.id);
                               setEditTitle(ex.title);
                               setEditDuration(String(ex.durationMinutes));
+                              setEditSemester(ex.semester ?? 'hk1');
                               setConfirmDeleteId(null);
                             }}
                             className="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"

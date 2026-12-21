@@ -5,14 +5,26 @@ import {
   GRADE4_HK2_LESSONS,
   GRADE4_HK2_TOPICS,
 } from './questionBank/grade4Hk2Expansion';
+import {
+  TOAN_HK2_INTENSIVE_EXAMS,
+  TOAN_HK2_INTENSIVE_LESSONS,
+  TOAN_HK2_INTENSIVE_TOPICS,
+} from './questionBank/toanHk2Intensive';
+import {
+  TIENG_VIET_HK2_INTENSIVE_EXAMS,
+  TIENG_VIET_HK2_INTENSIVE_LESSONS,
+  TIENG_VIET_HK2_INTENSIVE_TOPICS,
+} from './questionBank/tiengVietHk2Intensive';
 
 const HK2_TOPIC_IDS = new Set<string>([
   'toan_hk2_cd8',
   'toan_hk2_cd9',
   'toan_hk2_cd10',
   'toan_hk2_cd11',
+  'toan_hk2_cd12',
   'tv_hk2_cd4',
   'tv_hk2_cd5',
+  'tv_hk2_cd6',
   'kh_sgk_cd4',
   'kh_sgk_cd5',
   'kh_sgk_cd6',
@@ -54,7 +66,12 @@ function resolveExamSemester(exam: ExamMeta): SemesterId {
   return 'hk1';
 }
 
-const RAW_TOPICS: TopicMeta[] = [...IMPORTED_TOPICS, ...GRADE4_HK2_TOPICS];
+const RAW_TOPICS: TopicMeta[] = [
+  ...IMPORTED_TOPICS,
+  ...GRADE4_HK2_TOPICS,
+  ...TOAN_HK2_INTENSIVE_TOPICS,
+  ...TIENG_VIET_HK2_INTENSIVE_TOPICS,
+];
 
 export const TOPICS: TopicMeta[] = RAW_TOPICS.map((topic) => ({
   ...topic,
@@ -69,12 +86,22 @@ const TOPIC_SEMESTER_BY_ID: Record<string, SemesterId> = TOPICS.reduce(
   {} as Record<string, SemesterId>,
 );
 
-export const LESSONS: LessonMeta[] = [...IMPORTED_LESSONS, ...GRADE4_HK2_LESSONS].map((lesson) => ({
+export const LESSONS: LessonMeta[] = [
+  ...IMPORTED_LESSONS,
+  ...GRADE4_HK2_LESSONS,
+  ...TOAN_HK2_INTENSIVE_LESSONS,
+  ...TIENG_VIET_HK2_INTENSIVE_LESSONS,
+].map((lesson) => ({
   ...lesson,
   semester: lesson.semester ?? TOPIC_SEMESTER_BY_ID[lesson.topicId] ?? 'hk1',
 }));
 
-export const EXAMS: ExamMeta[] = [...IMPORTED_EXAMS, ...GRADE4_HK2_EXAMS].map((exam) => ({
+export const EXAMS: ExamMeta[] = [
+  ...IMPORTED_EXAMS,
+  ...GRADE4_HK2_EXAMS,
+  ...TOAN_HK2_INTENSIVE_EXAMS,
+  ...TIENG_VIET_HK2_INTENSIVE_EXAMS,
+].map((exam) => ({
   ...exam,
   semester: resolveExamSemester(exam),
 }));

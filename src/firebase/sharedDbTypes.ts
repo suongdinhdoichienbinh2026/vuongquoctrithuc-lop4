@@ -3,11 +3,13 @@ import {
   HintSteps,
   PracticeMode,
   QuestionType,
+  SemesterId,
   StudyMode,
   SubjectId,
 } from '../types/curriculum';
 import { AccessControlConfig } from '../utils/accessControl';
 
+export type CurriculumSemester = SemesterId;
 export type DifficultyLevel = BaseQuestion['difficulty'];
 export type QuestionHints = HintSteps;
 
@@ -73,6 +75,7 @@ export interface TopicRecord extends BaseSharedRecord {
   title: string;
   description?: string;
   order: number;
+  semester?: CurriculumSemester;
   status: ContentStatus;
 }
 
@@ -84,6 +87,7 @@ export interface LessonRecord extends BaseSharedRecord {
   summary?: string;
   estimatedMinutes: number;
   order: number;
+  semester?: CurriculumSemester;
   status: ContentStatus;
 }
 
@@ -106,6 +110,7 @@ export interface ExamSetRecord extends BaseSharedRecord {
   difficulty: 'co_ban' | 'nang_cao';
   questionIds?: string[];
   order?: number;
+  semester?: CurriculumSemester;
   status: ContentStatus;
 }
 

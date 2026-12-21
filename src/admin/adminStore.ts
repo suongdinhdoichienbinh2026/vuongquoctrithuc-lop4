@@ -129,7 +129,9 @@ export function buildEffectiveAdminDataFromCloud(
       examMap.delete(ce.id);
       deletedExamIds.push(ce.id);
     } else {
+      const baseEx = examMap.get(ce.id);
       examMap.set(ce.id, {
+        ...baseEx,
         id: ce.id,
         subjectId: ce.subjectId,
         code: ce.code,
@@ -137,6 +139,7 @@ export function buildEffectiveAdminDataFromCloud(
         durationMinutes: ce.durationMinutes,
         description: ce.description ?? '',
         difficulty: ce.difficulty,
+        semester: ce.semester ?? baseEx?.semester,
         published: ce.status === 'published',
       });
     }
@@ -152,12 +155,15 @@ export function buildEffectiveAdminDataFromCloud(
       topicMap.delete(ct.id);
       deletedTopicIds.push(ct.id);
     } else {
+      const baseTopic = topicMap.get(ct.id);
       topicMap.set(ct.id, {
+        ...baseTopic,
         id: ct.id,
         subjectId: ct.subjectId,
         title: ct.title,
         description: ct.description ?? '',
         order: ct.order,
+        semester: ct.semester ?? baseTopic?.semester,
         published: ct.status === 'published',
       });
     }
@@ -173,7 +179,9 @@ export function buildEffectiveAdminDataFromCloud(
       lessonMap.delete(cl.id);
       deletedLessonIds.push(cl.id);
     } else {
+      const baseLesson = lessonMap.get(cl.id);
       lessonMap.set(cl.id, {
+        ...baseLesson,
         id: cl.id,
         subjectId: cl.subjectId,
         topicId: cl.topicId,
@@ -181,6 +189,7 @@ export function buildEffectiveAdminDataFromCloud(
         summary: cl.summary ?? '',
         estimatedMinutes: cl.estimatedMinutes,
         order: cl.order,
+        semester: cl.semester ?? baseLesson?.semester,
         published: cl.status === 'published',
       });
     }
@@ -280,6 +289,7 @@ export function buildEffectiveAdminDataFromCloud(
         durationMinutes: ce.durationMinutes,
         description: ce.description ?? '',
         difficulty: ce.difficulty,
+        semester: ce.semester,
       })),
     deletedExamIds,
     topicOverrides: {},
@@ -291,6 +301,7 @@ export function buildEffectiveAdminDataFromCloud(
         title: ct.title,
         description: ct.description ?? '',
         order: ct.order,
+        semester: ct.semester,
       })),
     deletedTopicIds,
     lessonOverrides: {},
@@ -304,6 +315,7 @@ export function buildEffectiveAdminDataFromCloud(
         summary: cl.summary ?? '',
         estimatedMinutes: cl.estimatedMinutes,
         order: cl.order,
+        semester: cl.semester,
       })),
     deletedLessonIds,
     questionOverrides: {},

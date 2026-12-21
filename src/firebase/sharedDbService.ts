@@ -2,12 +2,17 @@ import {
   collection,
   deleteDoc,
   doc,
+  DocumentData,
   getDoc,
   getDocs,
   limit,
   query,
+  Query,
+  QueryDocumentSnapshot,
+  QuerySnapshot,
   serverTimestamp,
   setDoc,
+  startAfter,
   Timestamp,
   Unsubscribe,
   updateDoc,
@@ -403,20 +408,45 @@ export function subscribePublishedCurriculum(
 ): Unsubscribe {
   let cancelled = false;
 
+  const parseSemester = (val: unknown): 'hk1' | 'hk2' | undefined =>
+    val === 'hk1' || val === 'hk2' ? val : undefined;
+
   const fetchPublishedCollection = async <T extends { id: string }>(
     colName: string,
     maxDocs: number,
     mapper: (id: string, data: Record<string, unknown>) => T,
+    options?: { pageSize?: number },
   ): Promise<T[]> => {
     try {
-      const q = query(
-        collection(db, colName),
-        where('status', '==', 'published'),
-        limit(maxDocs),
-      );
-      const snap = await getDocs(q);
-      trackFirestoreRead('curriculum', Math.max(1, snap.size));
-      return snap.docs.map((d) => mapper(d.id, d.data() as Record<string, unknown>));
+      const pageSize = Math.min(options?.pageSize ?? maxDocs, maxDocs);
+      const collected: T[] = [];
+      let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+
+      while (collected.length < maxDocs) {
+        const remaining = maxDocs - collected.length;
+        const batchLimit = Math.min(pageSize, remaining);
+        const q: Query<DocumentData> = cursor
+          ? query(
+              collection(db, colName),
+              where('status', '==', 'published'),
+              startAfter(cursor),
+              limit(batchLimit),
+            )
+          : query(
+              collection(db, colName),
+              where('status', '==', 'published'),
+              limit(batchLimit),
+            );
+        const snap: QuerySnapshot<DocumentData> = await getDocs(q);
+        trackFirestoreRead('curriculum', Math.max(1, snap.size));
+        for (const d of snap.docs) {
+          collected.push(mapper(d.id, d.data() as Record<string, unknown>));
+        }
+        if (snap.docs.length < batchLimit) break;
+        cursor = snap.docs[snap.docs.length - 1];
+      }
+
+      return collected;
     } catch (err) {
       isQuotaExceededError(err);
       console.warn(
@@ -543,6 +573,7 @@ export function subscribePublishedCurriculum(
         title: String(d.title || ''),
         description: typeof d.description === 'string' ? d.description : '',
         order: Number(d.order ?? 0),
+        semester: parseSemester(d.semester),
         status: (d.status as ContentStatus) || 'published',
         createdAtIso: timestampToIso(d.createdAt),
         updatedAtIso: timestampToIso(d.updatedAt),
@@ -556,6 +587,7 @@ export function subscribePublishedCurriculum(
         summary: typeof d.summary === 'string' ? d.summary : '',
         estimatedMinutes: Number(d.estimatedMinutes ?? 15),
         order: Number(d.order ?? 0),
+        semester: parseSemester(d.semester),
         status: (d.status as ContentStatus) || 'published',
         createdAtIso: timestampToIso(d.createdAt),
         updatedAtIso: timestampToIso(d.updatedAt),
@@ -586,29 +618,35 @@ export function subscribePublishedCurriculum(
         difficulty: (d.difficulty as 'co_ban' | 'nang_cao') || 'co_ban',
         questionIds: Array.isArray(d.questionIds) ? (d.questionIds as string[]) : undefined,
         order: typeof d.order === 'number' ? d.order : undefined,
+        semester: parseSemester(d.semester),
         status: (d.status as ContentStatus) || 'published',
         createdAtIso: timestampToIso(d.createdAt),
         updatedAtIso: timestampToIso(d.updatedAt),
       })),
-      fetchPublishedCollection<QuestionRecord>(SHARED_COLLECTIONS.questions, 1200, (id, d) => ({
-        id: String(d.id || id),
-        subjectId: d.subjectId as SubjectId,
-        topicId: String(d.topicId || ''),
-        lessonId: String(d.lessonId || ''),
-        knowledgeUnitId: typeof d.knowledgeUnitId === 'string' ? d.knowledgeUnitId : undefined,
-        examSetIds: Array.isArray(d.examSetIds) ? (d.examSetIds as string[]) : [],
-        mediaAssetId: typeof d.mediaAssetId === 'string' ? d.mediaAssetId : undefined,
-        activeVersionId: typeof d.activeVersionId === 'string' ? d.activeVersionId : undefined,
-        type: d.type as QuestionRecord['type'],
-        difficulty: (d.difficulty as QuestionRecord['difficulty']) || 'co_ban',
-        points: Number(d.points ?? 1),
-        prompt: String(d.prompt || ''),
-        hints: (d.hints as QuestionRecord['hints']) || { step1: '', step2: '', step3: '' },
-        payload: (d.payload as Record<string, unknown>) || {},
-        status: (d.status as ContentStatus) || 'published',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
+      fetchPublishedCollection<QuestionRecord>(
+        SHARED_COLLECTIONS.questions,
+        6000,
+        (id, d) => ({
+          id: String(d.id || id),
+          subjectId: d.subjectId as SubjectId,
+          topicId: String(d.topicId || ''),
+          lessonId: String(d.lessonId || ''),
+          knowledgeUnitId: typeof d.knowledgeUnitId === 'string' ? d.knowledgeUnitId : undefined,
+          examSetIds: Array.isArray(d.examSetIds) ? (d.examSetIds as string[]) : [],
+          mediaAssetId: typeof d.mediaAssetId === 'string' ? d.mediaAssetId : undefined,
+          activeVersionId: typeof d.activeVersionId === 'string' ? d.activeVersionId : undefined,
+          type: d.type as QuestionRecord['type'],
+          difficulty: (d.difficulty as QuestionRecord['difficulty']) || 'co_ban',
+          points: Number(d.points ?? 1),
+          prompt: String(d.prompt || ''),
+          hints: (d.hints as QuestionRecord['hints']) || { step1: '', step2: '', step3: '' },
+          payload: (d.payload as Record<string, unknown>) || {},
+          status: (d.status as ContentStatus) || 'published',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        }),
+        { pageSize: 1200 },
+      ),
       fetchPublishedCollection<MediaAssetRecord>(SHARED_COLLECTIONS.mediaAssets, 300, (id, d) => ({
         id: String(d.id || id),
         subjectId: d.subjectId as SubjectId,
@@ -743,16 +781,36 @@ export function subscribeAdminCollections(
 
   let cancelled = false;
 
+  const parseAdminSemester = (val: unknown): 'hk1' | 'hk2' | undefined =>
+    val === 'hk1' || val === 'hk2' ? val : undefined;
+
   const fetchAll = async <T>(
     colName: string,
     maxDocs: number,
     mapper: (id: string, data: Record<string, unknown>) => T,
+    options?: { pageSize?: number },
   ): Promise<T[]> => {
     try {
-      const q = query(collection(db, colName), limit(maxDocs));
-      const snap = await getDocs(q);
-      trackFirestoreRead('admin', Math.max(1, snap.size));
-      return snap.docs.map((d) => mapper(d.id, d.data() as Record<string, unknown>));
+      const pageSize = Math.min(options?.pageSize ?? maxDocs, maxDocs);
+      const collected: T[] = [];
+      let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+
+      while (collected.length < maxDocs) {
+        const remaining = maxDocs - collected.length;
+        const batchLimit = Math.min(pageSize, remaining);
+        const q: Query<DocumentData> = cursor
+          ? query(collection(db, colName), startAfter(cursor), limit(batchLimit))
+          : query(collection(db, colName), limit(batchLimit));
+        const snap: QuerySnapshot<DocumentData> = await getDocs(q);
+        trackFirestoreRead('admin', Math.max(1, snap.size));
+        for (const d of snap.docs) {
+          collected.push(mapper(d.id, d.data() as Record<string, unknown>));
+        }
+        if (snap.docs.length < batchLimit) break;
+        cursor = snap.docs[snap.docs.length - 1];
+      }
+
+      return collected;
     } catch (err) {
       isQuotaExceededError(err);
       console.warn(
@@ -819,6 +877,7 @@ export function subscribeAdminCollections(
         title: String(d.title || ''),
         description: typeof d.description === 'string' ? d.description : '',
         order: Number(d.order ?? 0),
+        semester: parseAdminSemester(d.semester),
         status: (d.status as ContentStatus) || 'published',
         createdAtIso: timestampToIso(d.createdAt),
         updatedAtIso: timestampToIso(d.updatedAt),
@@ -832,6 +891,7 @@ export function subscribeAdminCollections(
         summary: typeof d.summary === 'string' ? d.summary : '',
         estimatedMinutes: Number(d.estimatedMinutes ?? 15),
         order: Number(d.order ?? 0),
+        semester: parseAdminSemester(d.semester),
         status: (d.status as ContentStatus) || 'published',
         createdAtIso: timestampToIso(d.createdAt),
         updatedAtIso: timestampToIso(d.updatedAt),
@@ -858,29 +918,35 @@ export function subscribeAdminCollections(
         difficulty: (d.difficulty as 'co_ban' | 'nang_cao') || 'co_ban',
         questionIds: Array.isArray(d.questionIds) ? (d.questionIds as string[]) : undefined,
         order: typeof d.order === 'number' ? d.order : undefined,
+        semester: parseAdminSemester(d.semester),
         status: (d.status as ContentStatus) || 'published',
         createdAtIso: timestampToIso(d.createdAt),
         updatedAtIso: timestampToIso(d.updatedAt),
       })),
-      fetchAll<QuestionRecord>(SHARED_COLLECTIONS.questions, 1200, (id, d) => ({
-        id: String(d.id || id),
-        subjectId: d.subjectId as SubjectId,
-        topicId: String(d.topicId || ''),
-        lessonId: String(d.lessonId || ''),
-        knowledgeUnitId: typeof d.knowledgeUnitId === 'string' ? d.knowledgeUnitId : undefined,
-        examSetIds: Array.isArray(d.examSetIds) ? (d.examSetIds as string[]) : [],
-        mediaAssetId: typeof d.mediaAssetId === 'string' ? d.mediaAssetId : undefined,
-        activeVersionId: typeof d.activeVersionId === 'string' ? d.activeVersionId : undefined,
-        type: d.type as QuestionRecord['type'],
-        difficulty: (d.difficulty as QuestionRecord['difficulty']) || 'co_ban',
-        points: Number(d.points ?? 1),
-        prompt: String(d.prompt || ''),
-        hints: (d.hints as QuestionRecord['hints']) || { step1: '', step2: '', step3: '' },
-        payload: (d.payload as Record<string, unknown>) || {},
-        status: (d.status as ContentStatus) || 'published',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
+      fetchAll<QuestionRecord>(
+        SHARED_COLLECTIONS.questions,
+        6000,
+        (id, d) => ({
+          id: String(d.id || id),
+          subjectId: d.subjectId as SubjectId,
+          topicId: String(d.topicId || ''),
+          lessonId: String(d.lessonId || ''),
+          knowledgeUnitId: typeof d.knowledgeUnitId === 'string' ? d.knowledgeUnitId : undefined,
+          examSetIds: Array.isArray(d.examSetIds) ? (d.examSetIds as string[]) : [],
+          mediaAssetId: typeof d.mediaAssetId === 'string' ? d.mediaAssetId : undefined,
+          activeVersionId: typeof d.activeVersionId === 'string' ? d.activeVersionId : undefined,
+          type: d.type as QuestionRecord['type'],
+          difficulty: (d.difficulty as QuestionRecord['difficulty']) || 'co_ban',
+          points: Number(d.points ?? 1),
+          prompt: String(d.prompt || ''),
+          hints: (d.hints as QuestionRecord['hints']) || { step1: '', step2: '', step3: '' },
+          payload: (d.payload as Record<string, unknown>) || {},
+          status: (d.status as ContentStatus) || 'published',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        }),
+        { pageSize: 1200 },
+      ),
       fetchAll<MediaAssetRecord>(SHARED_COLLECTIONS.mediaAssets, 200, (id, d) => ({
         id: String(d.id || id),
         subjectId: d.subjectId as SubjectId,
@@ -1218,6 +1284,8 @@ export async function upsertTopicDoc(
   status: ContentStatus = 'published',
   chapterId?: string,
 ): Promise<void> {
+  const safeSemester =
+    topic.semester === 'hk1' || topic.semester === 'hk2' ? topic.semester : undefined;
   await upsertWithServerTimestamps(
     SHARED_COLLECTIONS.topics,
     topic.id,
@@ -1228,9 +1296,10 @@ export async function upsertTopicDoc(
       title: topic.title.slice(0, 220),
       description: topic.description.slice(0, 800),
       order: Math.max(0, Math.min(1000, topic.order)),
+      semester: safeSemester,
       status,
     },
-    ['subjectId', 'chapterId', 'title', 'description', 'order', 'status'],
+    ['subjectId', 'chapterId', 'title', 'description', 'order', 'semester', 'status'],
   );
 }
 
@@ -1239,6 +1308,8 @@ export async function upsertLessonDoc(
   status: ContentStatus = 'published',
   chapterId?: string,
 ): Promise<void> {
+  const safeSemester =
+    lesson.semester === 'hk1' || lesson.semester === 'hk2' ? lesson.semester : undefined;
   await upsertWithServerTimestamps(
     SHARED_COLLECTIONS.lessons,
     lesson.id,
@@ -1251,9 +1322,20 @@ export async function upsertLessonDoc(
       summary: lesson.summary.slice(0, 800),
       estimatedMinutes: Math.max(1, Math.min(300, lesson.estimatedMinutes || 15)),
       order: Math.max(0, Math.min(1000, lesson.order)),
+      semester: safeSemester,
       status,
     },
-    ['subjectId', 'topicId', 'chapterId', 'title', 'summary', 'estimatedMinutes', 'order', 'status'],
+    [
+      'subjectId',
+      'topicId',
+      'chapterId',
+      'title',
+      'summary',
+      'estimatedMinutes',
+      'order',
+      'semester',
+      'status',
+    ],
   );
 }
 
@@ -1290,6 +1372,8 @@ export async function upsertExamSetDoc(
   questionIds?: string[],
   order?: number,
 ): Promise<void> {
+  const safeSemester =
+    exam.semester === 'hk1' || exam.semester === 'hk2' ? exam.semester : undefined;
   await upsertWithServerTimestamps(
     SHARED_COLLECTIONS.examSets,
     exam.id,
@@ -1303,9 +1387,21 @@ export async function upsertExamSetDoc(
       difficulty: exam.difficulty === 'nang_cao' ? 'nang_cao' : 'co_ban',
       questionIds: questionIds ? questionIds.map((id) => sanitizeDocId(id)).slice(0, 100) : undefined,
       order: typeof order === 'number' ? Math.max(0, Math.min(5000, order)) : undefined,
+      semester: safeSemester,
       status,
     },
-    ['subjectId', 'code', 'title', 'description', 'durationMinutes', 'difficulty', 'questionIds', 'order', 'status'],
+    [
+      'subjectId',
+      'code',
+      'title',
+      'description',
+      'durationMinutes',
+      'difficulty',
+      'questionIds',
+      'order',
+      'semester',
+      'status',
+    ],
   );
 }
 
