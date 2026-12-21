@@ -759,6 +759,16 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         safeQuestionImg,
       ),
   );
+  const isMathVisualFigure = Boolean(
+    safeQuestionImg &&
+      (currentQuestion.subjectId === 'toan' ||
+        currentQuestion.subjectId === 'toan_violympic' ||
+        /\/toan-ptnl\//i.test(safeQuestionImg)),
+  );
+  const isWideHorizontalStrip = Boolean(
+    safeQuestionImg &&
+      /p31_b1_midterm_frac|p36_b6_one_third|p62_b1_final_frac/i.test(safeQuestionImg),
+  );
   const isCompactPictureLetterBlank = Boolean(
     safeQuestionImg &&
       currentQuestion.type === 'convenient_calc' &&
@@ -769,6 +779,13 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   );
   const isSplitReadingLayout = Boolean(
     currentQuestion.contextPassage && currentQuestion.contextPassage.trim().length >= 160,
+  );
+  const isSplitMathDiagramLayout = Boolean(
+    isMathVisualFigure &&
+      !isWideHorizontalStrip &&
+      !currentQuestion.contextPassage &&
+      currentQuestion.type !== 'drag_drop' &&
+      currentQuestion.type !== 'vertical_math',
   );
 
   const renderQuestionNavButton = (idx: number, compact = false) => {
@@ -829,6 +846,63 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
 
   const renderFigure = (compactSide = false) => {
     if (!safeQuestionImg) return null;
+
+    if (isMathVisualFigure) {
+      const mathImgSizeClass = isWideHorizontalStrip
+        ? 'max-h-[260px] sm:max-h-[300px] w-auto max-w-full object-contain'
+        : isSplitMathDiagramLayout
+          ? 'max-h-[440px] sm:max-h-[500px] w-auto max-w-full object-contain'
+          : 'max-h-[380px] sm:max-h-[440px] w-auto max-w-full object-contain';
+
+      return (
+        <figure className="rounded-2xl bg-white border-2 border-sky-200/90 shadow-xs overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-sky-50/75 border-b border-sky-100">
+            <span className="text-xs sm:text-sm font-bold text-sky-900 truncate">
+              {showImageCaption && currentQuestion.imageCaption
+                ? currentQuestion.imageCaption
+                : 'Hình vẽ / Biểu đồ minh họa'}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setZoomedImage({
+                  url: safeQuestionImg,
+                  caption: showImageCaption ? currentQuestion.imageCaption : undefined,
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-sky-200 hover:border-sky-400 hover:bg-sky-50 text-sky-800 text-xs font-bold shrink-0 cursor-pointer transition-colors"
+              title="Phóng to hình toàn màn hình"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+              <span>Phóng to</span>
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setZoomedImage({
+                url: safeQuestionImg,
+                caption: showImageCaption ? currentQuestion.imageCaption : undefined,
+              })
+            }
+            className="group w-full p-4 sm:p-5 flex items-center justify-center bg-white cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-inset focus:ring-sky-500"
+            title="Bấm vào hình để phóng to"
+          >
+            <img
+              src={safeQuestionImg}
+              alt={
+                showImageCaption && currentQuestion.imageCaption
+                  ? currentQuestion.imageCaption
+                  : 'Hình minh họa câu hỏi Toán'
+              }
+              referrerPolicy="no-referrer"
+              className={`${mathImgSizeClass} transition-transform duration-200 group-hover:scale-[1.015]`}
+            />
+          </button>
+        </figure>
+      );
+    }
+
     const imgSizeClass = compactSide
       ? 'h-[170px] sm:h-[190px] w-full object-contain'
       : isWideChartImg
@@ -1503,6 +1577,23 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               {renderFigure(false)}
             </div>
             <div className="lg:col-span-7">
+              <QuestionRenderer
+                question={currentQuestion}
+                answer={currentAnswer}
+                optionOrder={session.optionOrderMap[currentQuestion.id]}
+                isChecked={isMockExam ? false : isCurrentChecked}
+                gradeResult={isMockExam ? undefined : currentGrade}
+                onChangeAnswer={handleChangeAnswer}
+                onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
+              />
+            </div>
+          </div>
+        ) : isSplitMathDiagramLayout ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-6 lg:sticky lg:top-4">
+              {renderFigure(false)}
+            </div>
+            <div className="lg:col-span-6">
               <QuestionRenderer
                 question={currentQuestion}
                 answer={currentAnswer}

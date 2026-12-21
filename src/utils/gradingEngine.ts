@@ -51,8 +51,9 @@ function roundPoints(value: number): number {
  */
 export function isFreeFormConvenientCalc(question: ConvenientCalcQuestion): boolean {
   return (
-    /thuận tiện|giá trị của biểu thức/i.test(question.prompt) ||
-    question.steps.some((s) => /^Bước\s*\d+/i.test(s.label))
+    question.steps.some((s) => /^Bước\s*\d+/i.test(s.label)) ||
+    (/thuận tiện/i.test(question.prompt) && question.steps.length <= 3) ||
+    (/giá trị của biểu thức/i.test(question.prompt) && question.steps.length <= 2)
   );
 }
 
@@ -672,20 +673,30 @@ export function gradeQuestion(
       const rawText = answer?.kind === 'essay' ? answer.text : '';
       const normWithTones = normalizeVietnameseText(rawText);
       const normNoTones = stripVietnameseTones(rawText);
+      const compactMath = normalizeMathText(rawText);
+      const compactNoSep = compactMath.replace(/[.,]/g, '');
 
       for (const crit of question.criteria) {
         let matchedCount = 0;
         for (const kw of crit.keywords) {
           const kwWithTones = normalizeVietnameseText(kw);
           const kwNoTones = stripVietnameseTones(kw);
+          const hasDigit = /\d/.test(kw);
+          const kwCompactMath = hasDigit ? normalizeMathText(kw) : '';
+          const kwCompactNoSep = hasDigit ? kwCompactMath.replace(/[.,]/g, '') : '';
           if (
             normWithTones.includes(kwWithTones) ||
-            normNoTones.includes(kwNoTones)
+            normNoTones.includes(kwNoTones) ||
+            (hasDigit &&
+              kwCompactMath.length >= 2 &&
+              (compactMath.includes(kwCompactMath) ||
+                compactNoSep.includes(kwCompactNoSep)))
           ) {
             matchedCount += 1;
           }
         }
-        const isCorrect = matchedCount >= crit.minMatches;
+        const requiredMatches = Math.max(1, crit.minMatches ?? 1);
+        const isCorrect = matchedCount >= requiredMatches;
         items.push({
           id: crit.id,
           label: crit.label,
@@ -697,7 +708,7 @@ export function gradeQuestion(
               ? 'Đã nêu đúng ý trọng tâm'
               : 'Chưa đủ từ khóa / ý chính của tiêu chí này'
             : 'Chưa viết câu trả lời',
-          expectedDisplay: crit.sampleDetail,
+          expectedDisplay: crit.sampleDetail || crit.label,
         });
       }
       break;

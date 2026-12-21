@@ -42,9 +42,9 @@ import {
  */
 function splitSubPartLines(raw: string): string[] {
   const normalized = raw
-    .replace(/\s*\|\s*(?=[a-d]\))/gi, '\n')
-    .replace(/\s+(?=[b-d]\)\s)/g, (match, offset, full) => {
-      // Only break before b)/c)/d) when an earlier a) exists in the string
+    .replace(/\s*\|\s*/g, '\n')
+    .replace(/\s+(?=[b-g]\)\s)/g, (match, offset, full) => {
+      // Only break before b)/c)/d)/e)/g) when an earlier a) exists in the string
       return /\ba\)\s/.test(full.slice(0, offset)) ? '\n' : match;
     });
   return normalized
@@ -1200,54 +1200,99 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             );
           }
 
-          const useTwoColGrid =
+          const useTwoColEnglish =
             isEnglishFill &&
             !question.underlineSentence &&
             question.steps.length >= 4 &&
             question.steps.every(
               (st) => st.displayAnswer.trim().length <= 24 && st.label.length <= 105,
             );
+          const isCompactMathGrid =
+            !isEnglishFill &&
+            !question.underlineSentence &&
+            !question.imageUrl &&
+            question.steps.length >= 2 &&
+            question.steps.every(
+              (st) => st.label.length <= 54 && st.displayAnswer.trim().length <= 28,
+            );
+          const useThreeColMath =
+            isCompactMathGrid &&
+            question.steps.length === 3 &&
+            question.steps.every((st) => st.label.length <= 24);
+          const useTwoColGrid = useTwoColEnglish || (isCompactMathGrid && !useThreeColMath);
+
           return (
             <div
               className={
-                useTwoColGrid
-                  ? 'grid grid-cols-1 md:grid-cols-2 gap-3'
-                  : 'space-y-3'
+                useThreeColMath
+                  ? 'grid grid-cols-1 md:grid-cols-3 gap-3'
+                  : useTwoColGrid
+                    ? 'grid grid-cols-1 md:grid-cols-2 gap-3'
+                    : 'space-y-3'
               }
             >
               {question.steps.map((step) => {
                 const val = current.stepValues[step.id] ?? '';
                 const gradedItem = gradeResult?.items.find((it) => it.id === step.id);
+                const isInlineMathRow =
+                  !isEnglishFill &&
+                  !question.underlineSentence &&
+                  step.label.length <= 32 &&
+                  (step.label.trim().endsWith('=') ||
+                    /\[[\s?]*\]|\.\.\.|…/.test(step.label));
+
                 return (
                   <div
                     key={step.id}
-                    className={`rounded-2xl border-2 ${
-                      useTwoColGrid ? 'p-3.5 sm:p-4' : 'p-4 sm:p-5'
+                    className={`rounded-2xl border-2 transition-colors ${
+                      useThreeColMath || useTwoColGrid ? 'p-3.5 sm:p-4' : 'p-4'
                     } ${
                       isChecked
                         ? gradedItem?.isCorrect
                           ? 'bg-emerald-50/80 border-emerald-400'
                           : 'bg-rose-50/80 border-rose-400'
-                        : 'bg-white border-slate-300'
+                        : 'bg-white border-slate-200/90 hover:border-sky-300'
                     }`}
                   >
-                    <label
-                      htmlFor={`cc_${step.id}`}
-                      className="block text-sm sm:text-base font-bold text-slate-900 mb-2 leading-snug"
-                    >
-                      {step.label}
-                    </label>
-                    <input
-                      id={`cc_${step.id}`}
-                      type="text"
-                      disabled={isChecked}
-                      value={val}
-                      onChange={(e) => updateStep(step.id, e.target.value)}
-                      placeholder={step.placeholder}
-                      className={`w-full px-3.5 py-2.5 sm:py-3 rounded-xl border-2 border-slate-400 bg-white text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 ${
-                        isEnglishFill ? 'font-sans' : 'font-mono'
-                      }`}
-                    />
+                    {isInlineMathRow ? (
+                      <div className="flex items-center justify-between gap-3">
+                        <label
+                          htmlFor={`cc_${step.id}`}
+                          className="font-mono text-base sm:text-[17px] font-extrabold text-slate-900 leading-snug shrink-0"
+                        >
+                          {step.label}
+                        </label>
+                        <input
+                          id={`cc_${step.id}`}
+                          type="text"
+                          disabled={isChecked}
+                          value={val}
+                          onChange={(e) => updateStep(step.id, e.target.value)}
+                          placeholder={step.placeholder}
+                          className="min-w-[100px] max-w-[190px] flex-1 px-3 py-2 rounded-xl border-2 border-slate-300 bg-slate-50/50 font-mono text-base sm:text-lg font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-sans placeholder:text-sm placeholder:font-medium focus:bg-white focus:border-sky-600 focus:outline-none disabled:bg-slate-100"
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <label
+                          htmlFor={`cc_${step.id}`}
+                          className="block text-sm sm:text-base font-bold text-slate-900 mb-2 leading-snug"
+                        >
+                          {step.label}
+                        </label>
+                        <input
+                          id={`cc_${step.id}`}
+                          type="text"
+                          disabled={isChecked}
+                          value={val}
+                          onChange={(e) => updateStep(step.id, e.target.value)}
+                          placeholder={step.placeholder}
+                          className={`w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-slate-50/40 text-base font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-sans placeholder:text-sm focus:bg-white focus:border-sky-600 focus:outline-none disabled:bg-slate-100 ${
+                            isEnglishFill ? 'font-sans' : 'font-mono'
+                          }`}
+                        />
+                      </>
+                    )}
                     {isChecked && gradedItem && (
                       <p className="mt-2 text-sm font-medium text-slate-800">
                         Đáp án chuẩn:{' '}
@@ -1993,41 +2038,49 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   const wordCount = essayAns.text.trim()
     ? essayAns.text.trim().split(/\s+/).length
     : 0;
+  const isMathEssay =
+    question.subjectId === 'toan' || question.subjectId === 'toan_violympic';
 
   return (
     <div className="space-y-4">
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-sm sm:text-base">
+      <div className="rounded-2xl border-2 border-slate-200/90 bg-slate-50/45 p-4 sm:p-5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base">
           <label htmlFor={`essay_${question.id}`} className="font-bold text-slate-900">
-            Bài làm của con:
+            {isMathEssay ? 'Bài làm tự luận của con:' : 'Bài làm của con:'}
           </label>
-          <span
-            className={`tabular-nums text-sm font-semibold ${
-              wordCount >= question.minWords ? 'text-emerald-700' : 'text-slate-600'
-            }`}
-          >
-            {wordCount} từ
-          </span>
+          {isMathEssay && question.minWords <= 10 ? (
+            <span className="text-xs sm:text-sm font-semibold text-slate-500">
+              Trình bày rõ ràng từng bước hoặc câu trả lời
+            </span>
+          ) : (
+            <span
+              className={`tabular-nums text-sm font-semibold ${
+                wordCount >= question.minWords ? 'text-emerald-700' : 'text-slate-600'
+              }`}
+            >
+              {wordCount} từ
+            </span>
+          )}
         </div>
         <textarea
           id={`essay_${question.id}`}
-          rows={6}
+          rows={isMathEssay ? 7 : 6}
           disabled={isChecked}
           value={essayAns.text}
           onChange={(e) =>
             onChangeAnswer({ kind: 'essay', text: e.target.value })
           }
           placeholder={question.placeholder}
-          className="w-full rounded-2xl border-2 border-slate-400 bg-white px-4 py-3.5 text-base sm:text-lg leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 resize-y"
+          className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3.5 text-base sm:text-lg leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 resize-y"
         />
       </div>
 
       {isChecked && (
         <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-5 space-y-2">
           <p className="text-base font-bold text-emerald-900">
-            Câu trả lời / Bài tham khảo:
+            {isMathEssay ? 'Bài giải / Đáp án tham khảo:' : 'Câu trả lời / Bài tham khảo:'}
           </p>
-          <p className="text-base text-emerald-950 leading-relaxed whitespace-pre-line">
+          <p className="text-base text-emerald-950 leading-relaxed whitespace-pre-line font-medium">
             {question.modelAnswer}
           </p>
         </div>
