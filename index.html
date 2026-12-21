@@ -3,6 +3,50 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (desc && desc.configurable && typeof desc.get === 'function' && !desc.set) {
+            Object.defineProperty(window, 'fetch', {
+              get: desc.get,
+              set: function () {},
+              configurable: true,
+              enumerable: desc.enumerable,
+            });
+          }
+        } catch (_e) {}
+        var isExtensionError = function (src, stack) {
+          var s = String(src || '') + ' ' + String(stack || '');
+          return (
+            s.indexOf('chrome-extension://') !== -1 ||
+            s.indexOf('moz-extension://') !== -1 ||
+            s.indexOf('safari-extension://') !== -1
+          );
+        };
+        window.addEventListener(
+          'error',
+          function (ev) {
+            if (isExtensionError(ev && ev.filename, ev && ev.error && ev.error.stack)) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+            }
+          },
+          true,
+        );
+        window.addEventListener(
+          'unhandledrejection',
+          function (ev) {
+            var reason = ev && ev.reason;
+            if (isExtensionError('', reason && reason.stack)) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+            }
+          },
+          true,
+        );
+      })();
+    </script>
     <title>Vương Quốc Tri Thức — Bản Đồ Học Tập Tương Tác 7 Môn</title>
     <meta
       name="description"
