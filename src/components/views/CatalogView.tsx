@@ -78,6 +78,8 @@ type CatalogTabMode = 'adventure' | PracticeMode;
 interface CatalogViewProps {
   selectedSubjectId: SubjectId;
   onChangeSubject: (subjectId: SubjectId) => void;
+  selectedSemester?: 'all' | SemesterId;
+  onChangeSemester?: (semester: 'all' | SemesterId) => void;
   studyMode: StudyMode;
   onChangeStudyMode: (mode: StudyMode) => void;
   mockTimerConfig: MockExamTimerConfig;
@@ -109,6 +111,8 @@ interface CatalogViewProps {
 export const CatalogView: React.FC<CatalogViewProps> = ({
   selectedSubjectId,
   onChangeSubject,
+  selectedSemester: controlledSemester,
+  onChangeSemester,
   studyMode,
   onChangeStudyMode,
   mockTimerConfig,
@@ -162,7 +166,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   );
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTopicFilter, setSelectedTopicFilter] = useState<string>('all');
-  const [selectedSemester, setSelectedSemester] = useState<'all' | SemesterId>('all');
+  const [localSemester, setLocalSemester] = useState<'all' | SemesterId>(
+    controlledSemester ?? 'all',
+  );
+  const selectedSemester = controlledSemester ?? localSemester;
+  const setSelectedSemester = (next: 'all' | SemesterId) => {
+    setLocalSemester(next);
+    onChangeSemester?.(next);
+  };
   const [englishLessonTab, setEnglishLessonTab] = useState<'units' | 'skills'>('units');
   const [expandedUnitIds, setExpandedUnitIds] = useState<Record<string, boolean>>({});
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -308,9 +319,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   }, [selectedSubjectId, pickerMode]);
 
   useEffect(() => {
-    setSelectedSemester('all');
+    if (controlledSemester === undefined) {
+      setLocalSemester('all');
+    }
     setEnglishLessonTab('units');
-  }, [selectedSubjectId]);
+  }, [controlledSemester, selectedSubjectId]);
 
   // Close picker modal cleanly on Escape key & prevent background scroll
   useEffect(() => {

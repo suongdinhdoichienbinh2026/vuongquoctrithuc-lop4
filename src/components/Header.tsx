@@ -90,8 +90,11 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
-          onClick={() => handleNavClick('map')}
-          className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950 hover:text-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 rounded"
+          onClick={(e) => {
+            e.currentTarget.blur();
+            handleNavClick('map');
+          }}
+          className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950 hover:text-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/70 focus-visible:ring-offset-2 rounded-lg"
         >
           Vương Quốc Tri Thức
         </button>
@@ -110,9 +113,12 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => handleNavClick(item.id)}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  handleNavClick(item.id);
+                }}
                 title={isLocked ? 'Dành cho Học sinh đã đăng ký' : undefined}
-                className={`relative py-1 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 rounded ${
+                className={`relative py-1 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/70 focus-visible:ring-offset-2 rounded-lg ${
                   isActive
                     ? 'text-sky-800 font-extrabold'
                     : isLocked

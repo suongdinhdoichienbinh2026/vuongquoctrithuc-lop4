@@ -41,6 +41,7 @@ import {
   shuffleIds,
   shuffleQuestionIdsPreservingParts,
 } from './utils/gradingEngine';
+import { ReportSemesterFilter } from './utils/semesterUtils';
 import { getFeatureLabel, resolveCatalogEntryAccess } from './utils/accessControl';
 import {
   clearMasteredInWrongBank,
@@ -195,6 +196,24 @@ const AppShell: React.FC = () => {
     isAdminUrlLocation() ? 'admin' : 'map',
   );
   const [selectedSubjectId, setSelectedSubjectId] = useState<SubjectId>('toan');
+  const [selectedSemester, setSelectedSemester] = useState<ReportSemesterFilter>(() => {
+    if (typeof window === 'undefined') return 'all';
+    try {
+      const saved = window.localStorage.getItem('vqtt_selected_semester_v1');
+      if (saved === 'hk1' || saved === 'hk2' || saved === 'all') return saved;
+    } catch {
+      // Ignore storage access errors
+    }
+    return 'all';
+  });
+  const handleChangeSemester = useCallback((next: ReportSemesterFilter) => {
+    setSelectedSemester(next);
+    try {
+      window.localStorage.setItem('vqtt_selected_semester_v1', next);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
   const [catalogModeOverride, setCatalogModeOverride] = useState<
     'adventure' | PracticeMode | undefined
   >(undefined);
@@ -1153,7 +1172,7 @@ const AppShell: React.FC = () => {
           onNavigate={handleNavigate}
         />
 
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5">
           {showAnnouncementBanner && (
             <div
               role="status"
@@ -1211,8 +1230,11 @@ const AppShell: React.FC = () => {
               sessions={sessions}
               wrongBank={wrongBank}
               wrongBankStats={wrongBankStats}
+              selectedSemester={selectedSemester}
+              onChangeSemester={handleChangeSemester}
               onSelectSubject={handlePortalToKingdom}
               onResumeSession={handleResumeSession}
+              onDeleteDraft={(sessionId) => void handleDeleteDraft(sessionId)}
               onStartPractice={handleStartPractice}
               onOpenQuests={() => performNavigate('quests')}
               onOpenMiniGames={() => performNavigate('minigames')}
@@ -1293,6 +1315,8 @@ const AppShell: React.FC = () => {
                 setSelectedSubjectId(subj);
                 recordKingdomExplored(subj);
               }}
+              selectedSemester={selectedSemester}
+              onChangeSemester={handleChangeSemester}
               studyMode={studyMode}
               onChangeStudyMode={setStudyMode}
               mockTimerConfig={mockTimerConfig}

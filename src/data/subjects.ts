@@ -52,7 +52,7 @@ export const SUBJECTS: SubjectMeta[] = [
     islandName: 'Đảo Đài Quan Sát Số Học',
     tagline: 'Số tự nhiên · Phân số · Hình học · Giải toán',
     description:
-      'Rèn kỹ năng tính toán, đổi đơn vị, nhận biết hình học và giải toán có lời văn lớp 4.',
+      'Rèn tính toán, phân số, đổi đơn vị, hình học và giải toán có lời văn lớp 4 trọn năm (HK1 & HK2).',
     imageUrl: '/src/assets/images/island_toan_hoc_1796552389153.jpg',
     accentHex: '#0284c7',
     accentBgClass: 'bg-sky-600',
@@ -67,7 +67,7 @@ export const SUBJECTS: SubjectMeta[] = [
     islandName: 'Đảo Đình Văn Chương',
     tagline: 'Đọc hiểu · Luyện từ và câu · Viết văn',
     description:
-      'Rèn đọc hiểu văn bản, nắm vững từ loại, ngữ pháp và luyện viết đoạn, bài văn sinh động.',
+      'Rèn đọc hiểu văn bản, từ loại, ngữ pháp và luyện viết đoạn, bài văn lớp 4 trọn năm (HK1 & HK2).',
     imageUrl: '/src/assets/images/island_tieng_viet_1796552389524.jpg',
     accentHex: '#d97706',
     accentBgClass: 'bg-amber-600',
@@ -97,7 +97,7 @@ export const SUBJECTS: SubjectMeta[] = [
     islandName: 'Đảo Nhà Kính Khám Phá',
     tagline: 'Chất · Năng lượng · Sinh vật · Sức khỏe',
     description:
-      'Khám phá hiện tượng tự nhiên, năng lượng, thế giới sinh vật và cách bảo vệ sức khỏe.',
+      'Khám phá chất, năng lượng, thế giới sinh vật và bảo vệ sức khỏe lớp 4 trọn năm (HK1 & HK2).',
     imageUrl: '/src/assets/images/island_khoa_hoc_1796552389846.jpg',
     accentHex: '#059669',
     accentBgClass: 'bg-emerald-600',
@@ -112,7 +112,7 @@ export const SUBJECTS: SubjectMeta[] = [
     islandName: 'Đảo Cổ Thành Non Sông',
     tagline: 'Bản đồ · Vùng miền Việt Nam · Di tích lịch sử',
     description:
-      'Tìm hiểu địa lí các vùng miền Việt Nam, nhân vật, di tích lịch sử và văn hóa dân tộc.',
+      'Tìm hiểu địa lí các vùng miền Việt Nam, nhân vật và di tích lịch sử lớp 4 trọn năm (HK1 & HK2).',
     imageUrl: '/src/assets/images/island_lich_su_dia_li_1796552390979.jpg',
     accentHex: '#c2410c',
     accentBgClass: 'bg-orange-600',
@@ -127,7 +127,7 @@ export const SUBJECTS: SubjectMeta[] = [
     islandName: 'Đảo Xưởng Sáng Tạo Công Nghệ',
     tagline: 'Hoa, cây cảnh · Lắp ghép mô hình · Thủ công',
     description:
-      'Học cách trồng, chăm sóc hoa cây cảnh và thực hành lắp ghép mô hình, làm đồ thủ công.',
+      'Học trồng, chăm sóc hoa cây cảnh và thực hành lắp ghép mô hình, thủ công lớp 4 trọn năm (HK1 & HK2).',
     imageUrl: '/src/assets/images/island_cong_nghe_1796553448598.jpg',
     accentHex: '#0d9488',
     accentBgClass: 'bg-teal-600',
@@ -142,7 +142,7 @@ export const SUBJECTS: SubjectMeta[] = [
     islandName: 'Đảo Đấu Trường Violympic',
     tagline: 'Tư duy logic · Tính nhanh · Chinh phục vòng thi',
     description:
-      'Rèn tư duy toán nâng cao, giải nhanh toán quy luật, hình học và luyện các vòng thi đấu trường.',
+      'Rèn tư duy toán nâng cao, giải nhanh quy luật, hình học và luyện các vòng thi trọn năm (HK1 & HK2).',
     imageUrl: '/src/assets/images/island_toan_violympic_1796612065696.jpg',
     accentHex: '#e11d48',
     accentBgClass: 'bg-rose-600',
@@ -170,13 +170,19 @@ const LEGACY_BUILT_IN_TAGLINES = new Set<string>([
 
 const LEGACY_BUILT_IN_DESCRIPTIONS = new Set<string>([
   'Luyện đặt tính rồi tính, đổi đơn vị đo, nhận biết góc, tính thuận tiện và giải bài toán có lời văn.',
+  'Rèn kỹ năng tính toán, đổi đơn vị, nhận biết hình học và giải toán có lời văn lớp 4.',
   'Luyện đọc hiểu truyện kể, phân biệt từ loại, dấu câu, biện pháp nhân hóa và viết bài văn sinh động.',
+  'Rèn đọc hiểu văn bản, nắm vững từ loại, ngữ pháp và luyện viết đoạn, bài văn sinh động.',
   'Ôn tập trọn bộ 25 phần Đề cương Học kì I (Units 1–10): từ vựng, xem đồng hồ, ngữ pháp, sắp xếp câu, chia từ, sửa lỗi, nối tranh và đọc hiểu.',
   'Luyện từ vựng, mẫu câu giao tiếp, ngữ pháp cơ bản, sắp xếp câu và đọc hiểu tiếng Anh lớp 4.',
   'Khám phá nước, không khí, ánh sáng, âm thanh, nhiệt độ và nhu cầu sống của thực vật, động vật.',
+  'Khám phá hiện tượng tự nhiên, năng lượng, thế giới sinh vật và cách bảo vệ sức khỏe.',
   'Tìm hiểu phương tiện học tập, bản đồ Việt Nam, Đền Hùng, văn minh sông Hồng và Thăng Long – Hà Nội.',
+  'Tìm hiểu địa lí các vùng miền Việt Nam, nhân vật, di tích lịch sử và văn hóa dân tộc.',
   'Tìm hiểu lợi ích và các loài hoa, cây cảnh phổ biến cùng quy trình gieo hạt, trồng và chăm sóc cây trong chậu.',
+  'Học cách trồng, chăm sóc hoa cây cảnh và thực hành lắp ghép mô hình, làm đồ thủ công.',
   'Thử thách tư duy toán học nâng cao, giải nhanh các bài toán mẹo, dãy số quy luật, hình học và các vòng thi đấu trường Violympic.',
+  'Rèn tư duy toán nâng cao, giải nhanh toán quy luật, hình học và luyện các vòng thi đấu trường.',
 ]);
 
 const HK1_PATTERN = /(học\s*k[ìỳ]\s*(1|i)\b|\bhk\s*1\b)/i;

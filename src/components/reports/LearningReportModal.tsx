@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   CheckCircle2,
+  Download,
   Eye,
   FileText,
   Loader2,
@@ -18,6 +19,7 @@ import {
   sendLearningReportEmail,
 } from '../../firebase/gmailService';
 import { LearningReportData } from '../../utils/learningReportBuilder';
+import { exportLearningReportToPdf } from '../../utils/learningReportPdf';
 
 interface LearningReportModalProps {
   report: LearningReportData | null;
@@ -45,6 +47,11 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [sendSuccess, setSendSuccess] = useState<string | null>(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [pdfNotice, setPdfNotice] = useState<{
+    kind: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!report) return;
@@ -53,6 +60,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
     setShowEmailPreview(false);
     setSendError(null);
     setSendSuccess(null);
+    setPdfNotice(null);
     setShowGmailPanel(false);
   }, [report]);
 
@@ -68,8 +76,56 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
 
   const emailPreview = buildLearningReportEmail(report);
 
-  const handlePrintPdf = () => {
-    window.print();
+  const handleDownloadPdf = async (fallbackReason?: string) => {
+    if (isExportingPdf) return;
+    setIsExportingPdf(true);
+    setPdfNotice(null);
+    try {
+      const filename = await exportLearningReportToPdf(report);
+      setPdfNotice({
+        kind: 'success',
+        message: fallbackReason
+          ? `${fallbackReason} Hệ thống đã tự động tải file PDF khổ A4 (${filename}) về máy để cô mở và in ngay.`
+          : `Đã tải file PDF khổ A4 (${filename}) về máy.`,
+      });
+    } catch (err) {
+      setPdfNotice({
+        kind: 'error',
+        message:
+          err instanceof Error
+            ? `Không thể tạo file PDF: ${err.message}`
+            : 'Không thể tạo file PDF lúc này. Vui lòng thử lại.',
+      });
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
+  const handleDirectPrint = () => {
+    setPdfNotice(null);
+    let printDialogOpened = false;
+    const onBeforePrint = () => {
+      printDialogOpened = true;
+    };
+    window.addEventListener('beforeprint', onBeforePrint, { once: true });
+
+    const startedAt = Date.now();
+    try {
+      window.print();
+    } catch {
+      // Blocked in sandboxed iframe — handled cleanly below
+    }
+
+    const elapsedMs = Date.now() - startedAt;
+    // In sandboxed preview iframes (e.g. AI Studio), window.print() returns immediately without firing beforeprint
+    setTimeout(() => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      if (!printDialogOpened && elapsedMs < 150) {
+        void handleDownloadPdf(
+          'Khung xem trước đang chặn hộp thoại in trực tiếp của trình duyệt.',
+        );
+      }
+    }, 180);
   };
 
   const handleConnectGmail = async () => {
@@ -157,11 +213,26 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handlePrintPdf}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+              disabled={isExportingPdf}
+              onClick={() => void handleDownloadPdf()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+            >
+              {isExportingPdf ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
+              <span>{isExportingPdf ? 'Đang tạo PDF...' : 'Tải file PDF'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isExportingPdf}
+              onClick={handleDirectPrint}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold cursor-pointer disabled:opacity-60"
             >
               <Printer className="w-4 h-4" />
-              <span>In / Lưu PDF</span>
+              <span>In</span>
             </button>
 
             {canSendViaGmail && (
@@ -193,6 +264,34 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
             </button>
           </div>
         </div>
+
+        {/* PDF Download / Print Notice Banner (Hidden in Print/PDF) */}
+        {pdfNotice && (
+          <div
+            className={`no-print px-5 py-2.5 border-b text-xs flex items-center justify-between gap-3 shrink-0 ${
+              pdfNotice.kind === 'success'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                : 'bg-rose-50 border-rose-200 text-rose-900'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              {pdfNotice.kind === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
+              <span className="font-semibold">{pdfNotice.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPdfNotice(null)}
+              aria-label="Đóng thông báo PDF"
+              className="text-slate-500 hover:text-slate-800 cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Collapsible Gmail Sending Drawer (Hidden in Print/PDF) */}
         {canSendViaGmail && showGmailPanel && (

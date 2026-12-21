@@ -390,12 +390,80 @@ test('Daily Smart Study Plan & Learning Report Builder produce valid plans and r
     subjects: SUBJECTS,
     topics: TOPICS,
     lessons: LESSONS,
+    exams: EXAMS,
     questionMap: QUESTION_MAP,
     nowMs,
   });
   assert.ok(plan.tasks.length >= 1 && plan.tasks.length <= 3);
   assert.equal(plan.tasks[0].kind, 'srs_review');
   assert.equal(plan.dueSrsCount, 1);
+
+  // Verify HK1 & HK2 filtering on Daily Smart Study Plan
+  const hk1Plan = buildDailyStudyPlan({
+    sessions: [],
+    wrongBank: {},
+    subjects: SUBJECTS,
+    topics: TOPICS,
+    lessons: LESSONS,
+    exams: EXAMS,
+    questionMap: QUESTION_MAP,
+    semester: 'hk1',
+    nowMs,
+  });
+  assert.ok(hk1Plan.tasks.length > 0);
+  for (const t of hk1Plan.tasks) {
+    assert.equal(t.semester, 'hk1', `HK1 plan task ${t.id} must belong to hk1`);
+  }
+
+  const hk2Plan = buildDailyStudyPlan({
+    sessions: [],
+    wrongBank: {},
+    subjects: SUBJECTS,
+    topics: TOPICS,
+    lessons: LESSONS,
+    exams: EXAMS,
+    questionMap: QUESTION_MAP,
+    semester: 'hk2',
+    nowMs,
+  });
+  assert.ok(hk2Plan.tasks.length > 0);
+  for (const t of hk2Plan.tasks) {
+    assert.equal(t.semester, 'hk2', `HK2 plan task ${t.id} must belong to hk2`);
+  }
+
+  // Verify dueSrsCount is NOT capped at 100
+  const largeWrongBank: WrongQuestionBankMap = {};
+  for (const q of ALL_QUESTIONS.slice(0, 125)) {
+    largeWrongBank[q.id] = {
+      questionId: q.id,
+      subjectId: q.subjectId,
+      topicId: q.topicId,
+      lessonId: q.lessonId,
+      wrongCount: 1,
+      correctCount: 0,
+      status: 'needs_review',
+      srsLevel: 0,
+      nextReviewAtIso: new Date(nowMs - 1000).toISOString(),
+      firstWrongAtIso: new Date(nowMs - 3600_000).toISOString(),
+      lastWrongAtIso: new Date(nowMs - 3600_000).toISOString(),
+      lastSourceTitle: 'Luyện tập',
+      lastEarnedPoints: 0,
+      maxPoints: q.points,
+      lastStatus: 'wrong',
+    };
+  }
+  const largePlan = buildDailyStudyPlan({
+    sessions: [],
+    wrongBank: largeWrongBank,
+    subjects: SUBJECTS,
+    topics: TOPICS,
+    lessons: LESSONS,
+    exams: EXAMS,
+    questionMap: QUESTION_MAP,
+    nowMs,
+  });
+  assert.equal(largePlan.dueSrsCount, 125);
+  assert.equal(largePlan.totalDueSrsCount, 125);
 
   const report = buildLearningReportFromSessions({
     studentName: 'Nguyễn Minh An',
@@ -691,5 +759,34 @@ test('Admin Student Progress answer payload formatter handles native Firestore M
   });
   assert.ok(ccFormatted.includes('(25 × 4) × 7 = 100 × 7'));
   assert.ok(ccFormatted.includes('Kết quả: 700'));
+
+  const { buildReportPdfFilename } = await import('../src/utils/learningReportPdf');
+  const pdfFilename = buildReportPdfFilename({
+    studentName: 'Nguyễn Đình Minh Phong',
+    className: '4/3',
+    email: 'phong@example.com',
+    generatedAtIso: '2026-12-21T00:00:00.000Z',
+    generatedDateVi: '21/12/2026',
+    periodLabel: 'Cả năm',
+    semester: 'all',
+    semesterLabel: 'Cả năm (HK1 + HK2)',
+    overallAvgPercent: 90,
+    totalCompletedAttempts: 5,
+    weeklyAttempts: 2,
+    weeklyMinutes: 25,
+    level: 3,
+    totalXp: 500,
+    studyDays: 4,
+    srsDueCount: null,
+    essayGradedCount: 0,
+    essayPendingCount: 0,
+    subjectRows: [],
+    strongSubjects: [],
+    focusSubjects: [],
+    teacherRemark: '',
+    parentActionTips: [],
+  });
+  assert.equal(pdfFilename, 'BaoCaoHocTap_Nguyen_Dinh_Minh_Phong_21-12-2026.pdf');
 });
+
 

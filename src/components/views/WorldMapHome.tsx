@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowRight,
@@ -6,8 +6,8 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  FolderClock,
   Play,
-  Compass,
   Lock,
   Pencil,
   RotateCcw,
@@ -15,6 +15,7 @@ import {
   SlidersHorizontal,
   Star,
   Target,
+  Trash2,
   Gamepad2,
   Volume2,
   VolumeX,
@@ -22,15 +23,29 @@ import {
 } from 'lucide-react';
 import {
   MINI_GAME_WORLD_ISLAND_URL,
-  ROBOT_HELPER_AVATAR_URL,
   TRAINING_VALLEY_HERO_URL,
   getWarriorAvatarUrl,
   WORLD_MAP_BACKDROP_URL,
 } from '../../data/subjects';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
-import { PracticeMode, SavedSession, StudyMode, SubjectId, SubjectMeta } from '../../types/curriculum';
+import {
+  LessonMeta,
+  PracticeMode,
+  Question,
+  SavedSession,
+  SemesterId,
+  StudyMode,
+  SubjectId,
+  SubjectMeta,
+} from '../../types/curriculum';
 import { WrongBankStats, WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
 import { buildDailyStudyPlan } from '../../utils/dailyStudyPlan';
+import {
+  buildSemesterLookupMaps,
+  getSemesterShortLabel,
+  ReportSemesterFilter,
+  resolveAttemptSemester,
+} from '../../utils/semesterUtils';
 import { DailySmartPlanCard } from './DailySmartPlanCard';
 import { audioManager } from '../../game/audioManager';
 import { useGameSettings } from '../../game/gameSettingsContext';
@@ -51,8 +66,11 @@ interface WorldMapHomeProps {
   sessions: SavedSession[];
   wrongBank: WrongQuestionBankMap;
   wrongBankStats: WrongBankStats;
+  selectedSemester?: ReportSemesterFilter;
+  onChangeSemester?: (semester: ReportSemesterFilter) => void;
   onSelectSubject: (subjectId: SubjectId) => void;
   onResumeSession: (session: SavedSession) => void;
+  onDeleteDraft?: (sessionId: string) => void;
   onStartPractice?: (params: {
     mode: PracticeMode;
     studyMode?: StudyMode;
@@ -164,8 +182,11 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   sessions,
   wrongBank,
   wrongBankStats,
+  selectedSemester = 'all',
+  onChangeSemester,
   onSelectSubject,
   onResumeSession,
+  onDeleteDraft,
   onStartPractice,
   onOpenQuests,
   onOpenMiniGames,
@@ -176,8 +197,8 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   const [valleyImgFailed, setValleyImgFailed] = useState(false);
   const [miniGameImgFailed, setMiniGameImgFailed] = useState(false);
   const [warriorAvatarFailed, setWarriorAvatarFailed] = useState(false);
-  const [robotAvatarFailed, setRobotAvatarFailed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [draftsModalOpen, setDraftsModalOpen] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const { settings, isSoundEffectivelyOn, toggleMuteAll } = useGameSettings();
@@ -192,7 +213,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   const { evaluateQuests } = useQuests();
   const { recentRuns, templateEnabledMap } = useMiniGames();
   const missions = getMissions(sessions, wrongBank);
-  const { claimableCount } = React.useMemo(
+  const { claimableCount } = useMemo(
     () => evaluateQuests(sessions, wrongBank),
     [evaluateQuests, sessions, wrongBank],
   );
@@ -210,7 +231,45 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
     getTopicsBySubject,
   } = useSharedCurriculum();
 
-  const dailyStudyPlan = React.useMemo(() => {
+  const allExams = useMemo(
+    () => SUBJECTS.flatMap((s) => getExamsBySubject(s.id)),
+    [SUBJECTS, getExamsBySubject],
+  );
+
+  const topicMap = useMemo(() => new Map(ALL_TOPICS.map((t) => [t.id, t])), [ALL_TOPICS]);
+  const lessonMap = useMemo(() => new Map(ALL_LESSONS.map((l) => [l.id, l])), [ALL_LESSONS]);
+
+  const semesterLookup = useMemo(
+    () =>
+      buildSemesterLookupMaps({
+        exams: allExams,
+        topics: ALL_TOPICS,
+        lessons: ALL_LESSONS,
+      }),
+    [ALL_LESSONS, ALL_TOPICS, allExams],
+  );
+
+  const matchesSem = (sem?: SemesterId): boolean => {
+    if (selectedSemester === 'all') return true;
+    return (sem ?? 'hk1') === selectedSemester;
+  };
+
+  const resolveLessonSem = (lesson: LessonMeta): SemesterId => {
+    if (lesson.semester === 'hk1' || lesson.semester === 'hk2') return lesson.semester;
+    const topicSem = topicMap.get(lesson.topicId)?.semester;
+    if (topicSem === 'hk1' || topicSem === 'hk2') return topicSem;
+    return 'hk1';
+  };
+
+  const resolveQuestionSem = (q: Question): SemesterId => {
+    const lesson = q.lessonId ? lessonMap.get(q.lessonId) : undefined;
+    if (lesson) return resolveLessonSem(lesson);
+    const topic = q.topicId ? topicMap.get(q.topicId) : undefined;
+    if (topic?.semester === 'hk1' || topic?.semester === 'hk2') return topic.semester;
+    return 'hk1';
+  };
+
+  const dailyStudyPlan = useMemo(() => {
     const allowedSet = new Set(
       SUBJECTS.filter((s) => getKingdomAccess(s.id) === 'allowed').map((s) => s.id),
     );
@@ -220,10 +279,22 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
       subjects: SUBJECTS,
       topics: ALL_TOPICS,
       lessons: ALL_LESSONS,
+      exams: allExams,
       questionMap,
       allowedSubjectIds: allowedSet,
+      semester: selectedSemester,
     });
-  }, [ALL_LESSONS, ALL_TOPICS, SUBJECTS, getKingdomAccess, questionMap, sessions, wrongBank]);
+  }, [
+    ALL_LESSONS,
+    ALL_TOPICS,
+    SUBJECTS,
+    allExams,
+    getKingdomAccess,
+    questionMap,
+    selectedSemester,
+    sessions,
+    wrongBank,
+  ]);
 
   const questsAccess = getFeatureAccess('quests');
   const miniGamesAccess = getFeatureAccess('minigames');
@@ -240,9 +311,19 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
     onOpenProgress();
   };
 
-  const latestDraft = sessions.find((s) => s.status === 'in_progress');
-  const draftCount = sessions.filter((s) => s.status === 'in_progress').length;
-  const completedSessions = sessions.filter((s) => s.status === 'completed');
+  const draftSessions = useMemo(
+    () =>
+      sessions
+        .filter((s) => s.status === 'in_progress')
+        .slice()
+        .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso)),
+    [sessions],
+  );
+  const draftCount = draftSessions.length;
+  const completedSessions = useMemo(
+    () => sessions.filter((s) => s.status === 'completed'),
+    [sessions],
+  );
 
   const unlockedBadgesCount = Object.keys(gState.playerAchievements).length;
   const totalBadgesCount = achievementDefinitions.filter(
@@ -281,33 +362,66 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
     ? SUBJECTS.filter((s) => s.id !== 'toan_violympic')
     : SUBJECTS;
 
-  const coreStats = React.useMemo(() => {
+  const getSubjectFilteredCounts = (subjectId: SubjectId) => {
+    const exams = getExamsBySubject(subjectId).filter((e) => matchesSem(e.semester));
+    const topics = getTopicsBySubject(subjectId).filter((t) => matchesSem(t.semester));
+    const lessons = getLessonsBySubject(subjectId).filter((l) => matchesSem(resolveLessonSem(l)));
+    const questions = getQuestionsBySubject(subjectId).filter((q) =>
+      matchesSem(resolveQuestionSem(q)),
+    );
+    return {
+      examCount: exams.length,
+      topicCount: topics.length,
+      lessonCount: lessons.length,
+      questionCount: questions.length,
+    };
+  };
+
+  const allSubjectStats = useMemo(() => {
     let exams = 0;
     let topics = 0;
     let lessons = 0;
-    for (const s of coreSubjects) {
-      exams += getExamsBySubject(s.id).length;
-      topics += getTopicsBySubject(s.id).length;
-      lessons += getLessonsBySubject(s.id).length;
+    for (const s of SUBJECTS) {
+      const c = getSubjectFilteredCounts(s.id);
+      exams += c.examCount;
+      topics += c.topicCount;
+      lessons += c.lessonCount;
     }
     return { exams, topics, lessons };
-  }, [coreSubjects, getExamsBySubject, getLessonsBySubject, getTopicsBySubject]);
+  }, [SUBJECTS, getExamsBySubject, getLessonsBySubject, getQuestionsBySubject, getTopicsBySubject, selectedSemester, topicMap, lessonMap]);
 
-  const handleScrollToSubjects = () => {
-    audioManager.play('click');
-    const el = document.getElementById('zone-core-subjects');
-    if (el) {
-      el.scrollIntoView({ behavior: settings.reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  const pendingWrongBySubject = useMemo(() => {
+    if (selectedSemester === 'all') {
+      const map: Record<string, number> = {};
+      for (const [subjId, st] of Object.entries(wrongBankStats.bySubject)) {
+        map[subjId] = st.pending;
+      }
+      return map;
     }
-  };
+    const map: Record<string, number> = {};
+    for (const rec of Object.values(wrongBank)) {
+      if (rec.status !== 'needs_review') continue;
+      const liveQ = questionMap[rec.questionId];
+      if (!liveQ) continue;
+      if (resolveQuestionSem(liveQ) !== selectedSemester) continue;
+      map[liveQ.subjectId] = (map[liveQ.subjectId] ?? 0) + 1;
+    }
+    return map;
+  }, [lessonMap, questionMap, selectedSemester, topicMap, wrongBank, wrongBankStats.bySubject]);
 
   const getSubjectMastery = (subjectId: SubjectId) => {
-    const subjCompleted = completedSessions.filter((s) => s.subjectId === subjectId);
+    const subjCompleted = completedSessions.filter((s) => {
+      if (s.subjectId !== subjectId) return false;
+      if (selectedSemester === 'all') return true;
+      const resolved = resolveAttemptSemester(
+        { targetId: s.targetId, targetType: s.mode, title: s.targetTitle },
+        semesterLookup,
+      );
+      return resolved === selectedSemester;
+    });
     const uniqueTargets = new Set(subjCompleted.map((s) => s.targetId));
-    const totalTargets =
-      getExamsBySubject(subjectId).length +
-      getTopicsBySubject(subjectId).length +
-      getLessonsBySubject(subjectId).length;
+    const counts = getSubjectFilteredCounts(subjectId);
+    const totalTargets = counts.examCount + counts.topicCount + counts.lessonCount;
     const bestPercent =
       subjCompleted.length > 0
         ? Math.max(...subjCompleted.map((s) => s.accuracyPercent))
@@ -330,10 +444,8 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   ) => {
     const theme = getKingdomTheme(subject.id);
     const mastery = getSubjectMastery(subject.id);
-    const examCount = getExamsBySubject(subject.id).length;
-    const lessonCount = getLessonsBySubject(subject.id).length;
-    const questionCount = getQuestionsBySubject(subject.id).length;
-    const pendingWrong = wrongBankStats.bySubject[subject.id]?.pending ?? 0;
+    const { examCount, lessonCount, questionCount } = getSubjectFilteredCounts(subject.id);
+    const pendingWrong = pendingWrongBySubject[subject.id] ?? 0;
     const kingdomAccess = getKingdomAccess(subject.id);
     const isLocked = kingdomAccess === 'locked_member_only';
 
@@ -465,79 +577,80 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
     : 0;
 
   return (
-    <div className="space-y-7 animate-page-reveal">
-      {/* 1. Unified 2-Column Top Command Deck */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Left (7 cols): Cleaner 3D Archipelago Hero Banner with Lighter Scrim */}
-        <div className="lg:col-span-7 relative rounded-3xl overflow-hidden game-hero-frame bg-slate-900 flex flex-col justify-end min-h-[218px] sm:min-h-[238px]">
+    <div className="space-y-5 animate-page-reveal">
+      {/* 1. Compact 2-Column Top Command Deck (keeps first row of subjects visible above the fold) */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Left (7 cols): Crisp Archipelago Hero Banner with Single Focal Action */}
+        <div className="lg:col-span-7 relative rounded-3xl overflow-hidden game-hero-frame bg-slate-900 flex flex-col justify-end min-h-[164px] sm:min-h-[180px]">
           <img
             src={WORLD_MAP_BACKDROP_URL}
             alt="Bản đồ Vương Quốc Tri Thức — Đội Chiến Binh Chinh Phục Điểm 10"
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/88 via-slate-900/65 to-slate-900/18" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/68 to-slate-900/20" />
 
-          <div className="relative z-10 p-5 sm:p-6 space-y-2.5 max-w-xl">
+          <div className="relative z-10 p-4 sm:p-5 space-y-1.5 max-w-xl">
             <p className="text-xs font-extrabold tracking-wide text-amber-200 drop-shadow-xs">
               Vương Quốc Tri Thức Lớp 4 · Học vui mỗi ngày
             </p>
             <h1
-              className="font-display text-xl sm:text-[1.6rem] lg:text-[1.72rem] font-extrabold text-white leading-snug tracking-tight drop-shadow-xs"
+              className="font-display text-xl sm:text-2xl font-extrabold text-white leading-snug tracking-tight drop-shadow-xs"
               style={{ textWrap: 'balance' }}
             >
-              ĐỘI CHIẾN BINH – ĐẠI CHIẾN TRI THỨC, CHINH PHỤC ĐIỂM 10!
+              Đội Chiến Binh — Chinh phục điểm 10 mỗi ngày
             </h1>
-            <p className="text-sm sm:text-[15px] text-slate-100 leading-relaxed max-w-lg">
-              Chọn môn học yêu thích, hoàn thành nhiệm vụ và rèn luyện mỗi ngày để bứt phá điểm số.
+            <p className="text-sm text-slate-100 leading-relaxed max-w-lg">
+              Rèn luyện đều đặn 7 môn học, hoàn thành nhiệm vụ và nắm vững kiến thức HK1 &amp; HK2.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1.5">
-              {coreSubjects.length > 0 && (
-                <GameButton
-                  variant="primary"
-                  size="md"
-                  onClick={handleScrollToSubjects}
-                >
-                  <Compass className="w-5 h-5" />
-                  <span>Bắt đầu hành trình</span>
-                </GameButton>
-              )}
-
-              {questsAccess !== 'hidden' && (
-                <GameButton
-                  variant={questsAccess === 'allowed' && claimableCount > 0 ? 'amber' : 'secondary'}
-                  size="md"
-                  onClick={() => {
-                    if (questsAccess === 'locked_member_only') {
-                      onRequireMember?.('Trung tâm Nhiệm vụ');
-                      return;
-                    }
-                    onOpenQuests();
-                  }}
-                >
-                  {questsAccess === 'locked_member_only' ? (
-                    <Lock className="w-4 h-4 text-amber-600" />
-                  ) : (
-                    <Target
-                      className={`w-5 h-5 ${claimableCount > 0 ? 'text-slate-950' : 'text-sky-700'}`}
-                    />
-                  )}
-                  <span>
-                    {questsAccess === 'allowed' && claimableCount > 0
-                      ? `Nhận ${claimableCount} thưởng nhiệm vụ`
-                      : 'Trung tâm Nhiệm vụ'}
-                  </span>
-                </GameButton>
-              )}
-            </div>
+            {(questsAccess !== 'hidden' ||
+              (valleyAccess === 'allowed' && wrongBankStats.pendingCount > 0)) && (
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                {questsAccess !== 'hidden' ? (
+                  <GameButton
+                    variant={questsAccess === 'allowed' && claimableCount > 0 ? 'amber' : 'primary'}
+                    size="sm"
+                    onClick={() => {
+                      if (questsAccess === 'locked_member_only') {
+                        onRequireMember?.('Trung tâm Nhiệm vụ');
+                        return;
+                      }
+                      onOpenQuests();
+                    }}
+                  >
+                    {questsAccess === 'locked_member_only' ? (
+                      <Lock className="w-4 h-4 text-amber-200" />
+                    ) : (
+                      <Target
+                        className={`w-4 h-4 ${claimableCount > 0 ? 'text-slate-950' : 'text-white'}`}
+                      />
+                    )}
+                    <span>
+                      {questsAccess === 'allowed' && claimableCount > 0
+                        ? `Nhận ${claimableCount} thưởng nhiệm vụ`
+                        : 'Trung tâm Nhiệm vụ'}
+                    </span>
+                  </GameButton>
+                ) : (
+                  <GameButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => onOpenValley()}
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>Ôn {wrongBankStats.pendingCount} câu sai</span>
+                  </GameButton>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Right (5 cols): Streamlined Warrior Profile Card (Editable Name + Full-Width XP Bar) */}
-        <aside className="lg:col-span-5 game-surface rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 border-sky-200/90 bg-gradient-to-b from-sky-50/75 via-white to-white">
+        {/* Right (5 cols): Streamlined Warrior Profile Card (No duplicated draft banner) */}
+        <aside className="lg:col-span-5 game-surface rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 border-sky-200/90 bg-gradient-to-b from-sky-50/75 via-white to-white">
           {/* Layer 1: Avatar + Editable Student Name + Audio/Settings + Full-Width XP Bar */}
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <button
@@ -547,7 +660,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                     setSettingsOpen(true);
                   }}
                   title="Đổi nhân vật & Cài đặt game"
-                  className="relative w-13 h-13 rounded-2xl bg-sky-100 border-2 border-white ring-2 ring-sky-300/80 hover:ring-sky-500 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer shadow-sm transition-all"
+                  className="relative w-12 h-12 rounded-2xl bg-sky-100 border-2 border-white ring-2 ring-sky-300/80 hover:ring-sky-500 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer shadow-sm transition-all"
                 >
                   {!warriorAvatarFailed ? (
                     <img
@@ -566,7 +679,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                       accessorySlot={gState.profile.equippedAccessory}
                       petSlot={gState.profile.equippedPet}
                       animated={false}
-                      className="w-11 h-11"
+                      className="w-10 h-10"
                     />
                   )}
                   <span className="absolute bottom-0 inset-x-0 bg-slate-950/75 text-[10px] font-mono font-extrabold text-amber-200 text-center leading-4 tabular-nums">
@@ -669,7 +782,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
               </div>
             </div>
 
-            {/* Full-Width XP Progress Bar (Aligns flush left-to-right with card content) */}
+            {/* Full-Width XP Progress Bar */}
             <button
               type="button"
               onClick={handleOpenProgress}
@@ -685,7 +798,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                     : `Còn ${levelProgress.xpRemainingToNext.toLocaleString('vi-VN')} XP lên Cấp ${levelProgress.currentLevelDef.level + 1}`}
                 </span>
               </div>
-              <div className="h-2.5 rounded-full bg-sky-100 border border-sky-200 overflow-hidden">
+              <div className="h-2 rounded-full bg-sky-100 border border-sky-200 overflow-hidden">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-600 transition-all duration-500"
                   style={{
@@ -696,12 +809,12 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             </button>
           </div>
 
-          {/* Layer 2: Compact Achievement Summary (Unified Star Icon) */}
-          <div className="pt-2.5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold tabular-nums">
+          {/* Layer 2: Compact Achievement Summary */}
+          <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold tabular-nums">
             <button
               type="button"
               onClick={handleOpenProgress}
-              className="inline-flex items-center gap-1.5 text-amber-800 hover:text-amber-700 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-amber-800 hover:text-amber-700 cursor-pointer whitespace-nowrap"
             >
               <Star className="w-4 h-4 fill-amber-400 text-amber-500 shrink-0" />
               <span>{availableStars} Sao</span>
@@ -710,7 +823,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             <button
               type="button"
               onClick={handleOpenProgress}
-              className="inline-flex items-center gap-1.5 text-violet-900 hover:text-violet-700 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-violet-900 hover:text-violet-700 cursor-pointer whitespace-nowrap"
             >
               <Award className="w-4 h-4 text-violet-700 shrink-0" />
               <span>
@@ -721,182 +834,240 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             <button
               type="button"
               onClick={handleOpenProgress}
-              className="inline-flex items-center gap-1.5 text-sky-900 hover:text-sky-700 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-sky-900 hover:text-sky-700 cursor-pointer whitespace-nowrap"
             >
               <BookOpen className="w-4 h-4 text-sky-700 shrink-0" />
               <span>{completedSessions.length} bài xong</span>
             </button>
           </div>
 
-          {/* Layer 3: Warm Amber Resume Strip (Cohesive with Amber CTA & Roomier Title) */}
-          {latestDraft ? (() => {
-            const isMock = latestDraft.studyMode === 'mock_exam';
-            const remSecs =
-              isMock && latestDraft.timeLimitSeconds
-                ? Math.max(0, latestDraft.timeLimitSeconds - latestDraft.elapsedSeconds)
-                : null;
-            const remText =
-              remSecs !== null
-                ? ` · ${String(Math.floor(remSecs / 60)).padStart(2, '0')}:${String(remSecs % 60).padStart(2, '0')}`
-                : '';
-
-            return (
-              <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-amber-50/95 to-orange-50/85 px-3 py-2.5 flex items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <div className="w-9 h-9 rounded-xl bg-white border border-amber-200 overflow-hidden shrink-0 shadow-xs flex items-center justify-center">
-                    {!robotAvatarFailed ? (
-                      <img
-                        src={ROBOT_HELPER_AVATAR_URL}
-                        alt="Bài đang làm dở"
-                        referrerPolicy="no-referrer"
-                        onError={() => setRobotAvatarFailed(true)}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <CharacterAvatar
-                        character="robot_helper"
-                        mood="encouraging"
-                        size="xs"
-                        animated={false}
-                      />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] font-bold">
-                      <span className="text-amber-900">
-                        {isMock ? 'Thi thử dở' : 'Đang lưu dở'} · Câu {latestDraft.currentIndex + 1}/{latestDraft.questionIds.length}
-                        {remText}
-                      </span>
-                      {draftCount > 1 && (
-                        <button
-                          type="button"
-                          onClick={handleOpenProgress}
-                          className="text-amber-800 hover:text-amber-950 underline cursor-pointer"
-                        >
-                          +{draftCount - 1} khác
-                        </button>
-                      )}
-                    </div>
-                    <p
-                      className="font-display text-sm font-extrabold text-amber-950 truncate"
-                      title={latestDraft.targetTitle}
-                    >
-                      {latestDraft.targetTitle}
-                    </p>
-                  </div>
-                </div>
+          {/* Layer 3: Compact Daily Mission & Drafts Manager Link (Zero duplication with Daily Plan Card 02) */}
+          {(draftCount > 0 || (questsAccess !== 'hidden' && cleanDailyMissionLabel)) && (
+            <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+              {questsAccess !== 'hidden' && cleanDailyMissionLabel ? (
                 <button
                   type="button"
                   onClick={() => {
                     audioManager.play('click');
-                    onResumeSession(latestDraft);
+                    if (questsAccess === 'locked_member_only') {
+                      onRequireMember?.('Trung tâm Nhiệm vụ');
+                      return;
+                    }
+                    onOpenQuests();
                   }}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold game-btn-amber whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 font-bold text-slate-700 hover:text-sky-800 cursor-pointer text-left min-w-0 flex-1"
                 >
-                  <Play className="w-3.5 h-3.5" />
-                  <span>{isMock ? 'Thi tiếp' : 'Làm tiếp'}</span>
+                  {questsAccess === 'locked_member_only' ? (
+                    <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  ) : missions.daily.progressPercent >= 100 ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  ) : (
+                    <Target className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    <span className="text-emerald-800 font-extrabold">Nhiệm vụ:</span>{' '}
+                    {cleanDailyMissionLabel}
+                  </span>
+                  <span className="font-mono font-extrabold text-sky-800 shrink-0 tabular-nums">
+                    {missions.daily.progressPercent >= 100
+                      ? 'Xong'
+                      : `${missions.daily.progressPercent}%`}
+                  </span>
                 </button>
-              </div>
-            );
-          })() : (
-            (questsAccess !== 'hidden' || (valleyAccess !== 'hidden' && wrongBankStats.pendingCount > 0)) && (
-              <div className="pt-3 border-t border-slate-200/80 space-y-2">
-                {questsAccess !== 'hidden' && cleanDailyMissionLabel && (
-                  <div className="flex items-center justify-between gap-2 text-sm">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        audioManager.play('click');
-                        if (questsAccess === 'locked_member_only') {
-                          onRequireMember?.('Trung tâm Nhiệm vụ');
-                          return;
-                        }
-                        onOpenQuests();
-                      }}
-                      className="inline-flex items-center gap-1.5 font-bold text-slate-800 hover:text-sky-800 cursor-pointer text-left min-w-0"
-                    >
-                      {questsAccess === 'locked_member_only' ? (
-                        <Lock className="w-4 h-4 text-amber-600 shrink-0" />
-                      ) : (
-                        <Target className="w-4 h-4 text-emerald-700 shrink-0" />
-                      )}
-                      <span className="truncate">
-                        <span className="text-emerald-800 font-extrabold">Hôm nay:</span>{' '}
-                        {cleanDailyMissionLabel}
-                      </span>
-                    </button>
-                    <span
-                      className={`inline-flex items-center gap-1 font-extrabold whitespace-nowrap shrink-0 ${
-                        missions.daily.progressPercent >= 100
-                          ? 'text-emerald-800'
-                          : 'font-mono text-sky-800 tabular-nums'
-                      }`}
-                    >
-                      {missions.daily.progressPercent >= 100 ? (
-                        <>
-                          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                          <span>Xong</span>
-                        </>
-                      ) : (
-                        `${missions.daily.progressPercent}%`
-                      )}
-                    </span>
-                  </div>
-                )}
+              ) : (
+                <span aria-hidden="true" />
+              )}
 
-                {valleyAccess !== 'hidden' && wrongBankStats.pendingCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      audioManager.play('click');
-                      if (valleyAccess === 'locked_member_only') {
-                        onRequireMember?.('Thung lũng Rèn luyện');
-                        return;
-                      }
-                      onOpenValley();
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-rose-800 hover:text-rose-950 underline decoration-rose-300 underline-offset-2 cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                    <span>Có {wrongBankStats.pendingCount} câu sai đang chờ ôn lại</span>
-                  </button>
-                )}
-              </div>
-            )
+              {draftCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioManager.play('click');
+                    setDraftsModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 font-extrabold text-amber-800 hover:text-amber-950 underline decoration-amber-300 underline-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <FolderClock className="w-3.5 h-3.5 shrink-0" />
+                  <span>{draftCount} bài đang dở</span>
+                </button>
+              )}
+            </div>
           )}
         </aside>
       </section>
 
       <GameControlPanelDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
-      {/* 1.5 Smart Daily Self-Learning Plan (SRS + Draft/Weak Topic + Next Lesson) */}
+      {/* Compact Modal to Resume or Clean Up Saved Drafts */}
+      {draftsModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4"
+          onClick={() => setDraftsModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Danh sách bài đang lưu dở"
+            className="w-full max-w-xl rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-lg font-extrabold text-slate-900">
+                  Bài đang lưu dở ({draftCount})
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Chọn bài để làm tiếp hoặc xóa bớt các bài cũ không cần giữ nữa.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDraftsModalOpen(false)}
+                aria-label="Đóng danh sách bài đang dở"
+                className="w-9 h-9 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-2.5">
+              {draftSessions.length === 0 ? (
+                <p className="text-sm text-slate-600 text-center py-8">
+                  Hiện không còn bài nào đang lưu dở.
+                </p>
+              ) : (
+                draftSessions.map((draft) => {
+                  const subj = SUBJECTS.find((s) => s.id === draft.subjectId);
+                  const sem = resolveAttemptSemester(
+                    { targetId: draft.targetId, targetType: draft.mode, title: draft.targetTitle },
+                    semesterLookup,
+                  );
+                  const semShort = getSemesterShortLabel(sem);
+                  const totalQ = Math.max(1, draft.questionIds.length);
+                  const answeredQ = Object.keys(draft.answers ?? {}).length;
+                  return (
+                    <div
+                      key={draft.sessionId}
+                      className="rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-slate-500 truncate">
+                          {subj?.name ?? draft.subjectId}
+                          {semShort ? ` · ${semShort}` : ''}
+                          {' · '}
+                          Đã làm {answeredQ}/{totalQ} câu
+                        </p>
+                        <p
+                          className="font-display text-sm font-extrabold text-slate-900 truncate mt-0.5"
+                          title={draft.targetTitle}
+                        >
+                          {draft.targetTitle}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            audioManager.play('click');
+                            setDraftsModalOpen(false);
+                            onResumeSession(draft);
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                        >
+                          <Play className="w-3.5 h-3.5" />
+                          <span>{draft.studyMode === 'mock_exam' ? 'Thi tiếp' : 'Làm tiếp'}</span>
+                        </button>
+                        {onDeleteDraft && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              audioManager.play('click');
+                              onDeleteDraft(draft.sessionId);
+                            }}
+                            title="Xóa bài lưu dở này"
+                            aria-label={`Xóa bài lưu dở ${draft.targetTitle}`}
+                            className="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-slate-500 hover:text-rose-700 flex items-center justify-center cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 1.5 Smart Daily Self-Learning Plan (Synced with HK1 / HK2) */}
       {onStartPractice && dailyStudyPlan.tasks.length > 0 && (
         <DailySmartPlanCard
           plan={dailyStudyPlan}
+          selectedSemester={selectedSemester}
           onResumeSession={onResumeSession}
           onStartPractice={onStartPractice}
           onOpenValley={() => onOpenValley()}
         />
       )}
 
-      {/* 2. Core Knowledge Kingdoms (Hidden kingdoms are omitted automatically) */}
+      {/* 2. Core Knowledge Kingdoms with Synchronized HK1 / HK2 Switcher */}
       {coreSubjects.length > 0 && (
         <section id="zone-core-subjects" className="space-y-4 scroll-mt-24">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div className="flex items-center gap-3">
-              <KnowledgeCrystalSvg color="sky" className="w-8 h-8 shrink-0 hidden sm:block" />
-              <div>
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <KnowledgeCrystalSvg color="sky" className="w-8 h-8 shrink-0 hidden sm:block mt-1" />
+              <div className="min-w-0">
                 <p className="text-xs sm:text-sm font-bold text-sky-800">
-                  Vương quốc Kiến thức Lớp 4
+                  Vương Quốc Tri Thức Lớp 4
                 </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950 leading-tight">
                   Chọn môn học để bắt đầu ôn luyện
                 </h2>
+                <p className="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums mt-1">
+                  {coreSubjects.length} môn học chính
+                  {arenaSubject ? ' + 1 Đấu trường Violympic' : ''} · {allSubjectStats.exams} bộ đề ·{' '}
+                  {allSubjectStats.topics} chuyên đề · {allSubjectStats.lessons} bài học
+                </p>
               </div>
             </div>
-            <p className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
-              {coreSubjects.length} môn học chính · {coreStats.exams} bộ đề · {coreStats.topics} chuyên đề · {coreStats.lessons} bài học
-            </p>
+
+            {onChangeSemester && (
+              <div
+                role="group"
+                aria-label="Lọc chương trình theo học kỳ"
+                className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200/90 shadow-xs self-start lg:self-end shrink-0"
+              >
+                {(
+                  [
+                    { id: 'all', label: 'Cả năm' },
+                    { id: 'hk1', label: 'Học kỳ 1' },
+                    { id: 'hk2', label: 'Học kỳ 2' },
+                  ] as const
+                ).map((item) => {
+                  const active = selectedSemester === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        audioManager.play('click');
+                        onChangeSemester(item.id);
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        active
+                          ? 'bg-sky-600 text-white shadow-xs'
+                          : 'text-slate-700 hover:text-sky-800 hover:bg-sky-50'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
