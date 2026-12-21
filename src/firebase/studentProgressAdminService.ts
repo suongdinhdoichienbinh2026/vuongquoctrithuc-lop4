@@ -98,8 +98,86 @@ const inFlightByUid = new Map<string, Promise<AdminStudentProgressSnapshot>>();
 
 function tsToIso(val: unknown): string {
   if (val instanceof Timestamp) return val.toDate().toISOString();
+  if (
+    val &&
+    typeof val === 'object' &&
+    'toDate' in val &&
+    typeof (val as { toDate: () => Date }).toDate === 'function'
+  ) {
+    return (val as { toDate: () => Date }).toDate().toISOString();
+  }
   if (typeof val === 'string' && val.length > 0) return val;
   return new Date().toISOString();
+}
+
+/**
+ * Formats a Firestore studentAnswers.answerPayload (native Map or legacy string)
+ * into clean human-readable Vietnamese text for Admin inspection & reports.
+ */
+export function formatAnswerPayloadForDisplay(raw: unknown): string {
+  if (typeof raw === 'string') return raw.trim();
+  if (!raw || typeof raw !== 'object') return '';
+
+  const obj = raw as Record<string, unknown>;
+  const kind = typeof obj.kind === 'string' ? obj.kind : '';
+
+  if (kind === 'essay') {
+    const text = typeof obj.text === 'string' ? obj.text.trim() : '';
+    return text || '(Chưa nhập nội dung bài tự luận)';
+  }
+
+  if (kind === 'word_problem') {
+    const parts: string[] = [];
+    if (Array.isArray(obj.steps)) {
+      obj.steps.forEach((step, idx) => {
+        if (!step || typeof step !== 'object') return;
+        const s = step as Record<string, unknown>;
+        const stmt = typeof s.statement === 'string' ? s.statement.trim() : '';
+        const expr = typeof s.expression === 'string' ? s.expression.trim() : '';
+        const res = typeof s.result === 'string' ? s.result.trim() : '';
+        const line = [stmt, expr ? `${expr}${res ? ` = ${res}` : ''}` : res]
+          .filter(Boolean)
+          .join(': ');
+        if (line) parts.push(`Bước ${idx + 1}: ${line}`);
+      });
+    }
+    const finalText =
+      typeof obj.finalAnswerText === 'string' ? obj.finalAnswerText.trim() : '';
+    if (finalText) parts.push(`Đáp số: ${finalText}`);
+    return parts.join('\n') || '(Chưa nhập lời giải)';
+  }
+
+  if (kind === 'convenient_calc') {
+    const parts: string[] = [];
+    if (Array.isArray(obj.steps)) {
+      const cleanSteps = obj.steps
+        .map((s) => (typeof s === 'string' ? s.trim() : ''))
+        .filter(Boolean);
+      if (cleanSteps.length > 0) parts.push(cleanSteps.join(' = '));
+    }
+    const finalVal =
+      typeof obj.finalValue === 'string' ? obj.finalValue.trim() : '';
+    if (finalVal) parts.push(`Kết quả: ${finalVal}`);
+    return parts.join(' | ') || '(Chưa nhập bước tính)';
+  }
+
+  if (typeof obj.text === 'string' && obj.text.trim()) return obj.text.trim();
+  if (typeof obj.value === 'string' && obj.value.trim()) return obj.value.trim();
+
+  try {
+    return JSON.stringify(obj);
+  } catch {
+    return '';
+  }
+}
+
+export function resolveAnswerQuestionType(rawPayload: unknown, fallbackType?: unknown): string {
+  if (typeof fallbackType === 'string' && fallbackType.trim()) return fallbackType.trim();
+  if (rawPayload && typeof rawPayload === 'object' && 'kind' in rawPayload) {
+    const kind = (rawPayload as { kind?: unknown }).kind;
+    if (typeof kind === 'string' && kind.trim()) return kind.trim();
+  }
+  return 'essay';
 }
 
 export function clearAdminStudentProgressCache(uid?: string): void {
@@ -111,9 +189,12 @@ export function clearAdminStudentProgressCache(uid?: string): void {
 }
 
 /**
- * Quota-optimal, on-demand single-student progress loader for Admin.
+ * Quota-optimal, resilient on-demand single-student progress loader for Admin.
  * - Zero reads when browsing the student roster.
- * - Runs 1 doc get + 4 tiny bounded queries ONLY when Admin opens a student's detail modal.
+ * - Reads both top-level shared collections (playerProfiles, studentProgress, studentAttempts,
+ *   studentAnswers, miniGameRuns) AND private learner records (users/{uid}, users/{uid}/progress,
+ *   users/{uid}/mastery) via Promise.allSettled so in-progress drafts and legacy/fallback records
+ *   are ALWAYS visible and deduplicated cleanly.
  * - Cached in memory for 5 minutes per student UID (reopening within 5 min = 0 reads).
  */
 export async function fetchStudentProgressSnapshotForAdmin(
@@ -140,49 +221,91 @@ export async function fetchStudentProgressSnapshotForAdmin(
   }
 
   const promise = (async (): Promise<AdminStudentProgressSnapshot> => {
-    const [profileSnap, progressSnap, attemptsSnap, answersSnap, miniGamesSnap] =
-      await Promise.all([
-        getDoc(doc(db, 'playerProfiles', trimmedUid)),
-        getDocs(
-          query(
-            collection(db, 'studentProgress'),
-            where('userId', '==', trimmedUid),
-            limit(15),
-          ),
+    const [
+      profileRes,
+      progressRes,
+      attemptsRes,
+      answersRes,
+      miniGamesRes,
+      userDocRes,
+      userProgressRes,
+      userMasteryRes,
+    ] = await Promise.allSettled([
+      getDoc(doc(db, 'playerProfiles', trimmedUid)),
+      getDocs(
+        query(
+          collection(db, 'studentProgress'),
+          where('userId', '==', trimmedUid),
+          limit(15),
         ),
-        getDocs(
-          query(
-            collection(db, 'studentAttempts'),
-            where('userId', '==', trimmedUid),
-            limit(30),
-          ),
+      ),
+      getDocs(
+        query(
+          collection(db, 'studentAttempts'),
+          where('userId', '==', trimmedUid),
+          limit(30),
         ),
-        getDocs(
-          query(
-            collection(db, 'studentAnswers'),
-            where('userId', '==', trimmedUid),
-            limit(20),
-          ),
+      ),
+      getDocs(
+        query(
+          collection(db, 'studentAnswers'),
+          where('userId', '==', trimmedUid),
+          limit(20),
         ),
-        getDocs(
-          query(
-            collection(db, 'miniGameRuns'),
-            where('userId', '==', trimmedUid),
-            limit(15),
-          ),
+      ),
+      getDocs(
+        query(
+          collection(db, 'miniGameRuns'),
+          where('userId', '==', trimmedUid),
+          limit(15),
         ),
-      ]);
+      ),
+      getDoc(doc(db, 'users', trimmedUid)),
+      getDocs(query(collection(db, 'users', trimmedUid, 'progress'), limit(30))),
+      getDocs(query(collection(db, 'users', trimmedUid, 'mastery'), limit(15))),
+    ]);
+
+    const allFailed = [
+      profileRes,
+      progressRes,
+      attemptsRes,
+      answersRes,
+      miniGamesRes,
+      userDocRes,
+      userProgressRes,
+      userMasteryRes,
+    ].every((r) => r.status === 'rejected');
+
+    if (allFailed) {
+      const firstErr =
+        profileRes.status === 'rejected' ? profileRes.reason : new Error('Firestore read failed');
+      throw firstErr instanceof Error ? firstErr : new Error(String(firstErr));
+    }
+
+    const profileSnap = profileRes.status === 'fulfilled' ? profileRes.value : null;
+    const progressSnap = progressRes.status === 'fulfilled' ? progressRes.value : null;
+    const attemptsSnap = attemptsRes.status === 'fulfilled' ? attemptsRes.value : null;
+    const answersSnap = answersRes.status === 'fulfilled' ? answersRes.value : null;
+    const miniGamesSnap = miniGamesRes.status === 'fulfilled' ? miniGamesRes.value : null;
+    const userDocSnap = userDocRes.status === 'fulfilled' ? userDocRes.value : null;
+    const userProgressSnap =
+      userProgressRes.status === 'fulfilled' ? userProgressRes.value : null;
+    const userMasterySnap =
+      userMasteryRes.status === 'fulfilled' ? userMasteryRes.value : null;
 
     const totalReads =
-      1 +
-      Math.max(1, progressSnap.size) +
-      Math.max(1, attemptsSnap.size) +
-      Math.max(1, answersSnap.size) +
-      Math.max(1, miniGamesSnap.size);
+      2 +
+      Math.max(1, progressSnap?.size ?? 0) +
+      Math.max(1, attemptsSnap?.size ?? 0) +
+      Math.max(1, answersSnap?.size ?? 0) +
+      Math.max(1, miniGamesSnap?.size ?? 0) +
+      Math.max(1, userProgressSnap?.size ?? 0) +
+      Math.max(1, userMasterySnap?.size ?? 0);
     trackFirestoreRead('admin', totalReads);
 
+    // 1. Profile (primary: playerProfiles/{uid}; fallback: users/{uid})
     let profile: AdminStudentProfileSnapshot | null = null;
-    if (profileSnap.exists()) {
+    if (profileSnap && profileSnap.exists()) {
       const d = profileSnap.data();
       profile = {
         userId: trimmedUid,
@@ -202,42 +325,124 @@ export async function fetchStudentProgressSnapshotForAdmin(
       };
     }
 
-    const subjectProgress: AdminStudentSubjectProgressItem[] = progressSnap.docs
-      .map((d) => {
+    if (userDocSnap && userDocSnap.exists()) {
+      const ud = userDocSnap.data();
+      const userXp = Number(ud.totalXp ?? 0);
+      const userCompleted = Number(ud.completedSessions ?? 0);
+      if (profile) {
+        if (userXp > profile.totalXp) {
+          profile = { ...profile, totalXp: userXp };
+        }
+      } else if (userXp > 0 || userCompleted > 0) {
+        profile = {
+          userId: trimmedUid,
+          displayName: typeof ud.displayName === 'string' ? ud.displayName : '',
+          totalXp: userXp,
+          totalStarsEarned: 0,
+          starsSpent: 0,
+          currentLevel: Math.max(1, Math.min(20, Math.floor(userXp / 250) + 1)),
+          unlockedAchievementCount: 0,
+          mathLabInteractions: 0,
+          simulationInteractions: 0,
+          activeStudyDates: ud.updatedAt ? [tsToIso(ud.updatedAt).slice(0, 10)] : [],
+          retriedWrongCount: 0,
+          updatedAtIso: tsToIso(ud.updatedAt ?? ud.createdAt),
+        };
+      }
+    }
+
+    // 2. Subject Progress (merge studentProgress + users/{uid}/mastery by subjectId)
+    const subjectProgressMap = new Map<string, AdminStudentSubjectProgressItem>();
+
+    if (progressSnap) {
+      for (const d of progressSnap.docs) {
         const data = d.data();
-        return {
+        const subjectId = String(data.subjectId ?? 'toan');
+        const completedTargetIds = Array.isArray(data.completedTargetIds)
+          ? data.completedTargetIds.filter((x: unknown): x is string => typeof x === 'string')
+          : [];
+        subjectProgressMap.set(subjectId, {
           id: d.id,
           userId: String(data.userId ?? trimmedUid),
-          subjectId: String(data.subjectId ?? 'toan'),
-          completedTargetIds: Array.isArray(data.completedTargetIds)
-            ? data.completedTargetIds.filter((x: unknown): x is string => typeof x === 'string')
-            : [],
+          subjectId,
+          completedTargetIds,
           bestPercent: Number(data.bestPercent ?? 0),
           totalAttempts: Number(data.totalAttempts ?? 0),
           updatedAtIso: tsToIso(data.updatedAt),
-        };
-      })
-      .sort((a, b) => b.totalAttempts - a.totalAttempts);
+        });
+      }
+    }
 
-    const attempts: AdminStudentAttemptItem[] = attemptsSnap.docs
-      .map((d): AdminStudentAttemptItem => {
+    if (userMasterySnap) {
+      for (const d of userMasterySnap.docs) {
+        const data = d.data();
+        const subjectId = String(data.subjectId ?? d.id ?? 'toan');
+        const masteryCompleted = Array.isArray(data.completedIds)
+          ? data.completedIds.filter((x: unknown): x is string => typeof x === 'string')
+          : [];
+        const masteryBest = Number(data.bestPercent ?? 0);
+        const masteryAttempts = Number(data.totalAttempts ?? 0);
+        const masteryUpdated = tsToIso(data.updatedAt);
+
+        const existing = subjectProgressMap.get(subjectId);
+        if (!existing) {
+          subjectProgressMap.set(subjectId, {
+            id: `${trimmedUid}_${subjectId}`,
+            userId: trimmedUid,
+            subjectId,
+            completedTargetIds: masteryCompleted,
+            bestPercent: masteryBest,
+            totalAttempts: masteryAttempts,
+            updatedAtIso: masteryUpdated,
+          });
+        } else {
+          subjectProgressMap.set(subjectId, {
+            ...existing,
+            completedTargetIds: Array.from(
+              new Set([...existing.completedTargetIds, ...masteryCompleted]),
+            ),
+            bestPercent: Math.max(existing.bestPercent, masteryBest),
+            totalAttempts: Math.max(existing.totalAttempts, masteryAttempts),
+            updatedAtIso:
+              masteryUpdated > existing.updatedAtIso
+                ? masteryUpdated
+                : existing.updatedAtIso,
+          });
+        }
+      }
+    }
+
+    const subjectProgress = Array.from(subjectProgressMap.values()).sort(
+      (a, b) => b.totalAttempts - a.totalAttempts,
+    );
+
+    // 3. Attempts (merge studentAttempts + users/{uid}/progress deduplicated by session/attempt ID)
+    const attemptsMap = new Map<string, AdminStudentAttemptItem>();
+
+    if (attemptsSnap) {
+      for (const d of attemptsSnap.docs) {
         const data = d.data();
         const studyMode: 'practice' | 'mock_exam' =
           data.studyMode === 'mock_exam' ? 'mock_exam' : 'practice';
+        const rawMode = data.mode ?? data.targetType;
         const targetType: 'exam' | 'topic' | 'lesson' =
-          data.targetType === 'topic' || data.targetType === 'lesson'
-            ? data.targetType
+          rawMode === 'topic' || rawMode === 'lesson' || rawMode === 'exam'
+            ? rawMode
             : 'exam';
         const status: 'in_progress' | 'completed' =
           data.status === 'completed' ? 'completed' : 'in_progress';
-        return {
+        const resolvedTitle =
+          (typeof data.targetTitle === 'string' && data.targetTitle.trim()) ||
+          (typeof data.title === 'string' && data.title.trim()) ||
+          'Bài làm';
+        attemptsMap.set(d.id, {
           id: d.id,
           userId: String(data.userId ?? trimmedUid),
           subjectId: String(data.subjectId ?? 'toan'),
           studyMode,
           targetType,
           targetId: String(data.targetId ?? ''),
-          title: String(data.title ?? 'Bài làm'),
+          title: resolvedTitle,
           questionIds: Array.isArray(data.questionIds)
             ? data.questionIds.filter((x: unknown): x is string => typeof x === 'string')
             : [],
@@ -250,11 +455,73 @@ export async function fetchStudentProgressSnapshotForAdmin(
           elapsedSeconds: Number(data.elapsedSeconds ?? 0),
           status,
           updatedAtIso: tsToIso(data.updatedAt ?? data.createdAt),
-        };
-      })
-      .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+        });
+      }
+    }
 
-    const answers: AdminStudentAnswerItem[] = answersSnap.docs
+    if (userProgressSnap) {
+      for (const d of userProgressSnap.docs) {
+        const data = d.data();
+        const sessionId = String(data.sessionId ?? d.id);
+        const existing = attemptsMap.get(sessionId);
+        const rawMode = data.mode;
+        const targetType: 'exam' | 'topic' | 'lesson' =
+          rawMode === 'topic' || rawMode === 'lesson' || rawMode === 'exam'
+            ? rawMode
+            : 'lesson';
+        const status: 'in_progress' | 'completed' =
+          data.status === 'completed' ? 'completed' : 'in_progress';
+        const updatedAtIso = tsToIso(data.updatedAt ?? data.createdAt);
+        const wrongQuestionIds = Array.isArray(data.wrongQuestionIds)
+          ? data.wrongQuestionIds.filter((x: unknown): x is string => typeof x === 'string')
+          : [];
+        const answerKeys =
+          data.answersMap && typeof data.answersMap === 'object'
+            ? Object.keys(data.answersMap as Record<string, unknown>)
+            : [];
+        const questionIds = Array.from(new Set([...answerKeys, ...wrongQuestionIds]));
+
+        const fromUserProgress: AdminStudentAttemptItem = {
+          id: sessionId,
+          userId: String(data.userId ?? trimmedUid),
+          subjectId: String(data.subjectId ?? 'toan'),
+          studyMode: 'practice',
+          targetType,
+          targetId: String(data.targetId ?? ''),
+          title:
+            (typeof data.targetTitle === 'string' && data.targetTitle.trim()) || 'Bài làm',
+          questionIds,
+          wrongQuestionIds,
+          score: Number(data.score ?? 0),
+          maxScore: Number(data.maxScore ?? 0),
+          accuracyPercent: Number(data.accuracyPercent ?? 0),
+          elapsedSeconds: Number(data.elapsedSeconds ?? 0),
+          status,
+          updatedAtIso,
+        };
+
+        if (!existing) {
+          attemptsMap.set(sessionId, fromUserProgress);
+        } else if (existing.status !== 'completed' && fromUserProgress.status === 'completed') {
+          attemptsMap.set(sessionId, {
+            ...existing,
+            ...fromUserProgress,
+            studyMode: existing.studyMode,
+            questionIds:
+              existing.questionIds.length >= fromUserProgress.questionIds.length
+                ? existing.questionIds
+                : fromUserProgress.questionIds,
+          });
+        }
+      }
+    }
+
+    const attempts = Array.from(attemptsMap.values()).sort((a, b) =>
+      b.updatedAtIso.localeCompare(a.updatedAtIso),
+    );
+
+    // 4. Answers (fix answerPayload Map formatting & maxPoints field name)
+    const answers: AdminStudentAnswerItem[] = (answersSnap?.docs ?? [])
       .map((d): AdminStudentAnswerItem => {
         const data = d.data();
         const status: 'submitted' | 'auto_graded' | 'teacher_graded' =
@@ -269,10 +536,10 @@ export async function fetchStudentProgressSnapshotForAdmin(
           userId: String(data.userId ?? trimmedUid),
           subjectId: String(data.subjectId ?? 'toan'),
           questionId: String(data.questionId ?? ''),
-          questionType: String(data.questionType ?? 'essay'),
-          answerPayload: String(data.answerPayload ?? ''),
+          questionType: resolveAnswerQuestionType(data.answerPayload, data.questionType),
+          answerPayload: formatAnswerPayloadForDisplay(data.answerPayload),
           autoScore: Number(data.autoScore ?? 0),
-          maxScore: Number(data.maxScore ?? 1),
+          maxScore: Number(data.maxPoints ?? data.maxScore ?? 1),
           teacherEarnedPoints:
             typeof data.teacherEarnedPoints === 'number' ? data.teacherEarnedPoints : undefined,
           teacherFeedback:
@@ -284,7 +551,8 @@ export async function fetchStudentProgressSnapshotForAdmin(
       })
       .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
 
-    const miniGameRuns: MiniGameRunRecord[] = miniGamesSnap.docs
+    // 5. Mini Game Runs
+    const miniGameRuns: MiniGameRunRecord[] = (miniGamesSnap?.docs ?? [])
       .map((d) => {
         const data = d.data();
         return {
@@ -309,6 +577,19 @@ export async function fetchStudentProgressSnapshotForAdmin(
         };
       })
       .sort((a, b) => b.completedAtIso.localeCompare(a.completedAtIso));
+
+    // Backfill study dates on profile from attempts / miniGameRuns if activeStudyDates was empty
+    if (profile && profile.activeStudyDates.length === 0) {
+      const derivedDates = Array.from(
+        new Set([
+          ...attempts.map((a) => a.updatedAtIso.slice(0, 10)),
+          ...miniGameRuns.map((m) => m.completedAtIso.slice(0, 10)),
+        ]),
+      ).sort();
+      if (derivedDates.length > 0) {
+        profile = { ...profile, activeStudyDates: derivedDates };
+      }
+    }
 
     const snapshot: AdminStudentProgressSnapshot = {
       uid: trimmedUid,

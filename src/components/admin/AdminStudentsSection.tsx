@@ -51,6 +51,7 @@ import {
 } from '../../firebase/sharedDbService';
 import {
   adminBulkDisableAllStudentAi,
+  adminBulkUpgradeMaxDevices,
   adminBulkUpsertWhitelist,
   adminDeleteStudentEnrollment,
   adminDeleteWhitelistEntry,
@@ -156,6 +157,7 @@ export const AdminStudentsSection: React.FC = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [isTogglingGlobalAi, setIsTogglingGlobalAi] = useState(false);
   const [isDisablingAllAi, setIsDisablingAllAi] = useState(false);
+  const [isUpgradingMaxDevices, setIsUpgradingMaxDevices] = useState(false);
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
   const [bannerMsg, setBannerMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [deviceScreenPreview, setDeviceScreenPreview] = useState<
@@ -175,7 +177,7 @@ export const AdminStudentsSection: React.FC = () => {
   const [wlName, setWlName] = useState('');
   const [wlClass, setWlClass] = useState('');
   const [wlPhone, setWlPhone] = useState('');
-  const [wlMaxDevices, setWlMaxDevices] = useState<number>(2);
+  const [wlMaxDevices, setWlMaxDevices] = useState<number>(3);
   const [wlSingleSession, setWlSingleSession] = useState<boolean>(true);
   const [wlAiTutorEnabled, setWlAiTutorEnabled] = useState<boolean>(false);
   const [wlRegisteredDate, setWlRegisteredDate] = useState(() => toVietnamDateInput());
@@ -187,7 +189,7 @@ export const AdminStudentsSection: React.FC = () => {
 
   // Bulk paste whitelist form (auto-computes 1-year validity from registration date)
   const [bulkText, setBulkText] = useState('');
-  const [bulkMaxDevices, setBulkMaxDevices] = useState<number>(2);
+  const [bulkMaxDevices, setBulkMaxDevices] = useState<number>(3);
   const [bulkRegisteredDate, setBulkRegisteredDate] = useState(() => toVietnamDateInput());
   const [bulkExpires, setBulkExpires] = useState(() =>
     computeOneYearExpiryDate(toVietnamDateInput()),
@@ -361,12 +363,14 @@ export const AdminStudentsSection: React.FC = () => {
     let notLoggedIn = 0;
     let blocked = 0;
     let aiEnabled = 0;
+    let underThreeDevices = 0;
     for (const item of unifiedStudents) {
       if (item.bucket === 'pending') pending += 1;
       else if (item.bucket === 'approved_active') loggedInApproved += 1;
       else if (item.bucket === 'preapproved_unactivated') notLoggedIn += 1;
       else blocked += 1;
       if (item.aiTutorEnabled) aiEnabled += 1;
+      if (item.maxDevices < 3) underThreeDevices += 1;
     }
     const activeWhitelist = whitelist.filter((w) => w.active).length;
     return {
@@ -377,6 +381,7 @@ export const AdminStudentsSection: React.FC = () => {
       notLoggedIn,
       blocked,
       aiEnabled,
+      underThreeDevices,
       activeWhitelist,
     };
   }, [unifiedStudents, whitelist]);
@@ -609,7 +614,7 @@ export const AdminStudentsSection: React.FC = () => {
       const revokedCount = await adminBulkDisableAllStudentAi(enrollments, whitelist);
       setBannerMsg({
         type: 'ok',
-        text: `Đã tắt quyền Gia sư AI cho toàn bộ ${revokedCount} hồ sơ học sinh đang được cấp quyền.`,
+        text: `Đã tắt quyền Gia sư AI cho toàn bộ ${revokedCount} học sinh đang được cấp quyền.`,
       });
     } catch (err) {
       setBannerMsg({
@@ -618,6 +623,26 @@ export const AdminStudentsSection: React.FC = () => {
       });
     } finally {
       setIsDisablingAllAi(false);
+    }
+  };
+
+  const handleBulkUpgradeToThreeDevices = async () => {
+    if (isUpgradingMaxDevices || stats.underThreeDevices === 0) return;
+    setIsUpgradingMaxDevices(true);
+    setBannerMsg(null);
+    try {
+      const updatedCount = await adminBulkUpgradeMaxDevices(enrollments, whitelist, 3);
+      setBannerMsg({
+        type: 'ok',
+        text: `Đã nâng giới hạn lên 3 thiết bị cho ${updatedCount} học sinh. Cô vẫn có thể chỉnh riêng 1, 2 hoặc 3 máy trên từng thẻ học sinh.`,
+      });
+    } catch (err) {
+      setBannerMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Không thể nâng giới hạn thiết bị hàng loạt.',
+      });
+    } finally {
+      setIsUpgradingMaxDevices(false);
     }
   };
 
@@ -1041,7 +1066,7 @@ export const AdminStudentsSection: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Cloud Read Error Diagnostic Banner (Prevents false "0 students" alarm) */}
       {cloudLoadError && (
         <div
@@ -1092,30 +1117,30 @@ export const AdminStudentsSection: React.FC = () => {
         </div>
       )}
 
-      {/* KPI Summary Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {/* Tier 1: Compact 4-Card KPI Summary Row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <button
           type="button"
           onClick={() => {
             setSubTab('enrollments');
             setStatusFilter('pending');
           }}
-          className={`text-left rounded-2xl border p-4 transition-colors cursor-pointer ${
+          className={`text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
             stats.pending > 0
               ? 'bg-amber-50 border-amber-300 hover:bg-amber-100/70'
               : 'bg-white border-slate-200 hover:bg-slate-50'
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wide text-amber-800">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-amber-800">
               Chờ duyệt
             </span>
-            <Clock className="w-4 h-4 text-amber-700" />
+            <Clock className="w-4 h-4 text-amber-700 shrink-0" />
           </div>
-          <p className="mt-1.5 font-display text-2xl font-extrabold text-slate-950">
+          <p className="mt-1 font-display text-2xl font-extrabold text-slate-950 tabular-nums leading-tight">
             {stats.pending}
           </p>
-          <p className="text-xs text-slate-600 mt-0.5">Học sinh tự đăng ký chờ duyệt</p>
+          <p className="text-xs text-slate-600 mt-0.5 truncate">Tự đăng ký chờ duyệt</p>
         </button>
 
         <button
@@ -1124,38 +1149,38 @@ export const AdminStudentsSection: React.FC = () => {
             setSubTab('enrollments');
             setStatusFilter('approved');
           }}
-          className="text-left rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 p-4 transition-colors cursor-pointer"
+          className="text-left rounded-xl bg-white border border-slate-200 hover:bg-slate-50 p-3.5 transition-colors cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wide text-emerald-700">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">
               Đang học / Đã duyệt
             </span>
-            <UserCheck className="w-4 h-4 text-emerald-600" />
+            <UserCheck className="w-4 h-4 text-emerald-600 shrink-0" />
           </div>
-          <p className="mt-1.5 font-display text-2xl font-extrabold text-slate-950">
+          <p className="mt-1 font-display text-2xl font-extrabold text-slate-950 tabular-nums leading-tight">
             {stats.approved}
           </p>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className="text-xs text-slate-600 mt-0.5 truncate tabular-nums">
             {stats.loggedInApproved} đã vào học
-            {stats.notLoggedIn > 0 ? ` · ${stats.notLoggedIn} chưa đăng nhập` : ''}
+            {stats.notLoggedIn > 0 ? ` · ${stats.notLoggedIn} chưa vào` : ''}
           </p>
         </button>
 
         <button
           type="button"
           onClick={() => setSubTab('whitelist')}
-          className="text-left rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 p-4 transition-colors cursor-pointer"
+          className="text-left rounded-xl bg-white border border-slate-200 hover:bg-slate-50 p-3.5 transition-colors cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wide text-sky-700">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-sky-700">
               Gmail duyệt sẵn
             </span>
-            <MailPlus className="w-4 h-4 text-sky-600" />
+            <MailPlus className="w-4 h-4 text-sky-600 shrink-0" />
           </div>
-          <p className="mt-1.5 font-display text-2xl font-extrabold text-slate-950">
+          <p className="mt-1 font-display text-2xl font-extrabold text-slate-950 tabular-nums leading-tight">
             {stats.activeWhitelist}
           </p>
-          <p className="text-xs text-slate-600 mt-0.5">Thêm tay / Nhập Excel tự mở khóa</p>
+          <p className="text-xs text-slate-600 mt-0.5 truncate">Thêm tay / Nhập Excel</p>
         </button>
 
         <button
@@ -1164,145 +1189,156 @@ export const AdminStudentsSection: React.FC = () => {
             setSubTab('enrollments');
             setStatusFilter('blocked');
           }}
-          className="text-left rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 p-4 transition-colors cursor-pointer"
+          className="text-left rounded-xl bg-white border border-slate-200 hover:bg-slate-50 p-3.5 transition-colors cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wide text-rose-700">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-rose-700">
               Hết hạn / Khóa
             </span>
-            <Lock className="w-4 h-4 text-rose-600" />
+            <Lock className="w-4 h-4 text-rose-600 shrink-0" />
           </div>
-          <p className="mt-1.5 font-display text-2xl font-extrabold text-slate-950">
+          <p className="mt-1 font-display text-2xl font-extrabold text-slate-950 tabular-nums leading-tight">
             {stats.blocked}
           </p>
-          <p className="text-xs text-slate-600 mt-0.5">Tạm khóa, từ chối hoặc hết hạn</p>
+          <p className="text-xs text-slate-600 mt-0.5 truncate">Tạm khóa hoặc hết hạn</p>
         </button>
       </div>
 
-      {/* Google Workspace (Gmail & Google Sheets) Status Strip */}
-      <div
-        className={`rounded-2xl border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-          hasGmailSendToken
-            ? 'bg-emerald-50/80 border-emerald-200'
-            : 'bg-sky-50/80 border-sky-200'
-        }`}
-      >
-        <div className="flex items-start sm:items-center gap-3">
-          <div
-            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-              hasGmailSendToken
-                ? 'bg-emerald-100 text-emerald-700'
-                : 'bg-sky-100 text-sky-700'
-            }`}
-          >
-            <Mail className="w-4 h-4" />
-          </div>
-          <div className="space-y-0.5">
-            <p className="text-sm font-bold text-slate-900">
-              {hasGmailSendToken
-                ? 'Google Workspace (Gmail & Google Sheets): Đã sẵn sàng'
-                : 'Kết nối Google Workspace để gửi Gmail & đồng bộ Google Sheets'}
-            </p>
-            <p className="text-xs text-slate-600">
-              Tự động gửi email duyệt tài khoản / báo cáo học tập cho phụ huynh và đồng bộ bảng điểm lớp, báo cáo tuần sang Google Sheets.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            disabled={unifiedStudents.length === 0}
-            onClick={() => setSheetsModalOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer disabled:opacity-50"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Đồng bộ Google Sheets</span>
-          </button>
-          {!hasGmailSendToken && (
-            <button
-              type="button"
-              disabled={isConnectingGmail}
-              onClick={() => void handleConnectGmailNow()}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
+      {/* Tier 2: Compact 2-Column Operations Strip (Google Workspace + AI Tutor) */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+        {/* Card A: Google Workspace (Gmail & Google Sheets) */}
+        <div
+          className={`rounded-xl border px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+            hasGmailSendToken
+              ? 'bg-emerald-50/70 border-emerald-200'
+              : 'bg-sky-50/60 border-sky-200'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                hasGmailSendToken
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-sky-100 text-sky-700'
+              }`}
             >
-              <Send className="w-3.5 h-3.5" />
-              <span>{isConnectingGmail ? 'Đang kết nối...' : 'Kết nối Gmail & Sheets'}</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Global AI Tutor & Essay Grading Master Switch Card */}
-      <div
-        className={`rounded-2xl border px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 ${
-          globalAiTutorEnabled
-            ? 'bg-indigo-50/80 border-indigo-200'
-            : 'bg-slate-50 border-slate-200'
-        }`}
-      >
-        <div className="flex items-start sm:items-center gap-3">
-          <div
-            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-              globalAiTutorEnabled
-                ? 'bg-indigo-100 text-indigo-700'
-                : 'bg-slate-200 text-slate-600'
-            }`}
-          >
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <div className="space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-bold text-slate-900">
-                Gia sư AI &amp; Chấm gợi ý tự luận:{' '}
-                <span className={globalAiTutorEnabled ? 'text-indigo-700' : 'text-slate-600'}>
-                  {globalAiTutorEnabled ? 'Đang BẬT' : 'Đang TẮT (Mặc định)'}
-                </span>
-              </p>
-              <span className="text-xs font-bold text-slate-600">
-                · {stats.aiEnabled}/{stats.total} học sinh được cấp quyền
-              </span>
+              <Mail className="w-4 h-4" />
             </div>
-            <p className="text-xs text-slate-600">
-              {globalAiTutorEnabled
-                ? 'Chỉ Admin và những học sinh được cô bật "Gia sư AI" ở từng thẻ bên dưới mới thấy và gọi được tính năng AI.'
-                : 'Mặc định tắt để tiết kiệm hạn mức Gemini AI. Khi cần, cô bật công tắc này và chọn từng học sinh được phép sử dụng bên dưới.'}
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="text-sm font-bold text-slate-900 truncate">
+                  Google Workspace
+                </p>
+                <span
+                  className={`text-[11px] font-bold shrink-0 ${
+                    hasGmailSendToken ? 'text-emerald-700' : 'text-sky-700'
+                  }`}
+                >
+                  · {hasGmailSendToken ? 'Đã kết nối' : 'Chưa kết nối'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 truncate">
+                Đồng bộ bảng điểm Sheets (HK1/HK2) &amp; gửi báo cáo Gmail
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {stats.aiEnabled > 0 && (
+
+          <div className="flex items-center gap-2 shrink-0">
+            {!hasGmailSendToken && (
+              <button
+                type="button"
+                disabled={isConnectingGmail}
+                onClick={() => void handleConnectGmailNow()}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-sky-300 hover:bg-sky-100 text-sky-800 text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-60"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{isConnectingGmail ? 'Đang kết nối...' : 'Kết nối Gmail'}</span>
+              </button>
+            )}
             <button
               type="button"
-              disabled={isDisablingAllAi}
-              onClick={() => void handleBulkDisableAllStudentAi()}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-800 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-50"
+              disabled={unifiedStudents.length === 0}
+              onClick={() => setSheetsModalOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>Đồng bộ Sheets</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Card B: Global AI Tutor Master Switch */}
+        <div
+          className={`rounded-xl border px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+            globalAiTutorEnabled
+              ? 'bg-indigo-50/70 border-indigo-200'
+              : 'bg-slate-50 border-slate-200'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                globalAiTutorEnabled
+                  ? 'bg-indigo-100 text-indigo-700'
+                  : 'bg-slate-200 text-slate-600'
+              }`}
+            >
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="text-sm font-bold text-slate-900 truncate">
+                  Gia sư AI &amp; Tự luận
+                </p>
+                <span
+                  className={`text-[11px] font-bold shrink-0 tabular-nums ${
+                    globalAiTutorEnabled ? 'text-indigo-700' : 'text-slate-600'
+                  }`}
+                >
+                  · {globalAiTutorEnabled ? 'Đang BẬT' : 'Đang TẮT'} · {stats.aiEnabled}/{stats.total} HS
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 truncate">
+                {globalAiTutorEnabled
+                  ? 'Chỉ Admin & học sinh được bật quyền bên dưới mới gọi AI'
+                  : 'Mặc định tắt để tiết kiệm hạn mức Gemini AI'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {stats.aiEnabled > 0 && (
+              <button
+                type="button"
+                disabled={isDisablingAllAi}
+                onClick={() => void handleBulkDisableAllStudentAi()}
+                className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-800 text-slate-700 text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50 tabular-nums"
+              >
+                {isDisablingAllAi ? 'Đang tắt...' : `Tắt hết (${stats.aiEnabled})`}
+              </button>
+            )}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={globalAiTutorEnabled}
+              disabled={isTogglingGlobalAi}
+              onClick={() => void handleToggleGlobalAiTutor()}
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors disabled:opacity-60 ${
+                globalAiTutorEnabled
+                  ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                  : 'bg-slate-900 hover:bg-slate-800 text-white'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
               <span>
-                {isDisablingAllAi ? 'Đang tắt...' : `Tắt AI tất cả (${stats.aiEnabled})`}
+                {isTogglingGlobalAi
+                  ? 'Đang lưu...'
+                  : globalAiTutorEnabled
+                    ? 'Tắt AI'
+                    : 'Bật AI'}
               </span>
             </button>
-          )}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={globalAiTutorEnabled}
-            disabled={isTogglingGlobalAi}
-            onClick={() => void handleToggleGlobalAiTutor()}
-            className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors disabled:opacity-60 ${
-              globalAiTutorEnabled
-                ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                : 'bg-slate-900 hover:bg-slate-800 text-white'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>
-              {isTogglingGlobalAi
-                ? 'Đang lưu...'
-                : globalAiTutorEnabled
-                  ? 'Đang BẬT · Bấm để Tắt AI'
-                  : 'Đang TẮT · Bấm để Bật AI'}
-            </span>
-          </button>
+          </div>
         </div>
       </div>
 
@@ -1310,13 +1346,13 @@ export const AdminStudentsSection: React.FC = () => {
       {bannerMsg && (
         <div
           role="status"
-          className={`rounded-xl border px-4 py-3 text-sm font-semibold flex items-center justify-between gap-3 ${
+          className={`rounded-xl border px-4 py-2.5 text-sm font-semibold flex items-center justify-between gap-3 ${
             bannerMsg.type === 'ok'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
           }`}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             {bannerMsg.type === 'ok' ? (
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             ) : (
@@ -1334,102 +1370,103 @@ export const AdminStudentsSection: React.FC = () => {
         </div>
       )}
 
-      {/* Sub-tab Switcher & Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSubTab('enrollments')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition-colors cursor-pointer ${
-              subTab === 'enrollments'
-                ? 'bg-sky-600 text-white'
-                : 'text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>Học sinh &amp; Thiết bị ({stats.total})</span>
-          </button>
+      {/* Tier 3: Unified Single-Elevation Toolbar (Tabs + Utilities + Search + Status Filters) */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        {/* Primary Tab & Utility Bar */}
+        <div className="px-3 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => setSubTab('enrollments')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap transition-colors cursor-pointer tabular-nums ${
+                subTab === 'enrollments'
+                  ? 'bg-sky-600 text-white'
+                  : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <Users className="w-4 h-4 shrink-0" />
+              <span>Danh sách học sinh ({stats.total})</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setSubTab('whitelist')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition-colors cursor-pointer ${
-              subTab === 'whitelist'
-                ? 'bg-sky-600 text-white'
-                : 'text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            <MailPlus className="w-4 h-4" />
-            <span>Thêm / Nhập Gmail duyệt sẵn ({whitelist.length})</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('whitelist')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap transition-colors cursor-pointer tabular-nums ${
+                subTab === 'whitelist'
+                  ? 'bg-sky-600 text-white'
+                  : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <MailPlus className="w-4 h-4 shrink-0" />
+              <span>Thêm / Nhập Gmail ({whitelist.length})</span>
+            </button>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setSubTab('guide')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition-colors cursor-pointer ${
-              subTab === 'guide'
-                ? 'bg-sky-600 text-white'
-                : 'text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>Cấu hình Netlify</span>
-          </button>
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setPreviewActionNote(null);
+                setDeviceScreenPreview('device_limit');
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-amber-50 hover:border-amber-300 text-slate-700 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
+              title="Xem thử màn hình giới hạn thiết bị phía học sinh"
+            >
+              <Eye className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <span>Xem thử</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setPreviewActionNote(null);
-              setDeviceScreenPreview('device_limit');
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-sm font-bold transition-colors cursor-pointer"
-          >
-            <Eye className="w-4 h-4 text-amber-700" />
-            <span>Xem thử màn hình học sinh</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('guide')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                subTab === 'guide'
+                  ? 'bg-sky-600 border-sky-600 text-white'
+                  : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-700'
+              }`}
+              title="Hướng dẫn cấu hình biến môi trường trên Netlify"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+              <span>Netlify</span>
+            </button>
+
+            {subTab !== 'guide' && (
+              <div className="relative flex-1 sm:flex-none sm:w-64">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="Tìm tên, lớp, Gmail, SĐT..."
+                  className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-600 focus:outline-none text-sm"
+                />
+              </div>
+            )}
+          </div>
         </div>
 
-        {subTab !== 'guide' && (
-          <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Tìm tên, lớp, Gmail, SĐT..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-600 focus:outline-none text-sm"
-            />
-          </div>
-        )}
-      </div>
-
-      {/* ================================================================= */}
-      {/* TAB 1: UNIFIED STUDENTS & DEVICE MANAGEMENT                       */}
-      {/* (Includes both logged-in students & manually pre-approved Gmails) */}
-      {/* ================================================================= */}
-      {subTab === 'enrollments' && (
-        <div className="space-y-4">
-          {/* Unified Filter + Class Filter + Quick Add CTA */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
+        {/* Single-Row Status Filter + Class Filter + Bulk Device Upgrade (Enrollments tab only) */}
+        {subTab === 'enrollments' && (
+          <div className="px-3 py-2 bg-slate-50/70 border-t border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0">
               {(
                 [
                   { id: 'all', label: `Tất cả (${stats.total})` },
                   { id: 'pending', label: `Chờ duyệt (${stats.pending})` },
                   { id: 'approved', label: `Đang học (${stats.approved})` },
-                  { id: 'not_logged_in', label: `Chưa đăng nhập (${stats.notLoggedIn})` },
-                  { id: 'ai_enabled', label: `Có quyền AI (${stats.aiEnabled})` },
-                  { id: 'blocked', label: `Hết hạn / Khóa (${stats.blocked})` },
+                  { id: 'not_logged_in', label: `Chưa vào (${stats.notLoggedIn})` },
+                  { id: 'ai_enabled', label: `Có AI (${stats.aiEnabled})` },
+                  { id: 'blocked', label: `Khóa/Hết hạn (${stats.blocked})` },
                 ] as const
               ).map((f) => (
                 <button
                   key={f.id}
                   type="button"
                   onClick={() => setStatusFilter(f.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold border whitespace-nowrap transition-colors cursor-pointer tabular-nums ${
                     statusFilter === f.id
                       ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                   }`}
                 >
                   {f.label}
@@ -1437,12 +1474,12 @@ export const AdminStudentsSection: React.FC = () => {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               {availableClasses.length > 0 && (
                 <select
                   value={classFilter}
                   onChange={(e) => setClassFilter(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 focus:border-sky-600 focus:outline-none"
+                  className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 focus:border-sky-600 focus:outline-none"
                   aria-label="Lọc theo lớp"
                 >
                   <option value="all">Tất cả lớp</option>
@@ -1454,16 +1491,33 @@ export const AdminStudentsSection: React.FC = () => {
                 </select>
               )}
 
-              <button
-                type="button"
-                onClick={() => setSubTab('whitelist')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer"
-              >
-                <MailPlus className="w-3.5 h-3.5" />
-                <span>Thêm Gmail duyệt sẵn</span>
-              </button>
+              {stats.underThreeDevices > 0 && (
+                <button
+                  type="button"
+                  disabled={isUpgradingMaxDevices}
+                  onClick={() => void handleBulkUpgradeToThreeDevices()}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-sky-300 hover:bg-sky-50 text-sky-900 text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50 tabular-nums"
+                  title="Nâng giới hạn thiết bị từ 1–2 máy lên 3 máy cho toàn bộ học sinh hiện có"
+                >
+                  <MonitorSmartphone className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                  <span>
+                    {isUpgradingMaxDevices
+                      ? 'Đang nâng...'
+                      : `Nâng lên 3 máy (${stats.underThreeDevices})`}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
+        )}
+      </div>
+
+      {/* ================================================================= */}
+      {/* TAB 1: UNIFIED STUDENTS & DEVICE MANAGEMENT                       */}
+      {/* (Includes both logged-in students & manually pre-approved Gmails) */}
+      {/* ================================================================= */}
+      {subTab === 'enrollments' && (
+        <div className="space-y-3">
 
           {isLoadingCloud ? (
             <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
@@ -1819,26 +1873,68 @@ export const AdminStudentsSection: React.FC = () => {
 
                     {/* Controls Bar: Max Devices + Single Session + Per-Student AI Tutor + Expiry */}
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
-                      {/* 1. Max Devices */}
+                      {/* 1. Max Devices (1, 2, or 3 per student) */}
                       <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                        <span className="font-semibold text-slate-700">Giới hạn thiết bị:</span>
+                        <span className="font-semibold text-slate-700 shrink-0">Giới hạn máy:</span>
                         <div className="inline-flex rounded-lg overflow-hidden border border-slate-300 bg-white">
-                          {[1, 2].map((num) => (
+                          {[1, 2, 3].map((num) => (
                             <button
                               key={num}
                               type="button"
                               disabled={isBusy}
                               onClick={() => {
                                 if (student) {
+                                  const needsTrim = student.registeredDevices.length > num;
+                                  const trimmedDevices = needsTrim
+                                    ? [...student.registeredDevices]
+                                        .sort((a, b) =>
+                                          (b.lastSeenAtIso || '').localeCompare(a.lastSeenAtIso || ''),
+                                        )
+                                        .slice(0, num)
+                                    : undefined;
+                                  const keptActive =
+                                    !needsTrim ||
+                                    Boolean(
+                                      trimmedDevices?.some(
+                                        (d) => d.deviceId === student.activeDeviceId,
+                                      ),
+                                    );
                                   void runAction(
                                     item.key,
-                                    () =>
-                                      adminUpdateStudentEnrollment(
+                                    async () => {
+                                      await adminUpdateStudentEnrollment(
                                         student.uid,
-                                        { maxDevices: num },
+                                        {
+                                          maxDevices: num,
+                                          ...(trimmedDevices ? { registeredDevices: trimmedDevices } : {}),
+                                          ...(!keptActive
+                                            ? {
+                                                activeSessionId: '',
+                                                activeDeviceId: '',
+                                                activeSessionLabel: '',
+                                              }
+                                            : {}),
+                                        },
                                         `Đổi giới hạn ${student.studentName} thành ${num} máy`,
-                                      ),
-                                    `Đã đặt giới hạn ${num} thiết bị cho ${student.studentName}.`,
+                                      );
+                                      if (wlEntry) {
+                                        await adminUpsertWhitelistEntry({
+                                          email: wlEntry.email,
+                                          studentName: wlEntry.studentName,
+                                          className: wlEntry.className,
+                                          parentPhone: wlEntry.parentPhone,
+                                          maxDevices: num,
+                                          enforceSingleSession: wlEntry.enforceSingleSession,
+                                          aiTutorEnabled: wlEntry.aiTutorEnabled,
+                                          expiresAtIso: wlEntry.expiresAtIso,
+                                          active: wlEntry.active,
+                                          note: wlEntry.note,
+                                        });
+                                      }
+                                    },
+                                    needsTrim
+                                      ? `Đã đặt giới hạn ${num} thiết bị cho ${student.studentName} (giữ lại ${num} máy dùng gần nhất).`
+                                      : `Đã đặt giới hạn ${num} thiết bị cho ${student.studentName}.`,
                                   );
                                 } else {
                                   updateWhitelistField(
@@ -1847,7 +1943,7 @@ export const AdminStudentsSection: React.FC = () => {
                                   );
                                 }
                               }}
-                              className={`px-2.5 py-1 font-bold cursor-pointer ${
+                              className={`px-2 py-1 font-bold cursor-pointer whitespace-nowrap ${
                                 item.maxDevices === num
                                   ? 'bg-sky-600 text-white'
                                   : 'text-slate-700 hover:bg-slate-100'
@@ -2243,6 +2339,7 @@ export const AdminStudentsSection: React.FC = () => {
                     >
                       <option value={1}>Tối đa 1 máy</option>
                       <option value={2}>Tối đa 2 máy</option>
+                      <option value={3}>Tối đa 3 máy</option>
                     </select>
                   </div>
                 </div>
@@ -2385,6 +2482,7 @@ export const AdminStudentsSection: React.FC = () => {
                   >
                     <option value={1}>Tối đa 1 máy</option>
                     <option value={2}>Tối đa 2 máy</option>
+                    <option value={3}>Tối đa 3 máy</option>
                   </select>
                 </div>
                 <div>
@@ -2597,7 +2695,7 @@ export const AdminStudentsSection: React.FC = () => {
               </code>
             </li>
             <li className="leading-relaxed">
-              Khi học sinh đổi điện thoại/iPad hoặc lỡ xóa sạch lịch sử trình duyệt bị báo đạt giới hạn 2 máy, cô chỉ cần vào tab{' '}
+              Khi học sinh đổi điện thoại/iPad hoặc lỡ xóa sạch lịch sử trình duyệt bị báo đạt giới hạn thiết bị (1–3 máy), cô chỉ cần vào tab{' '}
               <strong>Học sinh &amp; Thiết bị</strong> và bấm <strong>Đặt lại toàn bộ máy (Reset)</strong> (hoặc gỡ bớt 1 máy cũ) — máy mới của học sinh sẽ tự động mở khóa ngay lập tức.
             </li>
           </ol>
@@ -2709,7 +2807,7 @@ export const AdminStudentsSection: React.FC = () => {
                     <div className="flex items-center justify-between pt-0.5">
                       <span className="font-semibold text-slate-700">Giới hạn máy:</span>
                       <div className="inline-flex rounded-lg overflow-hidden border border-slate-300 bg-white">
-                        {[1, 2].map((num) => (
+                        {[1, 2, 3].map((num) => (
                           <button
                             key={num}
                             type="button"
@@ -2992,7 +3090,7 @@ export const AdminStudentsSection: React.FC = () => {
                     : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                1. Đăng nhập quá 2 thiết bị (Máy thứ 3 bị chặn)
+                1. Đăng nhập quá 3 thiết bị (Máy thứ 4 bị chặn)
               </button>
               <button
                 type="button"
@@ -3032,7 +3130,7 @@ export const AdminStudentsSection: React.FC = () => {
                   <DeviceLimitNoticeCard
                     studentName="Nguyễn Minh Anh"
                     email="minhanh.lop4a@gmail.com"
-                    maxDevices={2}
+                    maxDevices={3}
                     registeredDevices={[
                       {
                         deviceId: 'preview_dev_1',
@@ -3043,6 +3141,11 @@ export const AdminStudentsSection: React.FC = () => {
                         deviceId: 'preview_dev_2',
                         label: 'Safari trên iPad',
                         lastSeenAtIso: new Date(Date.now() - 3 * 3600_000).toISOString(),
+                      },
+                      {
+                        deviceId: 'preview_dev_3',
+                        label: 'Chrome trên Android',
+                        lastSeenAtIso: new Date(Date.now() - 24 * 3600_000).toISOString(),
                       },
                     ]}
                     onSignOut={() =>

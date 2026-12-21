@@ -1984,10 +1984,10 @@ service cloud.firestore {
           (
             isOwner(userId)
             && isApprovedStudent()
-            && incoming().totalXp >= 0 && incoming().totalXp <= 2000
-            && incoming().totalStarsEarned >= 0 && incoming().totalStarsEarned <= 50
+            && incoming().totalXp >= 0 && incoming().totalXp <= 50000
+            && incoming().totalStarsEarned >= 0 && incoming().totalStarsEarned <= 2000
             && incoming().starsSpent >= 0 && incoming().starsSpent <= incoming().totalStarsEarned
-            && incoming().currentLevel >= 1 && incoming().currentLevel <= 5
+            && incoming().currentLevel >= 1 && incoming().currentLevel <= 20
           )
         )
         && incoming().createdAt == request.time
@@ -2005,11 +2005,11 @@ service cloud.firestore {
           (
             isOwner(userId)
             && isApprovedStudent()
-            // Bounded monotonic progression for cross-device sync (blocks arbitrary XP/Star injection)
+            // Bounded monotonic progression for cross-device & offline backfill sync (blocks arbitrary XP/Star injection)
             && incoming().totalXp >= existing().totalXp
-            && incoming().totalXp <= existing().totalXp + 1500
+            && incoming().totalXp <= existing().totalXp + 20000
             && incoming().totalStarsEarned >= existing().totalStarsEarned
-            && incoming().totalStarsEarned <= existing().totalStarsEarned + 50
+            && incoming().totalStarsEarned <= existing().totalStarsEarned + 1000
             && incoming().currentLevel >= existing().currentLevel
             && incoming().currentLevel <= 20
             && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -2324,7 +2324,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 35. /studentEnrollments/{userId} (Student Approval, 1-2 Device Lock & Live Session)
+    // 35. /studentEnrollments/{userId} (Student Approval, 1-3 Device Lock & Live Session)
     // =========================================================================
     match /studentEnrollments/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -2345,7 +2345,7 @@ service cloud.firestore {
               // Path 1: Self-registration pending teacher approval
               (
                 incoming().status == 'pending'
-                && incoming().maxDevices == 2
+                && incoming().maxDevices in [2, 3]
                 && incoming().enforceSingleSession == true
                 && (!('aiTutorEnabled' in incoming()) || incoming().aiTutorEnabled == false)
                 && incoming().registeredDevices.size() == 0

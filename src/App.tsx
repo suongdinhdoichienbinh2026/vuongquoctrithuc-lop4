@@ -37,6 +37,7 @@ import {
   SubjectId,
 } from './types/curriculum';
 import {
+  gradeQuestion,
   shuffleIds,
   shuffleQuestionIdsPreservingParts,
 } from './utils/gradingEngine';
@@ -253,33 +254,107 @@ const AppShell: React.FC = () => {
     }
   }, [activeUid]);
 
-  // One-time-per-login Cloud progress hydration (registered members only; Guests stay 100% local)
+  // One-time-per-login Cloud progress hydration AND Local->Cloud backfill (registered members only; Guests stay 100% local)
   useEffect(() => {
     if (!isRegisteredMember || !user || !user.emailVerified) return;
     if (hydratedSessionsUidRef.current === user.uid) return;
     hydratedSessionsUidRef.current = user.uid;
 
     let cancelled = false;
-    void fetchCloudSessions().then((cloudSessions) => {
-      if (cancelled || cloudSessions.length === 0) return;
-      setSyncedSessionIds((prev) => {
-        const next = { ...prev };
-        for (const cs of cloudSessions) {
-          next[cs.sessionId] = true;
+    const uid = user.uid;
+
+    void fetchCloudSessions().then(async (cloudSessions) => {
+      if (cancelled) return;
+
+      const cloudById = new Map(cloudSessions.map((cs) => [cs.sessionId, cs]));
+      if (cloudSessions.length > 0) {
+        setSyncedSessionIds((prev) => {
+          const next = { ...prev };
+          for (const cs of cloudSessions) {
+            next[cs.sessionId] = true;
+          }
+          return next;
+        });
+      }
+
+      const localSnapshot = loadLocalSessions(uid);
+      const mergedSessions = mergeLocalAndCloudSessions(localSnapshot, cloudSessions);
+      if (cloudSessions.length > 0) {
+        setSessions(mergedSessions);
+        saveLocalSessionsList(mergedSessions, uid);
+      }
+
+      // Quota-safe Local -> Cloud backfill for sessions completed/saved locally before Cloud sync succeeded
+      const unsyncedCompleted = localSnapshot
+        .filter((ls) => {
+          if (ls.status !== 'completed') return false;
+          const cloudMatch = cloudById.get(ls.sessionId);
+          return !cloudMatch || cloudMatch.status !== 'completed';
+        })
+        .slice(0, 10);
+
+      const unsyncedDrafts = localSnapshot
+        .filter((ls) => ls.status === 'in_progress' && !cloudById.has(ls.sessionId))
+        .slice(0, 3);
+
+      const toBackfill = [...unsyncedCompleted, ...unsyncedDrafts];
+      if (toBackfill.length === 0 || cancelled) return;
+
+      const touchedCompletedSubjects = new Set<SubjectId>();
+
+      for (const localSess of toBackfill) {
+        if (cancelled) return;
+        const alreadyOnCloud = cloudById.has(localSess.sessionId);
+
+        try {
+          const ok = await syncSessionToCloud(localSess, alreadyOnCloud);
+          if (ok && !cancelled) {
+            setSyncedSessionIds((prev) => ({ ...prev, [localSess.sessionId]: true }));
+          }
+        } catch (err) {
+          console.warn('Backfill users/progress skipped:', err);
         }
-        return next;
-      });
-      setSessions((prevLocal) => {
-        const merged = mergeLocalAndCloudSessions(prevLocal, cloudSessions);
-        saveLocalSessionsList(merged, user.uid);
-        return merged;
-      });
+
+        if (localSess.status === 'completed') {
+          touchedCompletedSubjects.add(localSess.subjectId);
+          try {
+            const grades: Record<string, QuestionGradeResult> = {};
+            for (const [qId, ans] of Object.entries(localSess.answers)) {
+              const q = questionMap[qId];
+              if (q) {
+                grades[qId] = gradeQuestion(q, ans);
+              }
+            }
+            const subjDone = mergedSessions.filter(
+              (s) => s.status === 'completed' && s.subjectId === localSess.subjectId,
+            );
+            await syncStudentAttemptAndAnswersToCloud(localSess, grades, subjDone);
+          } catch (err) {
+            console.warn('Backfill studentAttempts skipped:', err);
+          }
+        }
+      }
+
+      for (const subjId of touchedCompletedSubjects) {
+        if (cancelled) return;
+        const subjDone = mergedSessions.filter(
+          (s) => s.status === 'completed' && s.subjectId === subjId,
+        );
+        if (subjDone.length === 0) continue;
+        const completedIds = Array.from(new Set(subjDone.map((s) => s.targetId)));
+        const bestPercent = Math.max(...subjDone.map((s) => s.accuracyPercent));
+        try {
+          await syncMasteryToCloud(subjId, completedIds, bestPercent, subjDone.length);
+        } catch (err) {
+          console.warn('Backfill mastery skipped:', err);
+        }
+      }
     });
 
     return () => {
       cancelled = true;
     };
-  }, [isRegisteredMember, user]);
+  }, [isRegisteredMember, questionMap, user]);
 
   // When Guest Mode is ON, new signed-out visitors enter the Home screen directly in Guest Mode
   // unless they explicitly clicked Sign In / Sign Out to view the login screen.
@@ -706,8 +781,19 @@ const AppShell: React.FC = () => {
       setRoute('summary');
 
       if (isRegisteredMember && user && user.emailVerified) {
+        const alreadyCloud = Boolean(syncedSessionIds[completedSession.sessionId]);
+        const subjDone = updatedList.filter(
+          (s) =>
+            s.status === 'completed' && s.subjectId === completedSession.subjectId,
+        );
+        const completedIds = Array.from(new Set(subjDone.map((s) => s.targetId)));
+        const bestPercent = Math.max(
+          ...subjDone.map((s) => s.accuracyPercent),
+          completedSession.accuracyPercent,
+        );
+
+        // Run each Cloud sync step independently so a failure in one collection never blocks the others
         try {
-          const alreadyCloud = Boolean(syncedSessionIds[completedSession.sessionId]);
           const ok = await syncSessionToCloud(completedSession, alreadyCloud);
           if (ok) {
             setSyncedSessionIds((prev) => ({
@@ -715,37 +801,40 @@ const AppShell: React.FC = () => {
               [completedSession.sessionId]: true,
             }));
           }
+        } catch (err) {
+          console.error('Cloud session sync warning (local copy saved):', err);
+        }
 
-          const subjDone = updatedList.filter(
-            (s) =>
-              s.status === 'completed' && s.subjectId === completedSession.subjectId,
-          );
-          const completedIds = Array.from(new Set(subjDone.map((s) => s.targetId)));
-          const bestPercent = Math.max(
-            ...subjDone.map((s) => s.accuracyPercent),
-            completedSession.accuracyPercent,
-          );
+        try {
           await syncMasteryToCloud(
             completedSession.subjectId,
             completedIds,
             bestPercent,
             subjDone.length,
           );
+        } catch (err) {
+          console.error('Cloud mastery sync warning (local copy saved):', err);
+        }
 
+        try {
           // Sync to top-level shared collections (studentAttempts, studentAnswers, studentProgress, achievements)
           await syncStudentAttemptAndAnswersToCloud(
             completedSession,
             grades,
             subjDone,
           );
+        } catch (err) {
+          console.error('Cloud attempt/answers sync warning (local copy saved):', err);
+        }
 
+        try {
           const earnedXp = Math.round(completedSession.score * 20);
           await updateLearnerStats(
             earnedXp,
             completedSession.accuracyPercent === 100,
           );
         } catch (err) {
-          console.error('Cloud completion sync warning (local copy saved):', err);
+          console.error('Cloud learner stats sync warning (local copy saved):', err);
         }
       }
     },

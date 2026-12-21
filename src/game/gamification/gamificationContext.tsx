@@ -255,12 +255,17 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
   const trackedMathLabIdsRef = useRef<Set<string>>(new Set());
   const trackedSimulationIdsRef = useRef<Set<string>>(new Set());
   const hydratedProfileUidRef = useRef<string | null>(null);
+  const profileSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const storageMode: 'guest_local' | 'cloud_sync' =
     isRegisteredMember && user && user.emailVerified ? 'cloud_sync' : 'guest_local';
 
   // Reload isolated per-account gamification state whenever the signed-in user changes
   useEffect(() => {
+    if (profileSyncTimerRef.current !== null) {
+      clearTimeout(profileSyncTimerRef.current);
+      profileSyncTimerRef.current = null;
+    }
     const loaded = loadLocalGamificationState(levelDefinitions, activeUid);
     stateRef.current = loaded;
     setState(loaded);
@@ -275,8 +280,17 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeUid]);
 
-  // One-time-per-login Cloud playerProfile + milestone xpTransactions hydration
-  // so Device 2 restores XP, Stars, Level, Cosmetics, completed Simulations, Learning Resources & XP history
+  useEffect(() => {
+    return () => {
+      if (profileSyncTimerRef.current !== null) {
+        clearTimeout(profileSyncTimerRef.current);
+        profileSyncTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  // One-time-per-login Cloud playerProfile + milestone xpTransactions hydration AND Local->Cloud backfill
+  // so Device 2 restores Cloud progress AND any unsynced local XP/simulations/study days upload to Cloud automatically.
   useEffect(() => {
     if (!isRegisteredMember || !user || !user.emailVerified) return;
     if (hydratedProfileUidRef.current === user.uid) return;
@@ -287,9 +301,23 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       fetchCloudPlayerProfile(user.uid),
       fetchMyCloudXpTransactions(user.uid),
     ]).then(([cloudProf, cloudTxs]) => {
-      if (cancelled || (!cloudProf && cloudTxs.length === 0)) return;
+      if (cancelled) return;
+
+      let profileToBackfill: LocalGamificationState['profile'] | null = null;
+      const todayKey = new Date().toISOString().slice(0, 10);
+
       setState((prev) => {
         const localProf = prev.profile;
+        const baseMergedDates = Array.from(
+          new Set([
+            ...localProf.activeStudyDates,
+            ...(cloudProf?.activeStudyDates ?? []),
+            todayKey,
+          ]),
+        )
+          .sort()
+          .slice(-90);
+
         const nextProfile = cloudProf
           ? (() => {
               const cloudHasHigherXp = (cloudProf.totalXp ?? 0) > localProf.totalXp;
@@ -305,12 +333,6 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
                   ...(cloudProf.exploredKingdomIds ?? []),
                 ]),
               );
-              const mergedDates = Array.from(
-                new Set([
-                  ...localProf.activeStudyDates,
-                  ...(cloudProf.activeStudyDates ?? []),
-                ]),
-              ).sort();
 
               return {
                 ...localProf,
@@ -318,7 +340,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
                 displayName:
                   cloudHasHigherXp && cloudProf.displayName
                     ? cloudProf.displayName
-                    : localProf.displayName,
+                    : localProf.displayName || user.displayName || 'Chiến binh Tri thức',
                 equippedOutfit:
                   cloudHasHigherXp && cloudProf.equippedOutfit
                     ? cloudProf.equippedOutfit
@@ -351,14 +373,22 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
                   cloudProf.simulationInteractions ?? 0,
                 ),
                 exploredKingdomIds: mergedKingdoms,
-                activeStudyDates: mergedDates.slice(-90),
+                activeStudyDates: baseMergedDates,
                 retriedWrongCount: Math.max(
                   localProf.retriedWrongCount,
                   cloudProf.retriedWrongCount ?? 0,
                 ),
               };
             })()
-          : { ...localProf, userId: user.uid };
+          : {
+              ...localProf,
+              userId: user.uid,
+              displayName:
+                localProf.displayName?.trim() ||
+                user.displayName?.trim() ||
+                'Chiến binh Tri thức',
+              activeStudyDates: baseMergedDates,
+            };
 
         // Merge cloud milestone transactions & rewardEvents without re-adding XP
         const mergedTxByEvent = new Map(
@@ -400,8 +430,29 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
         const reconciled = reconcileGamificationState(nextState, levelDefinitions).state;
         stateRef.current = reconciled;
         saveLocalGamificationState(reconciled, user.uid);
+
+        // Push to Cloud when student has no Cloud playerProfile yet OR local progress is ahead of Cloud
+        const cloudDatesCount = cloudProf?.activeStudyDates?.length ?? 0;
+        const localAheadOfCloud =
+          !cloudProf ||
+          reconciled.profile.totalXp > (cloudProf.totalXp ?? 0) ||
+          reconciled.profile.totalStarsEarned > (cloudProf.totalStarsEarned ?? 0) ||
+          reconciled.profile.simulationInteractions > (cloudProf.simulationInteractions ?? 0) ||
+          reconciled.profile.mathLabInteractions > (cloudProf.mathLabInteractions ?? 0) ||
+          reconciled.profile.activeStudyDates.length > cloudDatesCount ||
+          reconciled.profile.exploredKingdomIds.length >
+            (cloudProf.exploredKingdomIds?.length ?? 0);
+
+        if (localAheadOfCloud) {
+          profileToBackfill = reconciled.profile;
+        }
+
         return reconciled;
       });
+
+      if (profileToBackfill && !cancelled) {
+        void syncPlayerProfileToCloud(profileToBackfill);
+      }
     });
 
     return () => {
@@ -437,13 +488,14 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       newTxIds?: string[],
       newAchIds?: string[],
     ) => {
+      const prevProfile = stateRef.current.profile;
       stateRef.current = next;
       setState(next);
       saveLocalGamificationState(next, activeUidRef.current);
 
-      // Sync milestone transactions & profile to Firestore (registered members only; skip high-frequency per-question clicks)
+      // Sync milestone transactions & profile to Firestore (registered members only)
       if (isRegisteredMember && user && user.emailVerified) {
-        let shouldSyncProfile = false;
+        let shouldSyncImmediately = false;
         if (newTxIds && newTxIds.length > 0) {
           for (const eid of newTxIds) {
             const tx = next.transactions.find((t) => t.eventId === eid);
@@ -454,20 +506,48 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
               tx.type !== 'first_time_correct' &&
               tx.type !== 'self_fix_wrong'
             ) {
-              shouldSyncProfile = true;
+              shouldSyncImmediately = true;
               void syncGamificationTransactionToCloud(tx, evt);
             }
           }
         }
         if (newAchIds && newAchIds.length > 0) {
-          shouldSyncProfile = true;
+          shouldSyncImmediately = true;
           for (const aid of newAchIds) {
             const pa = next.playerAchievements[aid];
             if (pa) void syncPlayerAchievementToCloud(pa);
           }
         }
-        if (shouldSyncProfile) {
+        if (shouldSyncImmediately) {
+          if (profileSyncTimerRef.current !== null) {
+            clearTimeout(profileSyncTimerRef.current);
+            profileSyncTimerRef.current = null;
+          }
           void syncPlayerProfileToCloud(next.profile);
+        } else {
+          // Debounced sync for non-milestone progress (individual question XP, simulations, Math Lab, study days)
+          const profileChanged =
+            next.profile.totalXp !== prevProfile.totalXp ||
+            next.profile.totalStarsEarned !== prevProfile.totalStarsEarned ||
+            next.profile.starsSpent !== prevProfile.starsSpent ||
+            next.profile.simulationInteractions !== prevProfile.simulationInteractions ||
+            next.profile.mathLabInteractions !== prevProfile.mathLabInteractions ||
+            next.profile.exploredKingdomIds.length !== prevProfile.exploredKingdomIds.length ||
+            next.profile.activeStudyDates.length !== prevProfile.activeStudyDates.length ||
+            next.profile.displayName !== prevProfile.displayName ||
+            next.profile.equippedOutfit !== prevProfile.equippedOutfit ||
+            next.profile.equippedAccessory !== prevProfile.equippedAccessory ||
+            next.profile.equippedPet !== prevProfile.equippedPet;
+
+          if (profileChanged) {
+            if (profileSyncTimerRef.current !== null) {
+              clearTimeout(profileSyncTimerRef.current);
+            }
+            profileSyncTimerRef.current = setTimeout(() => {
+              profileSyncTimerRef.current = null;
+              void syncPlayerProfileToCloud(stateRef.current.profile);
+            }, 3500);
+          }
         }
       }
     },

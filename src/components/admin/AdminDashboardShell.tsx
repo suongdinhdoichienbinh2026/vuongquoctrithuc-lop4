@@ -1038,22 +1038,24 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               </span>
             )}
 
-            {/* Global Quick Search */}
-            <div className="relative hidden sm:block w-56 md:w-72">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={globalSearch}
-                onChange={(e) => setGlobalSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && globalSearch.trim() && activeSection === 'overview') {
-                    setActiveSection('questions');
-                  }
-                }}
-                placeholder="Tìm nhanh câu hỏi, đề, bài học..."
-                className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-600 focus:outline-none text-sm"
-              />
-            </div>
+            {/* Global Quick Search (hidden on Students section which has its own dedicated student search) */}
+            {activeSection !== 'students' && (
+              <div className="relative hidden sm:block w-56 md:w-72">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={globalSearch}
+                  onChange={(e) => setGlobalSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && globalSearch.trim() && activeSection === 'overview') {
+                      setActiveSection('questions');
+                    }
+                  }}
+                  placeholder="Tìm nhanh câu hỏi, đề, bài học..."
+                  className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-600 focus:outline-none text-sm"
+                />
+              </div>
+            )}
 
             <button
               type="button"

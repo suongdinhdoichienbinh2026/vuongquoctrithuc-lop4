@@ -2,9 +2,9 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -216,42 +216,76 @@ export async function syncSessionToCloud(
 
   const answersMap = buildFirestoreAnswersMap(session);
 
+  const updatePayload = {
+    status: session.status,
+    currentIndex: Math.min(200, Math.max(0, session.currentIndex)),
+    answeredCount: Math.min(200, Math.max(0, Object.keys(session.answers).length)),
+    score: Math.min(1000, Math.max(0, Number(session.score.toFixed(2)))),
+    maxScore: Math.min(1000, Math.max(0, Number(session.maxScore.toFixed(2)))),
+    accuracyPercent: Math.min(100, Math.max(0, Math.round(session.accuracyPercent))),
+    elapsedSeconds: Math.min(86400, Math.max(0, Math.round(session.elapsedSeconds))),
+    wrongQuestionIds: wrongIds,
+    answersMap,
+    updatedAt: serverTimestamp(),
+  };
+
+  const createPayload = {
+    sessionId,
+    userId: uid,
+    mode: session.mode,
+    subjectId: sanitizeId(session.subjectId, 64),
+    targetId: sanitizeId(session.targetId),
+    targetTitle: session.targetTitle.slice(0, 180) || 'Bài luyện tập',
+    status: session.status,
+    currentIndex: Math.min(200, Math.max(0, session.currentIndex)),
+    answeredCount: Math.min(200, Math.max(0, Object.keys(session.answers).length)),
+    totalQuestions: Math.min(200, Math.max(1, session.questionIds.length)),
+    score: Math.min(1000, Math.max(0, Number(session.score.toFixed(2)))),
+    maxScore: Math.min(1000, Math.max(0, Number(session.maxScore.toFixed(2)))),
+    accuracyPercent: Math.min(100, Math.max(0, Math.round(session.accuracyPercent))),
+    elapsedSeconds: Math.min(86400, Math.max(0, Math.round(session.elapsedSeconds))),
+    wrongQuestionIds: wrongIds,
+    answersMap,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
   try {
     if (isExistingCloudDoc) {
-      await updateDoc(docRef, {
-        status: session.status,
-        currentIndex: Math.min(200, Math.max(0, session.currentIndex)),
-        answeredCount: Math.min(200, Math.max(0, Object.keys(session.answers).length)),
-        score: Math.min(1000, Math.max(0, Number(session.score.toFixed(2)))),
-        maxScore: Math.min(1000, Math.max(0, Number(session.maxScore.toFixed(2)))),
-        accuracyPercent: Math.min(100, Math.max(0, Math.round(session.accuracyPercent))),
-        elapsedSeconds: Math.min(86400, Math.max(0, Math.round(session.elapsedSeconds))),
-        wrongQuestionIds: wrongIds,
-        answersMap,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(docRef, {
-        sessionId,
-        userId: uid,
-        mode: session.mode,
-        subjectId: sanitizeId(session.subjectId, 64),
-        targetId: sanitizeId(session.targetId),
-        targetTitle: session.targetTitle.slice(0, 180) || 'Bài luyện tập',
-        status: session.status,
-        currentIndex: Math.min(200, Math.max(0, session.currentIndex)),
-        answeredCount: Math.min(200, Math.max(0, Object.keys(session.answers).length)),
-        totalQuestions: Math.min(200, Math.max(1, session.questionIds.length)),
-        score: Math.min(1000, Math.max(0, Number(session.score.toFixed(2)))),
-        maxScore: Math.min(1000, Math.max(0, Number(session.maxScore.toFixed(2)))),
-        accuracyPercent: Math.min(100, Math.max(0, Math.round(session.accuracyPercent))),
-        elapsedSeconds: Math.min(86400, Math.max(0, Math.round(session.elapsedSeconds))),
-        wrongQuestionIds: wrongIds,
-        answersMap,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      try {
+        await updateDoc(docRef, updatePayload);
+        trackFirestoreWrite('progress', 1);
+        return true;
+      } catch (updateErr) {
+        const msg = updateErr instanceof Error ? updateErr.message : String(updateErr);
+        const code =
+          updateErr && typeof updateErr === 'object' && 'code' in updateErr
+            ? String((updateErr as { code?: unknown }).code)
+            : '';
+        if (code === 'not-found' || /no document to update|not-found/i.test(msg)) {
+          await setDoc(docRef, createPayload);
+          trackFirestoreWrite('progress', 1);
+          return true;
+        }
+        throw updateErr;
+      }
     }
+
+    // Verify existence before setDoc so resuming a previously saved draft never overwrites createdAt
+    const existingSnap = await getDoc(docRef);
+    trackFirestoreRead('progress', 1);
+    if (existingSnap.exists()) {
+      const existingStatus = existingSnap.data()?.status;
+      if (existingStatus === 'completed') {
+        // Terminal completed session is already persisted on Cloud
+        return true;
+      }
+      await updateDoc(docRef, updatePayload);
+      trackFirestoreWrite('progress', 1);
+      return true;
+    }
+
+    await setDoc(docRef, createPayload);
     trackFirestoreWrite('progress', 1);
     return true;
   } catch (error) {
@@ -322,68 +356,70 @@ export async function fetchCloudSessions(): Promise<SavedSession[]> {
 
   const uid = currentUser.uid;
   try {
+    // Single-field where query (zero composite index required) — sorted client-side by updatedAtIso
     const q = query(
       collection(db, 'users', uid, 'progress'),
       where('userId', '==', uid),
-      orderBy('updatedAt', 'desc'),
       limit(60),
     );
     const snap = await getDocs(q);
     trackFirestoreRead('progress', Math.max(1, snap.size));
-    return snap.docs.map((d) => {
-      const data = d.data();
-      const answers = parseFirestoreAnswersMap(data.answersMap);
-      const wrongQuestionIds: string[] = Array.isArray(data.wrongQuestionIds)
-        ? data.wrongQuestionIds.filter((id: unknown): id is string => typeof id === 'string')
-        : [];
-      const questionIdSet = new Set<string>([
-        ...Object.keys(answers),
-        ...wrongQuestionIds,
-      ]);
-      const questionIds = Array.from(questionIdSet);
-      const status: SavedSession['status'] =
-        data.status === 'completed' ? 'completed' : 'in_progress';
-      const updatedAtIso =
-        data.updatedAt && typeof data.updatedAt.toDate === 'function'
-          ? data.updatedAt.toDate().toISOString()
-          : new Date().toISOString();
-      const createdAtIso =
-        data.createdAt && typeof data.createdAt.toDate === 'function'
-          ? data.createdAt.toDate().toISOString()
-          : updatedAtIso;
-      const checkedMap: Record<string, boolean> =
-        status === 'completed'
-          ? Object.fromEntries(questionIds.map((qid) => [qid, true]))
-          : {};
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        const answers = parseFirestoreAnswersMap(data.answersMap);
+        const wrongQuestionIds: string[] = Array.isArray(data.wrongQuestionIds)
+          ? data.wrongQuestionIds.filter((id: unknown): id is string => typeof id === 'string')
+          : [];
+        const questionIdSet = new Set<string>([
+          ...Object.keys(answers),
+          ...wrongQuestionIds,
+        ]);
+        const questionIds = Array.from(questionIdSet);
+        const status: SavedSession['status'] =
+          data.status === 'completed' ? 'completed' : 'in_progress';
+        const updatedAtIso =
+          data.updatedAt && typeof data.updatedAt.toDate === 'function'
+            ? data.updatedAt.toDate().toISOString()
+            : new Date().toISOString();
+        const createdAtIso =
+          data.createdAt && typeof data.createdAt.toDate === 'function'
+            ? data.createdAt.toDate().toISOString()
+            : updatedAtIso;
+        const checkedMap: Record<string, boolean> =
+          status === 'completed'
+            ? Object.fromEntries(questionIds.map((qid) => [qid, true]))
+            : {};
 
-      const mode: SavedSession['mode'] =
-        data.mode === 'exam' || data.mode === 'topic' || data.mode === 'lesson'
-          ? data.mode
-          : 'lesson';
+        const mode: SavedSession['mode'] =
+          data.mode === 'exam' || data.mode === 'topic' || data.mode === 'lesson'
+            ? data.mode
+            : 'lesson';
 
-      return {
-        sessionId: String(data.sessionId || d.id),
-        mode,
-        subjectId: String(data.subjectId || 'toan') as SubjectId,
-        targetId: String(data.targetId || ''),
-        targetTitle: String(data.targetTitle || 'Bài luyện tập'),
-        questionIds,
-        status,
-        currentIndex: Number(data.currentIndex || 0),
-        answers,
-        checkedMap,
-        hintLevels: {},
-        shuffleOptions: true,
-        optionOrderMap: {},
-        score: Number(data.score || 0),
-        maxScore: Number(data.maxScore || 0),
-        accuracyPercent: Number(data.accuracyPercent || 0),
-        elapsedSeconds: Number(data.elapsedSeconds || 0),
-        wrongQuestionIds,
-        createdAtIso,
-        updatedAtIso,
-      };
-    });
+        return {
+          sessionId: String(data.sessionId || d.id),
+          mode,
+          subjectId: String(data.subjectId || 'toan') as SubjectId,
+          targetId: String(data.targetId || ''),
+          targetTitle: String(data.targetTitle || 'Bài luyện tập'),
+          questionIds,
+          status,
+          currentIndex: Number(data.currentIndex || 0),
+          answers,
+          checkedMap,
+          hintLevels: {},
+          shuffleOptions: true,
+          optionOrderMap: {},
+          score: Number(data.score || 0),
+          maxScore: Number(data.maxScore || 0),
+          accuracyPercent: Number(data.accuracyPercent || 0),
+          elapsedSeconds: Number(data.elapsedSeconds || 0),
+          wrongQuestionIds,
+          createdAtIso,
+          updatedAtIso,
+        };
+      })
+      .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
   } catch (error) {
     if (isQuotaExceededError(error)) {
       console.warn('Firestore daily quota reached; using local sessions.');

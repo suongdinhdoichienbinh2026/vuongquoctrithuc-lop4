@@ -2,6 +2,13 @@ import { SUBJECTS } from '../data/subjects';
 import { formatDateVi } from '../firebase/gmailService';
 import { AdminStudentProgressSnapshot } from '../firebase/studentProgressAdminService';
 import { SavedSession, SubjectId } from '../types/curriculum';
+import {
+  getSemesterFilterLabel,
+  matchesSemesterFilter,
+  ReportSemesterFilter,
+  resolveAttemptSemester,
+  SemesterLookupMaps,
+} from './semesterUtils';
 import { isRecordDueForSrs, WrongQuestionBankMap } from './wrongQuestionBank';
 
 export interface LearningReportSubjectRow {
@@ -20,6 +27,8 @@ export interface LearningReportData {
   generatedAtIso: string;
   generatedDateVi: string;
   periodLabel: string;
+  semester: ReportSemesterFilter;
+  semesterLabel: string;
   level: number;
   totalXp: number;
   studyDays: number;
@@ -53,6 +62,7 @@ function getSubjectStatusLabel(
 
 function buildPedagogicalSummary(params: {
   studentName: string;
+  semester: ReportSemesterFilter;
   totalCompletedAttempts: number;
   weeklyAttempts: number;
   overallAvgPercent: number;
@@ -62,6 +72,7 @@ function buildPedagogicalSummary(params: {
 }): { teacherRemark: string; parentActionTips: string[] } {
   const {
     studentName,
+    semester,
     totalCompletedAttempts,
     weeklyAttempts,
     overallAvgPercent,
@@ -70,27 +81,41 @@ function buildPedagogicalSummary(params: {
     focusSubjects,
   } = params;
 
+  const semesterPhrase =
+    semester === 'hk1'
+      ? 'trong Học kỳ 1'
+      : semester === 'hk2'
+        ? 'trong Học kỳ 2'
+        : 'trong chương trình Lớp 4 (HK1 & HK2)';
+
+  const advancedSetSuggestion =
+    semester === 'hk1'
+      ? 'các bộ đề ôn tập Học kỳ 1 và Toán Violympic'
+      : semester === 'hk2'
+        ? 'các bộ đề tổng hợp Học kỳ 2 và Toán Violympic'
+        : 'các bộ đề tổng hợp Học kỳ 1 – Học kỳ 2 và Toán Violympic';
+
   let teacherRemark: string;
   if (totalCompletedAttempts === 0) {
-    teacherRemark = `Em ${studentName} vừa bắt đầu hành trình tự học trên Vương Quốc Tri Thức Lớp 4. Gia đình có thể đồng hành cùng em khởi động 15 phút mỗi ngày theo Kế hoạch Tự học Hôm nay để hình thành nếp học đều đặn.`;
+    teacherRemark = `Em ${studentName} chưa hoàn thành bài luyện tập nào ${semesterPhrase} trên Vương Quốc Tri Thức Lớp 4. Gia đình có thể đồng hành cùng em khởi động 15 phút mỗi ngày theo Kế hoạch Tự học Hôm nay để hình thành nếp học đều đặn.`;
   } else if (overallAvgPercent >= 85) {
     const strongNote =
       strongSubjects.length > 0
         ? ` Em đặc biệt nổi bật ở các môn: ${strongSubjects.slice(0, 3).join(', ')}.`
         : '';
-    teacherRemark = `Em ${studentName} đang duy trì phong độ học tập rất tốt (độ chính xác trung bình ${overallAvgPercent}%, hoàn thành ${totalCompletedAttempts} lượt luyện tập).${strongNote} Em có thể thử sức thêm các bộ đề tổng hợp Học kỳ 2 và Toán Violympic để phát triển tư duy nâng cao.`;
+    teacherRemark = `Em ${studentName} đang duy trì phong độ học tập rất tốt ${semesterPhrase} (độ chính xác trung bình ${overallAvgPercent}%, hoàn thành ${totalCompletedAttempts} lượt luyện tập).${strongNote} Em có thể thử sức thêm ${advancedSetSuggestion} để phát triển tư duy nâng cao.`;
   } else if (overallAvgPercent >= 70) {
     const focusNote =
       focusSubjects.length > 0
         ? ` Gia đình khuyến khích em dành thêm thời gian củng cố môn: ${focusSubjects.slice(0, 3).join(', ')}.`
         : '';
-    teacherRemark = `Em ${studentName} có thái độ tự học tích cực và nắm được kiến thức nền tảng (độ chính xác trung bình ${overallAvgPercent}%, ${weeklyAttempts} lượt làm bài trong 7 ngày qua).${focusNote}`;
+    teacherRemark = `Em ${studentName} có thái độ tự học tích cực và nắm được kiến thức nền tảng ${semesterPhrase} (độ chính xác trung bình ${overallAvgPercent}%, ${weeklyAttempts} lượt làm bài trong 7 ngày qua).${focusNote}`;
   } else {
     const focusNote =
       focusSubjects.length > 0
         ? ` Trọng tâm tuần tới là ôn chắc lại kiến thức nền ở: ${focusSubjects.slice(0, 3).join(', ')}.`
         : '';
-    teacherRemark = `Em ${studentName} đã cố gắng thực hành ${totalCompletedAttempts} lượt bài tập (trung bình ${overallAvgPercent}%). Em nên sử dụng đầy đủ Gợi ý 3 bước và Bảng nháp điện tử khi làm bài để hiểu sâu bản chất thay vì làm vội.${focusNote}`;
+    teacherRemark = `Em ${studentName} đã cố gắng thực hành ${totalCompletedAttempts} lượt bài tập ${semesterPhrase} (trung bình ${overallAvgPercent}%). Em nên sử dụng đầy đủ Gợi ý 3 bước và Bảng nháp điện tử khi làm bài để hiểu sâu bản chất thay vì làm vội.${focusNote}`;
   }
 
   const tips: string[] = [];
@@ -132,11 +157,25 @@ export function buildLearningReportFromSessions(params: {
   studyDays: number;
   essayGradedCount?: number;
   essayPendingCount?: number;
+  semester?: ReportSemesterFilter;
+  semesterLookup?: SemesterLookupMaps;
   nowMs?: number;
 }): LearningReportData {
   const nowMs = params.nowMs ?? Date.now();
+  const semester: ReportSemesterFilter = params.semester ?? 'all';
+  const semesterLabel = getSemesterFilterLabel(semester);
   const generatedAtIso = new Date(nowMs).toISOString();
-  const completed = params.sessions.filter((s) => s.status === 'completed');
+
+  const completed = params.sessions.filter((s) => {
+    if (s.status !== 'completed') return false;
+    if (semester === 'all') return true;
+    const resolved = resolveAttemptSemester(
+      { targetId: s.targetId, targetType: s.mode, title: s.targetTitle },
+      params.semesterLookup,
+    );
+    return matchesSemesterFilter(resolved, semester);
+  });
+
   const weekly = completed.filter((s) => {
     const ts = Date.parse(s.updatedAtIso);
     return Number.isFinite(ts) && nowMs - ts <= SEVEN_DAYS_MS;
@@ -187,6 +226,7 @@ export function buildLearningReportFromSessions(params: {
 
   const { teacherRemark, parentActionTips } = buildPedagogicalSummary({
     studentName: params.studentName,
+    semester,
     totalCompletedAttempts: completed.length,
     weeklyAttempts: weekly.length,
     overallAvgPercent,
@@ -201,7 +241,9 @@ export function buildLearningReportFromSessions(params: {
     email: params.email?.trim() || '',
     generatedAtIso,
     generatedDateVi: formatDateVi(generatedAtIso),
-    periodLabel: 'Báo cáo tiến độ 7 ngày & tổng hợp 7 môn học',
+    periodLabel: `Báo cáo tiến độ 7 ngày & tổng hợp 7 môn · ${semesterLabel}`,
+    semester,
+    semesterLabel,
     level: params.level,
     totalXp: params.totalXp,
     studyDays: params.studyDays,
@@ -225,12 +267,26 @@ export function buildLearningReportFromAdminSnapshot(params: {
   className?: string;
   email: string;
   snapshot: AdminStudentProgressSnapshot;
+  semester?: ReportSemesterFilter;
+  semesterLookup?: SemesterLookupMaps;
   nowMs?: number;
 }): LearningReportData {
   const nowMs = params.nowMs ?? Date.now();
+  const semester: ReportSemesterFilter = params.semester ?? 'all';
+  const semesterLabel = getSemesterFilterLabel(semester);
   const generatedAtIso = new Date(nowMs).toISOString();
   const { snapshot } = params;
-  const completed = snapshot.attempts.filter((a) => a.status === 'completed');
+
+  const completed = snapshot.attempts.filter((a) => {
+    if (a.status !== 'completed') return false;
+    if (semester === 'all') return true;
+    const resolved = resolveAttemptSemester(
+      { targetId: a.targetId, targetType: a.targetType, title: a.title },
+      params.semesterLookup,
+    );
+    return matchesSemesterFilter(resolved, semester);
+  });
+
   const weekly = completed.filter((a) => {
     const ts = Date.parse(a.updatedAtIso);
     return Number.isFinite(ts) && nowMs - ts <= SEVEN_DAYS_MS;
@@ -251,20 +307,27 @@ export function buildLearningReportFromAdminSnapshot(params: {
   const subjectRows: LearningReportSubjectRow[] = SUBJECTS.map((sub) => {
     const prog = progBySubject.get(sub.id);
     const subAttempts = completed.filter((a) => a.subjectId === sub.id);
-    const attempts = Math.max(prog?.totalAttempts ?? 0, subAttempts.length);
-    const bestPercent = Math.max(
-      prog?.bestPercent ?? 0,
+    const attempts =
+      semester === 'all'
+        ? Math.max(prog?.totalAttempts ?? 0, subAttempts.length)
+        : subAttempts.length;
+    const attemptBest =
       subAttempts.length > 0
         ? Math.max(...subAttempts.map((a) => a.accuracyPercent))
-        : 0,
-    );
+        : 0;
+    const bestPercent =
+      semester === 'all'
+        ? Math.max(prog?.bestPercent ?? 0, attemptBest)
+        : attemptBest;
     const avgPercent =
       subAttempts.length > 0
         ? Math.round(
             subAttempts.reduce((sum, a) => sum + a.accuracyPercent, 0) /
               subAttempts.length,
           )
-        : bestPercent;
+        : semester === 'all'
+          ? bestPercent
+          : 0;
     return {
       subjectId: sub.id,
       subjectName: sub.name,
@@ -298,6 +361,7 @@ export function buildLearningReportFromAdminSnapshot(params: {
 
   const { teacherRemark, parentActionTips } = buildPedagogicalSummary({
     studentName: params.studentName,
+    semester,
     totalCompletedAttempts: completed.length,
     weeklyAttempts: weekly.length,
     overallAvgPercent,
@@ -312,7 +376,9 @@ export function buildLearningReportFromAdminSnapshot(params: {
     email: params.email.trim(),
     generatedAtIso,
     generatedDateVi: formatDateVi(generatedAtIso),
-    periodLabel: 'Báo cáo học tập gửi Phụ huynh (Dữ liệu đồng bộ Cloud)',
+    periodLabel: `Báo cáo học tập gửi Phụ huynh · ${semesterLabel} (Dữ liệu đồng bộ Cloud)`,
+    semester,
+    semesterLabel,
     level: snapshot.profile?.currentLevel ?? 1,
     totalXp: snapshot.profile?.totalXp ?? 0,
     studyDays: snapshot.profile?.activeStudyDates.length ?? 0,

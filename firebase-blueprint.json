@@ -765,7 +765,7 @@
     },
     "StudentEnrollmentRecord": {
       "title": "StudentEnrollmentRecord",
-      "description": "Registered student enrollment, teacher approval status, bound device slots (1-2 devices), and live single-session lock.",
+      "description": "Registered student enrollment, teacher approval status, bound device slots (1-3 devices), and live single-session lock.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -1010,7 +1010,7 @@
     },
     "/studentEnrollments/{userId}": {
       "schema": { "$ref": "#/entities/StudentEnrollmentRecord" },
-      "description": "Registered student enrollment, approval status, bound devices (1-2 max), and real-time single-session lock."
+      "description": "Registered student enrollment, approval status, bound devices (1-3 max), and real-time single-session lock."
     },
     "/mathSimulations/{simId}": {
       "schema": { "$ref": "#/entities/MathSimulationRecord" },

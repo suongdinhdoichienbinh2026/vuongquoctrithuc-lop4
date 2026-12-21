@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -20,8 +20,14 @@ import {
   SyncedSpreadsheetInfo,
   syncToExistingClassGradebookSheet,
 } from '../../firebase/googleSheetsService';
+import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { writeAdminLogDoc } from '../../firebase/sharedDbService';
 import { fetchStudentProgressSnapshotForAdmin } from '../../firebase/studentProgressAdminService';
+import {
+  buildSemesterLookupMaps,
+  getSemesterFilterLabel,
+  ReportSemesterFilter,
+} from '../../utils/semesterUtils';
 
 interface AdminGoogleSheetsSyncModalProps {
   open: boolean;
@@ -43,7 +49,14 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
     connectGmailForSending,
   } = useAuth();
 
+  const { exams, topics, lessons } = useSharedCurriculum();
+  const semesterLookup = useMemo(
+    () => buildSemesterLookupMaps({ exams, topics, lessons }),
+    [exams, topics, lessons],
+  );
+
   const [mode, setMode] = useState<'create' | 'update'>('create');
+  const [semesterFilter, setSemesterFilter] = useState<ReportSemesterFilter>('all');
   const [sheetTitle, setSheetTitle] = useState<string>('');
   const [existingSheetInput, setExistingSheetInput] = useState<string>('');
   const [lastSynced, setLastSynced] = useState<SyncedSpreadsheetInfo | null>(null);
@@ -58,6 +71,11 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
   const [syncError, setSyncError] = useState<string | null>(null);
   const [syncSuccess, setSyncSuccess] = useState<SyncedSpreadsheetInfo | null>(null);
 
+  const buildDefaultSheetTitle = (sem: ReportSemesterFilter) => {
+    const todayStr = new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    return `Sổ điểm & Báo cáo tuần (${classLabel} · ${getSemesterFilterLabel(sem)}) — ${todayStr}`;
+  };
+
   useEffect(() => {
     if (!open) return;
     const saved = loadLastSyncedSpreadsheet();
@@ -65,8 +83,8 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
     if (saved) {
       setExistingSheetInput(saved.spreadsheetUrl || saved.spreadsheetId);
     }
-    const todayStr = new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-    setSheetTitle(`Sổ điểm & Báo cáo tuần (${classLabel}) — ${todayStr}`);
+    setSemesterFilter('all');
+    setSheetTitle(buildDefaultSheetTitle('all'));
     setConfirmChecked(false);
     setSyncError(null);
     setSyncSuccess(null);
@@ -150,6 +168,8 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
             title: sheetTitle,
             classLabel,
             rows: targetRows,
+            semester: semesterFilter,
+            semesterLookup,
           });
         }
         return syncToExistingClassGradebookSheet({
@@ -157,6 +177,8 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
           spreadsheetId: parsedExistingId,
           classLabel,
           rows: targetRows,
+          semester: semesterFilter,
+          semesterLookup,
         });
       };
 
@@ -188,7 +210,7 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
         action: mode === 'create' ? 'Tạo bảng điểm Google Sheets' : 'Đồng bộ bảng điểm Google Sheets',
         targetCollection: 'studentEnrollments',
         targetId: result.spreadsheetId,
-        detail: `Đồng bộ ${result.studentCount} học sinh (${classLabel}) lên Google Sheets "${result.title}"`,
+        detail: `Đồng bộ ${result.studentCount} học sinh (${classLabel} · ${getSemesterFilterLabel(semesterFilter)}) lên Google Sheets "${result.title}"`,
       });
     } catch (err) {
       setSyncError(
@@ -244,16 +266,60 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
             </div>
           )}
 
+          {/* Semester Scope Selector (HK1 + HK2 Synchronized) */}
+          <div className="rounded-xl bg-white border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-wide text-slate-700">
+                Phạm vi học kỳ xuất bảng điểm
+              </p>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {semesterFilter === 'all'
+                  ? 'Xuất đủ cả Học kỳ 1 & Học kỳ 2 (có thêm cột Bài HK1 và Bài HK2 riêng biệt).'
+                  : `Chỉ tổng hợp kết quả và điểm cao nhất của ${getSemesterFilterLabel(semesterFilter)}.`}
+              </p>
+            </div>
+            <div
+              role="group"
+              aria-label="Chọn học kỳ xuất Google Sheets"
+              className="inline-flex items-center rounded-lg border border-slate-300 bg-slate-100 p-0.5 shrink-0 self-start sm:self-auto"
+            >
+              {(
+                [
+                  { id: 'all' as const, label: 'Cả năm' },
+                  { id: 'hk1' as const, label: 'Học kỳ 1' },
+                  { id: 'hk2' as const, label: 'Học kỳ 2' },
+                ] as const
+              ).map((sem) => (
+                <button
+                  key={sem.id}
+                  type="button"
+                  onClick={() => {
+                    setSemesterFilter(sem.id);
+                    setSheetTitle(buildDefaultSheetTitle(sem.id));
+                    setConfirmChecked(false);
+                  }}
+                  className={`px-3 py-1.5 rounded-md text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                    semesterFilter === sem.id
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-slate-700 hover:text-slate-950'
+                  }`}
+                >
+                  {sem.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* 3-Tab Structure Preview */}
           <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
             <p className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
-              Cấu trúc 3 trang tính sẽ được xuất tự động
+              Cấu trúc 3 trang tính sẽ được xuất tự động ({getSemesterFilterLabel(semesterFilter)})
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
               <div className="rounded-lg bg-white border border-slate-200 p-2.5">
                 <p className="font-bold text-slate-900">1. Tổng quan lớp</p>
                 <p className="text-slate-600 mt-0.5">
-                  Sĩ số, trạng thái duyệt, hạn dùng, số bài hoàn thành, chính xác TB, XP.
+                  Sĩ số, trạng thái, hạn dùng, số bài HK1/HK2, chính xác TB, XP.
                 </p>
               </div>
               <div className="rounded-lg bg-white border border-slate-200 p-2.5">
@@ -399,7 +465,12 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
           <button
             type="button"
             disabled={targetRows.length === 0 || isLoadingSnapshots}
-            onClick={() => downloadClassGradebookCsv(targetRows, classLabel)}
+            onClick={() =>
+              downloadClassGradebookCsv(targetRows, classLabel, {
+                semester: semesterFilter,
+                semesterLookup,
+              })
+            }
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50"
           >
             <Download className="w-4 h-4" />

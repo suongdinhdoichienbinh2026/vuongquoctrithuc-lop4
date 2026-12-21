@@ -522,33 +522,124 @@ export async function syncGamificationTransactionToCloud(
  */
 export async function syncPlayerProfileToCloud(
   profile: PlayerProfileRecord,
-): Promise<void> {
+): Promise<boolean> {
   const user = auth.currentUser;
-  if (!user || !user.emailVerified) return;
+  if (!user || !user.emailVerified) return false;
 
   const profRef = doc(db, GAMIFICATION_COLLECTIONS.playerProfiles, user.uid);
   try {
     const profSnap = await getDoc(profRef);
     trackFirestoreRead('quests_games', 1);
+    const existing = profSnap.exists() ? profSnap.data() : null;
+
+    const safeDisplayName = (
+      profile.displayName?.trim() ||
+      (typeof existing?.displayName === 'string' ? existing.displayName.trim() : '') ||
+      user.displayName?.trim() ||
+      'Chiến binh Tri thức'
+    ).slice(0, 80);
+
+    const existingXp = typeof existing?.totalXp === 'number' ? existing.totalXp : 0;
+    const existingStars =
+      typeof existing?.totalStarsEarned === 'number' ? existing.totalStarsEarned : 0;
+    const existingSpent = typeof existing?.starsSpent === 'number' ? existing.starsSpent : 0;
+    const existingLevel =
+      typeof existing?.currentLevel === 'number' ? existing.currentLevel : 1;
+    const existingCelebrated =
+      typeof existing?.highestCelebratedLevel === 'number'
+        ? existing.highestCelebratedLevel
+        : 1;
+    const existingAchCount =
+      typeof existing?.unlockedAchievementCount === 'number'
+        ? existing.unlockedAchievementCount
+        : 0;
+    const existingMathLab =
+      typeof existing?.mathLabInteractions === 'number' ? existing.mathLabInteractions : 0;
+    const existingSim =
+      typeof existing?.simulationInteractions === 'number'
+        ? existing.simulationInteractions
+        : 0;
+    const existingRetried =
+      typeof existing?.retriedWrongCount === 'number' ? existing.retriedWrongCount : 0;
+
+    const mergedCosmetics = Array.from(
+      new Set([
+        ...(Array.isArray(existing?.unlockedCosmeticIds)
+          ? existing.unlockedCosmeticIds.filter((x: unknown): x is string => typeof x === 'string')
+          : []),
+        ...profile.unlockedCosmeticIds,
+      ]),
+    ).slice(0, 30);
+
+    const mergedKingdoms = Array.from(
+      new Set([
+        ...(Array.isArray(existing?.exploredKingdomIds)
+          ? existing.exploredKingdomIds.filter((x: unknown): x is string => typeof x === 'string')
+          : []),
+        ...profile.exploredKingdomIds,
+      ]),
+    ).slice(0, 20);
+
+    const mergedStudyDates = Array.from(
+      new Set([
+        ...(Array.isArray(existing?.activeStudyDates)
+          ? existing.activeStudyDates.filter((x: unknown): x is string => typeof x === 'string')
+          : []),
+        ...profile.activeStudyDates,
+      ]),
+    )
+      .sort()
+      .slice(-60);
+
+    const totalXp = Math.min(1000000, Math.max(0, Math.round(Math.max(existingXp, profile.totalXp))));
+    const totalStarsEarned = Math.min(
+      100000,
+      Math.max(0, Math.round(Math.max(existingStars, profile.totalStarsEarned))),
+    );
+    const starsSpent = Math.min(
+      totalStarsEarned,
+      Math.max(0, Math.round(Math.max(existingSpent, profile.starsSpent))),
+    );
+    const currentLevel = Math.min(
+      20,
+      Math.max(1, Math.round(Math.max(existingLevel, profile.currentLevel))),
+    );
+    const highestCelebratedLevel = Math.min(
+      20,
+      Math.max(1, Math.round(Math.max(existingCelebrated, profile.highestCelebratedLevel))),
+    );
+
     const profPayload = {
       id: user.uid,
       userId: user.uid,
-      displayName: profile.displayName.slice(0, 80),
-      equippedOutfit: profile.equippedOutfit,
-      equippedAccessory: profile.equippedAccessory,
-      equippedPet: profile.equippedPet,
-      unlockedCosmeticIds: profile.unlockedCosmeticIds.slice(0, 30),
-      totalXp: profile.totalXp,
-      totalStarsEarned: profile.totalStarsEarned,
-      starsSpent: profile.starsSpent,
-      currentLevel: profile.currentLevel,
-      highestCelebratedLevel: profile.highestCelebratedLevel,
-      unlockedAchievementCount: profile.unlockedAchievementCount,
-      mathLabInteractions: profile.mathLabInteractions,
-      simulationInteractions: profile.simulationInteractions,
-      exploredKingdomIds: profile.exploredKingdomIds.slice(0, 20),
-      activeStudyDates: profile.activeStudyDates.slice(-60),
-      retriedWrongCount: profile.retriedWrongCount,
+      displayName: safeDisplayName,
+      equippedOutfit: profile.equippedOutfit || 'default',
+      equippedAccessory: profile.equippedAccessory || 'none',
+      equippedPet: profile.equippedPet || 'none',
+      unlockedCosmeticIds: mergedCosmetics,
+      totalXp,
+      totalStarsEarned,
+      starsSpent,
+      currentLevel,
+      highestCelebratedLevel,
+      unlockedAchievementCount: Math.min(
+        200,
+        Math.max(0, Math.round(Math.max(existingAchCount, profile.unlockedAchievementCount))),
+      ),
+      mathLabInteractions: Math.min(
+        100000,
+        Math.max(0, Math.round(Math.max(existingMathLab, profile.mathLabInteractions))),
+      ),
+      simulationInteractions: Math.min(
+        100000,
+        Math.max(0, Math.round(Math.max(existingSim, profile.simulationInteractions))),
+      ),
+      exploredKingdomIds: mergedKingdoms,
+      activeStudyDates: mergedStudyDates,
+      retriedWrongCount: Math.min(
+        100000,
+        Math.max(0, Math.round(Math.max(existingRetried, profile.retriedWrongCount))),
+      ),
       updatedAt: serverTimestamp(),
     };
     if (profSnap.exists()) {
@@ -557,8 +648,10 @@ export async function syncPlayerProfileToCloud(
       await setDoc(profRef, { ...profPayload, createdAt: serverTimestamp() });
     }
     trackFirestoreWrite('quests_games', 1);
+    return true;
   } catch (err) {
     console.warn('PlayerProfile cloud sync skipped:', err);
+    return false;
   }
 }
 

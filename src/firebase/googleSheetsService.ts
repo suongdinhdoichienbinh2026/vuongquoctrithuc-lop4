@@ -9,6 +9,13 @@
  */
 
 import { SUBJECTS } from '../data/subjects';
+import {
+  getSemesterFilterLabel,
+  matchesSemesterFilter,
+  ReportSemesterFilter,
+  resolveAttemptSemester,
+  SemesterLookupMaps,
+} from '../utils/semesterUtils';
 import { formatDateVi } from './gmailService';
 import { AdminStudentProgressSnapshot } from './studentProgressAdminService';
 
@@ -74,10 +81,26 @@ function escapeA1SheetTitle(title: string): string {
   return `'${title.replace(/'/g, "''")}'`;
 }
 
-function computeStudentMetrics(row: ClassGradebookStudentRow) {
+function computeStudentMetrics(
+  row: ClassGradebookStudentRow,
+  semester: ReportSemesterFilter,
+  semesterLookup?: SemesterLookupMaps,
+) {
   const snap = row.snapshot;
-  const attempts = snap?.attempts ?? [];
-  const completed = attempts.filter((a) => a.status === 'completed');
+  const allCompleted = (snap?.attempts ?? []).filter((a) => a.status === 'completed');
+
+  let hk1CompletedCount = 0;
+  let hk2CompletedCount = 0;
+  const completed = allCompleted.filter((a) => {
+    const resolved = resolveAttemptSemester(
+      { targetId: a.targetId, targetType: a.targetType, title: a.title },
+      semesterLookup,
+    );
+    if (resolved === 'hk1') hk1CompletedCount += 1;
+    else if (resolved === 'hk2') hk2CompletedCount += 1;
+    return matchesSemesterFilter(resolved, semester);
+  });
+
   const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const weeklyCompleted = completed.filter(
     (a) => new Date(a.updatedAtIso).getTime() >= sevenDaysAgoMs,
@@ -104,11 +127,14 @@ function computeStudentMetrics(row: ClassGradebookStudentRow) {
     const subAttempts = completed.filter((a) => a.subjectId === sub.id);
     const maxFromAttempts =
       subAttempts.length > 0 ? Math.max(...subAttempts.map((a) => a.accuracyPercent)) : 0;
-    subjectBestById[sub.id] = Math.max(p?.bestPercent ?? 0, maxFromAttempts);
+    subjectBestById[sub.id] =
+      semester === 'all' ? Math.max(p?.bestPercent ?? 0, maxFromAttempts) : maxFromAttempts;
   }
 
   return {
     totalCompleted: completed.length,
+    hk1CompletedCount,
+    hk2CompletedCount,
     avgAccuracy,
     weeklyCompletedCount: weeklyCompleted.length,
     weeklyAccuracy,
@@ -123,36 +149,67 @@ function computeStudentMetrics(row: ClassGradebookStudentRow) {
 export function buildGradebookSheetPayloads(
   rows: ClassGradebookStudentRow[],
   classLabel: string,
+  options?: {
+    semester?: ReportSemesterFilter;
+    semesterLookup?: SemesterLookupMaps;
+  },
 ): {
   overviewValues: (string | number)[][];
   subjectValues: (string | number)[][];
   weeklyValues: (string | number)[][];
 } {
+  const semester: ReportSemesterFilter = options?.semester ?? 'all';
+  const semesterLabel = getSemesterFilterLabel(semester);
   const generatedAt = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 
+  const overviewHeader: (string | number)[] =
+    semester === 'all'
+      ? [
+          'STT',
+          'Họ và tên học sinh',
+          'Lớp',
+          'Email Google',
+          'Trạng thái',
+          'Hạn sử dụng',
+          'Thiết bị',
+          'Tổng bài xong',
+          'Bài HK1',
+          'Bài HK2',
+          'Chính xác TB (%)',
+          'Cấp độ',
+          'Tổng XP',
+          'Số ngày học',
+        ]
+      : [
+          'STT',
+          'Họ và tên học sinh',
+          'Lớp',
+          'Email Google',
+          'Trạng thái',
+          'Hạn sử dụng',
+          'Thiết bị',
+          `Bài hoàn thành (${semesterLabel})`,
+          `Chính xác TB (${semesterLabel}) (%)`,
+          'Cấp độ',
+          'Tổng XP',
+          'Số ngày học',
+        ];
+
   const overviewValues: (string | number)[][] = [
-    ['VƯƠNG QUỐC TRI THỨC LỚP 4 — BẢNG ĐIỂM & TIẾN ĐỘ LỚP'],
-    [`Phạm vi lớp: ${classLabel}`, `Cập nhật lúc: ${generatedAt}`, `Sĩ số: ${rows.length} học sinh`],
-    [],
+    [`VƯƠNG QUỐC TRI THỨC LỚP 4 — BẢNG ĐIỂM & TIẾN ĐỘ LỚP (${semesterLabel.toUpperCase()})`],
     [
-      'STT',
-      'Họ và tên học sinh',
-      'Lớp',
-      'Email Google',
-      'Trạng thái',
-      'Hạn sử dụng',
-      'Thiết bị',
-      'Bài hoàn thành',
-      'Chính xác TB (%)',
-      'Cấp độ',
-      'Tổng XP',
-      'Số ngày học',
+      `Phạm vi lớp: ${classLabel}`,
+      `Học kỳ: ${semesterLabel}`,
+      `Cập nhật lúc: ${generatedAt}`,
+      `Sĩ số: ${rows.length} học sinh`,
     ],
+    [],
+    overviewHeader,
   ];
 
   const subjectValues: (string | number)[][] = [
-    ['TIẾN ĐỘ ĐIỂM CAO NHẤT (%) THEO 7 MÔN HỌC LỚP 4'],
-    [`Phạm vi lớp: ${classLabel}`, `Cập nhật lúc: ${generatedAt}`],
+    [`TIẾN ĐỘ ĐIỂM CAO NHẤT (%) THEO 7 MÔN HỌC LỚP 4 — ${semesterLabel.toUpperCase()}`],
+    [`Phạm vi lớp: ${classLabel}`, `Học kỳ: ${semesterLabel}`, `Cập nhật lúc: ${generatedAt}`],
     [],
     ['STT', 'Họ và tên', 'Lớp', ...SUBJECTS.map((s) => `${s.name} (%)`)],
   ];
@@ -165,22 +222,41 @@ export function buildGradebookSheetPayloads(
   const starStudentsRows: (string | number)[][] = [];
 
   rows.forEach((row, idx) => {
-    const m = computeStudentMetrics(row);
+    const m = computeStudentMetrics(row, semester, options?.semesterLookup);
 
-    overviewValues.push([
-      idx + 1,
-      row.studentName,
-      row.className || '—',
-      row.email,
-      row.statusLabel,
-      formatDateVi(row.expiresAtIso),
-      row.devicesText,
-      m.totalCompleted,
-      m.avgAccuracy,
-      m.level,
-      m.totalXp,
-      m.studyDays,
-    ]);
+    if (semester === 'all') {
+      overviewValues.push([
+        idx + 1,
+        row.studentName,
+        row.className || '—',
+        row.email,
+        row.statusLabel,
+        formatDateVi(row.expiresAtIso),
+        row.devicesText,
+        m.totalCompleted,
+        m.hk1CompletedCount,
+        m.hk2CompletedCount,
+        m.avgAccuracy,
+        m.level,
+        m.totalXp,
+        m.studyDays,
+      ]);
+    } else {
+      overviewValues.push([
+        idx + 1,
+        row.studentName,
+        row.className || '—',
+        row.email,
+        row.statusLabel,
+        formatDateVi(row.expiresAtIso),
+        row.devicesText,
+        m.totalCompleted,
+        m.avgAccuracy,
+        m.level,
+        m.totalXp,
+        m.studyDays,
+      ]);
+    }
 
     subjectValues.push([
       idx + 1,
@@ -223,8 +299,8 @@ export function buildGradebookSheetPayloads(
       : 0;
 
   const weeklyValues: (string | number)[][] = [
-    ['BÁO CÁO HỌC TẬP TUẦN (7 NGÀY GẦN NHẤT) — VƯƠNG QUỐC TRI THỨC LỚP 4'],
-    [`Lớp: ${classLabel}`, `Ngày xuất báo cáo: ${generatedAt}`],
+    [`BÁO CÁO HỌC TẬP TUẦN (7 NGÀY GẦN NHẤT) — ${semesterLabel.toUpperCase()}`],
+    [`Lớp: ${classLabel}`, `Học kỳ: ${semesterLabel}`, `Ngày xuất báo cáo: ${generatedAt}`],
     [],
     ['CHỈ SỐ TỔNG QUAN TUẦN', 'GIÁ TRỊ'],
     ['Tổng số học sinh trong danh sách', rows.length],
@@ -356,6 +432,8 @@ export async function createAndSyncClassGradebookSheet(params: {
   title: string;
   classLabel: string;
   rows: ClassGradebookStudentRow[];
+  semester?: ReportSemesterFilter;
+  semesterLookup?: SemesterLookupMaps;
 }): Promise<SyncedSpreadsheetInfo> {
   if (!params.accessToken) throw new Error('SHEETS_TOKEN_MISSING');
 
@@ -381,6 +459,7 @@ export async function createAndSyncClassGradebookSheet(params: {
   const { overviewValues, subjectValues, weeklyValues } = buildGradebookSheetPayloads(
     params.rows,
     params.classLabel,
+    { semester: params.semester, semesterLookup: params.semesterLookup },
   );
 
   await ensureTabsAndWriteValues({
@@ -412,6 +491,8 @@ export async function syncToExistingClassGradebookSheet(params: {
   spreadsheetId: string;
   classLabel: string;
   rows: ClassGradebookStudentRow[];
+  semester?: ReportSemesterFilter;
+  semesterLookup?: SemesterLookupMaps;
 }): Promise<SyncedSpreadsheetInfo> {
   if (!params.accessToken) throw new Error('SHEETS_TOKEN_MISSING');
   const cleanId = extractSpreadsheetId(params.spreadsheetId);
@@ -431,6 +512,7 @@ export async function syncToExistingClassGradebookSheet(params: {
   const { overviewValues, subjectValues, weeklyValues } = buildGradebookSheetPayloads(
     params.rows,
     params.classLabel,
+    { semester: params.semester, semesterLookup: params.semesterLookup },
   );
 
   await ensureTabsAndWriteValues({
@@ -459,8 +541,13 @@ export async function syncToExistingClassGradebookSheet(params: {
 export function downloadClassGradebookCsv(
   rows: ClassGradebookStudentRow[],
   classLabel: string,
+  options?: {
+    semester?: ReportSemesterFilter;
+    semesterLookup?: SemesterLookupMaps;
+  },
 ): void {
-  const { overviewValues } = buildGradebookSheetPayloads(rows, classLabel);
+  const semester = options?.semester ?? 'all';
+  const { overviewValues } = buildGradebookSheetPayloads(rows, classLabel, options);
   const escapeCell = (val: string | number) => {
     const str = String(val ?? '');
     if (/[",\r\n]/.test(str)) {
@@ -473,8 +560,9 @@ export function downloadClassGradebookCsv(
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   const dateSlug = new Date().toISOString().slice(0, 10);
+  const semSlug = semester === 'all' ? 'ca-nam' : semester;
   link.href = url;
-  link.download = `so-diem-vuong-quoc-tri-thuc-${dateSlug}.csv`;
+  link.download = `so-diem-vuong-quoc-tri-thuc-${semSlug}-${dateSlug}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

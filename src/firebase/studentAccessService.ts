@@ -140,7 +140,7 @@ function mapEnrollmentDoc(
     maxDevices:
       typeof d.maxDevices === 'number' && d.maxDevices >= 1 && d.maxDevices <= 5
         ? Math.round(d.maxDevices)
-        : 2,
+        : 3,
     enforceSingleSession:
       typeof d.enforceSingleSession === 'boolean' ? d.enforceSingleSession : true,
     aiTutorEnabled: d.aiTutorEnabled === true,
@@ -173,7 +173,7 @@ function mapWhitelistDoc(
     maxDevices:
       typeof d.maxDevices === 'number' && d.maxDevices >= 1 && d.maxDevices <= 5
         ? Math.round(d.maxDevices)
-        : 2,
+        : 3,
     enforceSingleSession:
       typeof d.enforceSingleSession === 'boolean' ? d.enforceSingleSession : true,
     aiTutorEnabled: d.aiTutorEnabled === true,
@@ -379,7 +379,7 @@ export async function submitStudentRegistration(params: {
       studentName: cleanName,
       className: cleanClass,
       status: 'pending',
-      maxDevices: 2,
+      maxDevices: 3,
       enforceSingleSession: true,
       aiTutorEnabled: false,
       registeredDevices: [],
@@ -826,7 +826,7 @@ export async function adminUpsertWhitelistEntry(
 
   try {
     const existingSnap = await getDoc(refDoc);
-    const maxDevices = Math.max(1, Math.min(5, Math.round(input.maxDevices ?? 2)));
+    const maxDevices = Math.max(1, Math.min(5, Math.round(input.maxDevices ?? 3)));
     const enforceSingleSession = input.enforceSingleSession ?? true;
     const active = input.active ?? true;
     const resolvedAiTutorEnabled =
@@ -910,7 +910,7 @@ export async function adminBulkUpsertWhitelist(
     for (const { key, email, item } of chunk) {
       const refDoc = doc(db, STUDENT_ACCESS_COLLECTIONS.whitelist, key);
       const existingSnap = await getDoc(refDoc);
-      const maxDevices = Math.max(1, Math.min(5, Math.round(item.maxDevices ?? 2)));
+      const maxDevices = Math.max(1, Math.min(5, Math.round(item.maxDevices ?? 3)));
       const enforceSingleSession = item.enforceSingleSession ?? true;
       const active = item.active ?? true;
 
@@ -1012,14 +1012,17 @@ export async function adminBulkDisableAllStudentAi(
   whitelist: StudentWhitelistRecord[],
 ): Promise<number> {
   const targets: Array<{ collectionName: string; id: string }> = [];
+  const uniqueStudentKeys = new Set<string>();
   for (const e of enrollments) {
     if (e.aiTutorEnabled) {
       targets.push({ collectionName: STUDENT_ACCESS_COLLECTIONS.enrollments, id: e.uid });
+      uniqueStudentKeys.add((e.email || e.uid).trim().toLowerCase());
     }
   }
   for (const w of whitelist) {
     if (w.aiTutorEnabled) {
       targets.push({ collectionName: STUDENT_ACCESS_COLLECTIONS.whitelist, id: w.id });
+      uniqueStudentKeys.add((w.email || w.id).trim().toLowerCase());
     }
   }
   if (targets.length === 0) return 0;
@@ -1041,12 +1044,68 @@ export async function adminBulkDisableAllStudentAi(
     }
   }
 
+  const uniqueCount = uniqueStudentKeys.size;
   void writeAdminLogDoc({
     section: 'Quản lý Học sinh',
     action: 'Tắt quyền Gia sư AI hàng loạt',
     targetCollection: STUDENT_ACCESS_COLLECTIONS.enrollments,
-    detail: `Đã thu hồi quyền dùng Gia sư AI của ${targets.length} hồ sơ học sinh.`,
+    detail: `Đã thu hồi quyền dùng Gia sư AI của ${uniqueCount} học sinh (${targets.length} bản ghi đồng bộ).`,
   });
 
-  return targets.length;
+  return uniqueCount;
+}
+
+/**
+ * Upgrades all students currently below `targetMaxDevices` (default 3) up to `targetMaxDevices`
+ * across both studentEnrollments and studentWhitelist in safe 40-op Firestore batches.
+ * Returns the deduplicated count of unique students updated.
+ */
+export async function adminBulkUpgradeMaxDevices(
+  enrollments: StudentEnrollmentRecord[],
+  whitelist: StudentWhitelistRecord[],
+  targetMaxDevices = 3,
+): Promise<number> {
+  const safeMax = Math.max(1, Math.min(5, Math.round(targetMaxDevices)));
+  const targets: Array<{ collectionName: string; id: string }> = [];
+  const uniqueStudentKeys = new Set<string>();
+  for (const e of enrollments) {
+    if (e.maxDevices < safeMax) {
+      targets.push({ collectionName: STUDENT_ACCESS_COLLECTIONS.enrollments, id: e.uid });
+      uniqueStudentKeys.add((e.email || e.uid).trim().toLowerCase());
+    }
+  }
+  for (const w of whitelist) {
+    if (w.maxDevices < safeMax) {
+      targets.push({ collectionName: STUDENT_ACCESS_COLLECTIONS.whitelist, id: w.id });
+      uniqueStudentKeys.add((w.email || w.id).trim().toLowerCase());
+    }
+  }
+  if (targets.length === 0) return 0;
+
+  for (let i = 0; i < targets.length; i += 40) {
+    const chunk = targets.slice(i, i + 40);
+    const batch = writeBatch(db);
+    for (const t of chunk) {
+      batch.update(doc(db, t.collectionName, t.id), {
+        maxDevices: safeMax,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+      trackFirestoreWrite('students', chunk.length);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, STUDENT_ACCESS_COLLECTIONS.enrollments);
+    }
+  }
+
+  const uniqueCount = uniqueStudentKeys.size;
+  void writeAdminLogDoc({
+    section: 'Quản lý Học sinh',
+    action: `Nâng giới hạn thiết bị hàng loạt lên ${safeMax} máy`,
+    targetCollection: STUDENT_ACCESS_COLLECTIONS.enrollments,
+    detail: `Đã nâng giới hạn thiết bị lên ${safeMax} máy cho ${uniqueCount} học sinh (${targets.length} bản ghi đồng bộ).`,
+  });
+
+  return uniqueCount;
 }

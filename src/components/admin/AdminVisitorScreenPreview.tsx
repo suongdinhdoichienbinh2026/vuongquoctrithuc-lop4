@@ -737,9 +737,9 @@ export const AdminVisitorScreenPreview: React.FC<AdminVisitorScreenPreviewProps>
                         <MonitorSmartphone className="w-4 h-4" />
                       </div>
                       <div className="space-y-0.5">
-                        <p className="text-xs font-bold text-white">Tối đa 2 thiết bị</p>
+                        <p className="text-xs font-bold text-white">Tối đa 3 thiết bị</p>
                         <p className="text-[11px] text-slate-200 leading-relaxed">
-                          Mỗi học sinh học trên 1–2 máy, 1 máy tại một thời điểm.
+                          Mỗi học sinh học trên 1–3 máy (tùy giáo viên phân quyền), 1 máy tại một thời điểm.
                         </p>
                       </div>
                     </div>

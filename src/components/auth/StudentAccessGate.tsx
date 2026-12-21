@@ -117,7 +117,7 @@ export interface DeviceLimitNoticeCardProps {
 export const DeviceLimitNoticeCard: React.FC<DeviceLimitNoticeCardProps> = ({
   studentName,
   email,
-  maxDevices = 2,
+  maxDevices = 3,
   registeredDevices = [],
   onSignOut,
 }) => (
@@ -126,7 +126,7 @@ export const DeviceLimitNoticeCard: React.FC<DeviceLimitNoticeCardProps> = ({
     heroSubtitle="Thiết bị hiện tại chưa nằm trong danh sách được phép truy cập lớp học."
     policyIcon={<MonitorSmartphone className="w-4 h-4" />}
     policyTitle={`Quy định tối đa ${maxDevices} thiết bị`}
-    policyDescription="Mỗi học sinh học trên 1–2 máy cố định và chỉ mở 1 máy tại cùng một thời điểm."
+    policyDescription={`Mỗi học sinh học trên tối đa ${maxDevices} máy cố định và chỉ mở 1 máy tại cùng một thời điểm.`}
   >
     {/* Section 1: Status & Account Summary */}
     <section className="space-y-3">
@@ -392,8 +392,8 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({ onOpenAdmi
       heroTitle="Khu vực học tập dành riêng cho học sinh đã đăng ký"
       heroSubtitle="Hệ thống đang kiểm tra quyền truy cập và đồng bộ thiết bị học tập của em."
       policyIcon={<MonitorSmartphone className="w-4 h-4" />}
-      policyTitle="Tối đa 2 thiết bị"
-      policyDescription="Mỗi học sinh học trên 1–2 máy, 1 máy tại một thời điểm."
+      policyTitle="Tối đa 3 thiết bị"
+      policyDescription="Mỗi học sinh học trên 1–3 máy (tùy giáo viên phân quyền), 1 máy tại một thời điểm."
     >
       <div className="space-y-5">
         <div
@@ -448,8 +448,8 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({ onOpenAdmi
       heroTitle="Khu vực học tập dành riêng cho học sinh đã đăng ký"
       heroSubtitle="Đăng nhập bằng tài khoản Google để vào lớp và đồng bộ tiến độ ôn thi."
       policyIcon={<MonitorSmartphone className="w-4 h-4" />}
-      policyTitle="Tối đa 2 thiết bị"
-      policyDescription="Mỗi học sinh học trên 1–2 máy, 1 máy tại một thời điểm."
+      policyTitle="Tối đa 3 thiết bị"
+      policyDescription="Mỗi học sinh học trên 1–3 máy (tùy giáo viên phân quyền), 1 máy tại một thời điểm."
     >
       {/* Area 1: Primary Student Google Sign-In */}
       <section className="space-y-4">
@@ -816,7 +816,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({ onOpenAdmi
     <DeviceLimitNoticeCard
       studentName={enrollment?.studentName}
       email={enrollment?.email}
-      maxDevices={enrollment?.maxDevices ?? 2}
+      maxDevices={enrollment?.maxDevices ?? 3}
       registeredDevices={enrollment?.registeredDevices ?? []}
       onSignOut={() => void signOut()}
     />

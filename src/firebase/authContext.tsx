@@ -263,17 +263,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const cacheKey = `vqtt_user_profile_cache_v1_${uid}`;
       const PROFILE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 
-      const readCachedProfile = (): UserProfileRecord | null => {
+      const readCachedProfile = (): { data: UserProfileRecord; cloudConfirmed?: boolean } | null => {
         if (typeof window === 'undefined') return null;
         try {
           const raw = window.localStorage.getItem(cacheKey);
           if (!raw) return null;
           const parsed = JSON.parse(raw) as {
             fetchedAtMs: number;
+            cloudConfirmed?: boolean;
             data: UserProfileRecord;
           };
           if (parsed && parsed.data && parsed.data.uid === uid) {
-            return parsed.data;
+            return { data: parsed.data, cloudConfirmed: parsed.cloudConfirmed };
           }
         } catch {
           // Ignore storage errors
@@ -281,12 +282,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return null;
       };
 
-      const writeCachedProfile = (rec: UserProfileRecord) => {
+      const writeCachedProfile = (rec: UserProfileRecord, cloudConfirmed = true) => {
         if (typeof window === 'undefined') return;
         try {
           window.localStorage.setItem(
             cacheKey,
-            JSON.stringify({ fetchedAtMs: Date.now(), data: rec }),
+            JSON.stringify({ fetchedAtMs: Date.now(), cloudConfirmed, data: rec }),
           );
         } catch {
           // Ignore storage errors
@@ -299,10 +300,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (raw) {
             const parsed = JSON.parse(raw) as {
               fetchedAtMs: number;
+              cloudConfirmed?: boolean;
               data: UserProfileRecord;
             };
             if (
               parsed?.data?.uid === uid &&
+              parsed.cloudConfirmed === true &&
               Date.now() - parsed.fetchedAtMs < PROFILE_CACHE_TTL_MS
             ) {
               setProfile(parsed.data);
@@ -367,12 +370,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             completedSessions: 0,
             perfectSessions: 0,
           };
-          writeCachedProfile(created);
+          writeCachedProfile(created, true);
           setProfile(created);
         }
       } catch (error) {
         if (isQuotaExceededError(error)) {
-          const fallbackProfile: UserProfileRecord = readCachedProfile() ?? {
+          const fallbackProfile: UserProfileRecord = readCachedProfile()?.data ?? {
             uid,
             displayName: fallbackDisplayName,
             photoUrl:
@@ -678,6 +681,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                       bindingFailedRef.current = false;
                       claimGraceUntilMsRef.current = Date.now() + 5000;
                       setAccessStatus('approved');
+                      ensureProfileOnce(wl.studentName);
                     }
                   } finally {
                     bindingInFlightRef.current = false;
@@ -1096,16 +1100,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateLearnerStats = useCallback(
     async (deltaXp: number, isPerfect: boolean) => {
-      if (!user || !profile || !user.emailVerified) return;
-      const nextXp = Math.min(
-        10000000,
-        profile.totalXp + Math.max(0, Math.round(deltaXp)),
-      );
-      const nextCompleted = profile.completedSessions + 1;
-      const nextPerfect = profile.perfectSessions + (isPerfect ? 1 : 0);
+      if (!user || !user.emailVerified) return;
       const userRef = doc(db, 'users', user.uid);
+      let baseProfile = profile;
+      if (!baseProfile) {
+        await ensureUserProfile(
+          user,
+          isOwner ? 'owner' : 'student',
+          enrollment?.studentName,
+          true,
+        );
+        const snap = await getDoc(userRef);
+        if (snap.exists()) {
+          const d = snap.data();
+          baseProfile = {
+            uid: user.uid,
+            displayName: String(d.displayName || enrollment?.studentName || user.displayName || 'Học sinh'),
+            photoUrl: typeof d.photoUrl === 'string' ? d.photoUrl : undefined,
+            role: d.role === 'owner' ? 'owner' : 'student',
+            gradeLevel: typeof d.gradeLevel === 'number' ? d.gradeLevel : 4,
+            totalXp: typeof d.totalXp === 'number' ? d.totalXp : 0,
+            completedSessions: typeof d.completedSessions === 'number' ? d.completedSessions : 0,
+            perfectSessions: typeof d.perfectSessions === 'number' ? d.perfectSessions : 0,
+          };
+        }
+      }
+      if (!baseProfile) return;
+
+      const boundedDeltaXp = Math.min(2000, Math.max(0, Math.round(deltaXp)));
+      const nextXp = Math.min(10000000, baseProfile.totalXp + boundedDeltaXp);
+      const nextCompleted = baseProfile.completedSessions + 1;
+      const nextPerfect = baseProfile.perfectSessions + (isPerfect ? 1 : 0);
       const nextProfile: UserProfileRecord = {
-        ...profile,
+        ...baseProfile,
         totalXp: nextXp,
         completedSessions: nextCompleted,
         perfectSessions: nextPerfect,
@@ -1122,7 +1149,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           try {
             window.localStorage.setItem(
               `vqtt_user_profile_cache_v1_${user.uid}`,
-              JSON.stringify({ fetchedAtMs: Date.now(), data: nextProfile }),
+              JSON.stringify({ fetchedAtMs: Date.now(), cloudConfirmed: true, data: nextProfile }),
             );
           } catch {
             // Ignore
@@ -1139,7 +1166,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         handleFirestoreError(error, OperationType.UPDATE, `users/${user.uid}`);
       }
     },
-    [profile, user],
+    [enrollment?.studentName, ensureUserProfile, isOwner, profile, user],
   );
 
   const isRegisteredMember =

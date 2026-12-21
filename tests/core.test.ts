@@ -508,3 +508,188 @@ test('Curriculum & Asset Integrity across all 7 subjects (0 duplicates, 0 orphan
     );
   }
 });
+
+test('HK1 & HK2 synchronization across semesterUtils, Learning Reports, and Google Sheets payloads', async () => {
+  const { resolveAttemptSemester, buildSemesterLookupMaps } = await import(
+    '../src/utils/semesterUtils'
+  );
+  const { buildGradebookSheetPayloads } = await import('../src/firebase/googleSheetsService');
+
+  const lookup = buildSemesterLookupMaps({ exams: EXAMS, topics: TOPICS, lessons: LESSONS });
+  const hk1Lesson = LESSONS.find((l) => l.semester === 'hk1');
+  const hk2Lesson = LESSONS.find((l) => l.semester === 'hk2');
+  assert.ok(hk1Lesson && hk2Lesson, 'Baseline curriculum must have both HK1 and HK2 lessons');
+
+  assert.equal(
+    resolveAttemptSemester({ targetId: hk1Lesson.id, targetType: 'lesson', title: hk1Lesson.title }, lookup),
+    'hk1',
+  );
+  assert.equal(
+    resolveAttemptSemester({ targetId: hk2Lesson.id, targetType: 'lesson', title: hk2Lesson.title }, lookup),
+    'hk2',
+  );
+  assert.equal(resolveAttemptSemester({ title: 'Unit 5 — Things we can do' }, lookup), 'hk1');
+  assert.equal(resolveAttemptSemester({ title: 'Unit 14 — Daily routines' }, lookup), 'hk2');
+  assert.equal(resolveAttemptSemester({ title: 'Ôn tập Tuần 10 Toán 4' }, lookup), 'hk1');
+  assert.equal(resolveAttemptSemester({ title: 'Đề ôn tập Học kỳ 2 Toán' }, lookup), 'hk2');
+
+  const nowMs = Date.now();
+  const baseSession = {
+    studyMode: 'practice' as const,
+    questionIds: [ALL_QUESTIONS[0].id],
+    shuffleOptions: false,
+    optionOrderMap: {},
+    answers: {},
+    checkedMap: {},
+    hintLevels: {},
+    currentIndex: 0,
+    elapsedSeconds: 300,
+    status: 'completed' as const,
+    score: 9,
+    maxScore: 10,
+    wrongQuestionIds: [],
+    createdAtIso: new Date(nowMs - 3600_000).toISOString(),
+    updatedAtIso: new Date(nowMs - 1800_000).toISOString(),
+  };
+
+  const mixedSessions: SavedSession[] = [
+    {
+      ...baseSession,
+      sessionId: 's_hk1',
+      mode: 'lesson',
+      subjectId: hk1Lesson.subjectId,
+      targetId: hk1Lesson.id,
+      targetTitle: hk1Lesson.title,
+      accuracyPercent: 95,
+    },
+    {
+      ...baseSession,
+      sessionId: 's_hk2',
+      mode: 'lesson',
+      subjectId: hk2Lesson.subjectId,
+      targetId: hk2Lesson.id,
+      targetTitle: hk2Lesson.title,
+      accuracyPercent: 72,
+    },
+  ];
+
+  const hk1Report = buildLearningReportFromSessions({
+    studentName: 'Trần Gia Bảo',
+    className: '4A',
+    sessions: mixedSessions,
+    wrongBank: {},
+    level: 4,
+    totalXp: 600,
+    studyDays: 6,
+    semester: 'hk1',
+    semesterLookup: lookup,
+    nowMs,
+  });
+  assert.equal(hk1Report.totalCompletedAttempts, 1);
+  assert.equal(hk1Report.overallAvgPercent, 95);
+  assert.equal(hk1Report.semester, 'hk1');
+  assert.ok(hk1Report.periodLabel.includes('Học kỳ 1'));
+  assert.ok(
+    !hk1Report.teacherRemark.includes('Học kỳ 2'),
+    'HK1 report teacherRemark must not hardcode Học kỳ 2',
+  );
+
+  const sheetsAll = buildGradebookSheetPayloads(
+    [
+      {
+        uid: 'u1',
+        studentName: 'Trần Gia Bảo',
+        className: '4A',
+        email: 'bao@example.com',
+        statusLabel: 'Đang học',
+        devicesText: '1/3 máy',
+        snapshot: {
+          uid: 'u1',
+          fetchedAtIso: new Date(nowMs).toISOString(),
+          fromCache: false,
+          profile: null,
+          subjectProgress: [],
+          attempts: [
+            {
+              id: 'a1',
+              userId: 'u1',
+              subjectId: hk1Lesson.subjectId,
+              targetType: 'lesson',
+              targetId: hk1Lesson.id,
+              title: hk1Lesson.title,
+              studyMode: 'practice',
+              status: 'completed',
+              questionIds: [ALL_QUESTIONS[0].id],
+              score: 9,
+              maxScore: 10,
+              accuracyPercent: 90,
+              elapsedSeconds: 300,
+              wrongQuestionIds: [],
+              updatedAtIso: new Date(nowMs - 1000).toISOString(),
+            },
+            {
+              id: 'a2',
+              userId: 'u1',
+              subjectId: hk2Lesson.subjectId,
+              targetType: 'lesson',
+              targetId: hk2Lesson.id,
+              title: hk2Lesson.title,
+              studyMode: 'practice',
+              status: 'completed',
+              questionIds: [ALL_QUESTIONS[0].id],
+              score: 8,
+              maxScore: 10,
+              accuracyPercent: 80,
+              elapsedSeconds: 300,
+              wrongQuestionIds: [],
+              updatedAtIso: new Date(nowMs - 1000).toISOString(),
+            },
+          ],
+          answers: [],
+          miniGameRuns: [],
+        },
+      },
+    ],
+    'Lớp 4A',
+    { semester: 'all', semesterLookup: lookup },
+  );
+  // Header row (index 3) must include Bài HK1 and Bài HK2 columns
+  assert.ok(sheetsAll.overviewValues[3].includes('Bài HK1'));
+  assert.ok(sheetsAll.overviewValues[3].includes('Bài HK2'));
+  const hk1ColIdx = sheetsAll.overviewValues[3].indexOf('Bài HK1');
+  const hk2ColIdx = sheetsAll.overviewValues[3].indexOf('Bài HK2');
+  assert.equal(sheetsAll.overviewValues[4][hk1ColIdx], 1);
+  assert.equal(sheetsAll.overviewValues[4][hk2ColIdx], 1);
+});
+
+test('Admin Student Progress answer payload formatter handles native Firestore Maps cleanly', async () => {
+  const { formatAnswerPayloadForDisplay, resolveAnswerQuestionType } = await import(
+    '../src/firebase/studentProgressAdminService'
+  );
+
+  assert.equal(
+    formatAnswerPayloadForDisplay({ kind: 'essay', text: 'Cây bàng sân trường em tỏa bóng mát.' }),
+    'Cây bàng sân trường em tỏa bóng mát.',
+  );
+  assert.equal(
+    resolveAnswerQuestionType({ kind: 'essay', text: 'abc' }),
+    'essay',
+  );
+
+  const wpFormatted = formatAnswerPayloadForDisplay({
+    kind: 'word_problem',
+    steps: [{ statement: 'Số quyển vở của Lan là', expression: '12 + 8', result: '20' }],
+    finalAnswerText: '20 quyển vở',
+  });
+  assert.ok(wpFormatted.includes('Bước 1: Số quyển vở của Lan là: 12 + 8 = 20'));
+  assert.ok(wpFormatted.includes('Đáp số: 20 quyển vở'));
+
+  const ccFormatted = formatAnswerPayloadForDisplay({
+    kind: 'convenient_calc',
+    steps: ['(25 × 4) × 7', '100 × 7'],
+    finalValue: '700',
+  });
+  assert.ok(ccFormatted.includes('(25 × 4) × 7 = 100 × 7'));
+  assert.ok(ccFormatted.includes('Kết quả: 700'));
+});
+
