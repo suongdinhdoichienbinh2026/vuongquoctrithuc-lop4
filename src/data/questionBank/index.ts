@@ -15,6 +15,8 @@ import { TIENG_ANH_HK2_MOCK_EXAM_QUESTIONS } from './imported/tiengAnhHk2MockExa
 import { TIENG_ANH_GLOBAL_SUCCESS_QUESTIONS } from './imported/tiengAnhGlobalSuccess';
 import { GRADE4_HK2_QUESTIONS } from './grade4Hk2Expansion';
 import { TOAN_HK2_INTENSIVE_QUESTIONS } from './toanHk2Intensive';
+import { TOAN_PTNL_TAP2_PART1_QUESTIONS } from './toanPtnlTap2Part1';
+import { TOAN_PTNL_TAP2_PART2_QUESTIONS } from './toanPtnlTap2Part2';
 import { TIENG_VIET_HK2_INTENSIVE_QUESTIONS } from './tiengVietHk2Intensive';
 
 export const ALL_QUESTIONS: Question[] = [
@@ -33,6 +35,8 @@ export const ALL_QUESTIONS: Question[] = [
   ...TOAN_VIOLYMPIC_V7_QUESTIONS,
   ...GRADE4_HK2_QUESTIONS,
   ...TOAN_HK2_INTENSIVE_QUESTIONS,
+  ...TOAN_PTNL_TAP2_PART1_QUESTIONS,
+  ...TOAN_PTNL_TAP2_PART2_QUESTIONS,
   ...TIENG_VIET_HK2_INTENSIVE_QUESTIONS,
 ];
 

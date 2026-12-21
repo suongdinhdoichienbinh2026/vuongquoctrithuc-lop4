@@ -8,44 +8,6 @@ const IMG_HIST_REGIONS = '/src/assets/images/hist_geo_vn_regions_1797773786370.j
 const IMG_TECH_PLANTS = '/src/assets/images/tech_plant_care_1797773788852.jpg';
 
 export const GRADE4_HK2_TOPICS: TopicMeta[] = [
-  // TOÁN 4 — HỌC KÌ 2 (KNTT TẬP 2)
-  {
-    id: 'toan_hk2_cd8',
-    subjectId: 'toan',
-    order: 7,
-    semester: 'hk2',
-    title: 'Chủ đề 8: Hai đường thẳng vuông góc, song song & Hình bình hành, hình thoi',
-    description:
-      'Nhận diện hai đường thẳng vuông góc, hai đường thẳng song song và tính chất cơ bản của hình bình hành, hình thoi.',
-  },
-  {
-    id: 'toan_hk2_cd9',
-    subjectId: 'toan',
-    order: 8,
-    semester: 'hk2',
-    title: 'Chủ đề 9: Phân số, Phân số bằng nhau & Quy đồng, So sánh phân số',
-    description:
-      'Khái niệm phân số, rút gọn phân số, quy đồng mẫu số và so sánh hai phân số chuẩn SGK Toán 4 Tập 2.',
-  },
-  {
-    id: 'toan_hk2_cd10',
-    subjectId: 'toan',
-    order: 9,
-    semester: 'hk2',
-    title: 'Chủ đề 10: Các phép tính với phân số',
-    description:
-      'Thực hành cộng, trừ, nhân, chia phân số cùng mẫu và khác mẫu, tìm phân số của một số.',
-  },
-  {
-    id: 'toan_hk2_cd11',
-    subjectId: 'toan',
-    order: 10,
-    semester: 'hk2',
-    title: 'Chủ đề 11: Yếu tố thống kê, Biểu đồ cột & Xác suất',
-    description:
-      'Đọc và phân tích dãy số liệu, biểu đồ cột, tính số trung bình cộng và nhận biết số lần lặp lại sự kiện.',
-  },
-
   // TIẾNG VIỆT 4 — HỌC KÌ 2 (KNTT TẬP 2)
   {
     id: 'tv_hk2_cd4',
@@ -97,48 +59,6 @@ export const GRADE4_HK2_TOPICS: TopicMeta[] = [
 ];
 
 export const GRADE4_HK2_LESSONS: LessonMeta[] = [
-  // TOÁN HK2
-  {
-    id: 'toan_hk2_b1',
-    subjectId: 'toan',
-    topicId: 'toan_hk2_cd8',
-    order: 14,
-    semester: 'hk2',
-    title: 'Bài 45–48. Hai đường thẳng vuông góc, song song & Hình bình hành, hình thoi',
-    summary: 'Phân biệt đường thẳng vuông góc – song song và đặc điểm cạnh, góc của hình bình hành, hình thoi.',
-    estimatedMinutes: 15,
-  },
-  {
-    id: 'toan_hk2_b2',
-    subjectId: 'toan',
-    topicId: 'toan_hk2_cd9',
-    order: 15,
-    semester: 'hk2',
-    title: 'Bài 53–58. Khái niệm phân số, Rút gọn, Quy đồng và So sánh phân số',
-    summary: 'Đọc viết phân số qua hình trực quan, rút gọn phân số tối giản và so sánh hai phân số.',
-    estimatedMinutes: 18,
-  },
-  {
-    id: 'toan_hk2_b3',
-    subjectId: 'toan',
-    topicId: 'toan_hk2_cd10',
-    order: 16,
-    semester: 'hk2',
-    title: 'Bài 60–65. Phép cộng, trừ, nhân, chia phân số & Tìm phân số của một số',
-    summary: 'Luyện tính thành thạo 4 phép tính phân số và vận dụng vào bài toán có lời văn.',
-    estimatedMinutes: 20,
-  },
-  {
-    id: 'toan_hk2_b4',
-    subjectId: 'toan',
-    topicId: 'toan_hk2_cd11',
-    order: 17,
-    semester: 'hk2',
-    title: 'Bài 68–70. Biểu đồ cột, Số trung bình cộng & Yếu tố xác suất',
-    summary: 'Khai thác dữ liệu từ biểu đồ, tính trung bình cộng và đếm số lần xuất hiện của một sự kiện.',
-    estimatedMinutes: 15,
-  },
-
   // TIẾNG VIỆT HK2
   {
     id: 'tv_hk2_b6',
@@ -274,8 +194,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'toan_hk2_q01',
     subjectId: 'toan',
-    topicId: 'toan_hk2_cd8',
-    lessonId: 'toan_hk2_b1',
+    topicId: 'toan_hk2_cd13',
+    lessonId: 'toan_hk2_b71',
     examIds: ['toan_hk2_de01'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -301,8 +221,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'toan_hk2_q02',
     subjectId: 'toan',
-    topicId: 'toan_hk2_cd8',
-    lessonId: 'toan_hk2_b1',
+    topicId: 'toan_hk2_cd13',
+    lessonId: 'toan_hk2_b71',
     examIds: ['toan_hk2_de01'],
     type: 'multi_part_choice',
     difficulty: 'van_dung',
@@ -352,8 +272,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'toan_hk2_q03',
     subjectId: 'toan',
-    topicId: 'toan_hk2_cd9',
-    lessonId: 'toan_hk2_b2',
+    topicId: 'toan_hk2_cd10',
+    lessonId: 'toan_hk2_b53',
     examIds: ['toan_hk2_de01'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -379,8 +299,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'toan_hk2_q04',
     subjectId: 'toan',
-    topicId: 'toan_hk2_cd9',
-    lessonId: 'toan_hk2_b2',
+    topicId: 'toan_hk2_cd10',
+    lessonId: 'toan_hk2_b56',
     examIds: ['toan_hk2_de01'],
     type: 'convenient_calc',
     difficulty: 'co_ban',
@@ -407,8 +327,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'toan_hk2_q05',
     subjectId: 'toan',
-    topicId: 'toan_hk2_cd9',
-    lessonId: 'toan_hk2_b2',
+    topicId: 'toan_hk2_cd10',
+    lessonId: 'toan_hk2_b58',
     examIds: ['toan_hk2_de01'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -432,8 +352,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'toan_hk2_q06',
     subjectId: 'toan',
-    topicId: 'toan_hk2_cd10',
-    lessonId: 'toan_hk2_b3',
+    topicId: 'toan_hk2_cd11',
+    lessonId: 'toan_hk2_b60',
     examIds: ['toan_hk2_de02'],
     type: 'convenient_calc',
     difficulty: 'co_ban',
@@ -460,8 +380,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'toan_hk2_q07',
     subjectId: 'toan',
-    topicId: 'toan_hk2_cd10',
-    lessonId: 'toan_hk2_b3',
+    topicId: 'toan_hk2_cd12',
+    lessonId: 'toan_hk2_b63',
     examIds: ['toan_hk2_de02'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -485,8 +405,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'toan_hk2_q08',
     subjectId: 'toan',
-    topicId: 'toan_hk2_cd10',
-    lessonId: 'toan_hk2_b3',
+    topicId: 'toan_hk2_cd12',
+    lessonId: 'toan_hk2_b65',
     examIds: ['toan_hk2_de02'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -510,8 +430,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'toan_hk2_q09',
     subjectId: 'toan',
-    topicId: 'toan_hk2_cd10',
-    lessonId: 'toan_hk2_b3',
+    topicId: 'toan_hk2_cd12',
+    lessonId: 'toan_hk2_b64',
     examIds: ['toan_hk2_de02'],
     type: 'convenient_calc',
     difficulty: 'nang_cao',
@@ -538,8 +458,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'toan_hk2_q10',
     subjectId: 'toan',
-    topicId: 'toan_hk2_cd11',
-    lessonId: 'toan_hk2_b4',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b46',
     examIds: ['toan_hk2_de02'],
     type: 'convenient_calc',
     difficulty: 'co_ban',
@@ -566,8 +486,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'toan_hk2_q11',
     subjectId: 'toan',
-    topicId: 'toan_hk2_cd11',
-    lessonId: 'toan_hk2_b4',
+    topicId: 'toan_hk2_cd9',
+    lessonId: 'toan_hk2_b51',
     examIds: ['toan_hk2_de01', 'toan_hk2_de02'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
