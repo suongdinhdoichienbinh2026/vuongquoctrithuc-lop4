@@ -1872,11 +1872,11 @@ export const AdminStudentsSection: React.FC = () => {
                     </div>
 
                     {/* Controls Bar: Max Devices + Single Session + Per-Student AI Tutor + Expiry */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
                       {/* 1. Max Devices (1, 2, or 3 per student) */}
-                      <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
                         <span className="font-semibold text-slate-700 shrink-0">Giới hạn máy:</span>
-                        <div className="inline-flex rounded-lg overflow-hidden border border-slate-300 bg-white">
+                        <div className="inline-flex shrink-0 rounded-lg overflow-hidden border border-slate-300 bg-white">
                           {[1, 2, 3].map((num) => (
                             <button
                               key={num}
@@ -1943,7 +1943,7 @@ export const AdminStudentsSection: React.FC = () => {
                                   );
                                 }
                               }}
-                              className={`px-2 py-1 font-bold cursor-pointer whitespace-nowrap ${
+                              className={`px-2.5 py-1 font-bold cursor-pointer whitespace-nowrap ${
                                 item.maxDevices === num
                                   ? 'bg-sky-600 text-white'
                                   : 'text-slate-700 hover:bg-slate-100'
@@ -2804,9 +2804,9 @@ export const AdminStudentsSection: React.FC = () => {
                   />
                   {(approvalModal.mode === 'approve_and_email' ||
                     approvalModal.mode === 'whitelist_add_and_email') && (
-                    <div className="flex items-center justify-between pt-0.5">
-                      <span className="font-semibold text-slate-700">Giới hạn máy:</span>
-                      <div className="inline-flex rounded-lg overflow-hidden border border-slate-300 bg-white">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                      <span className="font-semibold text-slate-700 shrink-0">Giới hạn máy:</span>
+                      <div className="inline-flex shrink-0 rounded-lg overflow-hidden border border-slate-300 bg-white">
                         {[1, 2, 3].map((num) => (
                           <button
                             key={num}
@@ -2817,7 +2817,7 @@ export const AdminStudentsSection: React.FC = () => {
                                 prev ? { ...prev, maxDevices: num } : prev,
                               )
                             }
-                            className={`px-2.5 py-0.5 font-bold cursor-pointer ${
+                            className={`px-2.5 py-0.5 font-bold cursor-pointer whitespace-nowrap ${
                               approvalModal.maxDevices === num
                                 ? 'bg-sky-600 text-white'
                                 : 'text-slate-700 hover:bg-slate-100'
