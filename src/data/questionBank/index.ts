@@ -22,6 +22,10 @@ import { KHOA_HOC_PHIEU_CD1_QUESTIONS } from './khoaHocPhieuCd1';
 import { KHOA_HOC_PHIEU_CD2_QUESTIONS } from './khoaHocPhieuCd2';
 import { KHOA_HOC_PHIEU_CD34_QUESTIONS } from './khoaHocPhieuCd34';
 import { KHOA_HOC_PHIEU_CD56_QUESTIONS } from './khoaHocPhieuCd56';
+import { KHOA_HOC_HK2_BANK_PART1 } from './khoaHocHk2BankPart1';
+import { KHOA_HOC_HK2_BANK_PART2 } from './khoaHocHk2BankPart2';
+import { KHOA_HOC_HK2_BANK_PART3 } from './khoaHocHk2BankPart3';
+import { KHOA_HOC_HK2_BANK_PART4 } from './khoaHocHk2BankPart4';
 
 export const ALL_QUESTIONS: Question[] = [
   ...TOAN_PDF_QUESTIONS,
@@ -31,6 +35,10 @@ export const ALL_QUESTIONS: Question[] = [
   ...TIENG_ANH_GLOBAL_SUCCESS_QUESTIONS,
   ...KHOA_HOC_PDF_QUESTIONS,
   ...KHOA_HOC_BANK_378_QUESTIONS,
+  ...KHOA_HOC_HK2_BANK_PART1,
+  ...KHOA_HOC_HK2_BANK_PART2,
+  ...KHOA_HOC_HK2_BANK_PART3,
+  ...KHOA_HOC_HK2_BANK_PART4,
   ...KHOA_HOC_PHIEU_CD1_QUESTIONS,
   ...KHOA_HOC_PHIEU_CD2_QUESTIONS,
   ...KHOA_HOC_PHIEU_CD34_QUESTIONS,

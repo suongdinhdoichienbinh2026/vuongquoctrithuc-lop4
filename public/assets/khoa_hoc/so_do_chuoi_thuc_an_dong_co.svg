@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 460" role="img" aria-label="Sơ đồ mối liên hệ thức ăn của các sinh vật trên đồng cỏ">
+  <defs>
+    <linearGradient id="savBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="45%" stop-color="#fefce8"/>
+      <stop offset="100%" stop-color="#ecfccb"/>
+    </linearGradient>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c2410c"/>
+    </marker>
+    <filter id="nodeShadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1e293b" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect width="840" height="460" rx="18" fill="url(#savBg)" stroke="#b7d5a8" stroke-width="3"/>
+
+  <!-- Header -->
+  <text x="420" y="38" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="21" font-weight="800" fill="#14532d">
+    SƠ ĐỒ MỐI LIÊN HỆ THỨC ĂN TRÊN ĐỒNG CỎ
+  </text>
+  <text x="420" y="60" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#3f6212">
+    Chiều mũi tên (→) nghĩa là “là thức ăn của” (Minh họa theo Hình 6 — SGK Khoa học 4 trang 111)
+  </text>
+
+  <!-- Producer Node: Cỏ -->
+  <g filter="url(#nodeShadow)">
+    <rect x="44" y="192" width="160" height="92" rx="16" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
+    <text x="124" y="232" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="800" fill="#ffffff">CỎ XANH</text>
+    <text x="124" y="258" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#ecfdf5">Thực vật (Mắt xích đầu)</text>
+  </g>
+
+  <!-- Arrows from Cỏ to Herbivores -->
+  <path d="M 206 218 C 258 180, 276 135, 326 124" fill="none" stroke="#15803d" stroke-width="3.2" marker-end="url(#arrowGreen)"/>
+  <path d="M 206 238 L 326 238" fill="none" stroke="#15803d" stroke-width="3.2" marker-end="url(#arrowGreen)"/>
+  <path d="M 206 258 C 258 296, 276 340, 326 352" fill="none" stroke="#15803d" stroke-width="3.2" marker-end="url(#arrowGreen)"/>
+
+  <!-- Herbivore 1: Thỏ -->
+  <g filter="url(#nodeShadow)">
+    <rect x="338" y="84" width="174" height="76" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>
+    <text x="425" y="118" text-anchor="middle" font-family="system-ui, sans-serif" font-size="18" font-weight="800" fill="#0c4a6e">THỎ</text>
+    <text x="425" y="141" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#0369a1">Động vật ăn thực vật</text>
+  </g>
+
+  <!-- Herbivore 2: Linh dương -->
+  <g filter="url(#nodeShadow)">
+    <rect x="338" y="200" width="174" height="76" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>
+    <text x="425" y="234" text-anchor="middle" font-family="system-ui, sans-serif" font-size="18" font-weight="800" fill="#0c4a6e">LINH DƯƠNG</text>
+    <text x="425" y="257" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#0369a1">Động vật ăn thực vật</text>
+  </g>
+
+  <!-- Herbivore 3: Trâu rừng -->
+  <g filter="url(#nodeShadow)">
+    <rect x="338" y="316" width="174" height="76" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>
+    <text x="425" y="350" text-anchor="middle" font-family="system-ui, sans-serif" font-size="18" font-weight="800" fill="#0c4a6e">TRÂU RỪNG</text>
+    <text x="425" y="373" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#0369a1">Động vật ăn thực vật</text>
+  </g>
+
+  <!-- Arrows from Herbivores to Carnivores -->
+  <path d="M 514 122 C 564 124, 582 152, 624 166" fill="none" stroke="#c2410c" stroke-width="3.2" marker-end="url(#arrowAmber)"/>
+  <path d="M 514 236 C 564 232, 584 202, 624 190" fill="none" stroke="#c2410c" stroke-width="3.2" marker-end="url(#arrowAmber)"/>
+  <path d="M 514 354 C 564 354, 584 334, 624 328" fill="none" stroke="#c2410c" stroke-width="3.2" marker-end="url(#arrowAmber)"/>
+
+  <!-- Carnivore 1: Báo đốm -->
+  <g filter="url(#nodeShadow)">
+    <rect x="636" y="138" width="166" height="80" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+    <text x="719" y="174" text-anchor="middle" font-family="system-ui, sans-serif" font-size="18" font-weight="800" fill="#9a3412">BÁO ĐỐM</text>
+    <text x="719" y="198" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#c2410c">Động vật ăn thịt</text>
+  </g>
+
+  <!-- Carnivore 2: Sư tử -->
+  <g filter="url(#nodeShadow)">
+    <rect x="636" y="286" width="166" height="80" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+    <text x="719" y="322" text-anchor="middle" font-family="system-ui, sans-serif" font-size="18" font-weight="800" fill="#9a3412">SƯ TỬ</text>
+    <text x="719" y="346" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#c2410c">Động vật ăn thịt</text>
+  </g>
+
+  <!-- Legend Footer -->
+  <rect x="44" y="410" width="758" height="34" rx="8" fill="#ffffff" fill-opacity="0.88" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="423" y="432" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#334155">
+    3 chuỗi thức ăn chính:  (1) Cỏ → Thỏ → Báo đốm   |   (2) Cỏ → Linh dương → Báo đốm   |   (3) Cỏ → Trâu rừng → Sư tử
+  </text>
+</svg>

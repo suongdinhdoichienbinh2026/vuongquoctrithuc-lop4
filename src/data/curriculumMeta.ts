@@ -16,6 +16,7 @@ import {
   TIENG_VIET_HK2_INTENSIVE_LESSONS,
   TIENG_VIET_HK2_INTENSIVE_TOPICS,
 } from './questionBank/tiengVietHk2Intensive';
+import { KHOA_HOC_HK2_BANK_EXAMS } from './questionBank/khoaHocHk2BankExams';
 
 const HK2_TOPIC_IDS = new Set<string>([
   'toan_hk2_cd8',
@@ -100,6 +101,7 @@ export const LESSONS: LessonMeta[] = [
 
 export const EXAMS: ExamMeta[] = [
   ...IMPORTED_EXAMS,
+  ...KHOA_HOC_HK2_BANK_EXAMS,
   ...TOAN_PTNL_TAP2_EXAMS,
   ...GRADE4_HK2_EXAMS,
   ...TOAN_HK2_INTENSIVE_EXAMS,

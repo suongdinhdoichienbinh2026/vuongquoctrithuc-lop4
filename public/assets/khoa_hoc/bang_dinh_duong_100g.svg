@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 520" role="img" aria-label="Bảng thành phần dinh dưỡng và năng lượng trong 100 g thực phẩm">
+  <defs>
+    <linearGradient id="tblBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fdfcf7"/>
+      <stop offset="100%" stop-color="#f3f7f2"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="860" height="520" rx="18" fill="url(#tblBg)" stroke="#bfd3c1" stroke-width="3"/>
+
+  <text x="430" y="38" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="21" font-weight="800" fill="#14532d">
+    THÀNH PHẦN DINH DƯỠNG &amp; NĂNG LƯỢNG TRONG 100 g THỰC PHẨM
+  </text>
+  <text x="430" y="60" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#4b6352">
+    Số liệu chuẩn theo Hình 1 (trang 84) &amp; Hình 4 (trang 87) — SGK Khoa học 4 Kết nối tri thức
+  </text>
+
+  <!-- Table Frame -->
+  <rect x="28" y="78" width="804" height="416" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- Header Row -->
+  <rect x="28" y="78" width="804" height="48" rx="12" fill="#15803d"/>
+  <rect x="28" y="108" width="804" height="18" fill="#15803d"/>
+
+  <text x="48" y="108" font-family="system-ui, sans-serif" font-size="13.5" font-weight="800" fill="#ffffff">Thực phẩm (100 g)</text>
+  <text x="275" y="108" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#fef08a">Chất bột đường</text>
+  <text x="405" y="108" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#bae6fd">Chất đạm</text>
+  <text x="530" y="108" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#fed7aa">Chất béo</text>
+  <text x="660" y="108" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#bbf7d0">Nhóm nổi bật</text>
+  <text x="778" y="108" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#ffffff">Năng lượng</text>
+
+  <!-- Rows (8 items, 46px each, starting y=126) -->
+  <!-- Row 1: Gạo / Cơm -->
+  <rect x="30" y="126" width="800" height="46" fill="#fefce8"/>
+  <text x="48" y="154" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#1e293b">1. Gạo / Cơm</text>
+  <text x="275" y="154" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14.5" font-weight="800" fill="#b45309">76 g</text>
+  <text x="405" y="154" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#475569">8 g</text>
+  <text x="530" y="154" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#475569">1 g</text>
+  <text x="660" y="154" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#b45309">Giàu bột đường</text>
+  <text x="778" y="154" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="800" fill="#0f172a">346 kcal</text>
+
+  <!-- Row 2: Lạc (đậu phộng) -->
+  <rect x="30" y="172" width="800" height="46" fill="#fff7ed"/>
+  <text x="48" y="200" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#1e293b">2. Hạt lạc (đậu phộng)</text>
+  <text x="275" y="200" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#475569">15 g</text>
+  <text x="405" y="200" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#0369a1">27 g</text>
+  <text x="530" y="200" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14.5" font-weight="800" fill="#c2410c">44 g</text>
+  <text x="660" y="200" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#c2410c">Giàu béo &amp; đạm</text>
+  <text x="778" y="200" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14.5" font-weight="800" fill="#b91c1c">583 kcal</text>
+
+  <!-- Row 3: Thịt lợn ba chỉ -->
+  <rect x="30" y="218" width="800" height="46" fill="#ffffff"/>
+  <text x="48" y="246" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#1e293b">3. Thịt lợn ba chỉ</text>
+  <text x="275" y="246" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#64748b">0 g</text>
+  <text x="405" y="246" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#475569">16 g</text>
+  <text x="530" y="246" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14.5" font-weight="800" fill="#c2410c">37 g</text>
+  <text x="660" y="246" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#c2410c">Giàu chất béo</text>
+  <text x="778" y="246" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="800" fill="#0f172a">394 kcal</text>
+
+  <!-- Row 4: Thịt gà -->
+  <rect x="30" y="264" width="800" height="46" fill="#f0f9ff"/>
+  <text x="48" y="292" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#1e293b">4. Thịt gà</text>
+  <text x="275" y="292" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#64748b">0 g</text>
+  <text x="405" y="292" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14.5" font-weight="800" fill="#0369a1">20 g</text>
+  <text x="530" y="292" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#475569">13 g</text>
+  <text x="660" y="292" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#0369a1">Giàu chất đạm</text>
+  <text x="778" y="292" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="800" fill="#0f172a">199 kcal</text>
+
+  <!-- Row 5: Cá thu -->
+  <rect x="30" y="310" width="800" height="46" fill="#ffffff"/>
+  <text x="48" y="338" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#1e293b">5. Cá thu</text>
+  <text x="275" y="338" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#64748b">0 g</text>
+  <text x="405" y="338" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14.5" font-weight="800" fill="#0369a1">18 g</text>
+  <text x="530" y="338" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#475569">10 g</text>
+  <text x="660" y="338" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#0369a1">Giàu chất đạm</text>
+  <text x="778" y="338" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="800" fill="#0f172a">166 kcal</text>
+
+  <!-- Row 6: Trứng gà -->
+  <rect x="30" y="356" width="800" height="46" fill="#f0f9ff"/>
+  <text x="48" y="384" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#1e293b">6. Trứng gà</text>
+  <text x="275" y="384" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#64748b">1 g</text>
+  <text x="405" y="384" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14.5" font-weight="800" fill="#0369a1">15 g</text>
+  <text x="530" y="384" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#475569">12 g</text>
+  <text x="660" y="384" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#0369a1">Đạm &amp; Vitamin</text>
+  <text x="778" y="384" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="800" fill="#0f172a">150 kcal</text>
+
+  <!-- Row 7: Quả thanh long -->
+  <rect x="30" y="402" width="800" height="46" fill="#f0fdf4"/>
+  <text x="48" y="430" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#1e293b">7. Quả thanh long</text>
+  <text x="275" y="430" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#475569">10 g</text>
+  <text x="405" y="430" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#64748b">1 g</text>
+  <text x="530" y="430" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#64748b">0 g</text>
+  <text x="660" y="430" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#15803d">Vitamin &amp; Khoáng</text>
+  <text x="778" y="430" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="800" fill="#15803d">47 kcal</text>
+
+  <!-- Row 8: Súp lơ xanh -->
+  <rect x="30" y="448" width="800" height="44" rx="8" fill="#ecfdf5"/>
+  <text x="48" y="476" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#1e293b">8. Súp lơ xanh</text>
+  <text x="275" y="476" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#475569">3 g</text>
+  <text x="405" y="476" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#475569">3 g</text>
+  <text x="530" y="476" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#64748b">&lt; 1 g</text>
+  <text x="660" y="476" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#15803d">Vitamin &amp; Chất xơ</text>
+  <text x="778" y="476" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14.5" font-weight="800" fill="#15803d">26 kcal</text>
+
+  <!-- Subtle Horizontal Dividers -->
+  <g stroke="#e2e8f0" stroke-width="1">
+    <line x1="30" y1="172" x2="830" y2="172"/>
+    <line x1="30" y1="218" x2="830" y2="218"/>
+    <line x1="30" y1="264" x2="830" y2="264"/>
+    <line x1="30" y1="310" x2="830" y2="310"/>
+    <line x1="30" y1="356" x2="830" y2="356"/>
+    <line x1="30" y1="402" x2="830" y2="402"/>
+    <line x1="30" y1="448" x2="830" y2="448"/>
+  </g>
+</svg>
