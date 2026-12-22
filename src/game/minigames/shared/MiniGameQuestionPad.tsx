@@ -20,6 +20,7 @@ import {
   parsePromptDisplay,
   shouldShowImageCaption,
 } from '../../../utils/questionDisplay';
+import { shouldUseMultiPartEssay } from '../../../utils/essaySubparts';
 
 interface MiniGameQuestionPadProps {
   question: Question;
@@ -293,6 +294,7 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
               prompt={cleanPrompt}
               subjectId={question.subjectId}
               dark={isDark}
+              hideSubparts={shouldUseMultiPartEssay(question)}
             />
 
             {question.imageUrl && (

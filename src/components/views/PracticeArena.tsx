@@ -66,6 +66,7 @@ import { ListeningAudioPlayer } from '../practice/ListeningAudioPlayer';
 import { ImageZoomModal } from '../practice/ImageZoomModal';
 import { MathScratchpadDrawer } from '../practice/MathScratchpadDrawer';
 import { MathPromptDisplay } from '../practice/MathPromptDisplay';
+import { shouldUseMultiPartEssay } from '../../utils/essaySubparts';
 import { getSafeMediaUrl } from '../../utils/safeUrl';
 
 interface PracticeArenaProps {
@@ -1571,6 +1572,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         <MathPromptDisplay
           prompt={cleanPrompt}
           subjectId={currentQuestion.subjectId}
+          hideSubparts={shouldUseMultiPartEssay(currentQuestion)}
         />
 
         {/* Optional Listening Audio Player */}

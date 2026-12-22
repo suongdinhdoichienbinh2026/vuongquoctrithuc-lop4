@@ -4,6 +4,7 @@ interface MathPromptDisplayProps {
   prompt: string;
   subjectId: string;
   dark?: boolean;
+  hideSubparts?: boolean;
 }
 
 type PromptBlock =
@@ -119,10 +120,11 @@ export const MathPromptDisplay: React.FC<MathPromptDisplayProps> = ({
   prompt,
   subjectId,
   dark = false,
+  hideSubparts = false,
 }) => {
   const isMath = subjectId === 'toan' || subjectId === 'toan_violympic';
   const hasRichStructure =
-    prompt.includes('\n') && (isMath || prompt.includes('|'));
+    prompt.includes('\n') && (isMath || prompt.includes('|') || hideSubparts);
 
   if (!hasRichStructure) {
     return (
@@ -168,6 +170,9 @@ export const MathPromptDisplay: React.FC<MathPromptDisplayProps> = ({
         }
 
         if (block.kind === 'subparts') {
+          if (hideSubparts) {
+            return null;
+          }
           const allShort =
             block.items.length >= 2 &&
             block.items.every((it) => it.body.length <= 36);

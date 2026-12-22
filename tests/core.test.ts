@@ -789,4 +789,74 @@ test('Admin Student Progress answer payload formatter handles native Firestore M
   assert.equal(pdfFilename, 'BaoCaoHocTap_Nguyen_Dinh_Minh_Phong_21-12-2026.pdf');
 });
 
+test('Multi-part Essay subparts (a/b/c/d): extraction, round-trip serialization, empty-box safety, and grading', async () => {
+  const {
+    extractEssaySubparts,
+    parseEssaySubparts,
+    serializeEssaySubparts,
+    shouldUseMultiPartEssay,
+  } = await import('../src/utils/essaySubparts');
+
+  const q4 = QUESTION_MAP['toan_vbtnc2_b38_t1_b2'];
+  assert.ok(q4 && q4.type === 'essay', 'toan_vbtnc2_b38_t1_b2 must exist as essay');
+  assert.equal(shouldUseMultiPartEssay(q4), true);
+  const subs4 = extractEssaySubparts(q4.prompt);
+  assert.deepEqual(
+    subs4.map((s) => s.key),
+    ['a', 'b', 'c', 'd'],
+  );
+
+  // Empty / whitespace boxes must serialize to "" and yield 0 points
+  const emptySerialized = serializeEssaySubparts(subs4, {
+    a: '   ',
+    b: '',
+    c: '\n',
+    d: '',
+  });
+  assert.equal(emptySerialized, '');
+  assert.equal(gradeQuestion(q4, { kind: 'essay', text: emptySerialized }).earnedPoints, 0);
+
+  // Multi-line student solutions inside each sub-part round-trip cleanly
+  const studentMap = {
+    a: '= 6 700 + 19 800\n= 26 500',
+    b: '= 178 000 - 164 000 - 8\n= 13 992',
+    c: '= 809 × (9 - 1)\n= 6 472',
+    d: '= 32 000 + 95\n= 32 095',
+  };
+  const serialized = serializeEssaySubparts(subs4, studentMap);
+  const reparsed = parseEssaySubparts(serialized, subs4);
+  assert.deepEqual(reparsed, studentMap);
+  assert.equal(gradeQuestion(q4, { kind: 'essay', text: serialized }).status, 'correct');
+
+  // Legacy un-prefixed saved answer falls back cleanly into first sub-part
+  const legacyParsed = parseEssaySubparts('Bài làm cũ chưa chia ý', subs4);
+  assert.equal(legacyParsed.a, 'Bài làm cũ chưa chia ý');
+  assert.equal(legacyParsed.b, '');
+
+  // Single-part essay must NOT split
+  const singleEssay = ALL_QUESTIONS.find(
+    (q) => q.type === 'essay' && !/\ba\)\s/.test(q.prompt),
+  );
+  assert.ok(singleEssay);
+  assert.equal(shouldUseMultiPartEssay(singleEssay), false);
+
+  // Verify every multi-part essay in the question bank has valid subparts & zero-score on blank
+  const multiPartEssays = ALL_QUESTIONS.filter((q) => shouldUseMultiPartEssay(q));
+  assert.ok(
+    multiPartEssays.length >= 50,
+    `Expected at least 50 multi-part essays, found ${multiPartEssays.length}`,
+  );
+  for (const q of multiPartEssays) {
+    const subs = extractEssaySubparts(q.prompt);
+    assert.ok(subs.length >= 2, `${q.id} must extract >= 2 subparts`);
+    assert.equal(subs[0].key, 'a', `${q.id} must start at subpart a)`);
+    assert.equal(
+      gradeQuestion(q, { kind: 'essay', text: '' }).earnedPoints,
+      0,
+      `${q.id} must score 0 when all boxes are blank`,
+    );
+  }
+});
+
+
 
