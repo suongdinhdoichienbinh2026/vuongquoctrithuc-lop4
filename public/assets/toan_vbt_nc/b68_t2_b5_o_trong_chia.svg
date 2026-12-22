@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 200" width="680" height="200" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="680" height="200" rx="16" fill="#FFFFFF"/>
+  
+  <text x="340" y="28" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">CHỌN 5 THẺ CHỮ SỐ ĐẶT VÀO Ô TRỐNG ĐỂ ĐƯỢC THƯƠNG LÀ SỐ TỰ NHIÊN BÉ NHẤT</text>
+  
+    <rect x="155" y="48" width="54" height="50" rx="10" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+    <text x="182" y="81" text-anchor="middle" class="t" font-size="22" font-weight="800" fill="#0369A1">1</text>
+  
+    <rect x="233" y="48" width="54" height="50" rx="10" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+    <text x="260" y="81" text-anchor="middle" class="t" font-size="22" font-weight="800" fill="#0369A1">2</text>
+  
+    <rect x="311" y="48" width="54" height="50" rx="10" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+    <text x="338" y="81" text-anchor="middle" class="t" font-size="22" font-weight="800" fill="#0369A1">5</text>
+  
+    <rect x="389" y="48" width="54" height="50" rx="10" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+    <text x="416" y="81" text-anchor="middle" class="t" font-size="22" font-weight="800" fill="#0369A1">6</text>
+  
+    <rect x="467" y="48" width="54" height="50" rx="10" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+    <text x="494" y="81" text-anchor="middle" class="t" font-size="22" font-weight="800" fill="#0369A1">7</text>
+  
+  <rect x="140" y="122" width="54" height="56" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2"/><rect x="206" y="122" width="54" height="56" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2"/><rect x="272" y="122" width="54" height="56" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2"/>
+  <text x="358" y="160" text-anchor="middle" class="t" font-size="30" font-weight="800" fill="#0F172A">:</text>
+  <rect x="392" y="122" width="54" height="56" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2"/><rect x="458" y="122" width="54" height="56" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2"/>
+
+</svg>

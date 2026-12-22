@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 145" width="720" height="145" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="720" height="145" rx="16" fill="#FFFFFF"/>
+  
+  <text x="360" y="30" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">ĐOẠN THẲNG AC CHIA THÀNH 7 PHẦN BẰNG NHAU</text>
+  <line x1="65" y1="86" x2="655" y2="86" stroke="#0284C7" stroke-width="4" stroke-linecap="round"/>
+  
+      <line x1="65.0" y1="72" x2="65.0" y2="100" stroke="#0F172A" stroke-width="3"/>
+      <text x="65.0" y="124" text-anchor="middle" class="t" font-size="17" font-weight="800" fill="#0F172A">A</text>
+      
+      
+    
+      <line x1="149.3" y1="78" x2="149.3" y2="94" stroke="#0284C7" stroke-width="2"/>
+      
+      
+      
+    
+      <line x1="233.6" y1="78" x2="233.6" y2="94" stroke="#0284C7" stroke-width="2"/>
+      
+      
+      
+    
+      <line x1="317.9" y1="72" x2="317.9" y2="100" stroke="#0F172A" stroke-width="3"/>
+      
+      <text x="317.9" y="124" text-anchor="middle" class="t" font-size="17" font-weight="800" fill="#DC2626">B</text>
+      
+    
+      <line x1="402.1" y1="78" x2="402.1" y2="94" stroke="#0284C7" stroke-width="2"/>
+      
+      
+      
+    
+      <line x1="486.4" y1="78" x2="486.4" y2="94" stroke="#0284C7" stroke-width="2"/>
+      
+      
+      
+    
+      <line x1="570.7" y1="78" x2="570.7" y2="94" stroke="#0284C7" stroke-width="2"/>
+      
+      
+      
+    
+      <line x1="655.0" y1="72" x2="655.0" y2="100" stroke="#0F172A" stroke-width="3"/>
+      
+      
+      <text x="655.0" y="124" text-anchor="middle" class="t" font-size="17" font-weight="800" fill="#0F172A">C</text>
+    
+
+</svg>

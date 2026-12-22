@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" width="720" height="240" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="720" height="240" rx="16" fill="#FFFFFF"/>
+  
+  <rect x="46" y="56" width="320" height="148" rx="4" fill="#F0F9FF" stroke="#0284C7" stroke-width="2.5"/>
+  <text x="206" y="44" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">Sàn nhà dài 48 dm</text>
+  <text x="206" y="136" text-anchor="middle" class="t" font-size="16" font-weight="700" fill="#0F172A">Sàn hình chữ nhật</text>
+  <text x="406" y="136" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0369A1">30 dm</text>
+
+  <rect x="486" y="102" width="180" height="44" rx="4" fill="#FDE68A" stroke="#B45309" stroke-width="2.2"/>
+  <text x="576" y="90" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#92400E">Tấm gỗ: 12 dm × 2 dm</text>
+  <text x="576" y="130" text-anchor="middle" class="t" font-size="14" font-weight="700" fill="#78350F">12 dm</text>
+  <text x="688" y="130" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#92400E">2 dm</text>
+
+</svg>

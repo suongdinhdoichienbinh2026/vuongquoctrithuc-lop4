@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 290" width="620" height="290" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="620" height="290" rx="16" fill="#FFFFFF"/>
+  
+  <text x="310" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">HÌNH TAM GIÁC ABC (GÓC VUÔNG TẠI A VÀ N)</text>
+  <polygon points="110,68 110,238 490,238" fill="#F0F9FF" stroke="#0284C7" stroke-width="3"/>
+  <rect x="110" y="220" width="18" height="18" fill="none" stroke="#0284C7" stroke-width="2"/>
+  <line x1="270" y1="140" x2="270" y2="238" stroke="#0D9488" stroke-width="2.5"/>
+  <rect x="270" y="222" width="16" height="16" fill="none" stroke="#0D9488" stroke-width="2"/>
+  <line x1="110" y1="238" x2="270" y2="140" stroke="#D97706" stroke-width="2.2" stroke-dasharray="6 4"/>
+  <text x="92" y="72" class="t" font-size="17" font-weight="800" fill="#0F172A">B</text>
+  <text x="92" y="252" class="t" font-size="17" font-weight="800" fill="#0F172A">A</text>
+  <text x="502" y="252" class="t" font-size="17" font-weight="800" fill="#0F172A">C</text>
+  <text x="272" y="128" class="t" font-size="17" font-weight="800" fill="#0F766E">M</text>
+  <text x="265" y="260" class="t" font-size="17" font-weight="800" fill="#0F766E">N</text>
+
+</svg>

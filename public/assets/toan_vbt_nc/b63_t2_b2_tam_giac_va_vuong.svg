@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" width="720" height="260" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="720" height="260" rx="16" fill="#FFFFFF"/>
+  
+  <rect x="24" y="18" width="324" height="224" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="186" y="46" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">Hình tam giác (3 cạnh bằng nhau)</text>
+  <polygon points="186,74 106,204 266,204" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5"/>
+  <text x="186" y="226" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">13/4 dm</text>
+
+  <rect x="372" y="18" width="324" height="224" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="534" y="46" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">Hình vuông</text>
+  <rect x="468" y="76" width="132" height="128" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.5"/>
+  <text x="534" y="226" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F766E">21/8 dm</text>
+
+</svg>

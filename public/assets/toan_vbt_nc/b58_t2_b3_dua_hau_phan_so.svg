@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 220" width="740" height="220" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="740" height="220" rx="16" fill="#FFFFFF"/>
+  
+  <text x="370" y="30" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">CÂN NẶNG BỐN QUẢ DƯA HẤU (kg)</text>
+  
+      <ellipse cx="112" cy="126" rx="64" ry="54" fill="#16A34A" stroke="#14532D" stroke-width="2.5"/>
+      <ellipse cx="112" cy="126" rx="48" ry="42" fill="#FFFFFF" opacity="0.94"/>
+      <circle cx="64" cy="76" r="16" fill="#0F172A"/>
+      <text x="64" y="82" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#FFFFFF">A</text>
+      
+    <text x="102" y="120" text-anchor="middle" class="t" font-size="18" font-weight="700" fill="#0F172A">11</text>
+    <line x1="84.3" y1="126" x2="119.7" y2="126" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+    <text x="102" y="145" text-anchor="middle" class="t" font-size="18" font-weight="700" fill="#0F172A">2</text>
+  
+      <text x="136" y="132" class="t" font-size="15" font-weight="700" fill="#334155">kg</text>
+    
+      <ellipse cx="284" cy="126" rx="64" ry="54" fill="#16A34A" stroke="#14532D" stroke-width="2.5"/>
+      <ellipse cx="284" cy="126" rx="48" ry="42" fill="#FFFFFF" opacity="0.94"/>
+      <circle cx="236" cy="76" r="16" fill="#0F172A"/>
+      <text x="236" y="82" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#FFFFFF">B</text>
+      
+    <text x="274" y="120" text-anchor="middle" class="t" font-size="18" font-weight="700" fill="#0F172A">19</text>
+    <line x1="256.3" y1="126" x2="291.7" y2="126" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+    <text x="274" y="145" text-anchor="middle" class="t" font-size="18" font-weight="700" fill="#0F172A">3</text>
+  
+      <text x="308" y="132" class="t" font-size="15" font-weight="700" fill="#334155">kg</text>
+    
+      <ellipse cx="456" cy="126" rx="64" ry="54" fill="#16A34A" stroke="#14532D" stroke-width="2.5"/>
+      <ellipse cx="456" cy="126" rx="48" ry="42" fill="#FFFFFF" opacity="0.94"/>
+      <circle cx="408" cy="76" r="16" fill="#0F172A"/>
+      <text x="408" y="82" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#FFFFFF">C</text>
+      
+    <text x="446" y="120" text-anchor="middle" class="t" font-size="18" font-weight="700" fill="#0F172A">57</text>
+    <line x1="428.3" y1="126" x2="463.7" y2="126" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+    <text x="446" y="145" text-anchor="middle" class="t" font-size="18" font-weight="700" fill="#0F172A">12</text>
+  
+      <text x="480" y="132" class="t" font-size="15" font-weight="700" fill="#334155">kg</text>
+    
+      <ellipse cx="628" cy="126" rx="64" ry="54" fill="#16A34A" stroke="#14532D" stroke-width="2.5"/>
+      <ellipse cx="628" cy="126" rx="48" ry="42" fill="#FFFFFF" opacity="0.94"/>
+      <circle cx="580" cy="76" r="16" fill="#0F172A"/>
+      <text x="580" y="82" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#FFFFFF">D</text>
+      
+    <text x="618" y="120" text-anchor="middle" class="t" font-size="18" font-weight="700" fill="#0F172A">31</text>
+    <line x1="600.3" y1="126" x2="635.7" y2="126" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+    <text x="618" y="145" text-anchor="middle" class="t" font-size="18" font-weight="700" fill="#0F172A">6</text>
+  
+      <text x="652" y="132" class="t" font-size="15" font-weight="700" fill="#334155">kg</text>
+    
+
+</svg>

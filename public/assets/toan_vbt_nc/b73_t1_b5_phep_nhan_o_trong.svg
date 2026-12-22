@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 210" width="520" height="210" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="520" height="210" rx="16" fill="#FFFFFF"/>
+  
+  <text x="260" y="30" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">TÌM CHỮ SỐ THÍCH HỢP ĐIỀN VÀO Ô TRỐNG</text>
+  <rect x="116" y="48" width="288" height="142" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="202" y="64" width="38" height="42" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+  <rect x="248" y="64" width="38" height="42" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+  <text x="221" y="92" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#92400E">?</text>
+  <text x="267" y="92" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#92400E">?</text>
+  <text x="310" y="93" text-anchor="middle" class="m" font-size="24" font-weight="800" fill="#0F172A">2</text>
+  <text x="166" y="128" class="m" font-size="24" font-weight="800" fill="#0F172A">×</text>
+  <text x="322" y="144" text-anchor="end" class="m" font-size="24" font-weight="800" fill="#0F172A">85</text>
+  <line x1="158" y1="158" x2="334" y2="158" stroke="#334155" stroke-width="2.5"/>
+  <text x="260" y="182" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#0369A1">30 000 &lt; Tích &lt; 32 000</text>
+
+</svg>

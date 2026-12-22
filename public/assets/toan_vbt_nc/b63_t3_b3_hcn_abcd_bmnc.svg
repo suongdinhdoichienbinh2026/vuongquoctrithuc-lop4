@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 260" width="680" height="260" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="680" height="260" rx="16" fill="#FFFFFF"/>
+  
+  <text x="340" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">HÌNH CHỮ NHẬT ABCD VÀ HÌNH VUÔNG BMNC</text>
+  <rect x="110" y="74" width="280" height="136" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5"/>
+  <rect x="390" y="74" width="175" height="136" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5"/>
+  <text x="98" y="68" class="t" font-size="16" font-weight="800" fill="#0F172A">A</text>
+  <text x="386" y="66" class="t" font-size="16" font-weight="800" fill="#0F172A">B</text>
+  <text x="570" y="68" class="t" font-size="16" font-weight="800" fill="#0F172A">M</text>
+  <text x="98" y="226" class="t" font-size="16" font-weight="800" fill="#0F172A">D</text>
+  <text x="386" y="232" class="t" font-size="16" font-weight="800" fill="#0F172A">C</text>
+  <text x="570" y="226" class="t" font-size="16" font-weight="800" fill="#0F172A">N</text>
+  <text x="250" y="64" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">4/3 m</text>
+  <text x="72" y="146" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">5/6 m</text>
+  <text x="478" y="64" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#B45309">5/6 m</text>
+
+</svg>

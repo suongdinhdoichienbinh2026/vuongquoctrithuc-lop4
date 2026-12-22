@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" width="640" height="290" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="640" height="290" rx="16" fill="#FFFFFF"/>
+  
+  <text x="320" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">HÌNH CHỮ U (ĐƠN VỊ: m)</text>
+  <path d="M 140 76 L 260 76 L 260 186 L 380 186 L 380 76 L 500 76 L 500 226 L 140 226 Z" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/>
+  <text x="200" y="64" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">2/3 m</text>
+  <text x="440" y="64" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">2/3 m</text>
+  <text x="320" y="176" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">2/3 m</text>
+  <text x="292" y="136" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F766E">2/3 m</text>
+  <text x="102" y="156" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">5/6 m</text>
+  <text x="538" y="156" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">5/6 m</text>
+  <text x="320" y="256" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">2 m</text>
+
+</svg>

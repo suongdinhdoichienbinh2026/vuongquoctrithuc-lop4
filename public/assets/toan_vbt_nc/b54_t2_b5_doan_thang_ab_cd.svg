@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 230" width="720" height="230" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="720" height="230" rx="16" fill="#FFFFFF"/>
+  
+  <text x="360" y="32" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">SO SÁNH ĐỘ DÀI CÁC ĐOẠN THẲNG (MỖI PHẦN BẰNG NHAU)</text>
+  
+      <text x="66" y="86" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">A</text>
+      <line x1="90" y1="80" x2="506" y2="80" stroke="#0284C7" stroke-width="4" stroke-linecap="round"/>
+      <line x1="90" y1="72" x2="90" y2="88" stroke="#0284C7" stroke-width="2.5"/><line x1="194" y1="72" x2="194" y2="88" stroke="#0284C7" stroke-width="2.5"/><line x1="298" y1="72" x2="298" y2="88" stroke="#0284C7" stroke-width="2.5"/><line x1="402" y1="72" x2="402" y2="88" stroke="#0284C7" stroke-width="2.5"/><line x1="506" y1="72" x2="506" y2="88" stroke="#0284C7" stroke-width="2.5"/>
+      <text x="530" y="86" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">B</text>
+    
+      <text x="66" y="144" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">C</text>
+      <line x1="90" y1="138" x2="402" y2="138" stroke="#0D9488" stroke-width="4" stroke-linecap="round"/>
+      <line x1="90" y1="130" x2="90" y2="146" stroke="#0D9488" stroke-width="2.5"/><line x1="194" y1="130" x2="194" y2="146" stroke="#0D9488" stroke-width="2.5"/><line x1="298" y1="130" x2="298" y2="146" stroke="#0D9488" stroke-width="2.5"/><line x1="402" y1="130" x2="402" y2="146" stroke="#0D9488" stroke-width="2.5"/>
+      <text x="426" y="144" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">D</text>
+    
+      <text x="66" y="202" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">M</text>
+      <line x1="90" y1="196" x2="610" y2="196" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>
+      <line x1="90" y1="188" x2="90" y2="204" stroke="#D97706" stroke-width="2.5"/><line x1="194" y1="188" x2="194" y2="204" stroke="#D97706" stroke-width="2.5"/><line x1="298" y1="188" x2="298" y2="204" stroke="#D97706" stroke-width="2.5"/><line x1="402" y1="188" x2="402" y2="204" stroke="#D97706" stroke-width="2.5"/><line x1="506" y1="188" x2="506" y2="204" stroke="#D97706" stroke-width="2.5"/><line x1="610" y1="188" x2="610" y2="204" stroke="#D97706" stroke-width="2.5"/>
+      <text x="634" y="202" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">N</text>
+    
+
+</svg>

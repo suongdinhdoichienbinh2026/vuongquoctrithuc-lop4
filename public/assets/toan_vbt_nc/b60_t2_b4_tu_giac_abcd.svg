@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 290" width="540" height="290" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="540" height="290" rx="16" fill="#FFFFFF"/>
+  
+  <text x="270" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">HÌNH TỨ GIÁC ABCD</text>
+  <polygon points="150,86 380,86 435,226 105,226" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/>
+  <text x="132" y="82" class="t" font-size="17" font-weight="800" fill="#0F172A">A</text>
+  <text x="392" y="82" class="t" font-size="17" font-weight="800" fill="#0F172A">B</text>
+  <text x="448" y="236" class="t" font-size="17" font-weight="800" fill="#0F172A">C</text>
+  <text x="84" y="236" class="t" font-size="17" font-weight="800" fill="#0F172A">D</text>
+  <text x="265" y="72" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0369A1">3/5 m</text>
+  <text x="454" y="156" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0369A1">2/5 m</text>
+  <text x="270" y="256" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0369A1">4/5 m</text>
+  <text x="80" y="156" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0369A1">2/5 m</text>
+
+</svg>

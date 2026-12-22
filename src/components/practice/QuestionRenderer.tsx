@@ -1534,18 +1534,26 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         : { kind: 'word_problem', steps: {}, finalAnswerText: '', freeText: '' };
 
     return (
-      <div className="space-y-5">
-        <div className="rounded-2xl bg-amber-50 border-2 border-amber-300 p-5 text-base sm:text-lg text-slate-900 leading-relaxed font-medium">
-          {question.problemText}
-        </div>
+      <div className="space-y-4">
+        {question.problemText?.trim() &&
+          question.problemText.trim() !== question.prompt.trim() && (
+            <div className="rounded-2xl bg-slate-50/90 border border-slate-200 px-5 py-4 text-base sm:text-[17px] text-slate-900 leading-relaxed font-medium whitespace-pre-line tabular-nums">
+              {question.problemText}
+            </div>
+          )}
 
-        <div className="space-y-2">
-          <label
-            htmlFor={`wp_free_${question.id}`}
-            className="block text-base font-bold text-slate-900"
-          >
-            Bài giải của con:
-          </label>
+        <div className="rounded-2xl border border-slate-200/95 bg-slate-50/50 p-4 sm:p-5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor={`wp_free_${question.id}`}
+              className="text-sm sm:text-base font-bold text-slate-900"
+            >
+              Bài giải của con:
+            </label>
+            <span className="text-xs sm:text-sm font-medium text-slate-500">
+              Viết đầy đủ lời giải, phép tính và đáp số
+            </span>
+          </div>
           <textarea
             id={`wp_free_${question.id}`}
             rows={7}
@@ -1559,8 +1567,8 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 freeText: e.target.value,
               })
             }
-            placeholder="Trình bày lời giải, phép tính và đáp số vào khung này..."
-            className="w-full rounded-2xl border-2 border-slate-400 bg-white px-4 py-3.5 text-base sm:text-lg leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 resize-y"
+            placeholder="Bài giải:\n..."
+            className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3.5 text-base sm:text-lg leading-relaxed text-slate-900 tabular-nums placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 resize-y"
           />
         </div>
 
@@ -2073,13 +2081,13 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border-2 border-slate-200/90 bg-slate-50/45 p-4 sm:p-5 space-y-2.5">
+      <div className="rounded-2xl border border-slate-200/95 bg-slate-50/50 p-4 sm:p-5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base">
           <label htmlFor={`essay_${question.id}`} className="font-bold text-slate-900">
             {isMathEssay ? 'Bài làm tự luận của con:' : 'Bài làm của con:'}
           </label>
           {isMathEssay && question.minWords <= 10 ? (
-            <span className="text-xs sm:text-sm font-semibold text-slate-500">
+            <span className="text-xs sm:text-sm font-medium text-slate-500">
               Trình bày rõ ràng từng bước hoặc câu trả lời
             </span>
           ) : (
@@ -2101,16 +2109,16 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             onChangeAnswer({ kind: 'essay', text: e.target.value })
           }
           placeholder={question.placeholder}
-          className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3.5 text-base sm:text-lg leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 resize-y"
+          className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3.5 text-base sm:text-lg leading-relaxed text-slate-900 tabular-nums placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 resize-y"
         />
       </div>
 
       {isChecked && (
-        <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-5 space-y-2">
+        <div className="rounded-2xl bg-emerald-50/90 border border-emerald-300 p-5 space-y-2">
           <p className="text-base font-bold text-emerald-900">
             {isMathEssay ? 'Bài giải / Đáp án tham khảo:' : 'Câu trả lời / Bài tham khảo:'}
           </p>
-          <p className="text-base text-emerald-950 leading-relaxed whitespace-pre-line font-medium">
+          <p className="text-base text-emerald-950 leading-relaxed whitespace-pre-line font-medium tabular-nums">
             {question.modelAnswer}
           </p>
         </div>

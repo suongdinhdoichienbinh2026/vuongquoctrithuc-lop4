@@ -14,6 +14,7 @@ import {
 import { hasAttemptedQuestion } from '../../../utils/gradingEngine';
 import { ImageZoomModal } from '../../../components/practice/ImageZoomModal';
 import { MathGeometryDiagram } from '../../../components/practice/MathGeometryDiagram';
+import { MathPromptDisplay } from '../../../components/practice/MathPromptDisplay';
 import { QuestionRenderer } from '../../../components/practice/QuestionRenderer';
 import {
   parsePromptDisplay,
@@ -288,16 +289,34 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
         const showCaption = shouldShowImageCaption(question, isAnswered);
         return (
           <div className="space-y-3">
-            <h3
-              className={`font-display text-xl sm:text-2xl font-extrabold leading-relaxed whitespace-pre-line ${
-                isDark ? 'text-white' : 'text-slate-900'
-              }`}
-            >
-              {cleanPrompt}
-            </h3>
+            <MathPromptDisplay
+              prompt={cleanPrompt}
+              subjectId={question.subjectId}
+              dark={isDark}
+            />
 
             {question.imageUrl && (
-              <div className="rounded-2xl overflow-hidden border-2 border-slate-200 bg-white max-w-md mx-auto shadow-xs">
+              <figure className="rounded-2xl overflow-hidden border border-slate-200 bg-white max-w-2xl mx-auto shadow-xs">
+                <div className="flex items-start sm:items-center justify-between gap-2 px-3.5 py-2 bg-slate-50 border-b border-slate-200/80">
+                  <figcaption className="text-xs sm:text-sm font-bold text-slate-800 leading-snug">
+                    {showCaption && question.imageCaption
+                      ? question.imageCaption
+                      : 'Hình minh họa'}
+                  </figcaption>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setZoomedImage({
+                        url: question.imageUrl!,
+                        caption: showCaption ? question.imageCaption : undefined,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-sky-500 hover:bg-sky-50 text-sky-800 text-xs font-bold shrink-0 cursor-pointer transition-colors"
+                  >
+                    <ZoomIn className="w-3.5 h-3.5" />
+                    <span>Phóng to</span>
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={() =>
@@ -307,27 +326,16 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
                     })
                   }
                   title="Bấm để phóng to hình"
-                  className="group relative w-full bg-white p-3 flex items-center justify-center cursor-zoom-in focus:outline-none"
+                  className="group w-full bg-white p-4 flex items-center justify-center cursor-zoom-in focus:outline-none"
                 >
                   <img
                     src={question.imageUrl}
                     alt={showCaption && question.imageCaption ? question.imageCaption : 'Hình minh họa câu hỏi'}
                     referrerPolicy="no-referrer"
-                    className="w-full min-h-[160px] sm:min-h-[190px] max-h-[300px] object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+                    className="w-auto max-w-full min-h-[160px] max-h-[360px] object-contain transition-transform duration-200 group-hover:scale-[1.015]"
                   />
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-2.5 right-2.5 inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-900/65 group-hover:bg-sky-600 text-white shadow-sm transition-colors"
-                  >
-                    <ZoomIn className="w-4 h-4" />
-                  </span>
                 </button>
-                {showCaption && question.imageCaption && (
-                  <p className="px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 border-t border-slate-200 text-center">
-                    {question.imageCaption}
-                  </p>
-                )}
-              </div>
+              </figure>
             )}
 
             {question.angleDiagram && (

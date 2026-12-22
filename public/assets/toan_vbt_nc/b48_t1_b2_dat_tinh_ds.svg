@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 290" width="780" height="290" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="780" height="290" rx="16" fill="#FFFFFF"/>
+  
+  
+    <rect x="24" y="18" width="232" height="252" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="46" y="46" class="t" font-size="16" font-weight="800" fill="#0369A1">a)</text>
+    <g class="m" font-size="20" font-weight="700" fill="#0F172A">
+      <text x="220" y="82" text-anchor="end">8 151</text>
+      <text x="86" y="106">×</text>
+      <text x="220" y="114" text-anchor="end">13</text>
+      <line x1="72" y1="126" x2="226" y2="126" stroke="#334155" stroke-width="2"/>
+      <text x="220" y="158" text-anchor="end">24 453</text>
+      <text x="204" y="190" text-anchor="end">8 152</text>
+      <line x1="72" y1="204" x2="226" y2="204" stroke="#334155" stroke-width="2"/>
+      <text x="220" y="238" text-anchor="end" fill="#0F172A">105 973</text>
+    </g>
+  
+    <rect x="274" y="18" width="232" height="252" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="296" y="46" class="t" font-size="16" font-weight="800" fill="#0369A1">b)</text>
+    <g class="m" font-size="20" font-weight="700" fill="#0F172A">
+      <text x="470" y="82" text-anchor="end">1 623</text>
+      <text x="336" y="106">×</text>
+      <text x="470" y="114" text-anchor="end">24</text>
+      <line x1="322" y1="126" x2="476" y2="126" stroke="#334155" stroke-width="2"/>
+      <text x="470" y="158" text-anchor="end">6 492</text>
+      <text x="454" y="190" text-anchor="end">6 492</text>
+      <line x1="322" y1="204" x2="476" y2="204" stroke="#334155" stroke-width="2"/>
+      <text x="470" y="238" text-anchor="end" fill="#0F172A">71 412</text>
+    </g>
+  
+    <rect x="524" y="18" width="232" height="252" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="546" y="46" class="t" font-size="16" font-weight="800" fill="#0369A1">c)</text>
+    <g class="m" font-size="20" font-weight="700" fill="#0F172A">
+      <text x="720" y="82" text-anchor="end">5 009</text>
+      <text x="586" y="106">×</text>
+      <text x="720" y="114" text-anchor="end">51</text>
+      <line x1="572" y1="126" x2="726" y2="126" stroke="#334155" stroke-width="2"/>
+      <text x="720" y="158" text-anchor="end">5 009</text>
+      <text x="704" y="190" text-anchor="end">250 45</text>
+      <line x1="572" y1="204" x2="726" y2="204" stroke="#334155" stroke-width="2"/>
+      <text x="720" y="238" text-anchor="end" fill="#0F172A">255 459</text>
+    </g>
+  
+
+</svg>
