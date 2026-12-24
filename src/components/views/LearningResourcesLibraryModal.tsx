@@ -33,6 +33,8 @@ interface LearningResourcesLibraryModalProps {
   subjectId: string;
   subjectName: string;
   resources: LearningResourceRecord[];
+  selectedSemester?: 'all' | 'hk1' | 'hk2';
+  onChangeSemester?: (semester: 'all' | 'hk1' | 'hk2') => void;
   onOpenResource: (resource: LearningResourceRecord) => void;
   onLaunchLinkedLesson?: (lessonId: string) => void;
   resolveLinkedPractice?: (
@@ -264,6 +266,8 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
   subjectId,
   subjectName,
   resources,
+  selectedSemester: controlledSemester,
+  onChangeSemester,
   onOpenResource,
   onLaunchLinkedLesson,
   resolveLinkedPractice,
@@ -278,7 +282,17 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
   } = useSharedCurriculum();
 
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
-  const [semesterFilter, setSemesterFilter] = useState<SemesterFilter>('all_filter');
+  const [localSemesterFilter, setLocalSemesterFilter] = useState<SemesterFilter>('all_filter');
+  const semesterFilter: SemesterFilter =
+    controlledSemester !== undefined
+      ? controlledSemester === 'all'
+        ? 'all_filter'
+        : controlledSemester
+      : localSemesterFilter;
+  const setSemesterFilter = (next: SemesterFilter) => {
+    setLocalSemesterFilter(next);
+    onChangeSemester?.(next === 'all_filter' ? 'all' : next);
+  };
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedSemGroups, setCollapsedSemGroups] = useState<Record<string, boolean>>({});
@@ -335,7 +349,9 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
 
     if (visibleResources.length === 0) {
       setCategoryFilter('all');
-      setSemesterFilter('all_filter');
+      if (controlledSemester === undefined) {
+        setLocalSemesterFilter('all_filter');
+      }
       setStatusFilter('all');
       setSearchQuery('');
       setCollapsedSemGroups({});
@@ -345,12 +361,14 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
 
     initializedSubjectRef.current = subjectId;
     setCategoryFilter('all');
-    setSemesterFilter(pickSmartDefaultSemester(visibleResources, hasCompletedLearningResource));
+    if (controlledSemester === undefined) {
+      setLocalSemesterFilter(pickSmartDefaultSemester(visibleResources, hasCompletedLearningResource));
+    }
     setStatusFilter('all');
     setSearchQuery('');
     setCollapsedSemGroups({});
     savedScrollTopRef.current = 0;
-  }, [hasCompletedLearningResource, open, subjectId, visibleResources]);
+  }, [controlledSemester, hasCompletedLearningResource, open, subjectId, visibleResources]);
 
   // Body scroll lock + Escape key handling
   useEffect(() => {
@@ -828,6 +846,11 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                 {(
                   [
                     {
+                      id: 'all_filter' as SemesterFilter,
+                      label: 'Tất cả',
+                      count: visibleResources.length,
+                    },
+                    {
                       id: 'hk1' as SemesterFilter,
                       label: 'Học kì 1',
                       count: semesterStats.hk1 + semesterStats.allYear,
@@ -836,11 +859,6 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                       id: 'hk2' as SemesterFilter,
                       label: 'Học kì 2',
                       count: semesterStats.hk2 + semesterStats.allYear,
-                    },
-                    {
-                      id: 'all_filter' as SemesterFilter,
-                      label: 'Cả năm',
-                      count: visibleResources.length,
                     },
                   ] as const
                 ).map((tab) => {
@@ -861,12 +879,12 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                       }}
                       className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                         active
-                          ? 'bg-white text-slate-950 shadow-xs'
+                          ? 'bg-sky-600 text-white shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       {tab.label}{' '}
-                      <span className={active ? 'text-sky-600' : 'text-slate-400'}>
+                      <span className={active ? 'text-sky-100' : 'text-slate-400'}>
                         ({tab.count})
                       </span>
                     </button>

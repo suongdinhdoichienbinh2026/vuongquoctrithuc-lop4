@@ -14,6 +14,7 @@ interface SubjectBannerCardProps {
   progressPercent: number;
   completedTurns: number;
   studyMode: StudyMode;
+  semesterScopeLabel?: string;
   adminDurationOverride?: number;
   mockExamAccess?: AccessResolution;
   onRequireMember?: (label: string) => void;
@@ -277,6 +278,7 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
   progressPercent,
   completedTurns,
   studyMode,
+  semesterScopeLabel,
   adminDurationOverride,
   mockExamAccess = 'allowed',
   onRequireMember,
@@ -340,6 +342,7 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
               Môn {subject.name}
             </h1>
             <p className="text-xs sm:text-sm font-semibold text-white/90 tabular-nums">
+              {semesterScopeLabel ? `${semesterScopeLabel} · ` : ''}
               {questionsCount} câu hỏi · {completedTurns} lượt hoàn thành
             </p>
           </div>

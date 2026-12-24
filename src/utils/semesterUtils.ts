@@ -77,8 +77,8 @@ export function buildSemesterLookupMaps(params?: {
 }
 
 export function getSemesterFilterLabel(filter: ReportSemesterFilter): string {
-  if (filter === 'hk1') return 'Học kỳ 1';
-  if (filter === 'hk2') return 'Học kỳ 2';
+  if (filter === 'hk1') return 'Học kì 1';
+  if (filter === 'hk2') return 'Học kì 2';
   return 'Cả năm (HK1 + HK2)';
 }
 

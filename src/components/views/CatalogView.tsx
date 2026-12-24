@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   BookMarked,
@@ -213,9 +214,20 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     setLearningOpenedFromLibrary(false);
   }, [selectedSubjectId]);
 
+  const semesterSimulations = useMemo(
+    () =>
+      simulations.filter(
+        (s) =>
+          selectedSemester === 'all' ||
+          s.semester === 'all' ||
+          s.semester === selectedSemester,
+      ),
+    [selectedSemester, simulations],
+  );
+
   const exploredSimCount = useMemo(
-    () => simulations.filter((s) => hasExploredSimulation(s.id)).length,
-    [hasExploredSimulation, simulations],
+    () => semesterSimulations.filter((s) => hasExploredSimulation(s.id)).length,
+    [hasExploredSimulation, semesterSimulations],
   );
 
   const visibleLearningResources = useMemo(
@@ -228,23 +240,38 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     [getLearningResourceAccess, learningResources],
   );
 
+  const semesterLearningResources = useMemo(
+    () =>
+      visibleLearningResources.filter(
+        (r) =>
+          selectedSemester === 'all' ||
+          r.semester === 'all' ||
+          r.semester === selectedSemester,
+      ),
+    [selectedSemester, visibleLearningResources],
+  );
+
   const learningStats = useMemo(() => {
-    const heyzineCount = visibleLearningResources.filter(
+    const heyzineCount = semesterLearningResources.filter(
       (r) => r.category === 'heyzine_lesson' || r.category === 'heyzine_comic',
     ).length;
-    const videoCount = visibleLearningResources.filter((r) => r.category === 'video_lesson').length;
-    const crosswordCount = visibleLearningResources.filter((r) => r.category === 'crossword').length;
-    const completedCount = visibleLearningResources.filter((r) =>
+    const videoCount = semesterLearningResources.filter(
+      (r) => r.category === 'video_lesson',
+    ).length;
+    const crosswordCount = semesterLearningResources.filter(
+      (r) => r.category === 'crossword',
+    ).length;
+    const completedCount = semesterLearningResources.filter((r) =>
       hasCompletedLearningResource(r.id),
     ).length;
     return {
-      total: visibleLearningResources.length,
+      total: semesterLearningResources.length,
       heyzineCount,
       videoCount,
       crosswordCount,
       completedCount,
     };
-  }, [hasCompletedLearningResource, visibleLearningResources]);
+  }, [hasCompletedLearningResource, semesterLearningResources]);
 
   const visibleResourceCategoriesForSubject = useMemo(
     () =>
@@ -409,20 +436,55 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return exams.filter((ex) => ex.examCategory !== 'unit_practice');
   }, [exams, isEnglishSubject]);
 
+  const matchesSemester = (sem?: SemesterId) => {
+    if (selectedSemester === 'all') return true;
+    return (sem ?? 'hk1') === selectedSemester;
+  };
+
+  const semesterExams = useMemo(
+    () => displayExams.filter((ex) => matchesSemester(ex.semester)),
+    [displayExams, selectedSemester],
+  );
+
+  const semesterTopics = useMemo(
+    () => topics.filter((t) => matchesSemester(t.semester)),
+    [selectedSemester, topics],
+  );
+
+  const semesterLessons = useMemo(
+    () => subjectLessons.filter((l) => matchesSemester(l.semester)),
+    [selectedSemester, subjectLessons],
+  );
+
+  const subjectHasMultipleSemesters = useMemo(() => {
+    const hasBoth = <T extends { semester?: SemesterId }>(items: T[]) => {
+      let hasHk1 = false;
+      let hasHk2 = false;
+      for (const item of items) {
+        if ((item.semester ?? 'hk1') === 'hk2') hasHk2 = true;
+        else hasHk1 = true;
+        if (hasHk1 && hasHk2) return true;
+      }
+      return false;
+    };
+    return hasBoth(subjectLessons) || hasBoth(topics) || hasBoth(displayExams);
+  }, [displayExams, subjectLessons, topics]);
+
   const englishUnitTopicsCount = useMemo(
     () =>
       isEnglishSubject
-        ? topics.filter((t) => t.topicCategory === 'unit' && /^Unit\s+\d+/i.test(t.title)).length
+        ? semesterTopics.filter((t) => t.topicCategory === 'unit' && /^Unit\s+\d+/i.test(t.title))
+            .length
         : 0,
-    [isEnglishSubject, topics],
+    [isEnglishSubject, semesterTopics],
   );
 
-  // Real subject completion progress — aligned with KingdomAdventureMap playable targets
+  // Real subject completion progress — synchronized with selectedSemester
   const playableTargetIds = useMemo(() => {
     const ids = new Set<string>();
-    for (const exam of displayExams) ids.add(exam.id);
-    for (const topic of topics) {
-      const topicLessons = subjectLessons.filter((l) => l.topicId === topic.id);
+    for (const exam of semesterExams) ids.add(exam.id);
+    for (const topic of semesterTopics) {
+      const topicLessons = semesterLessons.filter((l) => l.topicId === topic.id);
       if (topicLessons.length > 0) {
         for (const lesson of topicLessons) ids.add(lesson.id);
       } else {
@@ -430,11 +492,43 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       }
     }
     return ids;
-  }, [displayExams, subjectLessons, topics]);
+  }, [semesterExams, semesterLessons, semesterTopics]);
 
-  const subjCompleted = sessions.filter(
-    (s) => s.status === 'completed' && s.subjectId === subject.id,
+  const semesterQuestionsCount = useMemo(() => {
+    if (selectedSemester === 'all') return subjectQuestions.length;
+    const ids = new Set<string>();
+    for (const l of semesterLessons) {
+      for (const q of getQuestionsByLesson(l.id)) ids.add(q.id);
+    }
+    for (const t of semesterTopics) {
+      for (const q of getQuestionsByTopic(t.id)) ids.add(q.id);
+    }
+    for (const ex of semesterExams) {
+      for (const q of getQuestionsByExam(ex.id)) ids.add(q.id);
+    }
+    return ids.size;
+  }, [
+    getQuestionsByExam,
+    getQuestionsByLesson,
+    getQuestionsByTopic,
+    selectedSemester,
+    semesterExams,
+    semesterLessons,
+    semesterTopics,
+    subjectQuestions.length,
+  ]);
+
+  const subjCompleted = useMemo(
+    () =>
+      sessions.filter(
+        (s) =>
+          s.status === 'completed' &&
+          s.subjectId === subject.id &&
+          (selectedSemester === 'all' || playableTargetIds.has(s.targetId)),
+      ),
+    [playableTargetIds, selectedSemester, sessions, subject.id],
   );
+
   const uniqueCompletedTargets = new Set(
     subjCompleted.filter((s) => playableTargetIds.has(s.targetId)).map((s) => s.targetId),
   ).size;
@@ -444,13 +538,18 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       ? Math.min(100, Math.round((uniqueCompletedTargets / totalSubjectTargets) * 100))
       : 0;
 
-  // Latest in-progress draft for the currently selected subject
+  // Latest in-progress draft for the currently selected subject (synchronized with selectedSemester)
   const latestSubjectDraft = useMemo(() => {
     const drafts = sessions
-      .filter((s) => s.status === 'in_progress' && s.subjectId === subject.id)
+      .filter(
+        (s) =>
+          s.status === 'in_progress' &&
+          s.subjectId === subject.id &&
+          (selectedSemester === 'all' || playableTargetIds.has(s.targetId)),
+      )
       .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
     return drafts[0] ?? null;
-  }, [sessions, subject.id]);
+  }, [playableTargetIds, selectedSemester, sessions, subject.id]);
 
   const findDraftForTarget = (
     mode: PracticeMode,
@@ -488,14 +587,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
-  const matchesSemester = (sem?: SemesterId) => {
-    if (selectedSemester === 'all') return true;
-    return (sem ?? 'hk1') === selectedSemester;
-  };
-
   const filteredExams = useMemo(() => {
-    return displayExams.filter((exam) => {
-      if (!matchesSemester(exam.semester)) return false;
+    return semesterExams.filter((exam) => {
       if (!normalizedQuery) return true;
       return (
         exam.title.toLowerCase().includes(normalizedQuery) ||
@@ -503,32 +596,39 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         exam.description.toLowerCase().includes(normalizedQuery)
       );
     });
-  }, [displayExams, normalizedQuery, selectedSemester]);
+  }, [normalizedQuery, semesterExams]);
 
   const filteredTopics = useMemo(() => {
-    return topics.filter((topic) => {
-      if (!matchesSemester(topic.semester)) return false;
+    return semesterTopics.filter((topic) => {
       if (!normalizedQuery) return true;
       return (
         topic.title.toLowerCase().includes(normalizedQuery) ||
         topic.description.toLowerCase().includes(normalizedQuery)
       );
     });
-  }, [normalizedQuery, selectedSemester, topics]);
+  }, [normalizedQuery, semesterTopics]);
+
+  // Independent of searchQuery so the Option A topic dropdown never disappears while typing
+  const topicDropdownOptions = useMemo(() => {
+    if (isEnglishSubject) return [];
+    return semesterTopics
+      .map((topic) => {
+        const count = getLessonsByTopic(topic.id).filter((lesson) =>
+          matchesSemester(lesson.semester ?? topic.semester),
+        ).length;
+        return { topic, count };
+      })
+      .filter((item) => item.count > 0);
+  }, [getLessonsByTopic, isEnglishSubject, selectedSemester, semesterTopics]);
 
   const filteredLessonGroups = useMemo(() => {
     const targetTopics = isEnglishSubject
-      ? topics.filter((t) => {
-          if (!matchesSemester(t.semester)) return false;
-          if (englishLessonTab === 'units') {
-            return t.topicCategory === 'unit';
-          }
-          return t.topicCategory !== 'unit';
-        })
-      : (selectedTopicFilter === 'all'
-          ? topics
-          : topics.filter((t) => t.id === selectedTopicFilter)
-        ).filter((t) => matchesSemester(t.semester));
+      ? semesterTopics.filter((t) =>
+          englishLessonTab === 'units' ? t.topicCategory === 'unit' : t.topicCategory !== 'unit',
+        )
+      : selectedTopicFilter === 'all'
+        ? semesterTopics
+        : semesterTopics.filter((t) => t.id === selectedTopicFilter);
 
     return targetTopics
       .map((topic) => {
@@ -551,13 +651,34 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     normalizedQuery,
     selectedSemester,
     selectedTopicFilter,
-    topics,
+    semesterTopics,
   ]);
 
   const totalFilteredLessons = useMemo(
     () => filteredLessonGroups.reduce((sum, g) => sum + g.lessons.length, 0),
     [filteredLessonGroups],
   );
+
+  const scopedLessonsTotalInModal = useMemo(() => {
+    if (!isEnglishSubject) return semesterLessons.length;
+    return semesterTopics
+      .filter((t) =>
+        englishLessonTab === 'units' ? t.topicCategory === 'unit' : t.topicCategory !== 'unit',
+      )
+      .reduce(
+        (sum, t) =>
+          sum +
+          getLessonsByTopic(t.id).filter((l) => matchesSemester(l.semester ?? t.semester)).length,
+        0,
+      );
+  }, [
+    englishLessonTab,
+    getLessonsByTopic,
+    isEnglishSubject,
+    selectedSemester,
+    semesterLessons.length,
+    semesterTopics,
+  ]);
 
   const semesterCounts = useMemo(() => {
     if (pickerMode === 'exam') {
@@ -578,9 +699,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         )
       : topics;
     const countForSem = (sem?: SemesterId) =>
-      scopedTopics
-        .filter((t) => !sem || (t.semester ?? 'hk1') === sem)
-        .reduce((sum, t) => sum + getLessonsByTopic(t.id).length, 0);
+      scopedTopics.reduce(
+        (sum, t) =>
+          sum +
+          getLessonsByTopic(t.id).filter(
+            (lesson) => !sem || (lesson.semester ?? t.semester ?? 'hk1') === sem,
+          ).length,
+        0,
+      );
     const hk1 = countForSem('hk1');
     const hk2 = countForSem('hk2');
     if (hk1 === 0 || hk2 === 0) return null;
@@ -809,13 +935,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       shortFlowLabel: 'Thực hành Bài tập theo từng Bài học',
       title: 'Thực hành Bài tập theo từng Bài học',
       countLabel:
-        subjectLessons.length > 0
+        semesterLessons.length > 0
           ? isEnglishSubject && englishUnitTopicsCount > 0
-            ? `${englishUnitTopicsCount} Unit · ${subjectLessons.length} phần`
-            : `${subjectLessons.length} bài học`
+            ? `${englishUnitTopicsCount} Unit · ${semesterLessons.length} phần`
+            : `${semesterLessons.length} bài học`
           : 'Đang cập nhật',
       description: isEnglishSubject
-        ? 'Chia rõ Học kì 1 (Units 1–10) và Học kì 2 (Units 11–20), mở từng Unit luyện đủ 5 kỹ năng.'
+        ? selectedSemester === 'hk1'
+          ? 'Học kì 1 (Units 1–10), mở từng Unit luyện đủ 5 kỹ năng.'
+          : selectedSemester === 'hk2'
+            ? 'Học kì 2 (Units 11–20), mở từng Unit luyện đủ 5 kỹ năng.'
+            : 'Chia rõ Học kì 1 (Units 1–10) và Học kì 2 (Units 11–20), mở từng Unit luyện đủ 5 kỹ năng.'
         : 'Chọn đúng bài theo sách giáo khoa để luyện tập chắc từng phần kiến thức.',
       ctaLabel: 'Chọn bài học',
       icon: BookOpen,
@@ -839,7 +969,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       id: 'topic',
       shortFlowLabel: 'Thực hành Bài tập theo Chuyên đề',
       title: 'Thực hành Bài tập theo Chuyên đề',
-      countLabel: topics.length > 0 ? `${topics.length} chuyên đề` : 'Đang cập nhật',
+      countLabel: semesterTopics.length > 0 ? `${semesterTopics.length} chuyên đề` : 'Đang cập nhật',
       description: isEnglishSubject
         ? 'Ôn tập trung theo Chuyên đề kỹ năng (Nghe hiểu, Xem giờ, Sắp xếp câu...) hoặc tổng hợp trọn bộ từng Unit.'
         : 'Ôn tổng hợp toàn bộ câu hỏi trọng tâm theo từng chủ đề của môn học.',
@@ -866,10 +996,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       id: 'simulations',
       shortFlowLabel: 'Xưởng Mô phỏng trực quan',
       title: 'Xưởng Mô phỏng trực quan',
-      countLabel: `${simulations.length} bài mô phỏng`,
+      countLabel: `${semesterSimulations.length} bài mô phỏng`,
       progressLabel:
-        simulations.length > 0
-          ? `Đã xem ${exploredSimCount}/${simulations.length}`
+        semesterSimulations.length > 0
+          ? `Đã xem ${exploredSimCount}/${semesterSimulations.length}`
           : undefined,
       description: isScienceSim
         ? 'Thí nghiệm ảo trực quan từng bài Khoa học, trò chơi khám phá & phiếu A4.'
@@ -896,16 +1026,20 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       id: 'exam',
       shortFlowLabel: 'Bộ đề tổng hợp',
       title: 'Bộ đề ôn tập tổng hợp',
-      countLabel: displayExams.length > 0 ? `${displayExams.length} bộ đề` : 'Đang cập nhật',
+      countLabel: semesterExams.length > 0 ? `${semesterExams.length} bộ đề` : 'Đang cập nhật',
       description: isEnglishSubject
-        ? '10 Đề thi thử chuẩn 40 phút có bài nghe (5 HK1 · 5 HK2) kèm bộ đề Tổng ôn Review 1–4.'
+        ? selectedSemester === 'hk1'
+          ? '5 Đề thi thử chuẩn 40 phút có bài nghe (HK1) kèm bộ đề Tổng ôn Review 1–2.'
+          : selectedSemester === 'hk2'
+            ? '5 Đề thi thử chuẩn 40 phút có bài nghe (HK2) kèm bộ đề Tổng ôn Review 3–4.'
+            : '10 Đề thi thử chuẩn 40 phút có bài nghe (5 HK1 · 5 HK2) kèm bộ đề Tổng ôn Review 1–4.'
         : 'Làm trọn vẹn các bộ đề ôn tập và kiểm tra định kì chuẩn lớp 4.',
       ctaLabel: 'Chọn bộ đề',
       icon: FileSpreadsheet,
       tone: 'exam',
       disabled: !isLocked && displayExams.length === 0,
       locked: isLocked,
-      isHighlightedExam: !isLocked && displayExams.length > 0,
+      isHighlightedExam: !isLocked && semesterExams.length > 0,
       onClick: () => {
         if (isLocked) {
           audioManager.play('click');
@@ -917,24 +1051,126 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     });
   }
 
+  const activeSemesterLabel =
+    selectedSemester === 'hk1'
+      ? 'Học kì 1'
+      : selectedSemester === 'hk2'
+        ? 'Học kì 2'
+        : 'Cả năm';
+
   const pickerTitle =
     pickerMode === 'exam'
-      ? `Chọn Bộ đề ôn tập tổng hợp — ${subject.name}`
+      ? `Chọn Bộ đề — ${subject.name}`
       : pickerMode === 'topic'
         ? `Chọn Chuyên đề — ${subject.name}`
         : `Chọn Bài học — ${subject.name}`;
 
-  const pickerCountText =
-    pickerMode === 'exam'
-      ? `${filteredExams.length}/${displayExams.length} bộ đề`
-      : pickerMode === 'topic'
-        ? `${filteredTopics.length}/${topics.length} chuyên đề`
-        : `${totalFilteredLessons}/${subjectLessons.length} bài học`;
+  const pickerSubtitle = (() => {
+    const unit =
+      pickerMode === 'exam' ? 'bộ đề' : pickerMode === 'topic' ? 'chuyên đề' : 'bài học';
+    const visibleCount =
+      pickerMode === 'exam'
+        ? filteredExams.length
+        : pickerMode === 'topic'
+          ? filteredTopics.length
+          : totalFilteredLessons;
+    const scopedTotal =
+      pickerMode === 'exam'
+        ? semesterExams.length
+        : pickerMode === 'topic'
+          ? semesterTopics.length
+          : scopedLessonsTotalInModal;
+    const hasNarrowFilter =
+      Boolean(normalizedQuery) ||
+      (!isEnglishSubject && pickerMode === 'lesson' && selectedTopicFilter !== 'all');
+    if (hasNarrowFilter) {
+      return `Hiển thị ${visibleCount}/${scopedTotal} ${unit} · ${activeSemesterLabel}`;
+    }
+    return `${activeSemesterLabel} · ${scopedTotal} ${unit} · Bấm chọn để vào làm bài ngay`;
+  })();
 
   const showSearchInput =
     (pickerMode === 'exam' && displayExams.length > 6) ||
     (pickerMode === 'topic' && topics.length > 6) ||
     (pickerMode === 'lesson' && subjectLessons.length > 6);
+
+  const showTopicDropdown =
+    !isEnglishSubject && pickerMode === 'lesson' && topicDropdownOptions.length > 1;
+
+  const renderDraftMeta = (draft: SavedSession) => {
+    const total = Math.max(1, draft.questionIds.length);
+    const step = Math.min(draft.currentIndex + 1, total);
+    return (
+      <>
+        <span aria-hidden="true">·</span>
+        <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+          <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+          Đang làm dở (Câu {step}/{total})
+        </span>
+      </>
+    );
+  };
+
+  const renderBestMeta = (best: SavedSession) => {
+    const passed = best.accuracyPercent >= 50;
+    return (
+      <>
+        <span aria-hidden="true">·</span>
+        {passed ? (
+          <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            Cao nhất {best.accuracyPercent}%
+          </span>
+        ) : (
+          <span
+            className={`inline-flex items-center gap-1 font-semibold ${
+              best.accuracyPercent > 0 ? 'text-amber-700' : 'text-slate-500'
+            }`}
+          >
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            Cao nhất {best.accuracyPercent}% · Cần ôn lại
+          </span>
+        )}
+      </>
+    );
+  };
+
+  const renderSmartEmptyState = (itemLabel: string) => (
+    <div className="py-12 text-center space-y-3">
+      <p className="text-base font-bold text-slate-800">
+        {selectedSemester !== 'all'
+          ? `Không tìm thấy ${itemLabel} nào phù hợp trong ${activeSemesterLabel}.`
+          : `Không tìm thấy ${itemLabel} nào phù hợp.`}
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {selectedSemester !== 'all' && (
+          <button
+            type="button"
+            onClick={() => {
+              audioManager.play('click');
+              setSelectedSemester('all');
+              setSelectedTopicFilter('all');
+            }}
+            className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold cursor-pointer transition-colors"
+          >
+            {normalizedQuery ? `Tìm "${searchQuery.trim()}" trong Cả năm` : 'Xem Cả năm'}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            audioManager.play('click');
+            setSearchQuery('');
+            setSelectedTopicFilter('all');
+            setSelectedSemester('all');
+          }}
+          className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer transition-colors"
+        >
+          {selectedSemester !== 'all' ? 'Xóa bộ lọc' : `Xem tất cả ${itemLabel}`}
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-5 animate-page-reveal">
@@ -1034,13 +1270,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       {/* Row 3: Graphic Subject Banner + Study Mode Control */}
       <SubjectBannerCard
         subject={subject}
-        examsCount={displayExams.length}
-        topicsCount={topics.length}
-        lessonsCount={subjectLessons.length}
-        questionsCount={subjectQuestions.length}
+        examsCount={semesterExams.length}
+        topicsCount={semesterTopics.length}
+        lessonsCount={semesterLessons.length}
+        questionsCount={semesterQuestionsCount}
         progressPercent={subjectProgressPercent}
         completedTurns={subjCompleted.length}
         studyMode={studyMode}
+        semesterScopeLabel={selectedSemester === 'all' ? undefined : activeSemesterLabel}
         adminDurationOverride={adminDurationOverride}
         mockExamAccess={mockExamAccess}
         onRequireMember={onRequireMember}
@@ -1140,31 +1377,70 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               Lộ trình học môn {subject.name}
             </h2>
 
-            {adventureMapAccess !== 'hidden' && (
-              <button
-                type="button"
-                onClick={() => {
-                  audioManager.play('click');
-                  if (adventureMapAccess === 'locked_member_only') {
-                    onRequireMember?.('Bản đồ Hành trình từng Vương quốc');
-                    return;
-                  }
-                  setShowAdventureMap(true);
-                }}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
-                  adventureMapAccess === 'locked_member_only'
-                    ? 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900'
-                    : 'border-sky-300 bg-sky-50 hover:bg-sky-100 hover:border-sky-400 text-sky-900'
-                }`}
-              >
-                {adventureMapAccess === 'locked_member_only' ? (
-                  <Lock className="w-4 h-4 text-amber-600" />
-                ) : (
-                  <MapIcon className="w-4 h-4 text-sky-700" />
-                )}
-                <span>Xem Bản đồ Hành trình</span>
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {subjectHasMultipleSemesters && (
+                <div
+                  role="group"
+                  aria-label="Lọc lộ trình theo học kì"
+                  className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200 shadow-xs"
+                >
+                  {(
+                    [
+                      { id: 'all' as const, label: 'Cả năm' },
+                      { id: 'hk1' as const, label: 'Học kì 1' },
+                      { id: 'hk2' as const, label: 'Học kì 2' },
+                    ] as const
+                  ).map((sem) => {
+                    const active = selectedSemester === sem.id;
+                    return (
+                      <button
+                        key={sem.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          audioManager.play('click');
+                          setSelectedSemester(sem.id);
+                          setSelectedTopicFilter('all');
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-sky-600 text-white shadow-xs'
+                            : 'text-slate-700 hover:text-slate-950 hover:bg-slate-50'
+                        }`}
+                      >
+                        {sem.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {adventureMapAccess !== 'hidden' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioManager.play('click');
+                    if (adventureMapAccess === 'locked_member_only') {
+                      onRequireMember?.('Bản đồ Hành trình từng Vương quốc');
+                      return;
+                    }
+                    setShowAdventureMap(true);
+                  }}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                    adventureMapAccess === 'locked_member_only'
+                      ? 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900'
+                      : 'border-sky-300 bg-sky-50 hover:bg-sky-100 hover:border-sky-400 text-sky-900'
+                  }`}
+                >
+                  {adventureMapAccess === 'locked_member_only' ? (
+                    <Lock className="w-4 h-4 text-amber-600" />
+                  ) : (
+                    <MapIcon className="w-4 h-4 text-sky-700" />
+                  )}
+                  <span>Xem Bản đồ Hành trình</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Balanced Orphan-Free Learning Pathway Grid (5-card: 3 over 2 Bento | 4-card: 4 cols | 3-card: 3 cols) */}
@@ -1378,8 +1654,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               className="w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(88dvh,calc(100dvh-3rem))] rounded-3xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-            {/* Modal Header with Inline Study Mode Switcher */}
-            <div className="px-5 sm:px-6 pt-4 pb-3.5 border-b border-slate-200 space-y-3 shrink-0 bg-white">
+            {/* Streamlined 2-Tier Modal Header */}
+            <div className="px-5 sm:px-6 pt-4 pb-3.5 border-b border-slate-200 space-y-2.5 shrink-0 bg-white">
+              {/* Tier 1: Title + Contextual Summary + Study Mode Toggle + Close */}
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2
@@ -1389,7 +1666,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     {pickerTitle}
                   </h2>
                   <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5 tabular-nums">
-                    {pickerCountText} · Bấm chọn để vào làm bài ngay
+                    {pickerSubtitle}
                   </p>
                 </div>
 
@@ -1457,26 +1734,26 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 </div>
               </div>
 
-              {/* Quick Switcher between Bài học / Chuyên đề / Bộ đề (Aligned order) */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
+              {/* Tier 2A: Mode Switcher (Semester-Synced Counts) + Unified Semester Filter */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
                   {(
                     [
                       {
                         id: 'lesson' as const,
-                        label: `Bài học (${subjectLessons.length})`,
+                        label: `Bài học (${semesterLessons.length})`,
                         access: lessonsAccess,
                         memberTitle: 'Thực hành bài tập theo từng Bài học',
                       },
                       {
                         id: 'topic' as const,
-                        label: `Chuyên đề (${topics.length})`,
+                        label: `Chuyên đề (${semesterTopics.length})`,
                         access: topicsAccess,
                         memberTitle: 'Thực hành bài tập theo Chuyên đề',
                       },
                       {
                         id: 'exam' as const,
-                        label: `Bộ đề (${displayExams.length})`,
+                        label: `Bộ đề (${semesterExams.length})`,
                         access: examsAccess,
                         memberTitle: 'Bộ đề ôn tập tổng hợp',
                       },
@@ -1497,7 +1774,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             }
                             setPickerMode(tab.id);
                           }}
-                          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer tabular-nums ${
+                          className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer tabular-nums ${
                             pickerMode === tab.id
                               ? 'bg-white text-slate-950 shadow-xs'
                               : isLocked
@@ -1512,65 +1789,73 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     })}
                 </div>
 
-                {showSearchInput && (
-                  <div className="relative flex-1 min-w-[220px] max-w-xs">
-                    <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Tìm nhanh..."
-                      aria-label="Tìm kiếm trong danh sách"
-                      className="w-full pl-10 pr-9 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-500 focus:outline-none text-sm sm:text-base font-medium text-slate-900 placeholder:text-slate-500"
-                    />
-                    {searchQuery && (
+                {semesterCounts && (
+                  <div
+                    role="group"
+                    aria-label="Lọc theo học kì"
+                    className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200"
+                  >
+                    {(
+                      [
+                        { id: 'all' as const, label: `Tất cả (${semesterCounts.all})` },
+                        { id: 'hk1' as const, label: `Học kì 1 (${semesterCounts.hk1})` },
+                        { id: 'hk2' as const, label: `Học kì 2 (${semesterCounts.hk2})` },
+                      ] as const
+                    ).map((sem) => (
                       <button
+                        key={sem.id}
                         type="button"
-                        onClick={() => setSearchQuery('')}
-                        aria-label="Xóa từ khóa tìm kiếm"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 p-1 cursor-pointer"
+                        aria-pressed={selectedSemester === sem.id}
+                        onClick={() => {
+                          audioManager.play('click');
+                          setSelectedSemester(sem.id);
+                          setSelectedTopicFilter('all');
+                        }}
+                        className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+                          selectedSemester === sem.id
+                            ? 'bg-sky-600 text-white shadow-xs'
+                            : 'text-slate-700 hover:text-slate-950'
+                        }`}
                       >
-                        <X className="w-4 h-4" />
+                        {sem.label}
                       </button>
-                    )}
+                    ))}
                   </div>
                 )}
               </div>
 
-              {/* Synchronized HK1 / HK2 Semester Filter across all 7 subjects */}
-              {(semesterCounts || isEnglishSubject) && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                  {semesterCounts && (
-                    <div
-                      role="group"
-                      aria-label="Lọc theo học kì"
-                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200"
-                    >
-                      {(
-                        [
-                          { id: 'all' as const, label: `Tất cả (${semesterCounts.all})` },
-                          { id: 'hk1' as const, label: `Học kì 1 (${semesterCounts.hk1})` },
-                          { id: 'hk2' as const, label: `Học kì 2 (${semesterCounts.hk2})` },
-                        ] as const
-                      ).map((sem) => (
-                        <button
-                          key={sem.id}
-                          type="button"
-                          aria-pressed={selectedSemester === sem.id}
-                          onClick={() => {
-                            audioManager.play('click');
-                            setSelectedSemester(sem.id);
-                            setSelectedTopicFilter('all');
-                          }}
-                          className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
-                            selectedSemester === sem.id
-                              ? `${subject.accentBgClass} text-white shadow-xs`
-                              : 'text-slate-700 hover:text-slate-950'
-                          }`}
-                        >
-                          {sem.label}
-                        </button>
-                      ))}
+              {/* Tier 2B: Option A Topic/Week Dropdown (or English View Switch) + Search */}
+              {(showTopicDropdown || (isEnglishSubject && pickerMode === 'lesson') || showSearchInput) && (
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  {showTopicDropdown && (
+                    <div className="relative flex-1 min-w-0">
+                      <Layers className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <select
+                        value={selectedTopicFilter}
+                        onChange={(e) => {
+                          audioManager.play('click');
+                          setSelectedTopicFilter(e.target.value);
+                        }}
+                        aria-label="Lọc theo chủ đề hoặc tuần"
+                        className="w-full appearance-none pl-9 pr-9 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-white focus:bg-white focus:border-sky-500 focus:outline-none text-sm font-bold text-slate-800 cursor-pointer truncate"
+                      >
+                        <option value="all">
+                          Tất cả chủ đề / tuần ({scopedLessonsTotalInModal} bài)
+                        </option>
+                        {topicDropdownOptions.map(({ topic, count }) => {
+                          const semPrefix =
+                            selectedSemester === 'all' && subjectHasMultipleSemesters
+                              ? `[${(topic.semester ?? 'hk1') === 'hk1' ? 'HK1' : 'HK2'}] `
+                              : '';
+                          return (
+                            <option key={topic.id} value={topic.id}>
+                              {semPrefix}
+                              {topic.title} ({count} bài)
+                            </option>
+                          );
+                        })}
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
                   )}
 
@@ -1578,7 +1863,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     <div
                       role="group"
                       aria-label="Cách hiển thị bài học Tiếng Anh"
-                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200"
+                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 self-start sm:self-auto shrink-0"
                     >
                       <button
                         type="button"
@@ -1612,42 +1897,36 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       </button>
                     </div>
                   )}
-                </div>
-              )}
 
-              {/* Topic Filter Strip for Bài học mode on other subjects (when there are 2+ topics) */}
-              {!isEnglishSubject && pickerMode === 'lesson' && filteredTopics.length > 1 && (
-                <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTopicFilter('all')}
-                    className={`px-3.5 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
-                      selectedTopicFilter === 'all'
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    Tất cả chủ đề
-                  </button>
-                  {filteredTopics.map((topic) => {
-                    const count = getLessonsByTopic(topic.id).length;
-                    const isSelected = selectedTopicFilter === topic.id;
-                    return (
-                      <button
-                        key={topic.id}
-                        type="button"
-                        onClick={() => setSelectedTopicFilter(topic.id)}
-                        className={`px-3.5 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors max-w-[260px] truncate ${
-                          isSelected
-                            ? `${subject.accentBgClass} text-white border-transparent`
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                        }`}
-                        title={topic.title}
-                      >
-                        {topic.title} ({count})
-                      </button>
-                    );
-                  })}
+                  {showSearchInput && (
+                    <div
+                      className={`relative ${
+                        showTopicDropdown || (isEnglishSubject && pickerMode === 'lesson')
+                          ? 'sm:w-64 shrink-0'
+                          : 'flex-1 max-w-sm'
+                      }`}
+                    >
+                      <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Tìm nhanh..."
+                        aria-label="Tìm kiếm trong danh sách"
+                        className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-500 focus:outline-none text-sm font-medium text-slate-900 placeholder:text-slate-500"
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('')}
+                          aria-label="Xóa từ khóa tìm kiếm"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 p-1 cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1659,21 +1938,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 (displayExams.length === 0 ? (
                   renderEmptyIslandState('bộ đề')
                 ) : filteredExams.length === 0 ? (
-                  <div className="py-12 text-center space-y-3">
-                    <p className="text-base font-bold text-slate-700">
-                      Không tìm thấy bộ đề nào phù hợp.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery('');
-                        setSelectedSemester('all');
-                      }}
-                      className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
-                    >
-                      Xem tất cả bộ đề
-                    </button>
-                  </div>
+                  renderSmartEmptyState('bộ đề')
                 ) : (
                   (() => {
                     const renderExamRow = (exam: ExamMeta, idx: number) => {
@@ -1789,24 +2054,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     </span>
                                   </>
                                 )}
-                                {draft && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
-                                      <RotateCcw className="w-3.5 h-3.5" />
-                                      Đang làm dở (Câu {Math.min(draft.currentIndex + 1, draft.questionIds.length)}/{draft.questionIds.length})
-                                    </span>
-                                  </>
-                                )}
-                                {!draft && best && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                                      <CheckCircle2 className="w-3.5 h-3.5" />
-                                      Cao nhất {best.accuracyPercent}%
-                                    </span>
-                                  </>
-                                )}
+                                {draft && renderDraftMeta(draft)}
+                                {!draft && best && renderBestMeta(best)}
                               </div>
                             </div>
                           </div>
@@ -1913,6 +2162,39 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       );
                     }
 
+                    if (selectedSemester === 'all' && subjectHasMultipleSemesters) {
+                      const hk1Exams = filteredExams.filter((e) => (e.semester ?? 'hk1') === 'hk1');
+                      const hk2Exams = filteredExams.filter((e) => e.semester === 'hk2');
+                      if (hk1Exams.length > 0 && hk2Exams.length > 0) {
+                        return (
+                          <div className="space-y-5">
+                            <div className="space-y-2.5">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                  Học kì 1
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {hk1Exams.length} bộ đề
+                                </span>
+                              </div>
+                              {hk1Exams.map((exam, idx) => renderExamRow(exam, idx))}
+                            </div>
+                            <div className="space-y-2.5">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                  Học kì 2
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {hk2Exams.length} bộ đề
+                                </span>
+                              </div>
+                              {hk2Exams.map((exam, idx) => renderExamRow(exam, idx))}
+                            </div>
+                          </div>
+                        );
+                      }
+                    }
+
                     return filteredExams.map((exam, idx) => renderExamRow(exam, idx));
                   })()
                 ))}
@@ -1922,21 +2204,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 (topics.length === 0 ? (
                   renderEmptyIslandState('chuyên đề')
                 ) : filteredTopics.length === 0 ? (
-                  <div className="py-12 text-center space-y-3">
-                    <p className="text-base font-bold text-slate-700">
-                      Không tìm thấy chuyên đề nào phù hợp.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery('');
-                        setSelectedSemester('all');
-                      }}
-                      className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
-                    >
-                      Xem tất cả chuyên đề
-                    </button>
-                  </div>
+                  renderSmartEmptyState('chuyên đề')
                 ) : (
                   (() => {
                     const renderTopicRow = (topic: TopicMeta, idx: number) => {
@@ -2028,24 +2296,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     </span>
                                   </>
                                 )}
-                                {draft && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
-                                      <RotateCcw className="w-3.5 h-3.5" />
-                                      Đang làm dở
-                                    </span>
-                                  </>
-                                )}
-                                {!draft && best && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                                      <CheckCircle2 className="w-3.5 h-3.5" />
-                                      Cao nhất {best.accuracyPercent}%
-                                    </span>
-                                  </>
-                                )}
+                                {draft && renderDraftMeta(draft)}
+                                {!draft && best && renderBestMeta(best)}
                               </div>
                             </div>
                           </div>
@@ -2130,6 +2382,41 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       );
                     }
 
+                    if (selectedSemester === 'all' && subjectHasMultipleSemesters) {
+                      const hk1Topics = filteredTopics.filter(
+                        (t) => (t.semester ?? 'hk1') === 'hk1',
+                      );
+                      const hk2Topics = filteredTopics.filter((t) => t.semester === 'hk2');
+                      if (hk1Topics.length > 0 && hk2Topics.length > 0) {
+                        return (
+                          <div className="space-y-5">
+                            <div className="space-y-2.5">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                  Học kì 1
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {hk1Topics.length} chuyên đề
+                                </span>
+                              </div>
+                              {hk1Topics.map((topic, idx) => renderTopicRow(topic, idx))}
+                            </div>
+                            <div className="space-y-2.5">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                  Học kì 2
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {hk2Topics.length} chuyên đề
+                                </span>
+                              </div>
+                              {hk2Topics.map((topic, idx) => renderTopicRow(topic, idx))}
+                            </div>
+                          </div>
+                        );
+                      }
+                    }
+
                     return filteredTopics.map((topic, idx) => renderTopicRow(topic, idx));
                   })()
                 ))}
@@ -2139,22 +2426,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 (subjectLessons.length === 0 ? (
                   renderEmptyIslandState('bài học')
                 ) : filteredLessonGroups.length === 0 ? (
-                  <div className="py-12 text-center space-y-3">
-                    <p className="text-base font-bold text-slate-700">
-                      Không tìm thấy bài học nào phù hợp.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery('');
-                        setSelectedTopicFilter('all');
-                        setSelectedSemester('all');
-                      }}
-                      className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
-                    >
-                      Xem tất cả bài học
-                    </button>
-                  </div>
+                  renderSmartEmptyState('bài học')
                 ) : isEnglishSubject && englishLessonTab === 'units' ? (
                   <div className="space-y-2.5">
                     {filteredLessonGroups.map(({ topic, lessons }, groupIdx) => {
@@ -2303,24 +2575,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                               <span>{totalPoints} điểm</span>
                                             </>
                                           )}
-                                          {draft && (
-                                            <>
-                                              <span aria-hidden="true">·</span>
-                                              <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
-                                                <RotateCcw className="w-3.5 h-3.5" />
-                                                Đang làm dở
-                                              </span>
-                                            </>
-                                          )}
-                                          {!draft && best && (
-                                            <>
-                                              <span aria-hidden="true">·</span>
-                                              <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                                Cao nhất {best.accuracyPercent}%
-                                              </span>
-                                            </>
-                                          )}
+                                          {draft && renderDraftMeta(draft)}
+                                          {!draft && best && renderBestMeta(best)}
                                         </div>
                                       </div>
                                     </div>
@@ -2372,6 +2628,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         {(selectedTopicFilter === 'all' || isEnglishSubject) && (
                           <div className="px-1 pt-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
                             <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                              {selectedSemester === 'all' &&
+                                subjectHasMultipleSemesters &&
+                                topic.semester && (
+                                  <span className="text-sky-700 mr-1.5">
+                                    {topic.semester === 'hk1' ? 'HK1' : 'HK2'} ·
+                                  </span>
+                                )}
                               {topic.title}
                             </h3>
                             <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
@@ -2380,7 +2643,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           </div>
                         )}
 
-                        {lessons.map((lesson) => {
+                        {lessons.map((lesson, lessonIdx) => {
                           const qs = getQuestionsByLesson(lesson.id);
                           const hasQuestions = qs.length > 0;
                           const totalPoints =
@@ -2441,7 +2704,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                 }`}
                               >
                                 <span className="font-mono text-sm font-bold text-slate-500 w-7 shrink-0 tabular-nums">
-                                  {String(lesson.order).padStart(2, '0')}
+                                  {String(lessonIdx + 1).padStart(2, '0')}
                                 </span>
                                 <div className="min-w-0">
                                   <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
@@ -2472,24 +2735,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                         </span>
                                       </>
                                     )}
-                                    {draft && (
-                                      <>
-                                        <span aria-hidden="true">·</span>
-                                        <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
-                                          <RotateCcw className="w-3.5 h-3.5" />
-                                          Đang làm dở
-                                        </span>
-                                      </>
-                                    )}
-                                    {!draft && best && (
-                                      <>
-                                        <span aria-hidden="true">·</span>
-                                        <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                                          <CheckCircle2 className="w-3.5 h-3.5" />
-                                          Cao nhất {best.accuracyPercent}%
-                                        </span>
-                                      </>
-                                    )}
+                                    {draft && renderDraftMeta(draft)}
+                                    {!draft && best && renderBestMeta(best)}
                                   </div>
                                 </div>
                               </div>
@@ -2609,6 +2856,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         open={simLibraryOpen}
         subjectName={subject.name}
         simulations={simulations}
+        selectedSemester={selectedSemester}
+        onChangeSemester={setSelectedSemester}
         onOpenSimulation={(sim) => {
           setSimLibraryOpen(false);
           setSimOpenedFromLibrary(true);
@@ -2706,6 +2955,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         subjectId={selectedSubjectId}
         subjectName={subject.name}
         resources={visibleLearningResources}
+        selectedSemester={selectedSemester}
+        onChangeSemester={setSelectedSemester}
         onOpenResource={(res) => {
           const itemAccess = getLearningResourceAccess(res);
           if (itemAccess !== 'allowed') {

@@ -22,6 +22,8 @@ import { TOAN_VBT_NC_TAP2_PART2_QUESTIONS } from './toanVbtNcTap2Part2';
 import { TOAN_VBT_NC_TAP2_PART3_QUESTIONS } from './toanVbtNcTap2Part3';
 import { TOAN_VBT_NC_TAP2_PART4_QUESTIONS } from './toanVbtNcTap2Part4';
 import { TIENG_VIET_HK2_INTENSIVE_QUESTIONS } from './tiengVietHk2Intensive';
+import { TIENG_VIET_TUAN19_PHIEU_QUESTIONS } from './tiengVietTuan19Phieu';
+import { TIENG_VIET_TUAN20_PHIEU_QUESTIONS } from './tiengVietTuan20Phieu';
 import { KHOA_HOC_PHIEU_CD1_QUESTIONS } from './khoaHocPhieuCd1';
 import { KHOA_HOC_PHIEU_CD2_QUESTIONS } from './khoaHocPhieuCd2';
 import { KHOA_HOC_PHIEU_CD34_QUESTIONS } from './khoaHocPhieuCd34';
@@ -61,6 +63,8 @@ export const ALL_QUESTIONS: Question[] = [
   ...TOAN_VBT_NC_TAP2_PART2_QUESTIONS,
   ...TOAN_VBT_NC_TAP2_PART3_QUESTIONS,
   ...TOAN_VBT_NC_TAP2_PART4_QUESTIONS,
+  ...TIENG_VIET_TUAN19_PHIEU_QUESTIONS,
+  ...TIENG_VIET_TUAN20_PHIEU_QUESTIONS,
   ...TIENG_VIET_HK2_INTENSIVE_QUESTIONS,
 ];
 

@@ -83,17 +83,17 @@ function buildPedagogicalSummary(params: {
 
   const semesterPhrase =
     semester === 'hk1'
-      ? 'trong Học kỳ 1'
+      ? 'trong Học kì 1'
       : semester === 'hk2'
-        ? 'trong Học kỳ 2'
+        ? 'trong Học kì 2'
         : 'trong chương trình Lớp 4 (HK1 & HK2)';
 
   const advancedSetSuggestion =
     semester === 'hk1'
-      ? 'các bộ đề ôn tập Học kỳ 1 và Toán Violympic'
+      ? 'các bộ đề ôn tập Học kì 1 và Toán Violympic'
       : semester === 'hk2'
-        ? 'các bộ đề tổng hợp Học kỳ 2 và Toán Violympic'
-        : 'các bộ đề tổng hợp Học kỳ 1 – Học kỳ 2 và Toán Violympic';
+        ? 'các bộ đề tổng hợp Học kì 2 và Toán Violympic'
+        : 'các bộ đề tổng hợp Học kì 1 – Học kì 2 và Toán Violympic';
 
   let teacherRemark: string;
   if (totalCompletedAttempts === 0) {

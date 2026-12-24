@@ -18,6 +18,8 @@ interface MathSimulationLibraryModalProps {
   open: boolean;
   subjectName: string;
   simulations: MathSimulationMeta[];
+  selectedSemester?: 'all' | 'hk1' | 'hk2';
+  onChangeSemester?: (semester: 'all' | 'hk1' | 'hk2') => void;
   onOpenSimulation: (sim: MathSimulationMeta) => void;
   onLaunchLinkedLesson?: (lessonId: string) => void;
   resolveLinkedPractice?: (
@@ -46,6 +48,8 @@ export const MathSimulationLibraryModal: React.FC<MathSimulationLibraryModalProp
   open,
   subjectName,
   simulations,
+  selectedSemester: controlledSemester,
+  onChangeSemester,
   onOpenSimulation,
   onLaunchLinkedLesson,
   resolveLinkedPractice,
@@ -53,7 +57,17 @@ export const MathSimulationLibraryModal: React.FC<MathSimulationLibraryModalProp
 }) => {
   const { hasExploredSimulation } = useGamification();
   const [searchQuery, setSearchQuery] = useState('');
-  const [semesterFilter, setSemesterFilter] = useState<SemesterFilter>('all_filter');
+  const [localSemesterFilter, setLocalSemesterFilter] = useState<SemesterFilter>('all_filter');
+  const semesterFilter: SemesterFilter =
+    controlledSemester !== undefined
+      ? controlledSemester === 'all'
+        ? 'all_filter'
+        : controlledSemester
+      : localSemesterFilter;
+  const setSemesterFilter = (next: SemesterFilter) => {
+    setLocalSemesterFilter(next);
+    onChangeSemester?.(next === 'all_filter' ? 'all' : next);
+  };
   const [exploredFilter, setExploredFilter] = useState<ExploredFilter>('all');
   const [topicFilter, setTopicFilter] = useState<string>('all');
 
@@ -69,11 +83,13 @@ export const MathSimulationLibraryModal: React.FC<MathSimulationLibraryModalProp
   useEffect(() => {
     if (open) {
       setSearchQuery('');
-      setSemesterFilter('all_filter');
+      if (controlledSemester === undefined) {
+        setLocalSemesterFilter('all_filter');
+      }
       setExploredFilter('all');
       setTopicFilter('all');
     }
-  }, [open]);
+  }, [controlledSemester, open]);
 
   const uniqueTopics = useMemo(() => {
     const set = new Set<string>();
@@ -227,7 +243,7 @@ export const MathSimulationLibraryModal: React.FC<MathSimulationLibraryModalProp
                     }}
                     className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                       active
-                        ? 'bg-white text-slate-950 shadow-xs'
+                        ? 'bg-sky-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >

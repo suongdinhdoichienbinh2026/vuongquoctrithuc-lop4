@@ -426,13 +426,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         <div
           className="inline-flex items-center p-1 rounded-xl bg-white border border-slate-200 shadow-xs"
           role="group"
-          aria-label="Lọc thành tích theo học kỳ"
+          aria-label="Lọc thành tích theo học kì"
         >
           {(
             [
               { id: 'all' as const, label: 'Cả năm' },
-              { id: 'hk1' as const, label: 'Học kỳ 1' },
-              { id: 'hk2' as const, label: 'Học kỳ 2' },
+              { id: 'hk1' as const, label: 'Học kì 1' },
+              { id: 'hk2' as const, label: 'Học kì 2' },
             ] as const
           ).map((opt) => {
             const isActive = selectedSemester === opt.id;

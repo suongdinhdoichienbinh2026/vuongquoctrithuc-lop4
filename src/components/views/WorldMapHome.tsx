@@ -1036,14 +1036,14 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             {onChangeSemester && (
               <div
                 role="group"
-                aria-label="Lọc chương trình theo học kỳ"
+                aria-label="Lọc chương trình theo học kì"
                 className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200/90 shadow-xs self-start lg:self-end shrink-0"
               >
                 {(
                   [
                     { id: 'all', label: 'Cả năm' },
-                    { id: 'hk1', label: 'Học kỳ 1' },
-                    { id: 'hk2', label: 'Học kỳ 2' },
+                    { id: 'hk1', label: 'Học kì 1' },
+                    { id: 'hk2', label: 'Học kì 2' },
                   ] as const
                 ).map((item) => {
                   const active = selectedSemester === item.id;

@@ -470,13 +470,13 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
         <div
           className="inline-flex items-center p-1 rounded-xl bg-white border border-slate-200 shadow-xs"
           role="group"
-          aria-label="Lọc câu sai theo học kỳ"
+          aria-label="Lọc câu sai theo học kì"
         >
           {(
             [
               { id: 'all' as const, label: 'Cả năm' },
-              { id: 'hk1' as const, label: 'Học kỳ 1' },
-              { id: 'hk2' as const, label: 'Học kỳ 2' },
+              { id: 'hk1' as const, label: 'Học kì 1' },
+              { id: 'hk2' as const, label: 'Học kì 2' },
             ] as const
           ).map((opt) => {
             const isActive = selectedSemester === opt.id;
@@ -581,7 +581,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
             <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900">
               {selectedSemester === 'all'
                 ? 'Ngân hàng câu sai của em đang hoàn toàn trống!'
-                : `Chưa có câu sai nào trong ${selectedSemester === 'hk2' ? 'Học kỳ 2' : 'Học kỳ 1'}!`}
+                : `Chưa có câu sai nào trong ${selectedSemester === 'hk2' ? 'Học kì 2' : 'Học kì 1'}!`}
             </h2>
             <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
               {selectedSemester === 'all'

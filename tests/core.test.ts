@@ -656,10 +656,10 @@ test('HK1 & HK2 synchronization across semesterUtils, Learning Reports, and Goog
   assert.equal(hk1Report.totalCompletedAttempts, 1);
   assert.equal(hk1Report.overallAvgPercent, 95);
   assert.equal(hk1Report.semester, 'hk1');
-  assert.ok(hk1Report.periodLabel.includes('Học kỳ 1'));
+  assert.ok(hk1Report.periodLabel.includes('Học kì 1'));
   assert.ok(
-    !hk1Report.teacherRemark.includes('Học kỳ 2'),
-    'HK1 report teacherRemark must not hardcode Học kỳ 2',
+    !hk1Report.teacherRemark.includes('Học kì 2'),
+    'HK1 report teacherRemark must not hardcode Học kì 2',
   );
 
   const sheetsAll = buildGradebookSheetPayloads(

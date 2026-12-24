@@ -16,6 +16,10 @@ import {
   TIENG_VIET_HK2_INTENSIVE_LESSONS,
   TIENG_VIET_HK2_INTENSIVE_TOPICS,
 } from './questionBank/tiengVietHk2Intensive';
+import {
+  TIENG_VIET_TUAN_LESSONS,
+  TIENG_VIET_TUAN_TOPICS,
+} from './questionBank/tiengVietTuanCurriculum';
 import { KHOA_HOC_HK2_BANK_EXAMS } from './questionBank/khoaHocHk2BankExams';
 
 const HK2_TOPIC_IDS = new Set<string>([
@@ -25,6 +29,8 @@ const HK2_TOPIC_IDS = new Set<string>([
   'toan_hk2_cd11',
   'toan_hk2_cd12',
   'toan_hk2_cd13',
+  'tv_hk2_tuan19',
+  'tv_hk2_tuan20',
   'tv_hk2_cd4',
   'tv_hk2_cd5',
   'tv_hk2_cd6',
@@ -72,6 +78,7 @@ function resolveExamSemester(exam: ExamMeta): SemesterId {
 const RAW_TOPICS: TopicMeta[] = [
   ...IMPORTED_TOPICS,
   ...TOAN_HK2_SGK_TOPICS,
+  ...TIENG_VIET_TUAN_TOPICS,
   ...GRADE4_HK2_TOPICS,
   ...TIENG_VIET_HK2_INTENSIVE_TOPICS,
 ];
@@ -93,6 +100,7 @@ export const LESSONS: LessonMeta[] = [
   ...IMPORTED_LESSONS,
   ...TOAN_HK2_SGK_LESSONS,
   ...GRADE4_HK2_LESSONS,
+  ...TIENG_VIET_TUAN_LESSONS,
   ...TIENG_VIET_HK2_INTENSIVE_LESSONS,
 ].map((lesson) => ({
   ...lesson,
