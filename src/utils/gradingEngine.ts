@@ -295,13 +295,26 @@ export function matchesEnglishFillAnswer(
   });
 }
 
+function normalizePunctuationFillToken(input: string): string {
+  return input
+    .trim()
+    .replace(/\s+/g, '')
+    .replace(/：/g, ':')
+    .replace(/？/g, '?')
+    .replace(/！/g, '!')
+    .replace(/，/g, ',')
+    .replace(/；/g, ';')
+    .replace(/。/g, '.')
+    .replace(/[‘’]/g, "'");
+}
+
 function normalizeVietnameseFillPhrase(input: string): string {
   return input
     .trim()
     .toLowerCase()
     .normalize('NFC')
     .replace(/[–—\-/]/g, ' ')
-    .replace(/[.,!?;:"'()[\]{}]/g, ' ')
+    .replace(/[.,!?;:"'()[\]{}“”‘’]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -310,6 +323,30 @@ export function matchesVietnameseFillAnswer(
   userValue: string,
   accepted: string[],
 ): boolean {
+  const punctUser = normalizePunctuationFillToken(userValue);
+  if (!punctUser) return false;
+
+  // Handle pure punctuation fill-in-the-blank answers (e.g., ":", "?", "“", "”", '"', ",", ".")
+  const hasPurePunctuationAccepted = accepted.some(
+    (acc) =>
+      normalizePunctuationFillToken(acc).length > 0 &&
+      normalizeVietnameseFillPhrase(acc).length === 0,
+  );
+  if (hasPurePunctuationAccepted) {
+    const straightQuoteUser = punctUser.replace(/[“”«»]/g, '"');
+    const punctMatched = accepted.some((acc) => {
+      const punctAcc = normalizePunctuationFillToken(acc);
+      if (!punctAcc || normalizeVietnameseFillPhrase(acc).length > 0) {
+        return false;
+      }
+      if (punctUser === punctAcc) return true;
+      // Allow straight keyboard quote `"` or OS smart-quotes whenever `"` is accepted
+      if (punctAcc === '"' && straightQuoteUser === '"') return true;
+      return false;
+    });
+    if (punctMatched) return true;
+  }
+
   const normUser = normalizeVietnameseFillPhrase(userValue);
   if (!normUser) return false;
   const plainUser = stripVietnameseTones(normUser);

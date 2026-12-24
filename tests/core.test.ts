@@ -858,5 +858,126 @@ test('Multi-part Essay subparts (a/b/c/d): extraction, round-trip serialization,
   }
 });
 
+test('Tiếng Việt inline fill-in-the-blank: passage & sentence blanks, quick choices, and punctuation grading', async () => {
+  const {
+    getVietnameseInlineBlankSpec,
+    shouldHideExternalContextPassage,
+  } = await import('../src/utils/inlinePassageBlanks');
+
+  // 1. Punctuation passage (tv_t29_t2_b3a)
+  const punctQ = QUESTION_MAP['tv_t29_t2_b3a'];
+  assert.ok(punctQ && punctQ.type === 'convenient_calc');
+  const punctSpec = getVietnameseInlineBlankSpec(punctQ);
+  assert.ok(punctSpec, 'tv_t29_t2_b3a must activate inline passage mode');
+  assert.equal(punctSpec.mode, 'passage');
+  assert.equal(punctSpec.isPunctuationMode, true);
+  assert.equal(punctSpec.isCompactInput, true);
+  assert.equal(punctSpec.suppressExternalPassage, true);
+  assert.equal(shouldHideExternalContextPassage(punctQ), true);
+  assert.deepEqual(
+    punctSpec.quickChoices.map((c) => c.value),
+    [':', '“', '”', '?'],
+  );
+
+  // Curly quotes + : + ? must grade full score
+  const curlyGrade = gradeQuestion(punctQ, {
+    kind: 'convenient_calc',
+    stepValues: { dc1: ':', dc2: '“', dc3: '”', dc4: '?', dc5: '“', dc6: '”' },
+    freeText: '',
+  });
+  assert.equal(curlyGrade.status, 'correct');
+  assert.equal(curlyGrade.earnedPoints, punctQ.points);
+
+  // Straight keyboard quotes `"` + : + ? must also grade full score
+  const straightGrade = gradeQuestion(punctQ, {
+    kind: 'convenient_calc',
+    stepValues: { dc1: ':', dc2: '"', dc3: '"', dc4: '?', dc5: '"', dc6: '"' },
+    freeText: '',
+  });
+  assert.equal(straightGrade.status, 'correct');
+
+  // Wrong punctuation must score 0
+  const wrongPunctGrade = gradeQuestion(punctQ, {
+    kind: 'convenient_calc',
+    stepValues: { dc1: '?', dc2: ':', dc3: '!', dc4: '.', dc5: ',', dc6: '' },
+    freeText: '',
+  });
+  assert.equal(wrongPunctGrade.earnedPoints, 0);
+
+  // 2. Initial consonant passage (tv_t27_t6_b1a)
+  const consQ = QUESTION_MAP['tv_t27_t6_b1a'];
+  assert.ok(consQ && consQ.type === 'convenient_calc');
+  const consSpec = getVietnameseInlineBlankSpec(consQ);
+  assert.ok(consSpec && consSpec.mode === 'passage');
+  assert.equal(consSpec.isCompactInput, true);
+  assert.deepEqual(
+    consSpec.quickChoices.map((c) => c.value),
+    ['l', 'n', 's', 'x'],
+  );
+  const consBlanks = consSpec.paragraphs
+    .flatMap((p) => p.tokens)
+    .filter((t) => t.type === 'blank');
+  assert.equal(consBlanks.length, 7);
+  assert.ok(consBlanks.every((b) => b.attachedToNextWord));
+
+  // 3. Sentence-level inline blanks (tv_t21_t2_b1 & tv_t26_t2_b2a)
+  const subjQ = QUESTION_MAP['tv_t21_t2_b1'];
+  assert.ok(subjQ && subjQ.type === 'convenient_calc');
+  const subjSpec = getVietnameseInlineBlankSpec(subjQ);
+  assert.ok(subjSpec && subjSpec.mode === 'step_sentences');
+  assert.equal(subjSpec.suppressExternalPassage, true);
+  assert.equal(subjSpec.quickChoices.length, 4);
+
+  const connQ = QUESTION_MAP['tv_t26_t2_b2a'];
+  assert.ok(connQ && connQ.type === 'convenient_calc');
+  const connSpec = getVietnameseInlineBlankSpec(connQ);
+  assert.ok(connSpec && connSpec.mode === 'step_sentences');
+  assert.deepEqual(
+    connSpec.quickChoices.map((c) => c.value),
+    ['Nhờ', 'Tại', 'Để'],
+  );
+
+  // 4. Exhaustive check across ALL Tiếng Việt convenient_calc questions
+  const tvFillQuestions = ALL_QUESTIONS.filter(
+    (q) => q.subjectId === 'tieng_viet' && q.type === 'convenient_calc',
+  );
+  let inlineCount = 0;
+  for (const q of tvFillQuestions) {
+    if (q.type !== 'convenient_calc') continue;
+    const spec = getVietnameseInlineBlankSpec(q);
+    if (spec) {
+      inlineCount += 1;
+      const blankCount =
+        spec.mode === 'passage'
+          ? spec.paragraphs.flatMap((p) => p.tokens).filter((t) => t.type === 'blank').length
+          : spec.sentenceRows.flatMap((r) => r.tokens).filter((t) => t.type === 'blank').length;
+      assert.equal(blankCount, q.steps.length, `${q.id} inline blanks must match steps.length`);
+    }
+
+    const correctValues: Record<string, string> = {};
+    for (const st of q.steps) {
+      correctValues[st.id] = st.acceptedAnswers[0] ?? st.displayAnswer;
+    }
+    assert.equal(
+      gradeQuestion(q, { kind: 'convenient_calc', stepValues: correctValues, freeText: '' }).status,
+      'correct',
+      `${q.id} must grade correct with acceptedAnswers[0]`,
+    );
+    assert.equal(
+      gradeQuestion(q, { kind: 'convenient_calc', stepValues: {}, freeText: '' }).earnedPoints,
+      0,
+      `${q.id} must score 0 when blank`,
+    );
+  }
+  assert.ok(inlineCount >= 18, `Expected at least 18 inline Tiếng Việt fill questions, found ${inlineCount}`);
+
+  // 5. Non-Tiếng Việt questions must not trigger Vietnamese inline parser
+  const nonTv = ALL_QUESTIONS.find(
+    (q) => q.subjectId !== 'tieng_viet' && q.type === 'convenient_calc',
+  );
+  assert.ok(nonTv);
+  assert.equal(getVietnameseInlineBlankSpec(nonTv), null);
+});
+
 
 

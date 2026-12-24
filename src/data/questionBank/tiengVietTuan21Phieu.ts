@@ -51,7 +51,7 @@ export const TIENG_VIET_TUAN21_PHIEU_QUESTIONS: Question[] = [
     difficulty: 'co_ban',
     contextPassage: `KHO CHỦ NGỮ CHO SẴN:
 Mây đen  •  Ngày mùng 10 tháng Ba âm lịch  •  chim chóc  •  “Trăng Rằm yêu thương”`,
-    prompt: 'Chọn chủ ngữ thích hợp trong khung trên điền vào chỗ trống để hoàn thành mỗi câu sau:',
+    prompt: 'Chọn chủ ngữ thích hợp trong kho gợi ý điền trực tiếp vào chỗ trống để hoàn thành mỗi câu sau:',
     expression: '',
     points: 2,
     steps: [

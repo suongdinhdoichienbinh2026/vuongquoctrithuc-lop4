@@ -31,7 +31,9 @@ import {
 } from '../../utils/gradingEngine';
 import { VerticalMathDisplay } from './VerticalMathDisplay';
 import { MultiPartEssayWorkspace } from './MultiPartEssayWorkspace';
+import { VietnameseInlineBlankField } from './VietnameseInlineBlankField';
 import { extractEssaySubparts } from '../../utils/essaySubparts';
+import { getVietnameseInlineBlankSpec } from '../../utils/inlinePassageBlanks';
 import {
   hasInlineLetterBlanks,
   isGenericImagePairLabel,
@@ -1078,6 +1080,21 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           questionId={question.id}
           expression={normalizeInlineBlankExpression(question.expression)}
           step={question.steps[0]}
+          current={current}
+          isChecked={isChecked}
+          gradeResult={gradeResult}
+          onChangeAnswer={onChangeAnswer}
+        />
+      );
+    }
+
+    // Direct inline fill-in-the-blank boxes inside passage/sentences for Tiếng Việt
+    const vietnameseInlineSpec = getVietnameseInlineBlankSpec(question);
+    if (vietnameseInlineSpec) {
+      return (
+        <VietnameseInlineBlankField
+          question={question}
+          spec={vietnameseInlineSpec}
           current={current}
           isChecked={isChecked}
           gradeResult={gradeResult}

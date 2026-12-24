@@ -304,7 +304,7 @@ c) Thánh Gióng / là biểu tượng bất diệt của lòng yêu nước (VN
     contextPassage: `HAI CÂU CA DAO CẦN ĐIỀN ĐỘNG TỪ (“nhớ” hoặc “thương”):
 • “Bầu ơi (1) ............... lấy bí cùng / Tuy rằng khác giống nhưng chung một giàn.”
 • “Ra về (2) ............... nước giếng khơi / (3) ............... điếu ăn thuốc, (4) ............... cơi đựng trầu.”`,
-    prompt: 'Điền động từ thích hợp (“nhớ” hoặc “thương”) vào từng chỗ trống (1)–(4) trong hai câu ca dao trên:',
+    prompt: 'Điền động từ thích hợp (“nhớ” hoặc “thương”) trực tiếp vào từng chỗ trống (1)–(4) trong hai câu ca dao sau:',
     expression: '',
     points: 2,
     steps: [

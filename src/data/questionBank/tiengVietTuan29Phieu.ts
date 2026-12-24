@@ -134,7 +134,7 @@ c) Các tập truyện, tập thơ thiếu nhi nổi tiếng của nhà văn Ph�
     type: 'convenient_calc',
     difficulty: 'van_dung',
     contextPassage: PASSAGE_T29_T2_B3,
-    prompt: 'Điền dấu ngoặc kép (“ hoặc ”), dấu hai chấm (:) hoặc dấu chấm hỏi (?) vào 6 ô trống [1]–[6] cho phù hợp với đoạn văn trên:',
+    prompt: 'Điền dấu ngoặc kép (“ hoặc ”), dấu hai chấm (:) hoặc dấu chấm hỏi (?) trực tiếp vào 6 ô trống [1]–[6] trong đoạn văn dưới đây:',
     expression: '',
     points: 3,
     steps: [

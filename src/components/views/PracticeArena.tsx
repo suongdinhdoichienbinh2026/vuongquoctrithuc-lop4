@@ -34,6 +34,7 @@ import {
   parsePromptDisplay,
   shouldShowImageCaption,
 } from '../../utils/questionDisplay';
+import { shouldHideExternalContextPassage } from '../../utils/inlinePassageBlanks';
 import { useAuth } from '../../firebase/authContext';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { MathSimulationMeta } from '../../firebase/simulationService';
@@ -797,8 +798,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       hasInlineLetterBlanks(currentQuestion.expression) &&
       !currentQuestion.contextPassage,
   );
+  const hideExternalPassage = shouldHideExternalContextPassage(currentQuestion);
   const isSplitReadingLayout = Boolean(
-    currentQuestion.contextPassage && currentQuestion.contextPassage.trim().length >= 160,
+    !hideExternalPassage &&
+      currentQuestion.contextPassage &&
+      currentQuestion.contextPassage.trim().length >= 160,
   );
   const isSplitMathDiagramLayout = Boolean(
     isMathVisualFigure &&
@@ -1643,7 +1647,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           </div>
         ) : (
           <div className="space-y-4">
-            {currentQuestion.contextPassage && (
+            {currentQuestion.contextPassage && !hideExternalPassage && (
               <div className="reading-paper-surface rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 text-base sm:text-lg leading-relaxed whitespace-pre-line">
                 {currentQuestion.contextPassage}
               </div>

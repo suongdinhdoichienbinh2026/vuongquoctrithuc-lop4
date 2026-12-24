@@ -21,6 +21,7 @@ import {
   shouldShowImageCaption,
 } from '../../../utils/questionDisplay';
 import { shouldUseMultiPartEssay } from '../../../utils/essaySubparts';
+import { shouldHideExternalContextPassage } from '../../../utils/inlinePassageBlanks';
 
 interface MiniGameQuestionPadProps {
   question: Question;
@@ -240,7 +241,9 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
         ? 'Bấm chọn từ bị sai để gạch chân và viết lại câu đúng'
         : question.inlineLetterBlanks
           ? 'Điền trực tiếp các chữ cái còn thiếu vào ô trống'
-          : 'Điền đáp án tiếng Anh vào chỗ trống';
+          : question.subjectId === 'tieng_anh'
+            ? 'Điền đáp án tiếng Anh vào chỗ trống'
+            : 'Điền trực tiếp vào các ô trống trong bài';
     }
     return 'Nhập đáp số chính xác';
   })();
@@ -272,7 +275,7 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
       </div>
 
       {/* Optional Reading Passage / Word Bank */}
-      {question.contextPassage && (
+      {question.contextPassage && !shouldHideExternalContextPassage(question) && (
         <div
           className={`rounded-2xl p-4 sm:p-5 text-base sm:text-lg leading-loose whitespace-pre-line ${
             isDark
