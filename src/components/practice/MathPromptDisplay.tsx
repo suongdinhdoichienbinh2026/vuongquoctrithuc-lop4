@@ -123,13 +123,17 @@ export const MathPromptDisplay: React.FC<MathPromptDisplayProps> = ({
   hideSubparts = false,
 }) => {
   const isMath = subjectId === 'toan' || subjectId === 'toan_violympic';
+  const isVietnamese = subjectId === 'tieng_viet';
   const hasRichStructure =
     prompt.includes('\n') && (isMath || prompt.includes('|') || hideSubparts);
+  const headingSizeClass = isVietnamese
+    ? 'text-lg sm:text-[21px]'
+    : 'text-xl sm:text-2xl';
 
   if (!hasRichStructure) {
     return (
       <h2
-        className={`font-display text-xl sm:text-2xl font-extrabold leading-snug whitespace-pre-line ${
+        className={`w-full font-display ${headingSizeClass} font-extrabold leading-snug text-wrap whitespace-pre-line ${
           dark ? 'text-white' : 'text-slate-900'
         }`}
       >
@@ -147,7 +151,7 @@ export const MathPromptDisplay: React.FC<MathPromptDisplayProps> = ({
           return (
             <h2
               key={idx}
-              className={`font-display text-lg sm:text-[22px] font-extrabold leading-snug ${
+              className={`w-full font-display text-lg sm:text-[21px] font-extrabold leading-snug text-wrap ${
                 dark ? 'text-white' : 'text-slate-900'
               }`}
             >
