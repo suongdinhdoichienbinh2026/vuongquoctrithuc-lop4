@@ -106,6 +106,60 @@ export const TIENG_VIET_TUAN_TOPICS: TopicMeta[] = [
     description:
       'Mục lục SGK Tuần 29 · Chủ điểm Quê hương trong tôi (LTVC: Dấu ngoặc kép & Mở rộng Trạng ngữ · Đọc mở rộng · Viết: Quan sát cây cối bằng nhiều giác quan & Luyện viết đoạn văn miêu tả một bộ phận của cây) kèm 5 phiếu luyện tập nâng cao Thứ Hai – Thứ Sáu.',
   },
+  {
+    id: 'tv_hk2_tuan30',
+    subjectId: 'tieng_viet',
+    order: 30,
+    semester: 'hk2',
+    title: 'Tuần 30 · Quê hương trong tôi (Dấu ngoặc đơn · Lập dàn ý bài văn miêu tả cây cối)',
+    description:
+      'Mục lục SGK Tuần 30 · Chủ điểm Quê hương trong tôi (LTVC: Dấu ngoặc đơn, So sánh & Nhân hoá · Đọc hiểu “Cây gạo” · Viết: Mở bài, Kết bài & Lập dàn ý chi tiết bài văn miêu tả cây cối · Nói và nghe: Về quê ngoại) kèm 5 phiếu luyện tập nâng cao Thứ Hai – Thứ Sáu.',
+  },
+  {
+    id: 'tv_hk2_tuan31',
+    subjectId: 'tieng_viet',
+    order: 31,
+    semester: 'hk2',
+    title: 'Tuần 31 · Quê hương trong tôi (Viết hoa tên cơ quan, tổ chức · Viết bài văn tả cây cối)',
+    description:
+      'Mục lục SGK Tuần 31 · Chủ điểm Quê hương trong tôi (LTVC: Viết hoa tên cơ quan, tổ chức & Mở rộng vốn từ trái nghĩa · Đọc hiểu “Đường đi Sa Pa”, “Cây đa cổ thụ” · Đọc mở rộng · Viết: Thực hành viết & Trả bài văn miêu tả cây cối) kèm 5 phiếu luyện tập nâng cao Thứ Hai – Thứ Sáu.',
+  },
+  {
+    id: 'tv_hk2_tuan32',
+    subjectId: 'tieng_viet',
+    order: 32,
+    semester: 'hk2',
+    title: 'Tuần 32 · Vì một thế giới bình yên (Lựa chọn từ ngữ · Đoạn văn tưởng tượng)',
+    description:
+      'Mục lục SGK Tuần 32 · Chủ điểm Vì một thế giới bình yên (LTVC: Nghĩa tiếng “bình”, “hoà” & Lựa chọn từ ngữ gợi tả · Đọc hiểu “Ngôi nhà của yêu thương”, “Sư tử và chuột nhắt” · Nói và nghe: Chung tay bảo vệ động vật · Viết: Đoạn văn tưởng tượng) kèm 5 phiếu luyện tập nâng cao Thứ Hai – Thứ Sáu.',
+  },
+  {
+    id: 'tv_hk2_tuan33',
+    subjectId: 'tieng_viet',
+    order: 33,
+    semester: 'hk2',
+    title: 'Tuần 33 · Vì một thế giới bình yên (Lựa chọn từ ngữ · Thư điện tử & Đoạn tưởng tượng)',
+    description:
+      'Mục lục SGK Tuần 33 · Chủ điểm Vì một thế giới bình yên (LTVC: Tiếng “kì”, “du”, Dấu gạch ngang & Tính từ thay thế · Đọc hiểu “Chuyến du lịch thú vị”, “Băng tan” · Đọc mở rộng · Viết: Hướng dẫn viết thư điện tử & Đoạn văn tưởng tượng kết thúc khác) kèm 5 phiếu luyện tập nâng cao Thứ Hai – Thứ Sáu.',
+  },
+  {
+    id: 'tv_hk2_tuan34',
+    subjectId: 'tieng_viet',
+    order: 34,
+    semester: 'hk2',
+    title: 'Tuần 34 · Vì một thế giới bình yên (Tổng hợp Dấu câu · Thư điện tử & Giấy mời)',
+    description:
+      'Mục lục SGK Tuần 34 · Chủ điểm Vì một thế giới bình yên (LTVC: Tổng hợp dấu gạch ngang, dấu ngoặc kép, dấu ngoặc đơn · Đọc hiểu “Ngày hội”, “Lễ hội ở Nhật Bản”, “Chắp cánh ước mơ” · Nói và nghe: Cuộc sống xanh · Viết: Thư điện tử / Giấy mời) kèm 5 phiếu luyện tập nâng cao Thứ Hai – Thứ Sáu.',
+  },
+  {
+    id: 'tv_hk2_tuan35',
+    subjectId: 'tieng_viet',
+    order: 35,
+    semester: 'hk2',
+    title: 'Tuần 35 · Ôn tập và Đánh giá cuối năm (Tổng ôn CN–VN, Trạng ngữ, Dấu câu & Viết cuối năm)',
+    description:
+      'Mục lục SGK Tuần 35 · Ôn tập và Đánh giá cuối năm (Tổng ôn Chủ ngữ – Vị ngữ, 5 loại Trạng ngữ, Dấu câu, Từ loại theo ngữ cảnh, Viết hoa danh từ riêng · Đọc hiểu “Chuyến thám hiểm Ma-gien-lăng”, “Câu chuyện của hai hạt mầm” · Viết bài Đánh giá cuối năm) kèm 5 phiếu luyện tập nâng cao Thứ Hai – Thứ Sáu.',
+  },
 ];
 
 export const TIENG_VIET_TUAN_LESSONS: LessonMeta[] = [
@@ -755,6 +809,360 @@ export const TIENG_VIET_TUAN_LESSONS: LessonMeta[] = [
     title: 'Thứ Sáu — Luyện viết đoạn văn miêu tả một bộ phận của cây & Tự đọc soát',
     summary:
       'Phiếu luyện tập nâng cao Tuần 29 · Thứ Sáu: Phân tích đoạn văn tả hoa sầu riêng (Mai Văn Tạo) và thực hành viết đoạn văn 7–9 câu miêu tả một bộ phận nổi bật của cây có so sánh/nhân hoá và Trạng ngữ hoặc dấu ngoặc kép.',
+    estimatedMinutes: 25,
+  },
+
+  // =========================================================================
+  // TUẦN 30 — CHỦ ĐIỂM: QUÊ HƯƠNG TRONG TÔI (5 PHIẾU: THỨ HAI – THỨ SÁU)
+  // =========================================================================
+  {
+    id: 'tv_hk2_t30_t2',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan30',
+    order: 1,
+    semester: 'hk2',
+    title: 'Thứ Hai — Dấu ngoặc đơn: Công dụng, đặt dấu & thay thế',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 30 · Thứ Hai: Nhận diện công dụng dấu ngoặc đơn, đặt dấu ngoặc đơn đánh dấu phần chú thích, thay thế dấu ngoặc đơn bằng dấu gạch ngang/dấu phẩy và đặt câu giới thiệu quê hương.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'tv_hk2_t30_t3',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan30',
+    order: 2,
+    semester: 'hk2',
+    title: 'Thứ Ba — So sánh, Nhân hoá & Thực hành Dấu ngoặc đơn',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 30 · Thứ Ba: Phân tích hình ảnh so sánh trong “Những cánh buồm” và nhân hoá trong “Cái cầu”, hoàn thiện phần chú thích trong dấu ngoặc đơn và viết đoạn văn tả cảnh đẹp quê hương.',
+    estimatedMinutes: 18,
+  },
+  {
+    id: 'tv_hk2_t30_t4',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan30',
+    order: 3,
+    semester: 'hk2',
+    title: 'Thứ Tư — Đọc hiểu “Cây gạo” & Ngữ pháp',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 30 · Thứ Tư: Đọc hiểu bài văn ngoài SGK “Cây gạo” (Nguyễn Thị Nga), phân tích cấu tạo 3 phần và trình tự miêu tả, tách TN – CN – VN và phân loại Danh từ – Động từ – Tính từ.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t30_t5',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan30',
+    order: 4,
+    semester: 'hk2',
+    title: 'Thứ Năm — Mở bài, Kết bài & Phát triển đoạn tả cây cối',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 30 · Thứ Năm: Phân biệt kiểu Mở bài trực tiếp/gián tiếp và Kết bài mở rộng/không mở rộng, ghép câu hoàn thiện đoạn tả cây bàng 4 mùa và thực hành viết Mở bài, Kết bài.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t30_t6',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan30',
+    order: 5,
+    semester: 'hk2',
+    title: 'Thứ Sáu — Kể chuyện “Về quê ngoại” & Lập dàn ý tả cây cối',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 30 · Thứ Sáu: Tóm tắt kỉ niệm đẹp trong câu chuyện “Về quê ngoại” và lập dàn ý chi tiết 3 phần cho bài văn miêu tả một loài cây gắn với quê hương/trường học.',
+    estimatedMinutes: 25,
+  },
+
+  // =========================================================================
+  // TUẦN 31 — CHỦ ĐIỂM: QUÊ HƯƠNG TRONG TÔI (5 PHIẾU: THỨ HAI – THỨ SÁU)
+  // =========================================================================
+  {
+    id: 'tv_hk2_t31_t2',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan31',
+    order: 1,
+    semester: 'hk2',
+    title: 'Thứ Hai — Viết hoa tên cơ quan, tổ chức',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 31 · Thứ Hai: Phân biệt quy tắc viết hoa tên người với tên cơ quan, tổ chức; nhận diện trường hợp viết hoa đúng; viết lại và sửa lỗi viết hoa tên cơ quan, tổ chức.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'tv_hk2_t31_t3',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan31',
+    order: 2,
+    semester: 'hk2',
+    title: 'Thứ Ba — Đọc hiểu “Đường đi Sa Pa” & Từ trái nghĩa',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 31 · Thứ Ba: Đọc hiểu đoạn trích “Đường đi Sa Pa” (Nguyễn Phan Hách), nối và điền cặp từ trái nghĩa chủ điểm Quê ngoại và đặt câu miêu tả có cặp từ trái nghĩa.',
+    estimatedMinutes: 18,
+  },
+  {
+    id: 'tv_hk2_t31_t4',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan31',
+    order: 3,
+    semester: 'hk2',
+    title: 'Thứ Tư — Đọc hiểu “Cây đa cổ thụ” & Ngữ pháp',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 31 · Thứ Tư: Đọc hiểu văn bản ngoài SGK “Cây đa cổ thụ” (Miên Nguyễn), phân tích kĩ thuật miêu tả, tìm so sánh – nhân hoá, tách TN – CN – VN và phân loại từ loại.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t31_t5',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan31',
+    order: 4,
+    semester: 'hk2',
+    title: 'Thứ Năm — Đọc mở rộng, Hoàn thiện “Cây trám đen” & Trả bài',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 31 · Thứ Năm: Đọc mở rộng khổ thơ “Quê hương” (Đỗ Trung Quân) và ghi Phiếu đọc sách, ghép câu hoàn thiện bài “Cây trám đen”, sửa lỗi lặp từ và nâng cấp câu văn.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t31_t6',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan31',
+    order: 5,
+    semester: 'hk2',
+    title: 'Thứ Sáu — Thực hành viết bài văn miêu tả cây cối hoàn chỉnh',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 31 · Thứ Sáu: Chuẩn bị dàn ý nhanh và thực hành viết bài văn miêu tả cây cối hoàn chỉnh (12–15 câu) kết hợp so sánh, nhân hoá và Trạng ngữ/dấu ngoặc đơn.',
+    estimatedMinutes: 25,
+  },
+
+  // =========================================================================
+  // TUẦN 32 — CHỦ ĐIỂM: VÌ MỘT THẾ GIỚI BÌNH YÊN (5 PHIẾU: THỨ HAI – THỨ SÁU)
+  // =========================================================================
+  {
+    id: 'tv_hk2_t32_t2',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan32',
+    order: 1,
+    semester: 'hk2',
+    title: 'Thứ Hai — Lựa chọn từ ngữ: tiếng “bình”, “hoà” & từ gợi tả',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 32 · Thứ Hai: Phân loại nghĩa tiếng “bình”, điền từ có tiếng “bình” và tiếng “hoà”, chọn từ gợi tả độc đáo nhất và tự tìm từ ngữ sinh động cho câu văn.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'tv_hk2_t32_t3',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan32',
+    order: 2,
+    semester: 'hk2',
+    title: 'Thứ Ba — Đọc hiểu “Ngôi nhà của yêu thương”, Tính từ & “Cảnh đẹp Quảng Bình”',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 32 · Thứ Ba: Đọc hiểu bức thư “Ngôi nhà của yêu thương”, tìm tính từ và từ đồng nghĩa với “bao la”, điền từ gợi tả hoàn thiện đoạn văn “Cảnh đẹp Quảng Bình”.',
+    estimatedMinutes: 18,
+  },
+  {
+    id: 'tv_hk2_t32_t4',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan32',
+    order: 3,
+    semester: 'hk2',
+    title: 'Thứ Tư — Đọc hiểu “Sư tử và chuột nhắt” & Ngữ pháp',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 32 · Thứ Tư: Đọc hiểu câu chuyện ngụ ngôn “Sư tử và chuột nhắt” (La Fontaine), rút ra bài học nhân ái, tách TN – CN – VN và phân loại Danh từ – Động từ – Tính từ.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t32_t5',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan32',
+    order: 4,
+    semester: 'hk2',
+    title: 'Thứ Năm — Nói & Nghe “Chung tay bảo vệ động vật” & Trả bài đoạn tưởng tượng',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 32 · Thứ Năm: Trình bày ý kiến bảo vệ động vật hoang dã, điền từ hoàn thiện đoạn văn đóng vai Sơn Tinh, sửa lỗi xưng hô và viết tiếp chi tiết tưởng tượng mới.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t32_t6',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan32',
+    order: 5,
+    semester: 'hk2',
+    title: 'Thứ Sáu — Thực hành viết Đoạn văn tưởng tượng',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 32 · Thứ Sáu: Chuẩn bị dàn ý đóng vai nhân vật và thực hành viết đoạn văn tưởng tượng hoàn chỉnh (8–10 câu) có từ ngữ gợi tả độc đáo và Trạng ngữ/dấu ngoặc kép.',
+    estimatedMinutes: 25,
+  },
+
+  // =========================================================================
+  // TUẦN 33 — CHỦ ĐIỂM: VÌ MỘT THẾ GIỚI BÌNH YÊN (5 PHIẾU: THỨ HAI – THỨ SÁU)
+  // =========================================================================
+  {
+    id: 'tv_hk2_t33_t2',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan33',
+    order: 1,
+    semester: 'hk2',
+    title: 'Thứ Hai — Lựa chọn từ ngữ: tiếng “kì”, tiếng “du” & dùng từ chính xác',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 33 · Thứ Hai: Phân loại và điền từ có tiếng “kì” và tiếng “du”, lựa chọn từ ngữ phù hợp nhất trong ngoặc đơn để câu văn chính xác và hay.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'tv_hk2_t33_t3',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan33',
+    order: 2,
+    semester: 'hk2',
+    title: 'Thứ Ba — Đọc hiểu “Chuyến du lịch thú vị”, Dấu gạch ngang & Tính từ thay thế',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 33 · Thứ Ba: Đọc hiểu đoạn trích “Chuyến du lịch thú vị”, luyện tập công dụng dấu gạch ngang, tìm tính từ đồng nghĩa thay thế và điền từ có tiếng “vui”.',
+    estimatedMinutes: 18,
+  },
+  {
+    id: 'tv_hk2_t33_t4',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan33',
+    order: 3,
+    semester: 'hk2',
+    title: 'Thứ Tư — Đọc hiểu “Băng tan”, Ngữ pháp & Đọc mở rộng “Nhà hát Con Sò”',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 33 · Thứ Tư: Đọc hiểu văn bản thông tin “Băng tan”, tách TN – CN – VN, phân loại từ loại và hoàn thành Phiếu đọc sách về công trình “Nhà hát Con Sò”.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t33_t5',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan33',
+    order: 4,
+    semester: 'hk2',
+    title: 'Thứ Năm — Hướng dẫn viết thư điện tử & Hoàn thiện đoạn văn tưởng tượng',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 33 · Thứ Năm: Tìm hiểu cấu tạo thư điện tử mẫu, điền từ hoàn thiện thư điện tử thăm bạn và hoàn thiện đoạn văn tưởng tượng kết thúc khác cho truyện “Vệt phấn trên mặt bàn”.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t33_t6',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan33',
+    order: 5,
+    semester: 'hk2',
+    title: 'Thứ Sáu — Thực hành viết Đoạn văn tưởng tượng: Kết thúc khác cho câu chuyện',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 33 · Thứ Sáu: Chuẩn bị ý và thực hành viết đoạn văn tưởng tượng hoàn chỉnh (8–10 câu) kể một kết thúc mới giàu ý nghĩa cho câu chuyện đã đọc, đã nghe.',
+    estimatedMinutes: 25,
+  },
+
+  // =========================================================================
+  // TUẦN 34 — CHỦ ĐIỂM: VÌ MỘT THẾ GIỚI BÌNH YÊN (5 PHIẾU: THỨ HAI – THỨ SÁU)
+  // =========================================================================
+  {
+    id: 'tv_hk2_t34_t2',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan34',
+    order: 1,
+    semester: 'hk2',
+    title: 'Thứ Hai — Luyện tập tổng hợp về dấu câu',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 34 · Thứ Hai: Điền dấu gạch ngang và nhận diện tác dụng, đặt dấu ngoặc kép/ngoặc đơn cho hai đoạn văn, nối công dụng dấu câu và đặt câu vận dụng.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'tv_hk2_t34_t3',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan34',
+    order: 2,
+    semester: 'hk2',
+    title: 'Thứ Ba — Đọc hiểu “Ngày hội” – “Lễ hội ở Nhật Bản” & Nhân hoá',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 34 · Thứ Ba: Đọc hiểu 3 khổ thơ “Ngày hội” (Định Hải), so sánh hai lễ hội Nhật Bản, điền dấu hai chấm/gạch ngang và hoàn thiện đoạn văn có biện pháp nhân hoá.',
+    estimatedMinutes: 18,
+  },
+  {
+    id: 'tv_hk2_t34_t4',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan34',
+    order: 3,
+    semester: 'hk2',
+    title: 'Thứ Tư — Đọc hiểu bức thư “Chắp cánh ước mơ” & Ngữ pháp',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 34 · Thứ Tư: Đọc hiểu bức thư ngoài SGK “Chắp cánh ước mơ”, phân tích bố cục 3 phần của bức thư, tách TN – CN – VN và phân loại Danh từ – Động từ – Tính từ.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t34_t5',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan34',
+    order: 4,
+    semester: 'hk2',
+    title: 'Thứ Năm — Cấu tạo Giấy mời & Nói – Nghe “Cuộc sống xanh”',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 34 · Thứ Năm: Phân tích 7 mục cấu tạo của mẫu Giấy mời, điền từ hoàn thiện Giấy mời dự thi Hùng biện tiếng Việt và viết đoạn ngắn về “Cuộc sống xanh”.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t34_t6',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan34',
+    order: 5,
+    semester: 'hk2',
+    title: 'Thứ Sáu — Thực hành viết Thư điện tử / Giấy mời',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 34 · Thứ Sáu: Chuẩn bị ý và thực hành viết hoàn chỉnh một bức Thư điện tử gửi bạn ở xa hoặc Giấy mời lớp bạn dự sự kiện của lớp, đúng thể thức và dấu câu.',
+    estimatedMinutes: 25,
+  },
+
+  // =========================================================================
+  // TUẦN 35 — ÔN TẬP VÀ ĐÁNH GIÁ CUỐI NĂM (5 PHIẾU: THỨ HAI – THỨ SÁU)
+  // =========================================================================
+  {
+    id: 'tv_hk2_t35_t2',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan35',
+    order: 1,
+    semester: 'hk2',
+    title: 'Thứ Hai — Ôn tập CN–VN & Các loại Trạng ngữ',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 35 · Thứ Hai: Nối cấu trúc Chủ ngữ – Vị ngữ, xác định và phân loại 5 loại Trạng ngữ (thời gian, nơi chốn, nguyên nhân, mục đích, phương tiện) và điền Trạng ngữ vào đoạn văn.',
+    estimatedMinutes: 18,
+  },
+  {
+    id: 'tv_hk2_t35_t3',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan35',
+    order: 2,
+    semester: 'hk2',
+    title: 'Thứ Ba — Tổng hợp Dấu câu, Từ loại theo ngữ cảnh & Viết hoa Danh từ riêng',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 35 · Thứ Ba: Điền dấu hai chấm/ngoặc kép/gạch ngang, phân biệt từ loại của từ “vàng”, “cày”, “đẹp” theo ngữ cảnh và sửa lỗi viết hoa tên người, địa danh, cơ quan tổ chức.',
+    estimatedMinutes: 18,
+  },
+  {
+    id: 'tv_hk2_t35_t4',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan35',
+    order: 3,
+    semester: 'hk2',
+    title: 'Thứ Tư — Đánh giá cuối năm “Chuyến thám hiểm Ma-gien-lăng” & Ôn tập',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 35 · Thứ Tư: Đọc hiểu văn bản “Chuyến thám hiểm vòng quanh thế giới của Ma-gien-lăng”, làm trắc nghiệm – tự luận đọc hiểu, phân biệt nghĩa tiếng “kì”, tách TN – CN – VN và tìm từ loại.',
+    estimatedMinutes: 22,
+  },
+  {
+    id: 'tv_hk2_t35_t5',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan35',
+    order: 4,
+    semester: 'hk2',
+    title: 'Thứ Năm — Đọc hiểu “Câu chuyện của hai hạt mầm” & Lập dàn ý cuối năm',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 35 · Thứ Năm: Đọc hiểu câu chuyện “Câu chuyện của hai hạt mầm”, luyện tập từ đồng nghĩa – trái nghĩa – nhân hoá và lập dàn ý chi tiết cho 1 trong 3 đề viết Đánh giá cuối năm.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t35_t6',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan35',
+    order: 5,
+    semester: 'hk2',
+    title: 'Thứ Sáu — Thực hành viết bài Đánh giá cuối năm',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 35 · Thứ Sáu: Hoàn thiện đoạn văn kết thúc cho “Thỏ và Rùa” bằng từ ngữ gợi tả và thực hành viết bài văn/đoạn văn Đánh giá cuối năm lớp 4 hoàn chỉnh.',
     estimatedMinutes: 25,
   },
 ];

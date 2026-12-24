@@ -1017,7 +1017,7 @@ test('Tiếng Việt multi-part essay UX: redundant passage suppression, click-t
     assert.equal(shouldHideExternalContextPassage(q), true, `${id} renders passage inline with interactive blanks`);
   }
 
-  // 2. Exact sentence-splitting detection across ALL 14 Tiếng Việt CN/VN/TN/Câu đảo ngữ questions
+  // 2. Exact sentence-splitting detection across ALL 20 Tiếng Việt CN/VN/TN/Câu đảo ngữ questions
   const expectedSplitIds = [
     'tv_t20_t2_b1a',
     'tv_t20_t2_b3',
@@ -1033,6 +1033,12 @@ test('Tiếng Việt multi-part essay UX: redundant passage suppression, click-t
     'tv_t27_t4_b2',
     'tv_t28_t4_b2a',
     'tv_t29_t4_b2a',
+    'tv_t30_t4_b2a',
+    'tv_t31_t4_b2a',
+    'tv_t32_t4_b2a',
+    'tv_t33_t4_b2a',
+    'tv_t34_t4_b2a',
+    'tv_t35_t4_b2c',
   ];
   const detectedSplitIds = ALL_QUESTIONS.filter((q) => Boolean(getVietnameseSentenceSplitSpec(q)))
     .map((q) => q.id)
@@ -1272,6 +1278,19 @@ test('Tiếng Việt multi-part essay UX: redundant passage suppression, click-t
   assert.equal(commaPres.mode, 'rewrite_short');
   assert.equal(commaPres.allowCopyStem, true);
 
+  const parenQ = QUESTION_MAP['tv_t30_t2_b2'] as EssayQuestion;
+  const parenPres = getMultiPartEssayPresentation(parenQ, extractEssaySubparts(parenQ.prompt));
+  assert.equal(parenPres.mode, 'rewrite_short');
+  assert.equal(parenPres.allowCopyStem, true);
+
+  const mixedPunctQ = QUESTION_MAP['tv_t34_t2_b2'] as EssayQuestion;
+  const mixedPunctPres = getMultiPartEssayPresentation(
+    mixedPunctQ,
+    extractEssaySubparts(mixedPunctQ.prompt),
+  );
+  assert.equal(mixedPunctPres.mode, 'rewrite_short');
+  assert.equal(mixedPunctPres.allowCopyStem, true);
+
   const outlineQ = QUESTION_MAP['tv_t22_t6_b2'] as EssayQuestion;
   const outlinePres = getMultiPartEssayPresentation(outlineQ, extractEssaySubparts(outlineQ.prompt));
   assert.equal(outlinePres.mode, 'outline');
@@ -1309,7 +1328,13 @@ test('Tiếng Việt passage-blank matching_pairs renders inline drag-and-click 
   });
 
   // 2. Exact detection across ALL questions in the bank
-  const expectedIds = ['tv_t22_t6_b1', 'tv_t23_t5_b1', 'tv_t25_t5_b2'];
+  const expectedIds = [
+    'tv_t22_t6_b1',
+    'tv_t23_t5_b1',
+    'tv_t25_t5_b2',
+    'tv_t30_t5_b2',
+    'tv_t31_t5_b2',
+  ];
   const detectedIds = ALL_QUESTIONS.filter((q) => Boolean(getVietnamesePassageMatchBlankSpec(q)))
     .map((q) => q.id)
     .sort();
@@ -1360,10 +1385,12 @@ test('Tiếng Việt passage-blank matching_pairs renders inline drag-and-click 
     assert.equal(grade.earnedPoints, q.points);
   }
 
-  // Specific layout flags: tv_t22_t6_b1 is phrase-level; tv_t23_t5_b1 & tv_t25_t5_b2 are sentence-level
+  // Specific layout flags: tv_t22_t6_b1 is phrase-level; sentence-completion passages are sentence-level
   assert.equal(getVietnamesePassageMatchBlankSpec(QUESTION_MAP['tv_t22_t6_b1'])?.isSentenceLevel, false);
   assert.equal(getVietnamesePassageMatchBlankSpec(QUESTION_MAP['tv_t23_t5_b1'])?.isSentenceLevel, true);
   assert.equal(getVietnamesePassageMatchBlankSpec(QUESTION_MAP['tv_t25_t5_b2'])?.isSentenceLevel, true);
+  assert.equal(getVietnamesePassageMatchBlankSpec(QUESTION_MAP['tv_t30_t5_b2'])?.isSentenceLevel, true);
+  assert.equal(getVietnamesePassageMatchBlankSpec(QUESTION_MAP['tv_t31_t5_b2'])?.isSentenceLevel, true);
 
   // 4. Regular matching_pairs (Tiếng Việt & other subjects) must NOT use passage-blank mode
   for (const regularId of ['tv_t20_t2_b2', 'tv_t22_t2_b1a', 'tv_t24_t3_b2a']) {
@@ -1440,7 +1467,7 @@ test('Tiếng Việt Trạng ngữ click-to-underline works across sentence-spli
   const trailingSerialized = serializeSentenceSplitState(ngoSpec, { a: [trailingSel] }, {});
   assert.deepEqual(parseSentenceSplitState(ngoSpec, trailingSerialized).a[0], trailingSel);
 
-  // 2. All 6 supportsTrangNgu sentence-split questions exist and preserve word-by-word TN selection
+  // 2. All 12 supportsTrangNgu sentence-split questions exist and preserve word-by-word TN selection
   const tnSplitIds = ALL_QUESTIONS.filter((q) => {
     const sp = getVietnameseSentenceSplitSpec(q);
     return Boolean(sp?.subparts.some((p) => p.supportsTrangNgu));
@@ -1454,30 +1481,141 @@ test('Tiếng Việt Trạng ngữ click-to-underline works across sentence-spli
     'tv_t27_t4_b2',
     'tv_t28_t4_b2a',
     'tv_t29_t4_b2a',
+    'tv_t30_t4_b2a',
+    'tv_t31_t4_b2a',
+    'tv_t32_t4_b2a',
+    'tv_t33_t4_b2a',
+    'tv_t34_t4_b2a',
+    'tv_t35_t4_b2c',
   ]);
 
   // 3. Pure Trạng ngữ finding questions (convenient_calc -> VietnameseTrangNguSelectWorkspace)
   const pureTnIds = ALL_QUESTIONS.filter((q) => Boolean(getVietnameseTrangNguSelectSpec(q)))
     .map((q) => q.id)
     .sort();
-  assert.deepEqual(pureTnIds, ['tv_t24_t2_b1b']);
+  assert.deepEqual(pureTnIds, ['tv_t24_t2_b1b', 'tv_t35_t2_b2a']);
 
-  const tnQ = QUESTION_MAP['tv_t24_t2_b1b'] as ConvenientCalcQuestion;
-  const tnSpec = getVietnameseTrangNguSelectSpec(tnQ);
-  assert.ok(tnSpec, 'tv_t24_t2_b1b must produce VietnameseTrangNguSelectSpec');
-  assert.equal(tnSpec.steps.length, 5);
+  for (const pureId of pureTnIds) {
+    const tnQ = QUESTION_MAP[pureId] as ConvenientCalcQuestion;
+    const tnSpec = getVietnameseTrangNguSelectSpec(tnQ);
+    assert.ok(tnSpec, `${pureId} must produce VietnameseTrangNguSelectSpec`);
+    assert.equal(tnSpec.steps.length, 5);
 
-  // Clicking the ground-truth Trạng ngữ words in each sentence produces clean text that grades 100% correct
-  const stepValues: Record<string, string> = {};
-  for (const step of tnSpec.steps) {
-    const indices = findPhraseTokenIndices(step.tokens, step.displayAnswer);
-    assert.ok(indices.length > 0, `${step.stepId} must locate Trạng ngữ tokens in sentence`);
-    const extracted = extractTrangNguFromSelectedTokens(step.tokens, indices);
-    assert.ok(extracted.length > 0 && !/[,;.]$/.test(extracted), `${step.stepId} extracted TN must strip trailing comma`);
-    stepValues[step.stepId] = extracted;
+    // Clicking the ground-truth Trạng ngữ words in each sentence produces clean text that grades 100% correct
+    const stepValues: Record<string, string> = {};
+    for (const step of tnSpec.steps) {
+      const indices = findPhraseTokenIndices(step.tokens, step.displayAnswer);
+      assert.ok(indices.length > 0, `${pureId}:${step.stepId} must locate Trạng ngữ tokens in sentence`);
+      const extracted = extractTrangNguFromSelectedTokens(step.tokens, indices);
+      assert.ok(
+        extracted.length > 0 && !/[,;.]$/.test(extracted),
+        `${pureId}:${step.stepId} extracted TN must strip trailing comma`,
+      );
+      stepValues[step.stepId] = extracted;
+    }
+
+    const tnGrade = gradeQuestion(tnQ, { kind: 'convenient_calc', stepValues });
+    assert.equal(tnGrade.status, 'correct', `Clicking Trạng ngữ words in ${pureId} must grade correct`);
+    assert.equal(tnGrade.earnedPoints, tnQ.points);
+  }
+});
+
+test('Tieng Viet Tuan 30-35: all 102 questions are self-contained with complete reading passages and no dangling cross-question references', async () => {
+  const {
+    getVietnameseInlineBlankSpec,
+    getVietnamesePassageMatchBlankSpec,
+    shouldHideExternalContextPassage,
+  } = await import('../src/utils/inlinePassageBlanks');
+
+  const tuan30To35 = ALL_QUESTIONS.filter(
+    (q) => q.subjectId === 'tieng_viet' && /^tv_t3[0-5]_/.test(q.id),
+  );
+  assert.equal(tuan30To35.length, 102, 'Expected 102 questions across Tuần 30–35');
+
+  // 1. Every question that must display an external reading passage / đề bài box has non-empty contextPassage and keeps it visible
+  const requiredVisiblePassageIds = [
+    'tv_t30_t4_b2b',
+    'tv_t30_t6_b2',
+    'tv_t31_t4_b2b',
+    'tv_t31_t6_b2',
+    'tv_t32_t3_b2',
+    'tv_t32_t4_b2b',
+    'tv_t32_t6_b2',
+    'tv_t33_t3_b3a',
+    'tv_t33_t4_b2b',
+    'tv_t33_t6_b1',
+    'tv_t33_t6_b2',
+    'tv_t34_t2_b1b',
+    'tv_t34_t4_b2b',
+    'tv_t34_t6_b2',
+    'tv_t35_t2_b2b',
+    'tv_t35_t3_b2',
+    'tv_t35_t4_b3a',
+    'tv_t35_t5_b2',
+    'tv_t35_t6_b1',
+    'tv_t35_t6_b2',
+  ];
+
+  for (const id of requiredVisiblePassageIds) {
+    const q = QUESTION_MAP[id];
+    assert.ok(q, `Missing question ${id}`);
+    assert.ok(q.contextPassage && q.contextPassage.trim().length > 40, `${id} must include full contextPassage`);
+    assert.equal(
+      shouldHideExternalContextPassage(q),
+      false,
+      `${id} contextPassage must stay visible above the interactive area`,
+    );
   }
 
-  const tnGrade = gradeQuestion(tnQ, { kind: 'convenient_calc', stepValues });
-  assert.equal(tnGrade.status, 'correct', 'Clicking Trạng ngữ words in tv_t24_t2_b1b must grade correct');
-  assert.equal(tnGrade.earnedPoints, tnQ.points);
+  // 2. Regression for screenshot bug: tv_t34_t2_b1b displays full "Qua biên giới Việt – Lào" passage with 4 dashes
+  const t34b1b = QUESTION_MAP['tv_t34_t2_b1b'];
+  assert.ok(t34b1b.contextPassage?.includes('Qua biên giới Việt – Lào'));
+  assert.ok(t34b1b.contextPassage?.includes('– Cố đô Luông Pha Bang'));
+  assert.ok(t34b1b.contextPassage?.includes('– Cánh đồng Chum'));
+  assert.ok(t34b1b.contextPassage?.includes('– Hồ thuỷ điện Nậm Ngừm'));
+  assert.ok(!/vừa điền/i.test(t34b1b.prompt));
+
+  // 3. tv_t35_t2_b2b uses standard matching_pairs while showing the 5 full sentences above
+  const t35b2b = QUESTION_MAP['tv_t35_t2_b2b'];
+  assert.equal(getVietnamesePassageMatchBlankSpec(t35b2b), null);
+  assert.equal(shouldHideExternalContextPassage(t35b2b), false);
+
+  // 4. tv_t35_t4_b2b renders the full Ma-gien-lăng reading paragraph + 3 inline route blanks without spoiling the answer in prompt
+  const t35b2bRoute = QUESTION_MAP['tv_t35_t4_b2b'] as ConvenientCalcQuestion;
+  const routeSpec = getVietnameseInlineBlankSpec(t35b2bRoute);
+  assert.ok(routeSpec, 'tv_t35_t4_b2b must activate inline passage blank spec');
+  assert.equal(routeSpec.mode, 'passage');
+  assert.equal(routeSpec.paragraphs.length, 2);
+  assert.ok(
+    routeSpec.paragraphs[0].tokens.some(
+      (t) => t.type === 'text' && t.text.includes('Ma-gien-lăng dẫn đầu đoàn thám hiểm'),
+    ),
+  );
+  const blankCount = routeSpec.paragraphs[1].tokens.filter((t) => t.type === 'blank').length;
+  assert.equal(blankCount, 3);
+  assert.ok(!/Châu Mỹ.*Châu Á.*Châu Âu/.test(t35b2bRoute.prompt), 'Prompt must not spoil the route blank order');
+  assert.equal(
+    gradeQuestion(t35b2bRoute, {
+      kind: 'convenient_calc',
+      stepValues: { m1: 'Châu Mỹ', m2: 'Châu Á', m3: 'Châu Âu' },
+    }).status,
+    'correct',
+  );
+
+  // 5. Across all 102 questions, none may contain dangling cross-question references or reference "ở khung trên" without a visible passage
+  for (const q of tuan30To35) {
+    assert.ok(
+      !/vừa điền|ở Bài \d|ở Thứ (?:Hai|Ba|Tư|Năm|Sáu)/i.test(q.prompt),
+      `${q.id} must not reference a previous question in prompt: ${q.prompt}`,
+    );
+    if (/khung trên|đoạn văn trên|bài đọc trên|bài văn trên|đoạn trích trên/i.test(q.prompt)) {
+      const hasInlinePassage = Boolean(getVietnameseInlineBlankSpec(q)) || Boolean(getVietnamesePassageMatchBlankSpec(q));
+      const hasVisibleExternal = Boolean(q.contextPassage?.trim()) && !shouldHideExternalContextPassage(q);
+      assert.ok(
+        hasVisibleExternal || hasInlinePassage,
+        `${q.id} references an upper passage in prompt but has no visible passage`,
+      );
+    }
+  }
 });
+

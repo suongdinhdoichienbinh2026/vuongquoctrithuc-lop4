@@ -1170,23 +1170,28 @@ export function getMultiPartEssayPresentation(
 
   // 1. Punctuation insertion / sentence error-fix / sentence rewrite tasks
   const isPunctuationOrFix =
-    /(?:(?:đặt|dùng)\s+dấu\s+(?:phẩy|ngoặc\s+kép)|sửa\s+(?:lại|lỗi)|viết\s+lại\s+(?:các\s+)?(?:\d+\s+)?câu|phát\s+hiện\s+lỗi\s+và\s+viết\s+lại|viết\s+lại\s+cho\s+sinh\s+động)/i.test(
+    /(?:(?:đặt|dùng)\s+dấu\s+(?:phẩy|ngoặc\s+kép|ngoặc\s+đơn)|sửa\s+(?:lại|lỗi)|viết\s+lại\s+(?:các\s+)?(?:\d+\s+)?câu|phát\s+hiện\s+lỗi\s+và\s+viết\s+lại|viết\s+lại\s+cho\s+sinh\s+động)/i.test(
       leadLine,
     );
   if (isPunctuationOrFix) {
     const isComma = /dấu\s+phẩy/i.test(leadLine);
     const isQuote = /dấu\s+ngoặc\s+kép/i.test(leadLine);
+    const isParen = /dấu\s+ngoặc\s+đơn/i.test(leadLine);
     const isFix = /sửa\s+(?:lại|lỗi)|phát\s+hiện\s+lỗi|viết\s+lại\s+cho\s+sinh\s+động/i.test(leadLine);
 
     return {
       mode: 'rewrite_short',
       headerTitle: isComma
         ? 'Viết lại từng câu có đặt đúng dấu phẩy (,):'
-        : isQuote
-          ? 'Viết lại từng câu có đặt đúng dấu ngoặc kép (“...”):'
-          : isFix
-            ? 'Sửa lại từng câu văn cho đúng và hay hơn:'
-            : 'Viết lại từng câu văn theo yêu cầu:',
+        : isQuote && isParen
+          ? 'Viết lại từng đoạn có đặt đúng dấu ngoặc kép (“...”) và dấu ngoặc đơn (...):'
+          : isQuote
+            ? 'Viết lại từng câu có đặt đúng dấu ngoặc kép (“...”):'
+            : isParen
+              ? 'Viết lại từng đoạn có đặt đúng dấu ngoặc đơn (...):'
+              : isFix
+                ? 'Sửa lại từng câu văn cho đúng và hay hơn:'
+                : 'Viết lại từng câu văn theo yêu cầu:',
       showWordCount: false,
       rows: 2,
       sourceCitation,
@@ -1194,9 +1199,13 @@ export function getMultiPartEssayPresentation(
       getPlaceholder: (part) =>
         isComma
           ? `Viết lại câu ${part.label} đã đặt dấu phẩy...`
-          : isQuote
-            ? `Viết lại câu ${part.label} đã đặt dấu ngoặc kép...`
-            : `Viết lại câu ${part.label} hoàn chỉnh...`,
+          : isQuote && isParen
+            ? `Viết lại đoạn ${part.label} đã đặt dấu ngoặc kép / ngoặc đơn...`
+            : isQuote
+              ? `Viết lại câu ${part.label} đã đặt dấu ngoặc kép...`
+              : isParen
+                ? `Viết lại đoạn ${part.label} đã đặt dấu ngoặc đơn...`
+                : `Viết lại câu ${part.label} hoàn chỉnh...`,
       getCopyableSentence: (part) => {
         const quoted = part.text.match(/[“"]([^“”"]{8,})[”"]/);
         if (quoted) return quoted[1].trim();

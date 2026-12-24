@@ -264,7 +264,7 @@ function parsePassageLines(
     if (
       !seenBody &&
       !lineHasBlank &&
-      /^(ĐOẠN VĂN|VĂN BẢN|HAI CÂU CA DAO|BÀI CA DAO|BÀI THƠ|CÂU VĂN|HƯỚNG DẪN)\b/i.test(
+      /^(ĐOẠN VĂN|VĂN BẢN|HAI CÂU CA DAO|BÀI CA DAO|BÀI THƠ|CÁC CÂU VĂN|CÂU VĂN|HƯỚNG DẪN|BỨC THƯ|THƯ ĐIỆN TỬ|GIẤY MỜI)\b/i.test(
         trimmed,
       )
     ) {
