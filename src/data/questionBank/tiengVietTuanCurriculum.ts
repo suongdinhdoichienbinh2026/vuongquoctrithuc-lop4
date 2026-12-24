@@ -70,6 +70,42 @@ export const TIENG_VIET_TUAN_TOPICS: TopicMeta[] = [
     description:
       'Mục lục SGK Tuần 25 · Chủ điểm Uống nước nhớ nguồn (LTVC: Trạng ngữ chỉ thời gian, nơi chốn & Ôn tập biện pháp Nhân hoá · Nói và nghe: Truyền thống Uống nước nhớ nguồn · Viết: Trả bài nêu ý kiến & Lập dàn ý bài văn thuật lại một sự việc) kèm 5 phiếu luyện tập nâng cao Thứ Hai – Thứ Sáu.',
   },
+  {
+    id: 'tv_hk2_tuan26',
+    subjectId: 'tieng_viet',
+    order: 26,
+    semester: 'hk2',
+    title: 'Tuần 26 · Uống nước nhớ nguồn (Trạng ngữ chỉ nguyên nhân, mục đích · Thuật lại sự việc)',
+    description:
+      'Mục lục SGK Tuần 26 · Chủ điểm Uống nước nhớ nguồn (LTVC: Trạng ngữ chỉ nguyên nhân, mục đích & Ôn tập biện pháp So sánh · Đọc mở rộng · Viết: Trả bài & Thực hành viết bài văn thuật lại một sự việc) kèm 5 phiếu luyện tập nâng cao Thứ Hai – Thứ Sáu.',
+  },
+  {
+    id: 'tv_hk2_tuan27',
+    subjectId: 'tieng_viet',
+    order: 27,
+    semester: 'hk2',
+    title: 'Tuần 27 · Ôn tập và Đánh giá giữa học kì II (CN – VN, Trạng ngữ & Viết tổng hợp)',
+    description:
+      'Mục lục SGK Tuần 27 · Ôn tập và Đánh giá giữa học kì II (Chủ ngữ – Vị ngữ nâng cao, sửa lỗi không tương hợp CN – VN, tổng hợp các loại Trạng ngữ, đọc hiểu & viết bài tổng hợp Giữa HKII) kèm 5 phiếu luyện tập nâng cao Thứ Hai – Thứ Sáu.',
+  },
+  {
+    id: 'tv_hk2_tuan28',
+    subjectId: 'tieng_viet',
+    order: 28,
+    semester: 'hk2',
+    title: 'Tuần 28 · Quê hương trong tôi (Trạng ngữ chỉ phương tiện · Miêu tả cây cối)',
+    description:
+      'Mục lục SGK Tuần 28 · Chủ điểm Quê hương trong tôi (LTVC: Trạng ngữ chỉ phương tiện & Mở rộng vốn từ Quê hương · Nói và nghe: Những miền quê yêu dấu · Viết: Tìm hiểu cách viết & Luyện viết đoạn văn tả cây cối) kèm 5 phiếu luyện tập nâng cao Thứ Hai – Thứ Sáu.',
+  },
+  {
+    id: 'tv_hk2_tuan29',
+    subjectId: 'tieng_viet',
+    order: 29,
+    semester: 'hk2',
+    title: 'Tuần 29 · Quê hương trong tôi (Dấu ngoặc kép · Quan sát & Viết đoạn tả bộ phận của cây)',
+    description:
+      'Mục lục SGK Tuần 29 · Chủ điểm Quê hương trong tôi (LTVC: Dấu ngoặc kép & Mở rộng Trạng ngữ · Đọc mở rộng · Viết: Quan sát cây cối bằng nhiều giác quan & Luyện viết đoạn văn miêu tả một bộ phận của cây) kèm 5 phiếu luyện tập nâng cao Thứ Hai – Thứ Sáu.',
+  },
 ];
 
 export const TIENG_VIET_TUAN_LESSONS: LessonMeta[] = [
@@ -483,6 +519,242 @@ export const TIENG_VIET_TUAN_LESSONS: LessonMeta[] = [
     title: 'Thứ Sáu — Nói & Nghe “Truyền thống Uống nước nhớ nguồn” & Lập dàn ý bài văn thuật lại sự việc',
     summary:
       'Phiếu luyện tập nâng cao Tuần 25 · Thứ Sáu: Chia sẻ cảm xúc về việc làm giữ gìn truyền thống “Uống nước nhớ nguồn”, lập dàn ý bài văn thuật lại sự việc và viết hoàn chỉnh Mở bài – Kết bài.',
+    estimatedMinutes: 25,
+  },
+
+  // =========================================================================
+  // TUẦN 26 — CHỦ ĐIỂM: UỐNG NƯỚC NHỚ NGUỒN (5 PHIẾU: THỨ HAI – THỨ SÁU)
+  // =========================================================================
+  {
+    id: 'tv_hk2_t26_t2',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan26',
+    order: 1,
+    semester: 'hk2',
+    title: 'Thứ Hai — Trạng ngữ chỉ nguyên nhân, mục đích & Phân biệt sắc thái từ',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 26 · Thứ Hai: Xác định và phân loại Trạng ngữ nguyên nhân – mục đích, đặt câu hỏi cho Trạng ngữ, phân biệt sắc thái từ nối (nhờ / tại / để) và nối vế câu.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'tv_hk2_t26_t3',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan26',
+    order: 2,
+    semester: 'hk2',
+    title: 'Thứ Ba — Ôn tập biện pháp So sánh & Xác định Trạng ngữ trong đoạn văn',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 26 · Thứ Ba: Tìm câu so sánh và phân loại Trạng ngữ trong hai đoạn văn về đàn gà con và cô giáo Trang; vận dụng kết hợp Trạng ngữ và So sánh.',
+    estimatedMinutes: 18,
+  },
+  {
+    id: 'tv_hk2_t26_t4',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan26',
+    order: 3,
+    semester: 'hk2',
+    title: 'Thứ Tư — Đọc hiểu văn bản ngoài SGK, Phiếu đọc sách & Từ loại nâng cao',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 26 · Thứ Tư: Đọc hiểu đoạn văn về cô giáo Chu Bình, hoàn thành Phiếu đọc sách về lòng biết ơn, đặt câu có Trạng ngữ nguyên nhân và phân loại Danh từ – Động từ – Tính từ.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t26_t5',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan26',
+    order: 4,
+    semester: 'hk2',
+    title: 'Thứ Năm — Trả bài văn thuật lại một sự việc (Phát hiện & Sửa lỗi)',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 26 · Thứ Năm: Sắp xếp các câu theo đúng trình tự thời gian, sửa lỗi thiếu Chủ ngữ và lỗi kể khô khan, viết tiếp đoạn Kết bài cho buổi “Thăm Bảo tàng Lịch sử”.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t26_t6',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan26',
+    order: 5,
+    semester: 'hk2',
+    title: 'Thứ Sáu — Tổng hợp: Thực hành viết bài văn thuật lại một sự việc & Tự đọc soát',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 26 · Thứ Sáu: Luyện viết Mở bài – Kết bài và thực hành viết bài văn 12–15 câu thuật lại một sự việc thể hiện truyền thống “Uống nước nhớ nguồn” có Trạng ngữ nguyên nhân và mục đích.',
+    estimatedMinutes: 25,
+  },
+
+  // =========================================================================
+  // TUẦN 27 — ÔN TẬP VÀ ĐÁNH GIÁ GIỮA HỌC KÌ II (5 PHIẾU: THỨ HAI – THỨ SÁU)
+  // =========================================================================
+  {
+    id: 'tv_hk2_t27_t2',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan27',
+    order: 1,
+    semester: 'hk2',
+    title: 'Thứ Hai — Ôn tập giữa HKII: Chủ ngữ & Vị ngữ nâng cao',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 27 · Thứ Hai: Tách Trạng ngữ, Chủ ngữ và Vị ngữ trong hai đoạn văn của An-phông-xơ Đô-đê và Ngô Tất Tố, tách CN – VN câu cấu trúc dài và phân biệt cặp câu dễ nhầm.',
+    estimatedMinutes: 18,
+  },
+  {
+    id: 'tv_hk2_t27_t3',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan27',
+    order: 2,
+    semester: 'hk2',
+    title: 'Thứ Ba — Sửa lỗi CN – VN & Tổng hợp các loại Trạng ngữ',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 27 · Thứ Ba: Sửa lỗi không phù hợp giữa Chủ ngữ và Vị ngữ, tách TN – CN – VN, phân biệt Trạng ngữ thời gian và nơi chốn, điền Chủ ngữ tên thành phố/cố đô.',
+    estimatedMinutes: 18,
+  },
+  {
+    id: 'tv_hk2_t27_t4',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan27',
+    order: 3,
+    semester: 'hk2',
+    title: 'Thứ Tư — Đọc hiểu văn bản ngoài SGK (Đề tổng hợp Giữa HKII) & Từ loại – Trạng ngữ',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 27 · Thứ Tư: Đọc hiểu trích đoạn “Chuyện con mèo dạy hải âu bay” (Luis Sepúlveda), làm bài Đúng/Sai, tìm động từ – tính từ, tách TN – CN – VN và đặt câu về Zorba.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t27_t5',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan27',
+    order: 4,
+    semester: 'hk2',
+    title: 'Thứ Năm — Cảm thụ thơ, Câu chủ đề & Rèn viết đoạn văn',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 27 · Thứ Năm: Cảm thụ hai khổ thơ “Mẹ vắng nhà ngày bão”, điền từ hoàn thiện đoạn văn “Người thầy đầu tiên của bố tôi”, lập dàn ý Giữa HKII và xác định câu chủ đề.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t27_t6',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan27',
+    order: 5,
+    semester: 'hk2',
+    title: 'Thứ Sáu — Tổng hợp Ôn tập & Đánh giá giữa học kì II',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 27 · Thứ Sáu: Luyện chính tả l/n và s/x, ôn tập bài đọc hai chủ điểm và thực hành viết bài tổng hợp Giữa HKII (8–12 câu) có sử dụng đủ 2 loại Trạng ngữ.',
+    estimatedMinutes: 25,
+  },
+
+  // =========================================================================
+  // TUẦN 28 — CHỦ ĐIỂM: QUÊ HƯƠNG TRONG TÔI (5 PHIẾU: THỨ HAI – THỨ SÁU)
+  // =========================================================================
+  {
+    id: 'tv_hk2_t28_t2',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan28',
+    order: 1,
+    semester: 'hk2',
+    title: 'Thứ Hai — Trạng ngữ chỉ phương tiện (Nhận diện, Phân loại & Đặt câu hỏi)',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 28 · Thứ Hai: Phân loại Trạng ngữ thời gian, nơi chốn và phương tiện; đặt câu hỏi cho Trạng ngữ phương tiện; điền từ và viết tiếp vế câu hoàn chỉnh.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'tv_hk2_t28_t3',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan28',
+    order: 2,
+    semester: 'hk2',
+    title: 'Thứ Ba — Mở rộng vốn từ “Quê hương” & Thực hành viết câu có Trạng ngữ',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 28 · Thứ Ba: Phân biệt từ chỉ cảnh vật làng quê và từ đồng nghĩa với “quê hương”, đọc hiểu thơ Đỗ Trung Quân và viết câu có thành ngữ quê hương, Trạng ngữ phương tiện.',
+    estimatedMinutes: 18,
+  },
+  {
+    id: 'tv_hk2_t28_t4',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan28',
+    order: 3,
+    semester: 'hk2',
+    title: 'Thứ Tư — Đọc hiểu văn bản ngoài SGK (“Cây bàng thay lá”) & Biện pháp tu từ – Trạng ngữ',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 28 · Thứ Tư: Đọc hiểu bài văn “Cây bàng thay lá”, tìm hiểu trình tự miêu tả theo 4 mùa, tìm so sánh – nhân hoá, tách TN – CN – VN câu đảo ngữ và phân loại từ loại.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t28_t5',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan28',
+    order: 4,
+    semester: 'hk2',
+    title: 'Thứ Năm — Tìm hiểu cách viết bài văn miêu tả cây cối & Kĩ năng quan sát',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 28 · Thứ Năm: Điền từ gợi tả hoàn thiện đoạn văn “Tả hoa mai”, phân biệt 2 trình tự miêu tả cây cối và rèn kĩ năng quan sát cây cối bằng nhiều giác quan.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t28_t6',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan28',
+    order: 5,
+    semester: 'hk2',
+    title: 'Thứ Sáu — Nói & Nghe “Những miền quê yêu dấu” & Luyện viết đoạn văn tả cây cối',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 28 · Thứ Sáu: Giới thiệu ngắn về một miền quê yêu mến, lập ý nhanh và viết đoạn văn 7–9 câu miêu tả một bộ phận của cây gắn với quê hương.',
+    estimatedMinutes: 25,
+  },
+
+  // =========================================================================
+  // TUẦN 29 — CHỦ ĐIỂM: QUÊ HƯƠNG TRONG TÔI (5 PHIẾU: THỨ HAI – THỨ SÁU)
+  // =========================================================================
+  {
+    id: 'tv_hk2_t29_t2',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan29',
+    order: 1,
+    semester: 'hk2',
+    title: 'Thứ Hai — Dấu ngoặc kép (Nhận diện công dụng & Thực hành đặt dấu)',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 29 · Thứ Hai: Nối 3 công dụng của dấu ngoặc kép, đặt dấu ngoặc kép đánh dấu tên tác phẩm, điền dấu câu vào đoạn văn và đặt câu dùng dấu ngoặc kép.',
+    estimatedMinutes: 15,
+  },
+  {
+    id: 'tv_hk2_t29_t3',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan29',
+    order: 2,
+    semester: 'hk2',
+    title: 'Thứ Ba — Mở rộng Trạng ngữ & Dấu ngoặc kép theo văn bản “Chiều ngoại ô”',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 29 · Thứ Ba: Xác định và điền Trạng ngữ trong ngữ liệu “Chiều ngoại ô”, nhận diện công dụng dấu ngoặc kép và viết đoạn văn 3–4 câu tả buổi chiều quê hương.',
+    estimatedMinutes: 18,
+  },
+  {
+    id: 'tv_hk2_t29_t4',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan29',
+    order: 3,
+    semester: 'hk2',
+    title: 'Thứ Tư — Đọc hiểu văn bản ngoài SGK (“Cây phượng nơi sân trường”) & Quan sát – Từ loại',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 29 · Thứ Tư: Đọc hiểu đoạn văn “Cây phượng nơi sân trường”, phân tích trình tự và giác quan quan sát, tìm so sánh – nhân hoá, tách TN – CN – VN và phân loại từ loại.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t29_t5',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan29',
+    order: 4,
+    semester: 'hk2',
+    title: 'Thứ Năm — Đọc mở rộng, Quan sát cây cối bằng nhiều giác quan & Từ ngữ gợi tả',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 29 · Thứ Năm: Đọc mở rộng bài ca dao cánh đồng lúa và hoàn thành Phiếu đọc sách, ghi chép quan sát cây cối bằng nhiều giác quan và điền từ gợi tả hoàn thiện đoạn “Tả quả vải”.',
+    estimatedMinutes: 20,
+  },
+  {
+    id: 'tv_hk2_t29_t6',
+    subjectId: 'tieng_viet',
+    topicId: 'tv_hk2_tuan29',
+    order: 5,
+    semester: 'hk2',
+    title: 'Thứ Sáu — Luyện viết đoạn văn miêu tả một bộ phận của cây & Tự đọc soát',
+    summary:
+      'Phiếu luyện tập nâng cao Tuần 29 · Thứ Sáu: Phân tích đoạn văn tả hoa sầu riêng (Mai Văn Tạo) và thực hành viết đoạn văn 7–9 câu miêu tả một bộ phận nổi bật của cây có so sánh/nhân hoá và Trạng ngữ hoặc dấu ngoặc kép.',
     estimatedMinutes: 25,
   },
 ];
