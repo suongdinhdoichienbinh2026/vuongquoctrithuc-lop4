@@ -4,7 +4,7 @@ export const TIENG_VIET_HK2_INTENSIVE_TOPICS: TopicMeta[] = [
   {
     id: 'tv_hk2_cd6',
     subjectId: 'tieng_viet',
-    order: 6,
+    order: 38,
     semester: 'hk2',
     title: 'Chuyên đề 6: Luyện từ và câu mở rộng & Tổng ôn cuối Học kì II',
     description:

@@ -12,7 +12,7 @@ export const GRADE4_HK2_TOPICS: TopicMeta[] = [
   {
     id: 'tv_hk2_cd4',
     subjectId: 'tieng_viet',
-    order: 4,
+    order: 36,
     semester: 'hk2',
     title: 'Chuyên đề 4: Đọc hiểu & Luyện từ và câu HK2',
     description:
@@ -21,7 +21,7 @@ export const GRADE4_HK2_TOPICS: TopicMeta[] = [
   {
     id: 'tv_hk2_cd5',
     subjectId: 'tieng_viet',
-    order: 5,
+    order: 37,
     semester: 'hk2',
     title: 'Chuyên đề 5: Luyện viết HK2 — Miêu tả cây cối, con vật & Thư thăm hỏi',
     description:
