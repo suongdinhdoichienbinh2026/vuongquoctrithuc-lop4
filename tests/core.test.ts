@@ -979,5 +979,404 @@ test('Tiếng Việt inline fill-in-the-blank: passage & sentence blanks, quick 
   assert.equal(getVietnameseInlineBlankSpec(nonTv), null);
 });
 
+test('Tiếng Việt multi-part essay UX: redundant passage suppression, click-to-split grading & round-trip, and compact modes', async () => {
+  const {
+    getMultiPartEssayPresentation,
+    getVietnameseSentenceSplitSpec,
+    isRedundantEssayContextPassage,
+    parseSentenceSplitState,
+    parseSentenceSplitTextValues,
+    serializeSentenceSplitState,
+  } = await import('../src/utils/vietnameseEssayUX');
+  const { shouldHideExternalContextPassage } = await import('../src/utils/inlinePassageBlanks');
+  const { extractEssaySubparts } = await import('../src/utils/essaySubparts');
+
+  // 1. Tiếng Việt essay passages must NEVER be hidden/deleted (always shown full-width above answers)
+  for (const id of [
+    'tv_t22_t2_b2',
+    'tv_t20_t2_b3',
+    'tv_t26_t2_b1b',
+    'tv_t21_t4_b1',
+    'tv_t22_t4_b1',
+    'tv_t28_t4_b1',
+    'tv_t23_t4_b2a',
+    'tv_t24_t3_b3',
+    'tv_t27_t2_b1',
+  ]) {
+    const q = QUESTION_MAP[id];
+    assert.ok(q, `${id} must exist`);
+    assert.equal(shouldHideExternalContextPassage(q), false, `${id} passage must remain visible`);
+  }
+  assert.equal(isRedundantEssayContextPassage(QUESTION_MAP['tv_t22_t2_b2']), true);
+  assert.equal(isRedundantEssayContextPassage(QUESTION_MAP['tv_t24_t3_b3']), false);
+
+  // Inline-blank interactive passages still hide external duplicate because the passage IS the interactive canvas
+  for (const id of ['tv_t22_t6_b1', 'tv_t21_t2_b1']) {
+    const q = QUESTION_MAP[id];
+    assert.ok(q, `${id} must exist`);
+    assert.equal(shouldHideExternalContextPassage(q), true, `${id} renders passage inline with interactive blanks`);
+  }
+
+  // 2. Exact sentence-splitting detection across ALL 14 Tiếng Việt CN/VN/TN/Câu đảo ngữ questions
+  const expectedSplitIds = [
+    'tv_t20_t2_b1a',
+    'tv_t20_t2_b3',
+    'tv_t20_t3_b1',
+    'tv_t22_t2_b2',
+    'tv_t23_t2_b2',
+    'tv_t23_t4_b2a',
+    'tv_t24_t3_b3',
+    'tv_t27_t2_b1',
+    'tv_t27_t2_b2',
+    'tv_t27_t2_b3',
+    'tv_t27_t3_b2',
+    'tv_t27_t4_b2',
+    'tv_t28_t4_b2a',
+    'tv_t29_t4_b2a',
+  ];
+  const detectedSplitIds = ALL_QUESTIONS.filter((q) => Boolean(getVietnameseSentenceSplitSpec(q)))
+    .map((q) => q.id)
+    .sort();
+  assert.deepEqual(detectedSplitIds, [...expectedSplitIds].sort());
+
+  // Open-ended writing prompts must NOT trigger click-to-split
+  for (const id of ['tv_t20_t3_b3', 'tv_t21_t4_b2', 'tv_t22_t3_b3', 'tv_t22_t4_b2a', 'tv_t28_t3_b3']) {
+    const q = QUESTION_MAP[id];
+    assert.ok(q, `${id} must exist`);
+    assert.equal(getVietnameseSentenceSplitSpec(q), null, `${id} must stay open-ended textarea`);
+  }
+
+  // Every detected split question must serialize empty selections to "" and score 0
+  for (const id of expectedSplitIds) {
+    const q = QUESTION_MAP[id];
+    assert.ok(q && q.type === 'essay');
+    const spec = getVietnameseSentenceSplitSpec(q);
+    assert.ok(spec);
+    const blankSerialized = serializeSentenceSplitState(spec, {});
+    assert.equal(blankSerialized, '', `${id} empty selection must serialize to empty string`);
+    assert.equal(gradeQuestion(q, { kind: 'essay', text: blankSerialized }).earnedPoints, 0);
+  }
+
+  // Helper to locate token index by prefix text for deterministic click simulation
+  const findTokenIdx = (tokens: string[], phrase: string) => {
+    const targetWords = phrase.split(/\s+/);
+    return targetWords.length - 1;
+  };
+
+  // 3a. "Tiếng mưa" (tv_t22_t2_b2)
+  const tiengMuaQ = QUESTION_MAP['tv_t22_t2_b2'];
+  assert.ok(tiengMuaQ && tiengMuaQ.type === 'essay');
+  const tmSpec = getVietnameseSentenceSplitSpec(tiengMuaQ)!;
+  assert.equal(tmSpec.focus, 'vi_ngu');
+  assert.equal(tmSpec.sourceCitation, null);
+  const tmSel = {
+    a: [{ slashAfterIndex: findTokenIdx(tmSpec.subparts[0].units[0].tokens, 'Mưa mùa xuân'), tnEndIndex: null, isInverted: false }],
+    b: [{ slashAfterIndex: findTokenIdx(tmSpec.subparts[1].units[0].tokens, 'Những hạt mưa bé nhỏ, mềm mại,'), tnEndIndex: null, isInverted: false }],
+    c: [{ slashAfterIndex: findTokenIdx(tmSpec.subparts[2].units[0].tokens, 'Đất trời'), tnEndIndex: null, isInverted: false }],
+    d: [{ slashAfterIndex: findTokenIdx(tmSpec.subparts[3].units[0].tokens, 'Mưa mùa xuân'), tnEndIndex: null, isInverted: false }],
+  };
+  const tmSerialized = serializeSentenceSplitState(tmSpec, tmSel);
+  assert.deepEqual(parseSentenceSplitState(tmSpec, tmSerialized), tmSel);
+  assert.equal(gradeQuestion(tiengMuaQ, { kind: 'essay', text: tmSerialized }).status, 'correct');
+
+  // 3b. "Rừng hồi" (tv_t20_t2_b3) — 6 sentences
+  const rungHoiQ = QUESTION_MAP['tv_t20_t2_b3'];
+  assert.ok(rungHoiQ && rungHoiQ.type === 'essay');
+  const rhSpec = getVietnameseSentenceSplitSpec(rungHoiQ)!;
+  const rhPrefixes = ['Rừng hồi', 'Một mảnh lá gãy', 'Gió', 'Cây hồi', 'Cành hồi', 'Quả hồi'];
+  const rhSel = Object.fromEntries(
+    rhSpec.subparts.map((part, idx) => [
+      part.key,
+      [{ slashAfterIndex: findTokenIdx(part.units[0].tokens, rhPrefixes[idx]), tnEndIndex: null, isInverted: false }],
+    ]),
+  );
+  const rhSerialized = serializeSentenceSplitState(rhSpec, rhSel);
+  assert.deepEqual(parseSentenceSplitState(rhSpec, rhSerialized), rhSel);
+  assert.equal(gradeQuestion(rungHoiQ, { kind: 'essay', text: rhSerialized }).status, 'correct');
+
+  // 3c. Inverted sentence (tv_t20_t3_b1 — subpart e)
+  const daoNguQ = QUESTION_MAP['tv_t20_t3_b1'];
+  assert.ok(daoNguQ && daoNguQ.type === 'essay');
+  const dnSpec = getVietnameseSentenceSplitSpec(daoNguQ)!;
+  assert.equal(dnSpec.subparts[4].units[0].allowInvertedToggle, true);
+  const dnSel = {
+    a: [{ slashAfterIndex: findTokenIdx(dnSpec.subparts[0].units[0].tokens, 'Những người chủ vườn tốt bụng và hào phóng'), tnEndIndex: null, isInverted: false }],
+    b: [{ slashAfterIndex: findTokenIdx(dnSpec.subparts[1].units[0].tokens, 'Vài chú trâu'), tnEndIndex: null, isInverted: false }],
+    c: [{ slashAfterIndex: findTokenIdx(dnSpec.subparts[2].units[0].tokens, 'Mỗi quả cà chua chín'), tnEndIndex: null, isInverted: false }],
+    d: [{ slashAfterIndex: findTokenIdx(dnSpec.subparts[3].units[0].tokens, 'Đàn cá hồi'), tnEndIndex: null, isInverted: false }],
+    e: [{ slashAfterIndex: findTokenIdx(dnSpec.subparts[4].units[0].tokens, 'Trong vườn, lắc lư trên cành'), tnEndIndex: null, isInverted: true }],
+  };
+  const dnSerialized = serializeSentenceSplitState(dnSpec, dnSel);
+  assert.deepEqual(parseSentenceSplitState(dnSpec, dnSerialized), dnSel);
+  assert.equal(gradeQuestion(daoNguQ, { kind: 'essay', text: dnSerialized }).status, 'correct');
+
+  // 3d. Sentence pairs with `|` (tv_t27_t2_b3)
+  const pairQ = QUESTION_MAP['tv_t27_t2_b3'];
+  assert.ok(pairQ && pairQ.type === 'essay');
+  const pairSpec = getVietnameseSentenceSplitSpec(pairQ)!;
+  assert.ok(pairSpec.subparts.every((p) => p.units.length === 2));
+  const pairSel = {
+    a: [
+      { slashAfterIndex: 0, tnEndIndex: null, isInverted: false }, // Suối / chảy róc rách.
+      { slashAfterIndex: 1, tnEndIndex: null, isInverted: false }, // Tiếng suối / chảy róc rách.
+    ],
+    b: [
+      { slashAfterIndex: 2, tnEndIndex: null, isInverted: false }, // Tiếng cá quẫy / tũng tăng, xôn xao.
+      { slashAfterIndex: 0, tnEndIndex: null, isInverted: false }, // Cá / quẫy tũng tăng, xôn xao.
+    ],
+    c: [
+      { slashAfterIndex: 1, tnEndIndex: null, isInverted: false }, // Con gà / to ngon.
+      { slashAfterIndex: 1, tnEndIndex: null, isInverted: false }, // Con gà / to, ngon.
+    ],
+    d: [
+      { slashAfterIndex: 0, tnEndIndex: null, isInverted: false }, // Cờ / bay phấp phới...
+      { slashAfterIndex: 0, tnEndIndex: null, isInverted: false }, // Cờ / bay đỏ...
+    ],
+  };
+  const pairSerialized = serializeSentenceSplitState(pairSpec, pairSel);
+  assert.deepEqual(parseSentenceSplitState(pairSpec, pairSerialized), pairSel);
+  assert.equal(gradeQuestion(pairQ, { kind: 'essay', text: pairSerialized }).status, 'correct');
+
+  // 3e. Trạng ngữ + CN / VN (tv_t27_t3_b2)
+  const tnQ = QUESTION_MAP['tv_t27_t3_b2'];
+  assert.ok(tnQ && tnQ.type === 'essay');
+  const tnSpec = getVietnameseSentenceSplitSpec(tnQ)!;
+  assert.equal(tnSpec.focus, 'tn_cn_vn');
+  assert.equal(tnSpec.supportsTrangNgu, true);
+  const tnSel = {
+    a: [{ slashAfterIndex: findTokenIdx(tnSpec.subparts[0].units[0].tokens, 'Lần nào trở về với bà, Thanh'), tnEndIndex: findTokenIdx(tnSpec.subparts[0].units[0].tokens, 'Lần nào trở về với bà,'), isInverted: false }],
+    b: [{ slashAfterIndex: findTokenIdx(tnSpec.subparts[1].units[0].tokens, 'Ngoài đường, tiếng mưa rơi'), tnEndIndex: findTokenIdx(tnSpec.subparts[1].units[0].tokens, 'Ngoài đường,'), isInverted: false }],
+    c: [{ slashAfterIndex: findTokenIdx(tnSpec.subparts[2].units[0].tokens, 'Trong bóng nước láng trên cát như gương, những con chim bông biển trong suốt như thuỷ tinh'), tnEndIndex: findTokenIdx(tnSpec.subparts[2].units[0].tokens, 'Trong bóng nước láng trên cát như gương,'), isInverted: false }],
+    d: [{ slashAfterIndex: findTokenIdx(tnSpec.subparts[3].units[0].tokens, 'Trên bờ hè, dưới những chòm xoan tây lấp loáng hoa đỏ, mẹ tôi'), tnEndIndex: findTokenIdx(tnSpec.subparts[3].units[0].tokens, 'Trên bờ hè, dưới những chòm xoan tây lấp loáng hoa đỏ,'), isInverted: false }],
+    e: [{ slashAfterIndex: findTokenIdx(tnSpec.subparts[4].units[0].tokens, 'Thỉnh thoảng, từ chân trời phía xa, một vài đàn chim'), tnEndIndex: findTokenIdx(tnSpec.subparts[4].units[0].tokens, 'Thỉnh thoảng, từ chân trời phía xa,'), isInverted: false }],
+  };
+  const tnSerialized = serializeSentenceSplitState(tnSpec, tnSel);
+  assert.deepEqual(parseSentenceSplitState(tnSpec, tnSerialized), tnSel);
+  assert.equal(gradeQuestion(tnQ, { kind: 'essay', text: tnSerialized }).status, 'correct');
+
+  // 3f. Passage-referenced numbered sentences + hybrid text subpart (tv_t24_t3_b3 — Ngô Quyền)
+  const ngoQuyenQ = QUESTION_MAP['tv_t24_t3_b3'];
+  assert.ok(ngoQuyenQ && ngoQuyenQ.type === 'essay');
+  const nqSpec = getVietnameseSentenceSplitSpec(ngoQuyenQ)!;
+  assert.equal(nqSpec.subparts.length, 4);
+  assert.equal(nqSpec.subparts[0].kind, 'split');
+  assert.equal(nqSpec.subparts[3].kind, 'text');
+  const nqSel = {
+    a: [{ slashAfterIndex: findTokenIdx(nqSpec.subparts[0].units[0].tokens, 'Năm 938, trên sông Bạch Đằng, Ngô Quyền'), tnEndIndex: findTokenIdx(nqSpec.subparts[0].units[0].tokens, 'Năm 938, trên sông Bạch Đằng,'), isInverted: false }],
+    b: [{ slashAfterIndex: findTokenIdx(nqSpec.subparts[1].units[0].tokens, 'Sau chiến thắng oanh liệt đó, ông'), tnEndIndex: findTokenIdx(nqSpec.subparts[1].units[0].tokens, 'Sau chiến thắng oanh liệt đó,'), isInverted: false }],
+    c: [{ slashAfterIndex: findTokenIdx(nqSpec.subparts[2].units[0].tokens, 'Ngày nay, đền thờ và lăng Ngô Quyền ở phường Sơn Tây (Hà Nội)'), tnEndIndex: findTokenIdx(nqSpec.subparts[2].units[0].tokens, 'Ngày nay,'), isInverted: false }],
+  };
+  const nqTexts = {
+    d: 'TN thời gian: Năm 938, Sau chiến thắng oanh liệt đó, Ngày nay; TN nơi chốn: trên sông Bạch Đằng.',
+  };
+  const nqSerialized = serializeSentenceSplitState(nqSpec, nqSel, nqTexts);
+  assert.deepEqual(parseSentenceSplitState(nqSpec, nqSerialized), nqSel);
+  assert.deepEqual(parseSentenceSplitTextValues(nqSpec, nqSerialized), nqTexts);
+  assert.equal(gradeQuestion(ngoQuyenQ, { kind: 'essay', text: nqSerialized }).status, 'correct');
+
+  // 3g. Passage-referenced multi-sentence paragraphs (tv_t27_t2_b1 — Đô-đê & Ngô Tất Tố)
+  const twoParaQ = QUESTION_MAP['tv_t27_t2_b1'];
+  assert.ok(twoParaQ && twoParaQ.type === 'essay');
+  const tpSpec = getVietnameseSentenceSplitSpec(twoParaQ)!;
+  assert.equal(tpSpec.subparts.length, 2);
+  assert.equal(tpSpec.subparts[0].units.length, 3);
+  assert.equal(tpSpec.subparts[1].units.length, 4);
+  const tpSel = {
+    a: [
+      { slashAfterIndex: findTokenIdx(tpSpec.subparts[0].units[0].tokens, 'Thế là chiều qua, đàn gia súc'), tnEndIndex: findTokenIdx(tpSpec.subparts[0].units[0].tokens, 'Thế là chiều qua,'), isInverted: false },
+      { slashAfterIndex: findTokenIdx(tpSpec.subparts[0].units[1].tokens, 'Từ sáng sớm, cổng trang trại'), tnEndIndex: findTokenIdx(tpSpec.subparts[0].units[1].tokens, 'Từ sáng sớm,'), isInverted: false },
+      { slashAfterIndex: findTokenIdx(tpSpec.subparts[0].units[2].tokens, 'Từ xa, chúng tôi'), tnEndIndex: findTokenIdx(tpSpec.subparts[0].units[2].tokens, 'Từ xa,'), isInverted: false },
+    ],
+    b: [
+      { slashAfterIndex: findTokenIdx(tpSpec.subparts[1].units[0].tokens, 'Mặt trời cuối thu'), tnEndIndex: null, isInverted: false },
+      { slashAfterIndex: findTokenIdx(tpSpec.subparts[1].units[1].tokens, 'Bầu trời'), tnEndIndex: null, isInverted: false },
+      { slashAfterIndex: findTokenIdx(tpSpec.subparts[1].units[2].tokens, 'Tất cả thung lũng'), tnEndIndex: null, isInverted: false },
+      { slashAfterIndex: findTokenIdx(tpSpec.subparts[1].units[3].tokens, 'Hương vị thôn quê'), tnEndIndex: null, isInverted: false },
+    ],
+  };
+  const tpSerialized = serializeSentenceSplitState(tpSpec, tpSel);
+  assert.deepEqual(parseSentenceSplitState(tpSpec, tpSerialized), tpSel);
+  assert.equal(gradeQuestion(twoParaQ, { kind: 'essay', text: tpSerialized }).status, 'correct');
+
+  // 3h. Single-sentence quoted split (tv_t29_t4_b2a)
+  const singleQ = QUESTION_MAP['tv_t29_t4_b2a'];
+  assert.ok(singleQ && singleQ.type === 'essay');
+  const singleSpec = getVietnameseSentenceSplitSpec(singleQ)!;
+  assert.equal(singleSpec.isSingleSentence, true);
+  const singleSel = {
+    single: [{
+      slashAfterIndex: findTokenIdx(singleSpec.subparts[0].units[0].tokens, 'Đến giữa mùa hè, cây phượng'),
+      tnEndIndex: findTokenIdx(singleSpec.subparts[0].units[0].tokens, 'Đến giữa mùa hè,'),
+      isInverted: false,
+    }],
+  };
+  const singleSerialized = serializeSentenceSplitState(singleSpec, singleSel);
+  assert.deepEqual(parseSentenceSplitState(singleSpec, singleSerialized), singleSel);
+  assert.equal(gradeQuestion(singleQ, { kind: 'essay', text: singleSerialized }).status, 'correct');
+
+  // 3i. Hybrid reading-language essay with 1 split subpart (tv_t27_t4_b2 — Zorba)
+  const zorbaQ = QUESTION_MAP['tv_t27_t4_b2'];
+  assert.ok(zorbaQ && zorbaQ.type === 'essay');
+  const zorbaSpec = getVietnameseSentenceSplitSpec(zorbaQ)!;
+  assert.equal(zorbaSpec.subparts[0].kind, 'text');
+  assert.equal(zorbaSpec.subparts[1].kind, 'split');
+  assert.equal(zorbaSpec.subparts[2].kind, 'text');
+  const zorbaSel = {
+    b: [{
+      slashAfterIndex: findTokenIdx(zorbaSpec.subparts[1].units[0].tokens, 'Trong suốt bốn tuần lễ, nó'),
+      tnEndIndex: findTokenIdx(zorbaSpec.subparts[1].units[0].tokens, 'Trong suốt bốn tuần lễ,'),
+      isInverted: false,
+    }],
+  };
+  const zorbaTexts = {
+    a: '4 động từ: hít, mở, leo, nhảy; 2 tính từ: béo mập, khoan khoái.',
+    c: 'Để không cảm thấy buồn chán, Zorba thường leo lên mái nhà tụ tập cùng đám mèo hàng xóm.',
+  };
+  const zorbaSerialized = serializeSentenceSplitState(zorbaSpec, zorbaSel, zorbaTexts);
+  assert.deepEqual(parseSentenceSplitState(zorbaSpec, zorbaSerialized), zorbaSel);
+  assert.deepEqual(parseSentenceSplitTextValues(zorbaSpec, zorbaSerialized), zorbaTexts);
+  assert.equal(gradeQuestion(zorbaQ, { kind: 'essay', text: zorbaSerialized }).status, 'correct');
+
+  // 3j. Hybrid essay with explicit inverted sentence default (tv_t28_t4_b2a — Cây bàng thay lá)
+  const bangQ = QUESTION_MAP['tv_t28_t4_b2a'];
+  assert.ok(bangQ && bangQ.type === 'essay');
+  const bangSpec = getVietnameseSentenceSplitSpec(bangQ)!;
+  assert.equal(bangSpec.subparts[0].kind, 'text');
+  assert.equal(bangSpec.subparts[1].kind, 'split');
+  assert.equal(bangSpec.subparts[1].units[0].defaultInverted, true);
+  const bangSel = {
+    b: [{
+      slashAfterIndex: findTokenIdx(bangSpec.subparts[1].units[0].tokens, 'Trong kí ức tôi, vẫn lấp lánh'),
+      tnEndIndex: findTokenIdx(bangSpec.subparts[1].units[0].tokens, 'Trong kí ức tôi,'),
+      isInverted: true,
+    }],
+  };
+  const bangTexts = {
+    a: 'So sánh: Cây bàng mùa thu hiện lên như một bức tranh ấm áp. Nhân hoá: mùa hè gõ cửa.',
+  };
+  const bangSerialized = serializeSentenceSplitState(bangSpec, bangSel, bangTexts);
+  assert.deepEqual(parseSentenceSplitState(bangSpec, bangSerialized), bangSel);
+  assert.deepEqual(parseSentenceSplitTextValues(bangSpec, bangSerialized), bangTexts);
+  assert.equal(gradeQuestion(bangQ, { kind: 'essay', text: bangSerialized }).status, 'correct');
+
+  // 4. MultiPartEssayPresentation modes for non-split essays
+  const quoteQ = QUESTION_MAP['tv_t29_t2_b2'] as EssayQuestion;
+  const quotePres = getMultiPartEssayPresentation(quoteQ, extractEssaySubparts(quoteQ.prompt));
+  assert.equal(quotePres.mode, 'rewrite_short');
+  assert.equal(quotePres.allowCopyStem, true);
+  assert.equal(quotePres.showWordCount, false);
+  assert.equal(quotePres.rows, 2);
+
+  const commaQ = QUESTION_MAP['tv_t24_t2_b2b'] as EssayQuestion;
+  const commaPres = getMultiPartEssayPresentation(commaQ, extractEssaySubparts(commaQ.prompt));
+  assert.equal(commaPres.mode, 'rewrite_short');
+  assert.equal(commaPres.allowCopyStem, true);
+
+  const outlineQ = QUESTION_MAP['tv_t22_t6_b2'] as EssayQuestion;
+  const outlinePres = getMultiPartEssayPresentation(outlineQ, extractEssaySubparts(outlineQ.prompt));
+  assert.equal(outlinePres.mode, 'outline');
+  assert.equal(outlinePres.rows, 2);
+
+  const rcBookQ = QUESTION_MAP['tv_t20_t4_b2'] as EssayQuestion;
+  const rcBookPres = getMultiPartEssayPresentation(rcBookQ, extractEssaySubparts(rcBookQ.prompt));
+  assert.equal(rcBookPres.mode, 'reading_comprehension');
+
+  const mathQ = QUESTION_MAP['toan_vbtnc2_b38_t1_b2'] as EssayQuestion;
+  const mathPres = getMultiPartEssayPresentation(mathQ, extractEssaySubparts(mathQ.prompt));
+  assert.equal(mathPres.mode, 'math');
+  assert.equal(mathPres.showWordCount, true);
+});
+
+test('Tiếng Việt passage-blank matching_pairs renders inline drag-and-click blanks and hides duplicate contextPassage', async () => {
+  const {
+    getVietnamesePassageMatchBlankSpec,
+    shouldHideExternalContextPassage,
+    splitLeadingChoiceLabel,
+  } = await import('../src/utils/inlinePassageBlanks');
+
+  // 1. Choice label splitting helper
+  assert.deepEqual(splitLeadingChoiceLabel('(2) cần kiểm tra thật kĩ các bộ phận của nồi'), {
+    badge: '(2)',
+    body: 'cần kiểm tra thật kĩ các bộ phận của nồi',
+  });
+  assert.deepEqual(splitLeadingChoiceLabel('(A) Quốc Toản quyết tâm đợi gặp nhà vua.'), {
+    badge: '(A)',
+    body: 'Quốc Toản quyết tâm đợi gặp nhà vua.',
+  });
+  assert.deepEqual(splitLeadingChoiceLabel('không có nhãn đầu'), {
+    badge: null,
+    body: 'không có nhãn đầu',
+  });
+
+  // 2. Exact detection across ALL questions in the bank
+  const expectedIds = ['tv_t22_t6_b1', 'tv_t23_t5_b1', 'tv_t25_t5_b2'];
+  const detectedIds = ALL_QUESTIONS.filter((q) => Boolean(getVietnamesePassageMatchBlankSpec(q)))
+    .map((q) => q.id)
+    .sort();
+  assert.deepEqual(detectedIds, [...expectedIds].sort());
+
+  // 3. Validate each detected passage-match question end-to-end
+  for (const id of expectedIds) {
+    const q = QUESTION_MAP[id];
+    assert.ok(q && q.type === 'matching_pairs', `${id} must be matching_pairs`);
+    const spec = getVietnamesePassageMatchBlankSpec(q);
+    assert.ok(spec, `${id} must produce passage match spec`);
+    assert.equal(
+      shouldHideExternalContextPassage(q),
+      true,
+      `${id} must hide redundant static contextPassage`,
+    );
+
+    // Every pair must appear as an inline blank slot exactly once
+    const blankPairIds = spec.paragraphs
+      .flatMap((p) => p.tokens)
+      .filter((t): t is Extract<typeof t, { type: 'slot' }> => t.type === 'slot')
+      .map((t) => t.pairId);
+    assert.equal(blankPairIds.length, q.pairs.length, `${id} blank count must equal pairs count`);
+    assert.deepEqual(
+      blankPairIds,
+      q.pairs.map((p) => p.id),
+      `${id} inline blanks must align 1-to-1 with question.pairs`,
+    );
+
+    // Embedded choice bank header must be stripped from passage prose
+    const renderedProse = spec.paragraphs
+      .flatMap((p) => p.tokens)
+      .filter((t) => t.type === 'text')
+      .map((t) => t.text)
+      .join(' ');
+    assert.ok(
+      !/Các\s+(?:vị ngữ|câu văn)\s+cho sẵn/i.test(renderedProse),
+      `${id} must strip static choice list from passage body`,
+    );
+
+    // Grading compatibility: matching each pairId to itself must grade as correct
+    const perfectMatches: Record<string, string> = {};
+    for (const pair of q.pairs) {
+      perfectMatches[pair.id] = pair.id;
+    }
+    const grade = gradeQuestion(q, { kind: 'matching_pairs', matches: perfectMatches });
+    assert.equal(grade.status, 'correct', `${id} perfect MatchingPairsAnswer must grade correct`);
+    assert.equal(grade.earnedPoints, q.points);
+  }
+
+  // Specific layout flags: tv_t22_t6_b1 is phrase-level; tv_t23_t5_b1 & tv_t25_t5_b2 are sentence-level
+  assert.equal(getVietnamesePassageMatchBlankSpec(QUESTION_MAP['tv_t22_t6_b1'])?.isSentenceLevel, false);
+  assert.equal(getVietnamesePassageMatchBlankSpec(QUESTION_MAP['tv_t23_t5_b1'])?.isSentenceLevel, true);
+  assert.equal(getVietnamesePassageMatchBlankSpec(QUESTION_MAP['tv_t25_t5_b2'])?.isSentenceLevel, true);
+
+  // 4. Regular matching_pairs (Tiếng Việt & other subjects) must NOT use passage-blank mode
+  for (const regularId of ['tv_t20_t2_b2', 'tv_t22_t2_b1a', 'tv_t24_t3_b2a']) {
+    const q = QUESTION_MAP[regularId];
+    assert.ok(q && q.type === 'matching_pairs', `${regularId} must exist`);
+    assert.equal(
+      getVietnamesePassageMatchBlankSpec(q),
+      null,
+      `${regularId} must remain standard 2-column matching`,
+    );
+  }
+});
+
+
 
 

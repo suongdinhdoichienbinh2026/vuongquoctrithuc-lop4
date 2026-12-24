@@ -1,4 +1,7 @@
-import { ConvenientCalcQuestion, Question } from '../types/curriculum';
+import {
+  ConvenientCalcQuestion,
+  Question,
+} from '../types/curriculum';
 
 export type InlinePassageToken =
   | { type: 'text'; text: string }
@@ -43,6 +46,31 @@ export interface VietnameseInlineBlankSpec {
     stepId: string;
     tokens: InlinePassageToken[];
   }[];
+}
+
+export type InlineMatchToken =
+  | { type: 'text'; text: string }
+  | {
+      type: 'slot';
+      pairIndex: number;
+      pairId: string;
+      slotLabel: string;
+      hintText?: string;
+    };
+
+export interface InlineMatchParagraph {
+  tokens: InlineMatchToken[];
+}
+
+export interface VietnamesePassageMatchBlankSpec {
+  /** Heading lines extracted from contextPassage (cleaned of redundant choice list). */
+  headingLines: string[];
+  /** Bank section title (e.g. "Các vị ngữ cho sẵn" or "Các câu văn cho sẵn"). */
+  bankTitle: string;
+  /** Parsed passage paragraphs with inline drop/click slots. */
+  paragraphs: InlineMatchParagraph[];
+  /** True when choice texts are full sentences (influences grid & inline flow styling). */
+  isSentenceLevel: boolean;
 }
 
 const PASSAGE_BLANK_REGEX = /\[\s*(\d+)\s*\]|\(\s*(\d+)\s*\)\s*(?:\.{3,}|…+|_+)/g;
@@ -446,12 +474,184 @@ export function getVietnameseInlineBlankSpec(
   return null;
 }
 
+const MATCH_PASSAGE_SLOT_REGEX =
+  /\[\s*Ô\s*([A-Z])\s*\](?:\s*(?:\.{3,}|…+|_+))?|\[\s*(\d+)\s*\](?:\s*(?:\.{3,}|…+|_+))?|\(\s*(\d+)\s*\)\s*(?:\.{3,}|…+|_+)/g;
+
+/**
+ * Splits an optional leading option marker like `(2)` or `(A)` from a choice card's text
+ * so bank cards can show a clean index label while inline passage slots read like natural prose.
+ */
+export function splitLeadingChoiceLabel(rawText: string): {
+  badge: string | null;
+  body: string;
+} {
+  const trimmed = rawText.trim();
+  const match = trimmed.match(/^(\([A-Za-z0-9]+\))\s+(.+)$/);
+  if (!match) {
+    return { badge: null, body: trimmed };
+  }
+  return { badge: match[1], body: match[2].trim() };
+}
+
+function extractSlotHintFromLeftText(leftText: string): string | undefined {
+  // Useful concise cue when leftText has format "Vị trí (1) — Mở bài giới thiệu thời gian và sự việc"
+  const m = leftText.match(/^Vị\s+trí\s*\([^)]+\)\s*[—–-]\s*(.+)$/i);
+  if (m && m[1].trim() && !m[1].includes('...')) {
+    return m[1].trim();
+  }
+  return undefined;
+}
+
+/**
+ * Detects Tiếng Việt `matching_pairs` questions whose `contextPassage` is a passage
+ * containing inline blanks (`[Ô A] ...`, `(1) ...`, `[1]`) matching `question.pairs` 1-to-1,
+ * allowing students to drag-and-drop or click-to-place phrases/sentences directly into the passage.
+ */
+export function getVietnamesePassageMatchBlankSpec(
+  question: Question,
+): VietnamesePassageMatchBlankSpec | null {
+  if (question.subjectId !== 'tieng_viet' || question.type !== 'matching_pairs') {
+    return null;
+  }
+  const passage = (question.contextPassage ?? '').trim();
+  if (!passage || question.pairs.length < 2) {
+    return null;
+  }
+  // Skip visual image-matching pairs
+  if (question.pairs.some((p) => Boolean(p.leftImageUrl || p.rightImageUrl))) {
+    return null;
+  }
+
+  const rawLines = passage.split('\n');
+  const headingLines: string[] = [];
+  let bankTitle = question.rightColumnTitle || 'Các thẻ cần điền';
+  const bodyLines: string[] = [];
+  let seenBody = false;
+  let skippingChoiceList = false;
+
+  for (const rawLine of rawLines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      if (seenBody) bodyLines.push('');
+      skippingChoiceList = false;
+      continue;
+    }
+
+    const lineHasSlot = new RegExp(MATCH_PASSAGE_SLOT_REGEX.source).test(trimmed);
+
+    if (!seenBody && !lineHasSlot) {
+      // Detect section header of embedded static choice list (already rendered as interactive cards)
+      const choiceListHeader = trimmed.match(/^(Các\s+.{1,45}\s+cho\s+sẵn|Kho\s+.{1,45})\s*:?$/i);
+      if (choiceListHeader) {
+        bankTitle = choiceListHeader[1].trim();
+        skippingChoiceList = true;
+        continue;
+      }
+
+      // Skip static choice list entries like `(1) đậy nắp lại` or `(A) Quốc Toản...`
+      if (skippingChoiceList && /^(?:\([A-Za-z0-9]+\)|[A-Za-z0-9]+[.)])\s+/.test(trimmed)) {
+        continue;
+      }
+
+      // Leading passage heading line
+      if (
+        /^(ĐOẠN VĂN|BÀI VĂN|VĂN BẢN|BÀI THƠ|HƯỚNG DẪN|CÂU CHUYỆN)\b/i.test(trimmed)
+      ) {
+        const cleanedHeading = trimmed
+          .replace(/\s*\(CHỌN\s+CÂU\s+ĐIỀN\s+VÀO\s+CHỖ\s+TRỐNG\)\s*$/i, '')
+          .trim();
+        if (cleanedHeading && !headingLines.includes(cleanedHeading)) {
+          headingLines.push(cleanedHeading);
+        }
+        continue;
+      }
+    }
+
+    skippingChoiceList = false;
+    seenBody = true;
+    bodyLines.push(trimmed);
+  }
+
+  const matchedPairIndices = new Set<number>();
+  const paragraphs: InlineMatchParagraph[] = [];
+
+  for (const line of bodyLines) {
+    if (!line) continue;
+    const tokens: InlineMatchToken[] = [];
+    const regex = new RegExp(MATCH_PASSAGE_SLOT_REGEX.source, 'g');
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+
+    while ((match = regex.exec(line)) !== null) {
+      let pairIndex = -1;
+      let slotLabel = '';
+
+      if (match[1]) {
+        const letter = match[1].toUpperCase();
+        pairIndex = letter.charCodeAt(0) - 65;
+        slotLabel = `Ô ${letter}`;
+      } else {
+        const num = Number(match[2] ?? match[3]);
+        if (Number.isFinite(num) && num >= 1) {
+          pairIndex = num - 1;
+          slotLabel = match[2] ? `[${num}]` : `(${num})`;
+        }
+      }
+
+      const pair = question.pairs[pairIndex];
+      if (!pair) continue;
+
+      if (match.index > lastIndex) {
+        tokens.push({ type: 'text', text: line.slice(lastIndex, match.index) });
+      }
+
+      tokens.push({
+        type: 'slot',
+        pairIndex,
+        pairId: pair.id,
+        slotLabel,
+        hintText: extractSlotHintFromLeftText(pair.leftText),
+      });
+      matchedPairIndices.add(pairIndex);
+      lastIndex = match.index + match[0].length;
+    }
+
+    if (lastIndex < line.length) {
+      tokens.push({ type: 'text', text: line.slice(lastIndex) });
+    }
+
+    if (tokens.length > 0) {
+      paragraphs.push({ tokens });
+    }
+  }
+
+  if (matchedPairIndices.size !== question.pairs.length || paragraphs.length === 0) {
+    return null;
+  }
+
+  const isSentenceLevel = question.pairs.some((p) => {
+    const { body } = splitLeadingChoiceLabel(p.rightText);
+    return body.length >= 48 && /[.?!…]$/.test(body);
+  });
+
+  return {
+    headingLines,
+    bankTitle,
+    paragraphs,
+    isSentenceLevel,
+  };
+}
+
 /**
  * Returns true when PracticeArena / MiniGameQuestionPad should NOT render the
  * redundant static `contextPassage` box because QuestionRenderer embeds it
  * directly as an interactive inline fill-in-the-blank passage (or word bank).
  */
 export function shouldHideExternalContextPassage(question: Question): boolean {
+  if (getVietnamesePassageMatchBlankSpec(question)) {
+    return true;
+  }
   const spec = getVietnameseInlineBlankSpec(question);
   return Boolean(spec?.suppressExternalPassage);
 }
+

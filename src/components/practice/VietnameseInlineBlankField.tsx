@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, RotateCcw, X } from 'lucide-react';
+import { Check, GripVertical, RotateCcw, X } from 'lucide-react';
 import {
   ConvenientCalcAnswer,
   ConvenientCalcQuestion,
@@ -47,9 +47,13 @@ export const VietnameseInlineBlankField: React.FC<VietnameseInlineBlankFieldProp
 }) => {
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [activeStepId, setActiveStepId] = useState<string>(question.steps[0]?.id ?? '');
+  const [draggedChoiceValue, setDraggedChoiceValue] = useState<string | null>(null);
+  const [dragOverStepId, setDragOverStepId] = useState<string | null>(null);
 
   useEffect(() => {
     setActiveStepId(question.steps[0]?.id ?? '');
+    setDraggedChoiceValue(null);
+    setDragOverStepId(null);
   }, [question.id, question.steps]);
 
   const updateStepValue = (stepId: string, nextValue: string) => {
@@ -126,6 +130,36 @@ export const VietnameseInlineBlankField: React.FC<VietnameseInlineBlankFieldProp
     }
   };
 
+  const handleDropIntoBlank = (
+    e: React.DragEvent<HTMLElement>,
+    stepId: string,
+  ) => {
+    if (isChecked) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const droppedValue =
+      e.dataTransfer.getData('application/x-tv-inline-blank') ||
+      draggedChoiceValue ||
+      e.dataTransfer.getData('text/plain');
+    setDragOverStepId(null);
+    setDraggedChoiceValue(null);
+    if (!droppedValue) return;
+
+    const nextStepValues = { ...current.stepValues, [stepId]: droppedValue };
+    onChangeAnswer({
+      kind: 'convenient_calc',
+      stepValues: nextStepValues,
+      freeText: current.freeText,
+    });
+
+    const nextId = findNextStepId(stepId, nextStepValues);
+    if (nextId) {
+      requestAnimationFrame(() => focusStep(nextId));
+    } else {
+      requestAnimationFrame(() => focusStep(stepId));
+    }
+  };
+
   const handleKeyDown = (
     e: React.KeyboardEvent<HTMLInputElement>,
     stepIndex: number,
@@ -171,6 +205,7 @@ export const VietnameseInlineBlankField: React.FC<VietnameseInlineBlankFieldProp
     const val = current.stepValues[step.id] ?? '';
     const gradedItem = gradeResult?.items.find((it) => it.id === step.id);
     const isActive = !isChecked && activeStepId === step.id;
+    const isDragOver = !isChecked && dragOverStepId === step.id;
     const isCorrect = Boolean(isChecked && gradedItem?.isCorrect);
     const isWrong = Boolean(isChecked && gradedItem && !gradedItem.isCorrect);
 
@@ -178,11 +213,13 @@ export const VietnameseInlineBlankField: React.FC<VietnameseInlineBlankFieldProp
       ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
       : isWrong
         ? 'bg-rose-50 border-rose-500 text-rose-950'
-        : isActive
-          ? 'bg-white border-sky-600 text-slate-950 ring-2 ring-sky-200 shadow-xs'
-          : val.trim()
-            ? 'bg-sky-50/70 border-sky-400 text-slate-950 hover:border-sky-500'
-            : 'bg-white border-slate-400/90 text-slate-950 hover:border-sky-500';
+        : isDragOver
+          ? 'bg-sky-100 border-sky-600 text-sky-950 ring-2 ring-sky-300 shadow-xs'
+          : isActive
+            ? 'bg-white border-sky-600 text-slate-950 ring-2 ring-sky-200 shadow-xs'
+            : val.trim()
+              ? 'bg-sky-50/70 border-sky-400 text-slate-950 hover:border-sky-500'
+              : 'bg-white border-slate-400/90 text-slate-950 hover:border-sky-500';
 
     const spacingClasses = token.attachedToNextWord
       ? 'ml-1 mr-0.5'
@@ -197,6 +234,16 @@ export const VietnameseInlineBlankField: React.FC<VietnameseInlineBlankFieldProp
     return (
       <span
         key={key}
+        onDragOver={(e) => {
+          if (isChecked) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          if (dragOverStepId !== step.id) setDragOverStepId(step.id);
+        }}
+        onDragLeave={() => {
+          if (dragOverStepId === step.id) setDragOverStepId(null);
+        }}
+        onDrop={(e) => handleDropIntoBlank(e, step.id)}
         className={`inline-flex items-baseline flex-wrap gap-1 align-baseline ${spacingClasses} my-0.5`}
       >
         <span className="relative inline-flex items-center">
@@ -219,6 +266,13 @@ export const VietnameseInlineBlankField: React.FC<VietnameseInlineBlankFieldProp
             onFocus={() => setActiveStepId(step.id)}
             onChange={(e) => updateStepValue(step.id, e.target.value)}
             onKeyDown={(e) => handleKeyDown(e, token.stepIndex)}
+            onDragOver={(e) => {
+              if (isChecked) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'copy';
+              if (dragOverStepId !== step.id) setDragOverStepId(step.id);
+            }}
+            onDrop={(e) => handleDropIntoBlank(e, step.id)}
             className={`rounded-lg border-2 font-sans transition-all focus:outline-none placeholder:text-slate-400 placeholder:font-semibold placeholder:text-xs sm:placeholder:text-sm disabled:cursor-default ${sizeClasses} ${stateClasses}`}
           />
           {isCorrect && (
@@ -259,10 +313,10 @@ export const VietnameseInlineBlankField: React.FC<VietnameseInlineBlankFieldProp
     );
 
   const quickBarHeading = spec.isPunctuationMode
-    ? 'Gõ trực tiếp vào từng ô trống hoặc bấm chọn nhanh dấu câu:'
+    ? 'Kéo thả dấu câu vào ô trống, bấm chọn nhanh hoặc gõ trực tiếp:'
     : spec.isCompactInput
-      ? 'Gõ trực tiếp âm đầu vào ô trống hoặc bấm chọn nhanh:'
-      : 'Kho từ gợi ý — gõ trực tiếp vào ô trống hoặc bấm chọn để điền:';
+      ? 'Kéo thả âm đầu vào ô trống, bấm chọn nhanh hoặc gõ trực tiếp:'
+      : 'Kho từ gợi ý — kéo thả vào ô trống, bấm chọn hoặc gõ trực tiếp:';
 
   return (
     <div className="space-y-4">
@@ -301,12 +355,22 @@ export const VietnameseInlineBlankField: React.FC<VietnameseInlineBlankFieldProp
                   key={`${choice.value}_${choice.label}`}
                   type="button"
                   disabled={isChecked}
-                  onMouseDown={(e) => {
-                    // Preserve focus awareness on the target inline input before inserting
-                    e.preventDefault();
+                  draggable={!isChecked}
+                  onDragStart={(e) => {
+                    if (isChecked) return;
+                    e.dataTransfer.setData('application/x-tv-inline-blank', choice.value);
+                    e.dataTransfer.setData('text/plain', choice.value);
+                    e.dataTransfer.effectAllowed = 'copy';
+                    setDraggedChoiceValue(choice.value);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedChoiceValue(null);
+                    setDragOverStepId(null);
                   }}
                   onClick={() => handleQuickPick(choice.value)}
-                  className={`min-h-[40px] rounded-xl border-2 font-sans font-bold transition-all cursor-pointer disabled:cursor-default disabled:opacity-60 inline-flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[40px] rounded-xl border-2 font-sans font-bold transition-all select-none cursor-grab active:cursor-grabbing disabled:cursor-default disabled:opacity-60 inline-flex items-center justify-center gap-1.5 ${
+                    draggedChoiceValue === choice.value ? 'opacity-60 scale-[0.98]' : ''
+                  } ${
                     spec.isPunctuationMode
                       ? 'px-3.5 py-1.5 bg-white border-slate-300 hover:border-sky-600 hover:bg-sky-50 text-slate-950 shadow-2xs'
                       : spec.isCompactInput
@@ -316,6 +380,9 @@ export const VietnameseInlineBlankField: React.FC<VietnameseInlineBlankFieldProp
                           : 'px-3.5 py-1.5 text-sm sm:text-base bg-white border-slate-300 hover:border-sky-600 hover:bg-sky-50 text-slate-900 shadow-2xs'
                   }`}
                 >
+                  {!isChecked && !spec.isCompactInput && (
+                    <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                  )}
                   <span className={spec.isPunctuationMode ? 'text-xl leading-none font-extrabold text-sky-900' : ''}>
                     {choice.label}
                   </span>

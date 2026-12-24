@@ -31,9 +31,15 @@ import {
 } from '../../utils/gradingEngine';
 import { VerticalMathDisplay } from './VerticalMathDisplay';
 import { MultiPartEssayWorkspace } from './MultiPartEssayWorkspace';
+import { VietnameseSentenceSplitWorkspace } from './VietnameseSentenceSplitWorkspace';
 import { VietnameseInlineBlankField } from './VietnameseInlineBlankField';
+import { VietnameseInlinePassageMatch } from './VietnameseInlinePassageMatch';
 import { extractEssaySubparts } from '../../utils/essaySubparts';
-import { getVietnameseInlineBlankSpec } from '../../utils/inlinePassageBlanks';
+import {
+  getVietnameseInlineBlankSpec,
+  getVietnamesePassageMatchBlankSpec,
+} from '../../utils/inlinePassageBlanks';
+import { getVietnameseSentenceSplitSpec } from '../../utils/vietnameseEssayUX';
 import {
   hasInlineLetterBlanks,
   isGenericImagePairLabel,
@@ -1779,6 +1785,20 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         ? answer
         : { kind: 'matching_pairs', matches: {} };
 
+    const passageMatchSpec = getVietnamesePassageMatchBlankSpec(question);
+    if (passageMatchSpec) {
+      return (
+        <VietnameseInlinePassageMatch
+          question={question}
+          spec={passageMatchSpec}
+          current={current}
+          orderedRightPairIds={orderedRightPairIds}
+          isChecked={isChecked}
+          onChangeAnswer={onChangeAnswer}
+        />
+      );
+    }
+
     const rightPairs = orderedRightPairIds
       .map((id) => question.pairs.find((p) => p.id === id))
       .filter((p): p is NonNullable<typeof p> => Boolean(p));
@@ -2093,6 +2113,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   const essayAns: EssayAnswer =
     answer?.kind === 'essay' ? answer : { kind: 'essay', text: '' };
   const essaySubparts = extractEssaySubparts(question.prompt);
+  const sentenceSplitSpec = getVietnameseSentenceSplitSpec(question);
   const wordCount = essayAns.text.trim()
     ? essayAns.text.trim().split(/\s+/).length
     : 0;
@@ -2101,10 +2122,20 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
   return (
     <div className="space-y-4">
-      {essaySubparts.length >= 2 ? (
-        <MultiPartEssayWorkspace
+      {sentenceSplitSpec ? (
+        <VietnameseSentenceSplitWorkspace
           questionId={question.id}
-          subjectId={question.subjectId}
+          spec={sentenceSplitSpec}
+          subparts={essaySubparts}
+          valueText={essayAns.text}
+          isChecked={isChecked}
+          onChangeText={(nextText) =>
+            onChangeAnswer({ kind: 'essay', text: nextText })
+          }
+        />
+      ) : essaySubparts.length >= 2 ? (
+        <MultiPartEssayWorkspace
+          question={question}
           subparts={essaySubparts}
           valueText={essayAns.text}
           minWords={isMathEssay && question.minWords <= 10 ? undefined : question.minWords}

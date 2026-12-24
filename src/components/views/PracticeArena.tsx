@@ -128,6 +128,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   const [zoomedImage, setZoomedImage] = useState<{ url: string; caption?: string } | null>(null);
   const [figureAspectRatio, setFigureAspectRatio] = useState<number | null>(null);
   const [figureLoadError, setFigureLoadError] = useState(false);
+  const [passageExpanded, setPassageExpanded] = useState(false);
   const { settings } = useGameSettings();
 
   const hasAutoSubmittedRef = useRef(false);
@@ -180,6 +181,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   useEffect(() => {
     setFigureAspectRatio(null);
     setFigureLoadError(false);
+    setPassageExpanded(false);
   }, [currentQuestion?.id, currentQuestion?.imageUrl]);
 
   const currentAnswer = currentQuestion
@@ -799,10 +801,25 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       !currentQuestion.contextPassage,
   );
   const hideExternalPassage = shouldHideExternalContextPassage(currentQuestion);
+  const isVietnameseSubject = currentQuestion.subjectId === 'tieng_viet';
+  const passageText = currentQuestion.contextPassage?.trim() ?? '';
+  const hasVisiblePassage = Boolean(!hideExternalPassage && passageText.length > 0);
+  const isVietnameseStackedReadingLayout = Boolean(isVietnameseSubject && hasVisiblePassage);
+  const isLongVietnamesePassage = Boolean(
+    isVietnameseStackedReadingLayout &&
+      (passageText.length > 280 || passageText.split(/\r?\n/).length >= 6),
+  );
+  const isVietnameseScrollableAnswerList = Boolean(
+    isVietnameseSubject &&
+      !hasVisiblePassage &&
+      (currentQuestion.type === 'matching_pairs' ||
+        currentQuestion.type === 'drag_drop' ||
+        currentQuestion.type === 'multi_part_choice' ||
+        (currentQuestion.type === 'convenient_calc' && currentQuestion.steps.length >= 3) ||
+        (currentQuestion.type === 'essay' && currentQuestion.prompt.includes('\n'))),
+  );
   const isSplitReadingLayout = Boolean(
-    !hideExternalPassage &&
-      currentQuestion.contextPassage &&
-      currentQuestion.contextPassage.trim().length >= 160,
+    !isVietnameseSubject && hasVisiblePassage && passageText.length >= 160,
   );
   const isSplitMathDiagramLayout = Boolean(
     isMathVisualFigure &&
@@ -1593,8 +1610,10 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
 
         {/* Adaptive Body Layout:
             1) Compact Side-by-Side for Picture + Inline Letter-Blanks
-            2) Split 2-Column Reading Layout for Long Passages
-            3) Standard Clean Vertical Flow */}
+            2) Full-Width Stacked Reading Layout for ALL Tiếng Việt passages (passage horizontal on top, answers scroll below)
+            3) Split 2-Column Reading Layout for non-Tiếng Việt long passages (e.g. Tiếng Anh)
+            4) Split 2-Column Math Diagram Layout
+            5) Standard Vertical Flow (with bounded scroll on multi-item Tiếng Việt questions so prompt stays visible) */}
         {isCompactPictureLetterBlank ? (
           <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] items-center gap-5">
             {renderFigure(true)}
@@ -1607,6 +1626,64 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               onChangeAnswer={handleChangeAnswer}
               onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
             />
+          </div>
+        ) : isVietnameseStackedReadingLayout ? (
+          <div className="space-y-4">
+            {/* Full-width horizontal passage — always visible while scrolling answers below */}
+            <div className="reading-paper-surface rounded-2xl overflow-hidden">
+              {isLongVietnamesePassage && (
+                <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-2 border-b border-amber-200/70 bg-amber-50/70">
+                  <span className="text-xs sm:text-sm font-bold text-amber-950">
+                    Đoạn văn / Ngữ liệu
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPassageExpanded((prev) => !prev)}
+                    className="inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-lg bg-white/90 hover:bg-white border border-amber-300/80 text-xs font-bold text-amber-950 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    {passageExpanded ? (
+                      <>
+                        <span>Thu gọn bài đọc</span>
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      </>
+                    ) : (
+                      <>
+                        <span>Mở rộng bài đọc</span>
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+              <div
+                className={`px-4 py-3.5 sm:px-5 sm:py-4 text-base sm:text-[17px] leading-relaxed whitespace-pre-line ${
+                  isLongVietnamesePassage
+                    ? passageExpanded
+                      ? 'max-h-[46vh] overflow-y-auto'
+                      : 'max-h-[25vh] sm:max-h-[28vh] overflow-y-auto'
+                    : ''
+                }`}
+              >
+                {currentQuestion.contextPassage}
+              </div>
+            </div>
+
+            {renderFigure(false)}
+
+            {/* Independently scrollable full-width answer area directly underneath */}
+            <div className="border-t border-slate-200/80 pt-3.5">
+              <div className="max-h-[46vh] sm:max-h-[52vh] overflow-y-auto pr-1.5 pb-1">
+                <QuestionRenderer
+                  question={currentQuestion}
+                  answer={currentAnswer}
+                  optionOrder={session.optionOrderMap[currentQuestion.id]}
+                  isChecked={isMockExam ? false : isCurrentChecked}
+                  gradeResult={isMockExam ? undefined : currentGrade}
+                  onChangeAnswer={handleChangeAnswer}
+                  onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
+                />
+              </div>
+            </div>
           </div>
         ) : isSplitReadingLayout ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -1666,15 +1743,29 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               </div>
             )}
 
-            <QuestionRenderer
-              question={currentQuestion}
-              answer={currentAnswer}
-              optionOrder={session.optionOrderMap[currentQuestion.id]}
-              isChecked={isMockExam ? false : isCurrentChecked}
-              gradeResult={isMockExam ? undefined : currentGrade}
-              onChangeAnswer={handleChangeAnswer}
-              onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
-            />
+            {isVietnameseScrollableAnswerList ? (
+              <div className="max-h-[56vh] overflow-y-auto pr-1.5 pb-1">
+                <QuestionRenderer
+                  question={currentQuestion}
+                  answer={currentAnswer}
+                  optionOrder={session.optionOrderMap[currentQuestion.id]}
+                  isChecked={isMockExam ? false : isCurrentChecked}
+                  gradeResult={isMockExam ? undefined : currentGrade}
+                  onChangeAnswer={handleChangeAnswer}
+                  onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
+                />
+              </div>
+            ) : (
+              <QuestionRenderer
+                question={currentQuestion}
+                answer={currentAnswer}
+                optionOrder={session.optionOrderMap[currentQuestion.id]}
+                isChecked={isMockExam ? false : isCurrentChecked}
+                gradeResult={isMockExam ? undefined : currentGrade}
+                onChangeAnswer={handleChangeAnswer}
+                onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
+              />
+            )}
           </div>
         )}
 
