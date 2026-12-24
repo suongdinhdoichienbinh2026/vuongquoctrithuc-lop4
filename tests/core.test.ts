@@ -1039,6 +1039,8 @@ test('Tiếng Việt multi-part essay UX: redundant passage suppression, click-t
     'tv_t33_t4_b2a',
     'tv_t34_t4_b2a',
     'tv_t35_t4_b2c',
+    'tv_cd_ltvc_p5_b2a',
+    'tv_cd_ltvc_p5_b2b',
   ];
   const detectedSplitIds = ALL_QUESTIONS.filter((q) => Boolean(getVietnameseSentenceSplitSpec(q)))
     .map((q) => q.id)
@@ -1475,6 +1477,8 @@ test('Tiếng Việt Trạng ngữ click-to-underline works across sentence-spli
     .map((q) => q.id)
     .sort();
   assert.deepEqual(tnSplitIds, [
+    'tv_cd_ltvc_p5_b2a',
+    'tv_cd_ltvc_p5_b2b',
     'tv_t24_t3_b3',
     'tv_t27_t2_b1',
     'tv_t27_t3_b2',
@@ -1493,7 +1497,12 @@ test('Tiếng Việt Trạng ngữ click-to-underline works across sentence-spli
   const pureTnIds = ALL_QUESTIONS.filter((q) => Boolean(getVietnameseTrangNguSelectSpec(q)))
     .map((q) => q.id)
     .sort();
-  assert.deepEqual(pureTnIds, ['tv_t24_t2_b1b', 'tv_t35_t2_b2a']);
+  assert.deepEqual(pureTnIds, [
+    'tv_cd_ltvc_p6_b1a',
+    'tv_cd_ltvc_p6_b1b',
+    'tv_t24_t2_b1b',
+    'tv_t35_t2_b2a',
+  ]);
 
   for (const pureId of pureTnIds) {
     const tnQ = QUESTION_MAP[pureId] as ConvenientCalcQuestion;
@@ -1618,4 +1627,166 @@ test('Tieng Viet Tuan 30-35: all 102 questions are self-contained with complete 
     }
   }
 });
+
+test('Tiếng Việt 3 chuyên đề mới (Chinh phục ngôn từ, Đọc hiểu và cảm nhận, Luyện từ và câu) & xoá chuyên đề 4, 5, 6 chưa hoàn thiện', async () => {
+  const {
+    getVietnameseInlineBlankSpec,
+    shouldHideExternalContextPassage,
+  } = await import('../src/utils/inlinePassageBlanks');
+  const {
+    getVietnameseSentenceSplitSpec,
+    getVietnameseTrangNguSelectSpec,
+  } = await import('../src/utils/vietnameseEssayUX');
+
+  // 1. Unfinished topics 4, 5, 6 and stub lessons b6..b12 are completely removed
+  for (const removedTopicId of ['tv_hk2_cd4', 'tv_hk2_cd5', 'tv_hk2_cd6']) {
+    assert.equal(
+      TOPICS.some((t) => t.id === removedTopicId),
+      false,
+      `${removedTopicId} must be removed from TOPICS`,
+    );
+  }
+  for (let i = 6; i <= 12; i += 1) {
+    const removedLessonId = `tv_hk2_b${i}`;
+    assert.equal(
+      LESSONS.some((l) => l.id === removedLessonId),
+      false,
+      `${removedLessonId} must be removed from LESSONS`,
+    );
+  }
+
+  // 2. Three new specialist topics exist in Tiếng Việt HK2 with exact titles and lesson counts
+  const cdTopics = [
+    { id: 'tv_hk2_cd_ngon_tu', title: 'Chuyên đề: Chinh phục ngôn từ', expectedLessons: 8 },
+    { id: 'tv_hk2_cd_doc_hieu', title: 'Chuyên đề: Đọc hiểu và cảm nhận', expectedLessons: 8 },
+    { id: 'tv_hk2_cd_ltvc', title: 'Chuyên đề: Luyện từ và câu', expectedLessons: 10 },
+  ];
+  for (const spec of cdTopics) {
+    const topic = TOPICS.find((t) => t.id === spec.id);
+    assert.ok(topic, `Missing topic ${spec.id}`);
+    assert.equal(topic.subjectId, 'tieng_viet');
+    assert.equal(topic.semester, 'hk2');
+    assert.equal(topic.topicCategory, 'skill');
+    assert.equal(topic.title, spec.title);
+    const topicLessons = LESSONS.filter((l) => l.topicId === spec.id);
+    assert.equal(topicLessons.length, spec.expectedLessons, `${spec.id} lesson count mismatch`);
+    for (const lesson of topicLessons) {
+      const lessonQs = ALL_QUESTIONS.filter((q) => q.lessonId === lesson.id);
+      assert.ok(lessonQs.length > 0, `Lesson ${lesson.id} must have questions`);
+    }
+  }
+
+  // 2b. Specialist topics appear at the top of Tiếng Việt HK2 ahead of Tuần 19
+  const tvHk2TopicsOrdered = TOPICS.filter(
+    (t) => t.subjectId === 'tieng_viet' && t.semester === 'hk2',
+  ).sort((a, b) => a.order - b.order);
+  assert.deepEqual(
+    tvHk2TopicsOrdered.slice(0, 4).map((t) => t.id),
+    ['tv_hk2_cd_ngon_tu', 'tv_hk2_cd_doc_hieu', 'tv_hk2_cd_ltvc', 'tv_hk2_tuan19'],
+    '3 specialist topics must appear at the top of Tiếng Việt HK2 before Tuần 19',
+  );
+
+  // 3. Inline passage fill-in activates on Mode A word-bank and punctuation passages
+  const inlinePassageIds = [
+    'tv_cd_nt_p1_b3',
+    'tv_cd_nt_p2_b3',
+    'tv_cd_nt_p3_b3',
+    'tv_cd_nt_p4_b3',
+    'tv_cd_nt_p5_b3',
+    'tv_cd_nt_p6_b3',
+    'tv_cd_nt_p7_b3',
+    'tv_cd_nt_p8_b3',
+    'tv_cd_ltvc_p8_b3',
+    'tv_cd_ltvc_p9_b2',
+    'tv_cd_ltvc_p10_b2',
+  ];
+  for (const id of inlinePassageIds) {
+    const q = QUESTION_MAP[id];
+    assert.ok(q && q.type === 'convenient_calc', `${id} must exist as convenient_calc`);
+    const spec = getVietnameseInlineBlankSpec(q);
+    assert.ok(spec, `${id} must activate inline blank spec`);
+    assert.equal(spec.mode, 'passage', `${id} must use passage inline mode`);
+    if (id === 'tv_cd_ltvc_p8_b3' || id === 'tv_cd_ltvc_p9_b2') {
+      assert.equal(spec.isPunctuationMode, true, `${id} must activate punctuation-only quick choices`);
+      assert.ok(spec.quickChoices.length >= 2, `${id} must expose clickable punctuation quick choices`);
+    }
+  }
+
+  // 4. Definition-matching fill-in questions keep their reading passage visible above step inputs
+  for (const id of [
+    'tv_cd_nt_p1_b1',
+    'tv_cd_nt_p2_b1',
+    'tv_cd_nt_p3_b1',
+    'tv_cd_nt_p4_b1',
+    'tv_cd_nt_p6_b1',
+    'tv_cd_nt_p7_b1',
+  ]) {
+    const q = QUESTION_MAP[id];
+    assert.ok(q && q.type === 'convenient_calc', `${id} must exist`);
+    assert.equal(shouldHideExternalContextPassage(q), false, `${id} must keep reading passage visible`);
+  }
+
+  // 5. Click-to-split CN/VN/TN and click-to-underline Trạng ngữ activate cleanly
+  for (const id of ['tv_cd_ltvc_p5_b2a', 'tv_cd_ltvc_p5_b2b']) {
+    const q = QUESTION_MAP[id];
+    assert.ok(q && q.type === 'essay', `${id} must exist`);
+    const spec = getVietnameseSentenceSplitSpec(q);
+    assert.ok(spec, `${id} must activate VietnameseSentenceSplitSpec`);
+    assert.equal(spec.subparts.length, 6, `${id} must have 6 sentences`);
+    assert.ok(spec.subparts.every((p) => p.supportsTrangNgu));
+  }
+  for (const id of ['tv_cd_ltvc_p6_b1a', 'tv_cd_ltvc_p6_b1b']) {
+    const q = QUESTION_MAP[id];
+    assert.ok(q && q.type === 'convenient_calc', `${id} must exist`);
+    const spec = getVietnameseTrangNguSelectSpec(q);
+    assert.ok(spec, `${id} must activate VietnameseTrangNguSelectSpec`);
+    assert.equal(spec.steps.length, 5, `${id} must have 5 sentences`);
+  }
+
+  // 6. Interactive grading smoke checks across sentence_order, matching_pairs, drag_drop, multi_part_choice
+  const orderQ = QUESTION_MAP['tv_cd_dh_p2_b2'];
+  assert.ok(orderQ && orderQ.type === 'sentence_order');
+  assert.equal(
+    gradeQuestion(orderQ, { kind: 'sentence_order', selectedIndices: [4, 3, 2, 0, 5, 1] }).status,
+    'correct',
+  );
+
+  const matchQ = QUESTION_MAP['tv_cd_dh_p8_b1'];
+  assert.ok(matchQ && matchQ.type === 'matching_pairs');
+  const fullPairs = Object.fromEntries(matchQ.pairs.map((p) => [p.id, p.id]));
+  assert.equal(gradeQuestion(matchQ, { kind: 'matching_pairs', matches: fullPairs }).status, 'correct');
+
+  const dragQ = QUESTION_MAP['tv_cd_ltvc_p1_b1'];
+  assert.ok(dragQ && dragQ.type === 'drag_drop');
+  const fullZones: Record<string, string> = {};
+  for (const zone of dragQ.zones) {
+    for (const itemId of zone.acceptedItemIds) {
+      fullZones[itemId] = zone.id;
+    }
+  }
+  assert.equal(gradeQuestion(dragQ, { kind: 'drag_drop', placements: fullZones }).status, 'correct');
+
+  const multiQ = QUESTION_MAP['tv_cd_ltvc_p1_b2'];
+  assert.ok(multiQ && multiQ.type === 'multi_part_choice');
+  const fullChoices = Object.fromEntries(multiQ.statements.map((st) => [st.id, st.isTrue]));
+  assert.equal(
+    gradeQuestion(multiQ, { kind: 'multi_part_choice', selections: fullChoices }).status,
+    'correct',
+  );
+
+  // 7. All 82 new specialist questions are self-contained (3 hints, valid rubric/passage, no cross-question refs)
+  const newCdQuestions = ALL_QUESTIONS.filter((q) => /^tv_cd_/.test(q.id));
+  assert.equal(newCdQuestions.length, 82, 'Expected 82 questions across the 3 new specialist topics');
+  for (const q of newCdQuestions) {
+    assert.ok(
+      q.hints.step1.trim() && q.hints.step2.trim() && q.hints.step3.trim(),
+      `${q.id} must have 3 progressive hints`,
+    );
+    assert.ok(
+      !/vừa điền|ở Bài \d|ở Phiếu \d/i.test(q.prompt),
+      `${q.id} must not contain dangling cross-question references`,
+    );
+  }
+});
+
 

@@ -47,6 +47,7 @@ import {
 } from '../../firebase/learningResourceService';
 import {
   ExamMeta,
+  LessonMeta,
   PracticeMode,
   SavedSession,
   SemesterId,
@@ -177,6 +178,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   };
   const [englishLessonTab, setEnglishLessonTab] = useState<'units' | 'skills'>('units');
   const [expandedUnitIds, setExpandedUnitIds] = useState<Record<string, boolean>>({});
+  const [expandedSpecialistTopicIds, setExpandedSpecialistTopicIds] = useState<
+    Record<string, boolean>
+  >({});
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Interactive HTML simulations for the current subject (e.g. Vương quốc Toán học)
@@ -350,6 +354,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       setLocalSemester('all');
     }
     setEnglishLessonTab('units');
+    setExpandedSpecialistTopicIds({});
   }, [controlledSemester, selectedSubjectId]);
 
   // Close picker modal cleanly on Escape key & prevent background scroll
@@ -428,6 +433,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   ]);
 
   const isEnglishSubject = subject.id === 'tieng_anh';
+  const isVietnameseSubject = subject.id === 'tieng_viet';
 
   // For English, Step 4 showcases real Mock Exams & Review sets (hiding duplicate per-unit practice packs)
   // while keeping all unit_practice IDs in EXAMS so existing student drafts still resume cleanly.
@@ -1842,18 +1848,45 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         <option value="all">
                           Tất cả chủ đề / tuần ({scopedLessonsTotalInModal} bài)
                         </option>
-                        {topicDropdownOptions.map(({ topic, count }) => {
-                          const semPrefix =
-                            selectedSemester === 'all' && subjectHasMultipleSemesters
-                              ? `[${(topic.semester ?? 'hk1') === 'hk1' ? 'HK1' : 'HK2'}] `
-                              : '';
-                          return (
-                            <option key={topic.id} value={topic.id}>
-                              {semPrefix}
-                              {topic.title} ({count} bài)
-                            </option>
+                        {(() => {
+                          const renderOpt = (topic: TopicMeta, count: number) => {
+                            const semPrefix =
+                              selectedSemester === 'all' && subjectHasMultipleSemesters
+                                ? `[${(topic.semester ?? 'hk1') === 'hk1' ? 'HK1' : 'HK2'}] `
+                                : '';
+                            return (
+                              <option key={topic.id} value={topic.id}>
+                                {semPrefix}
+                                {topic.title} ({count} bài)
+                              </option>
+                            );
+                          };
+                          if (isVietnameseSubject) {
+                            const specialistOpts = topicDropdownOptions.filter(
+                              (item) => item.topic.topicCategory === 'skill',
+                            );
+                            const regularOpts = topicDropdownOptions.filter(
+                              (item) => item.topic.topicCategory !== 'skill',
+                            );
+                            if (specialistOpts.length > 0 && regularOpts.length > 0) {
+                              return (
+                                <>
+                                  <optgroup label="Chuyên đề chuyên sâu">
+                                    {specialistOpts.map(({ topic, count }) =>
+                                      renderOpt(topic, count),
+                                    )}
+                                  </optgroup>
+                                  <optgroup label="Luyện tập theo Tuần SGK / Học kì">
+                                    {regularOpts.map(({ topic, count }) => renderOpt(topic, count))}
+                                  </optgroup>
+                                </>
+                              );
+                            }
+                          }
+                          return topicDropdownOptions.map(({ topic, count }) =>
+                            renderOpt(topic, count),
                           );
-                        })}
+                        })()}
                       </select>
                       <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
@@ -2382,6 +2415,76 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       );
                     }
 
+                    if (isVietnameseSubject) {
+                      const specialistTopics = filteredTopics.filter(
+                        (t) => t.topicCategory === 'skill',
+                      );
+                      const regularTopics = filteredTopics.filter(
+                        (t) => t.topicCategory !== 'skill',
+                      );
+                      if (specialistTopics.length > 0 && regularTopics.length > 0) {
+                        const hk1Regular = regularTopics.filter(
+                          (t) => (t.semester ?? 'hk1') === 'hk1',
+                        );
+                        const hk2Regular = regularTopics.filter((t) => t.semester === 'hk2');
+                        return (
+                          <div className="space-y-5">
+                            <div className="space-y-2.5">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                  Chuyên đề chuyên sâu Tiếng Việt 4
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {specialistTopics.length} chuyên đề
+                                </span>
+                              </div>
+                              {specialistTopics.map((topic, idx) => renderTopicRow(topic, idx))}
+                            </div>
+                            {selectedSemester === 'all' &&
+                            hk1Regular.length > 0 &&
+                            hk2Regular.length > 0 ? (
+                              <>
+                                <div className="space-y-2.5">
+                                  <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                    <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                      Học kì 2 · Luyện tập theo Tuần SGK
+                                    </h3>
+                                    <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                      {hk2Regular.length} tuần
+                                    </span>
+                                  </div>
+                                  {hk2Regular.map((topic, idx) => renderTopicRow(topic, idx))}
+                                </div>
+                                <div className="space-y-2.5">
+                                  <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                    <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                      Học kì 1
+                                    </h3>
+                                    <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                      {hk1Regular.length} chuyên đề
+                                    </span>
+                                  </div>
+                                  {hk1Regular.map((topic, idx) => renderTopicRow(topic, idx))}
+                                </div>
+                              </>
+                            ) : (
+                              <div className="space-y-2.5">
+                                <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                  <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                    Luyện tập theo Tuần SGK
+                                  </h3>
+                                  <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                    {regularTopics.length} tuần
+                                  </span>
+                                </div>
+                                {regularTopics.map((topic, idx) => renderTopicRow(topic, idx))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+                    }
+
                     if (selectedSemester === 'all' && subjectHasMultipleSemesters) {
                       const hk1Topics = filteredTopics.filter(
                         (t) => (t.semester ?? 'hk1') === 'hk1',
@@ -2622,228 +2725,374 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     })}
                   </div>
                 ) : (
-                  <div className="space-y-5">
-                    {filteredLessonGroups.map(({ topic, lessons }) => (
-                      <div key={topic.id} className="space-y-2">
-                        {(selectedTopicFilter === 'all' || isEnglishSubject) && (
-                          <div className="px-1 pt-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
-                            <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                              {selectedSemester === 'all' &&
-                                subjectHasMultipleSemesters &&
-                                topic.semester && (
-                                  <span className="text-sky-700 mr-1.5">
-                                    {topic.semester === 'hk1' ? 'HK1' : 'HK2'} ·
-                                  </span>
-                                )}
-                              {topic.title}
-                            </h3>
-                            <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                              {lessons.length} bài
+                  (() => {
+                    const renderStandardLessonRow = (lesson: LessonMeta, lessonIdx: number) => {
+                      const qs = getQuestionsByLesson(lesson.id);
+                      const hasQuestions = qs.length > 0;
+                      const totalPoints =
+                        Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
+                      const draft = findDraftForTarget('lesson', lesson.id);
+                      const best = findBestCompleted('lesson', lesson.id);
+                      const linkedSim = simulationByLinkedLessonId.get(lesson.id);
+                      const linkedLearningRes = learningResourceByLinkedLessonId.get(lesson.id);
+                      const lessonMinutes =
+                        adminDurationOverride ?? Math.max(5, lesson.estimatedMinutes);
+
+                      return (
+                        <div
+                          key={lesson.id}
+                          role="button"
+                          tabIndex={hasQuestions ? 0 : -1}
+                          aria-disabled={!hasQuestions}
+                          onClick={() => {
+                            if (!hasQuestions) return;
+                            launchItem({
+                              mode: 'lesson',
+                              durationMinutes: lessonMinutes,
+                              targetId: lesson.id,
+                              targetTitle: lesson.title,
+                              questionIds: qs.map((q) => q.id),
+                              draft,
+                              best,
+                            });
+                          }}
+                          onKeyDown={(e) => {
+                            if (!hasQuestions) return;
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              launchItem({
+                                mode: 'lesson',
+                                durationMinutes: lessonMinutes,
+                                targetId: lesson.id,
+                                targetTitle: lesson.title,
+                                questionIds: qs.map((q) => q.id),
+                                draft,
+                                best,
+                              });
+                            }
+                          }}
+                          className={`group w-full rounded-2xl bg-white border border-slate-200 px-4 sm:px-5 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                            hasQuestions
+                              ? 'hover:border-sky-400 hover:bg-sky-50/50 cursor-pointer'
+                              : linkedSim || linkedLearningRes
+                                ? 'border-indigo-200/80'
+                                : 'opacity-65 cursor-not-allowed'
+                          }`}
+                        >
+                          <div
+                            className={`flex items-center gap-3.5 min-w-0 ${
+                              !hasQuestions && (linkedSim || linkedLearningRes) ? 'opacity-75' : ''
+                            }`}
+                          >
+                            <span className="font-mono text-sm font-bold text-slate-500 w-7 shrink-0 tabular-nums">
+                              {String(lessonIdx + 1).padStart(2, '0')}
                             </span>
-                          </div>
-                        )}
-
-                        {lessons.map((lesson, lessonIdx) => {
-                          const qs = getQuestionsByLesson(lesson.id);
-                          const hasQuestions = qs.length > 0;
-                          const totalPoints =
-                            Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
-                          const draft = findDraftForTarget('lesson', lesson.id);
-                          const best = findBestCompleted('lesson', lesson.id);
-                          const linkedSim = simulationByLinkedLessonId.get(lesson.id);
-                          const linkedLearningRes = learningResourceByLinkedLessonId.get(lesson.id);
-                          const lessonMinutes =
-                            adminDurationOverride ?? Math.max(5, lesson.estimatedMinutes);
-
-                          return (
-                            <div
-                              key={lesson.id}
-                              role="button"
-                              tabIndex={hasQuestions ? 0 : -1}
-                              aria-disabled={!hasQuestions}
-                              onClick={() => {
-                                if (!hasQuestions) return;
-                                launchItem({
-                                  mode: 'lesson',
-                                  durationMinutes: lessonMinutes,
-                                  targetId: lesson.id,
-                                  targetTitle: lesson.title,
-                                  questionIds: qs.map((q) => q.id),
-                                  draft,
-                                  best,
-                                });
-                              }}
-                              onKeyDown={(e) => {
-                                if (!hasQuestions) return;
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  launchItem({
-                                    mode: 'lesson',
-                                    durationMinutes: lessonMinutes,
-                                    targetId: lesson.id,
-                                    targetTitle: lesson.title,
-                                    questionIds: qs.map((q) => q.id),
-                                    draft,
-                                    best,
-                                  });
-                                }
-                              }}
-                              className={`group w-full rounded-2xl bg-white border border-slate-200 px-4 sm:px-5 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                                hasQuestions
-                                  ? 'hover:border-sky-400 hover:bg-sky-50/50 cursor-pointer'
-                                  : linkedSim || linkedLearningRes
-                                    ? 'border-indigo-200/80'
-                                    : 'opacity-65 cursor-not-allowed'
-                              }`}
-                            >
-                              <div
-                                className={`flex items-center gap-3.5 min-w-0 ${
-                                  !hasQuestions && (linkedSim || linkedLearningRes)
-                                    ? 'opacity-75'
-                                    : ''
-                                }`}
-                              >
-                                <span className="font-mono text-sm font-bold text-slate-500 w-7 shrink-0 tabular-nums">
-                                  {String(lessonIdx + 1).padStart(2, '0')}
-                                </span>
-                                <div className="min-w-0">
-                                  <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
-                                    {lesson.title}
-                                  </p>
-                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-600 mt-0.5 tabular-nums">
-                                    {isEnglishSubject && lesson.semester && (
-                                      <>
-                                        <span className="font-extrabold text-indigo-700">
-                                          {lesson.semester === 'hk1' ? 'HK1' : 'HK2'}
-                                        </span>
-                                        <span aria-hidden="true">·</span>
-                                      </>
-                                    )}
-                                    <span>{qs.length} câu hỏi</span>
-                                    {hasQuestions && (
-                                      <>
-                                        <span aria-hidden="true">·</span>
-                                        <span>{totalPoints} điểm</span>
-                                      </>
-                                    )}
-                                    {hasQuestions && isMockMode && (
-                                      <>
-                                        <span aria-hidden="true">·</span>
-                                        <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
-                                          <Clock className="w-3.5 h-3.5" />
-                                          {lessonMinutes} phút
-                                        </span>
-                                      </>
-                                    )}
-                                    {draft && renderDraftMeta(draft)}
-                                    {!draft && best && renderBestMeta(best)}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-2 shrink-0 ml-auto">
-                                {linkedLearningRes && (
-                                  <button
-                                    type="button"
-                                    title={`Mở ${linkedLearningRes.title}`}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      audioManager.play('portal');
-                                      setPickerMode(null);
-                                      setLearningOpenedFromLibrary(false);
-                                      setActiveLearningResource(linkedLearningRes);
-                                    }}
-                                    className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
-                                      linkedLearningRes.category === 'crossword'
-                                        ? 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900'
-                                        : linkedLearningRes.category === 'video_lesson'
-                                          ? 'border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-900'
-                                          : linkedLearningRes.category === 'heyzine_comic'
-                                            ? 'border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-900'
-                                            : 'border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900'
-                                    }`}
-                                  >
-                                    {linkedLearningRes.category === 'crossword' ? (
-                                      <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
-                                    ) : linkedLearningRes.category === 'video_lesson' ? (
-                                      <Video className="w-3.5 h-3.5 shrink-0" />
-                                    ) : (
-                                      <BookMarked className="w-3.5 h-3.5 shrink-0" />
-                                    )}
-                                    <span>
-                                      {linkedLearningRes.category === 'crossword'
-                                        ? 'Chơi Ô chữ'
-                                        : linkedLearningRes.category === 'video_lesson'
-                                          ? 'Xem Video bài giảng'
-                                          : linkedLearningRes.category === 'heyzine_comic'
-                                            ? 'Truyện tranh kiến thức'
-                                            : 'Bài học lý thuyết'}
-                                    </span>
-                                  </button>
-                                )}
-                                {linkedSim && (
-                                  <button
-                                    type="button"
-                                    title={`Mở bài mô phỏng trực quan: ${linkedSim.title}`}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      audioManager.play('portal');
-                                      setPickerMode(null);
-                                      setSimOpenedFromLibrary(false);
-                                      setActiveSimulation(linkedSim);
-                                    }}
-                                    className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors"
-                                  >
-                                    <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-                                    <span>Xem mô phỏng</span>
-                                  </button>
-                                )}
-                                {hasQuestions ? (
+                            <div className="min-w-0">
+                              <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
+                                {lesson.title}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-600 mt-0.5 tabular-nums">
+                                {isEnglishSubject && lesson.semester && (
                                   <>
-                                    {draft && (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          launchItem({
-                                            mode: 'lesson',
-                                            durationMinutes: lessonMinutes,
-                                            targetId: lesson.id,
-                                            targetTitle: lesson.title,
-                                            questionIds: qs.map((q) => q.id),
-                                            draft,
-                                            best,
-                                            forceFresh: true,
-                                          });
-                                        }}
-                                        className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
-                                      >
-                                        Làm mới
-                                      </button>
-                                    )}
-                                    <span
-                                      className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
-                                        draft || isMockMode ? 'text-amber-700' : 'text-sky-700'
-                                      }`}
-                                    >
-                                      <span className="hidden sm:inline">
-                                        {draft ? 'Tiếp tục' : isMockMode ? 'Thi thử' : 'Làm bài'}
-                                      </span>
-                                      <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+                                    <span className="font-extrabold text-indigo-700">
+                                      {lesson.semester === 'hk1' ? 'HK1' : 'HK2'}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                <span>{qs.length} câu hỏi</span>
+                                {hasQuestions && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{totalPoints} điểm</span>
+                                  </>
+                                )}
+                                {hasQuestions && isMockMode && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
+                                      <Clock className="w-3.5 h-3.5" />
+                                      {lessonMinutes} phút
                                     </span>
                                   </>
-                                ) : (
-                                  <span className="text-xs font-bold text-slate-400 whitespace-nowrap">
-                                    Chưa có câu hỏi
-                                  </span>
                                 )}
+                                {draft && renderDraftMeta(draft)}
+                                {!draft && best && renderBestMeta(best)}
                               </div>
                             </div>
-                          );
-                        })}
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0 ml-auto">
+                            {linkedLearningRes && (
+                              <button
+                                type="button"
+                                title={`Mở ${linkedLearningRes.title}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  audioManager.play('portal');
+                                  setPickerMode(null);
+                                  setLearningOpenedFromLibrary(false);
+                                  setActiveLearningResource(linkedLearningRes);
+                                }}
+                                className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                                  linkedLearningRes.category === 'crossword'
+                                    ? 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900'
+                                    : linkedLearningRes.category === 'video_lesson'
+                                      ? 'border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-900'
+                                      : linkedLearningRes.category === 'heyzine_comic'
+                                        ? 'border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-900'
+                                        : 'border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900'
+                                }`}
+                              >
+                                {linkedLearningRes.category === 'crossword' ? (
+                                  <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
+                                ) : linkedLearningRes.category === 'video_lesson' ? (
+                                  <Video className="w-3.5 h-3.5 shrink-0" />
+                                ) : (
+                                  <BookMarked className="w-3.5 h-3.5 shrink-0" />
+                                )}
+                                <span>
+                                  {linkedLearningRes.category === 'crossword'
+                                    ? 'Chơi Ô chữ'
+                                    : linkedLearningRes.category === 'video_lesson'
+                                      ? 'Xem Video bài giảng'
+                                      : linkedLearningRes.category === 'heyzine_comic'
+                                        ? 'Truyện tranh kiến thức'
+                                        : 'Bài học lý thuyết'}
+                                </span>
+                              </button>
+                            )}
+                            {linkedSim && (
+                              <button
+                                type="button"
+                                title={`Mở bài mô phỏng trực quan: ${linkedSim.title}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  audioManager.play('portal');
+                                  setPickerMode(null);
+                                  setSimOpenedFromLibrary(false);
+                                  setActiveSimulation(linkedSim);
+                                }}
+                                className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors"
+                              >
+                                <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+                                <span>Xem mô phỏng</span>
+                              </button>
+                            )}
+                            {hasQuestions ? (
+                              <>
+                                {draft && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      launchItem({
+                                        mode: 'lesson',
+                                        durationMinutes: lessonMinutes,
+                                        targetId: lesson.id,
+                                        targetTitle: lesson.title,
+                                        questionIds: qs.map((q) => q.id),
+                                        draft,
+                                        best,
+                                        forceFresh: true,
+                                      });
+                                    }}
+                                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                                  >
+                                    Làm mới
+                                  </button>
+                                )}
+                                <span
+                                  className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
+                                    draft || isMockMode ? 'text-amber-700' : 'text-sky-700'
+                                  }`}
+                                >
+                                  <span className="hidden sm:inline">
+                                    {draft ? 'Tiếp tục' : isMockMode ? 'Thi thử' : 'Làm bài'}
+                                  </span>
+                                  <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-xs font-bold text-slate-400 whitespace-nowrap">
+                                Chưa có câu hỏi
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    };
+
+                    const specialistLessonGroups = isVietnameseSubject
+                      ? filteredLessonGroups.filter((g) => g.topic.topicCategory === 'skill')
+                      : [];
+                    const regularLessonGroups = isVietnameseSubject
+                      ? filteredLessonGroups.filter((g) => g.topic.topicCategory !== 'skill')
+                      : filteredLessonGroups;
+                    const showCompactSpecialistDeck =
+                      isVietnameseSubject &&
+                      selectedTopicFilter === 'all' &&
+                      specialistLessonGroups.length > 0 &&
+                      regularLessonGroups.length > 0;
+
+                    if (showCompactSpecialistDeck) {
+                      const specialistLessonTotal = specialistLessonGroups.reduce(
+                        (sum, g) => sum + g.lessons.length,
+                        0,
+                      );
+                      return (
+                        <div className="space-y-5">
+                          <div className="space-y-2">
+                            <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                              <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                Chuyên đề chuyên sâu Tiếng Việt 4
+                              </h3>
+                              <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                {specialistLessonGroups.length} chuyên đề · {specialistLessonTotal}{' '}
+                                phiếu
+                              </span>
+                            </div>
+
+                            {specialistLessonGroups.map(({ topic, lessons }) => {
+                              const isExpanded =
+                                Boolean(normalizedQuery) ||
+                                expandedSpecialistTopicIds[topic.id] === true;
+                              const topicQuestionCount = lessons.reduce(
+                                (sum, l) => sum + getQuestionsByLesson(l.id).length,
+                                0,
+                              );
+                              const completedInTopic = lessons.filter((l) =>
+                                Boolean(findBestCompleted('lesson', l.id)),
+                              ).length;
+                              const hasDraftInTopic = lessons.some((l) =>
+                                Boolean(findDraftForTarget('lesson', l.id)),
+                              );
+
+                              return (
+                                <div
+                                  key={topic.id}
+                                  className="rounded-2xl bg-white border border-slate-200 overflow-hidden transition-colors"
+                                >
+                                  <button
+                                    type="button"
+                                    aria-expanded={isExpanded}
+                                    onClick={() => {
+                                      audioManager.play('click');
+                                      setExpandedSpecialistTopicIds((prev) => ({
+                                        ...prev,
+                                        [topic.id]: !isExpanded,
+                                      }));
+                                    }}
+                                    className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-sky-50/40 transition-colors cursor-pointer"
+                                  >
+                                    <div className="min-w-0 space-y-0.5">
+                                      <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug">
+                                        {topic.title}
+                                      </p>
+                                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-medium text-slate-600 tabular-nums">
+                                        <span>{lessons.length} phiếu</span>
+                                        <span aria-hidden="true">·</span>
+                                        <span>{topicQuestionCount} câu hỏi</span>
+                                        {completedInTopic > 0 && (
+                                          <>
+                                            <span aria-hidden="true">·</span>
+                                            <span className="text-emerald-700 font-bold">
+                                              Đã xong {completedInTopic}/{lessons.length}
+                                            </span>
+                                          </>
+                                        )}
+                                        {hasDraftInTopic && (
+                                          <>
+                                            <span aria-hidden="true">·</span>
+                                            <span className="text-amber-700 font-bold">
+                                              Đang làm dở
+                                            </span>
+                                          </>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 shrink-0 whitespace-nowrap">
+                                      <span className="hidden sm:inline">
+                                        {isExpanded ? 'Thu gọn' : 'Xem phiếu'}
+                                      </span>
+                                      <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 text-slate-700">
+                                        {isExpanded ? (
+                                          <ChevronDown className="w-4 h-4" />
+                                        ) : (
+                                          <ChevronRight className="w-4 h-4" />
+                                        )}
+                                      </span>
+                                    </span>
+                                  </button>
+
+                                  {isExpanded && (
+                                    <div className="px-3 sm:px-4 pb-3.5 pt-2 border-t border-slate-100 bg-slate-50/70 space-y-2">
+                                      {lessons.map((lesson, lessonIdx) =>
+                                        renderStandardLessonRow(lesson, lessonIdx),
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {regularLessonGroups.map(({ topic, lessons }) => (
+                            <div key={topic.id} className="space-y-2">
+                              <div className="px-1 pt-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                  {selectedSemester === 'all' &&
+                                    subjectHasMultipleSemesters &&
+                                    topic.semester && (
+                                      <span className="text-sky-700 mr-1.5">
+                                        {topic.semester === 'hk1' ? 'HK1' : 'HK2'} ·
+                                      </span>
+                                    )}
+                                  {topic.title}
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {lessons.length} bài
+                                </span>
+                              </div>
+                              {lessons.map((lesson, lessonIdx) =>
+                                renderStandardLessonRow(lesson, lessonIdx),
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="space-y-5">
+                        {filteredLessonGroups.map(({ topic, lessons }) => (
+                          <div key={topic.id} className="space-y-2">
+                            {(selectedTopicFilter === 'all' || isEnglishSubject) && (
+                              <div className="px-1 pt-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                  {selectedSemester === 'all' &&
+                                    subjectHasMultipleSemesters &&
+                                    topic.semester && (
+                                      <span className="text-sky-700 mr-1.5">
+                                        {topic.semester === 'hk1' ? 'HK1' : 'HK2'} ·
+                                      </span>
+                                    )}
+                                  {topic.title}
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {lessons.length} bài
+                                </span>
+                              </div>
+                            )}
+
+                            {lessons.map((lesson, lessonIdx) =>
+                              renderStandardLessonRow(lesson, lessonIdx),
+                            )}
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    );
+                  })()
                 ))}
             </div>
           </div>

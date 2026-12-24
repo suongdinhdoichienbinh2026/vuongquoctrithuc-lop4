@@ -20,6 +20,10 @@ import {
   TIENG_VIET_TUAN_LESSONS,
   TIENG_VIET_TUAN_TOPICS,
 } from './questionBank/tiengVietTuanCurriculum';
+import {
+  TIENG_VIET_CHUYEN_DE_LESSONS,
+  TIENG_VIET_CHUYEN_DE_TOPICS,
+} from './questionBank/tiengVietChuyenDeCurriculum';
 import { KHOA_HOC_HK2_BANK_EXAMS } from './questionBank/khoaHocHk2BankExams';
 
 const HK2_TOPIC_IDS = new Set<string>([
@@ -46,9 +50,9 @@ const HK2_TOPIC_IDS = new Set<string>([
   'tv_hk2_tuan33',
   'tv_hk2_tuan34',
   'tv_hk2_tuan35',
-  'tv_hk2_cd4',
-  'tv_hk2_cd5',
-  'tv_hk2_cd6',
+  'tv_hk2_cd_ngon_tu',
+  'tv_hk2_cd_doc_hieu',
+  'tv_hk2_cd_ltvc',
   'kh_sgk_cd4',
   'kh_sgk_cd5',
   'kh_sgk_cd6',
@@ -94,6 +98,7 @@ const RAW_TOPICS: TopicMeta[] = [
   ...IMPORTED_TOPICS,
   ...TOAN_HK2_SGK_TOPICS,
   ...TIENG_VIET_TUAN_TOPICS,
+  ...TIENG_VIET_CHUYEN_DE_TOPICS,
   ...GRADE4_HK2_TOPICS,
   ...TIENG_VIET_HK2_INTENSIVE_TOPICS,
 ];
@@ -116,6 +121,7 @@ export const LESSONS: LessonMeta[] = [
   ...TOAN_HK2_SGK_LESSONS,
   ...GRADE4_HK2_LESSONS,
   ...TIENG_VIET_TUAN_LESSONS,
+  ...TIENG_VIET_CHUYEN_DE_LESSONS,
   ...TIENG_VIET_HK2_INTENSIVE_LESSONS,
 ].map((lesson) => ({
   ...lesson,

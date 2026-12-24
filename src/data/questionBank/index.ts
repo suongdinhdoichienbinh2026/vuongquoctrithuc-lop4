@@ -39,6 +39,9 @@ import { TIENG_VIET_TUAN32_PHIEU_QUESTIONS } from './tiengVietTuan32Phieu';
 import { TIENG_VIET_TUAN33_PHIEU_QUESTIONS } from './tiengVietTuan33Phieu';
 import { TIENG_VIET_TUAN34_PHIEU_QUESTIONS } from './tiengVietTuan34Phieu';
 import { TIENG_VIET_TUAN35_PHIEU_QUESTIONS } from './tiengVietTuan35Phieu';
+import { TIENG_VIET_CD_NGON_TU_QUESTIONS } from './tiengVietCdChinhPhucNgonTu';
+import { TIENG_VIET_CD_DOC_HIEU_QUESTIONS } from './tiengVietCdDocHieuCamNhan';
+import { TIENG_VIET_CD_LTVC_QUESTIONS } from './tiengVietCdLuyenTuVaCau';
 import { KHOA_HOC_PHIEU_CD1_QUESTIONS } from './khoaHocPhieuCd1';
 import { KHOA_HOC_PHIEU_CD2_QUESTIONS } from './khoaHocPhieuCd2';
 import { KHOA_HOC_PHIEU_CD34_QUESTIONS } from './khoaHocPhieuCd34';
@@ -95,6 +98,9 @@ export const ALL_QUESTIONS: Question[] = [
   ...TIENG_VIET_TUAN33_PHIEU_QUESTIONS,
   ...TIENG_VIET_TUAN34_PHIEU_QUESTIONS,
   ...TIENG_VIET_TUAN35_PHIEU_QUESTIONS,
+  ...TIENG_VIET_CD_NGON_TU_QUESTIONS,
+  ...TIENG_VIET_CD_DOC_HIEU_QUESTIONS,
+  ...TIENG_VIET_CD_LTVC_QUESTIONS,
   ...TIENG_VIET_HK2_INTENSIVE_QUESTIONS,
 ];
 

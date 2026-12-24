@@ -1,63 +1,8 @@
 import { ExamMeta, LessonMeta, Question, TopicMeta } from '../../types/curriculum';
 
-export const TIENG_VIET_HK2_INTENSIVE_TOPICS: TopicMeta[] = [
-  {
-    id: 'tv_hk2_cd6',
-    subjectId: 'tieng_viet',
-    order: 38,
-    semester: 'hk2',
-    title: 'Chuyên đề 6: Luyện từ và câu mở rộng & Tổng ôn cuối Học kì II',
-    description:
-      'Làm chủ cấu tạo câu (Chủ ngữ – Vị ngữ – Trạng ngữ), dấu ngoặc kép, dấu ngoặc đơn, dấu gạch ngang, biện pháp nhân hóa – so sánh và đọc hiểu văn bản tổng hợp.',
-  },
-];
+export const TIENG_VIET_HK2_INTENSIVE_TOPICS: TopicMeta[] = [];
 
-export const TIENG_VIET_HK2_INTENSIVE_LESSONS: LessonMeta[] = [
-  {
-    id: 'tv_hk2_b9',
-    subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    order: 9,
-    semester: 'hk2',
-    title: 'Bài 9. Đọc hiểu văn bản truyện & thông tin (Sống để yêu thương – Uống nước nhớ nguồn)',
-    summary:
-      'Luyện đọc hiểu ngữ liệu mới giàu tính nhân văn, xác định chi tiết chính, ý nghĩa câu chuyện và cảm xúc của tác giả.',
-    estimatedMinutes: 18,
-  },
-  {
-    id: 'tv_hk2_b10',
-    subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    order: 10,
-    semester: 'hk2',
-    title: 'Bài 10. Các loại Trạng ngữ (Thời gian, Nơi chốn, Nguyên nhân, Mục đích, Phương tiện)',
-    summary:
-      'Nhận diện chính xác 5 loại trạng ngữ thường gặp, đặt câu hỏi tìm trạng ngữ và viết câu có trạng ngữ sinh động.',
-    estimatedMinutes: 18,
-  },
-  {
-    id: 'tv_hk2_b11',
-    subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd6',
-    order: 11,
-    semester: 'hk2',
-    title: 'Bài 11. Chủ ngữ – Vị ngữ, Dấu ngoặc kép, Dấu ngoặc đơn & Dấu gạch ngang',
-    summary:
-      'Phân tích thành phần chính của câu, sử dụng đúng công dụng các dấu câu nâng cao và mở rộng vốn từ Học kì II.',
-    estimatedMinutes: 20,
-  },
-  {
-    id: 'tv_hk2_b12',
-    subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd5',
-    order: 12,
-    semester: 'hk2',
-    title: 'Bài 12. Luyện viết HK2: Tả cây cối, Tả con vật & Viết thư thăm hỏi',
-    summary:
-      'Thực hành viết đoạn văn, bài văn ngắn miêu tả cây cối, con vật và viết thư thăm hỏi người thân trọn vẹn cảm xúc.',
-    estimatedMinutes: 22,
-  },
-];
+export const TIENG_VIET_HK2_INTENSIVE_LESSONS: LessonMeta[] = [];
 
 export const TIENG_VIET_HK2_INTENSIVE_EXAMS: ExamMeta[] = [
   {
@@ -141,8 +86,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_01',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de03'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -167,8 +112,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_02',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de03'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -193,8 +138,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_03',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de03'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -219,8 +164,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_04',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de03'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -245,8 +190,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_05',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b10',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t2',
     examIds: ['tv_hk2_de03'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -270,8 +215,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_06',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b10',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t2',
     examIds: ['tv_hk2_de03'],
     type: 'multi_part_choice',
     difficulty: 'van_dung',
@@ -321,8 +266,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_07',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b10',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t2',
     examIds: ['tv_hk2_de03'],
     type: 'matching_pairs',
     difficulty: 'van_dung',
@@ -347,8 +292,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_08',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b10',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t2',
     examIds: ['tv_hk2_de03'],
     type: 'sentence_order',
     difficulty: 'van_dung',
@@ -368,8 +313,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_09',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd5',
-    lessonId: 'tv_hk2_b12',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t6',
     examIds: ['tv_hk2_de03'],
     type: 'essay',
     difficulty: 'van_dung',
@@ -428,8 +373,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_10',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de04'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -454,8 +399,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_11',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de04'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -480,8 +425,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_12',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de04'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -506,8 +451,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_13',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de04'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -532,8 +477,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_14',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd6',
-    lessonId: 'tv_hk2_b11',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t3',
     examIds: ['tv_hk2_de04'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -557,8 +502,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_15',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd6',
-    lessonId: 'tv_hk2_b11',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t3',
     examIds: ['tv_hk2_de04'],
     type: 'multi_part_choice',
     difficulty: 'nang_cao',
@@ -608,8 +553,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_16',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd6',
-    lessonId: 'tv_hk2_b11',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t3',
     examIds: ['tv_hk2_de04'],
     type: 'drag_drop',
     difficulty: 'van_dung',
@@ -655,8 +600,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_17',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd6',
-    lessonId: 'tv_hk2_b11',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t3',
     examIds: ['tv_hk2_de04'],
     type: 'matching_pairs',
     difficulty: 'nang_cao',
@@ -681,8 +626,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_18',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd5',
-    lessonId: 'tv_hk2_b12',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t6',
     examIds: ['tv_hk2_de04'],
     type: 'essay',
     difficulty: 'nang_cao',
@@ -741,8 +686,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_19',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de05'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -767,8 +712,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_20',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de05'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -793,8 +738,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_21',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de05'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -819,8 +764,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_22',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de05'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -845,8 +790,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_23',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd6',
-    lessonId: 'tv_hk2_b11',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t3',
     examIds: ['tv_hk2_de05'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -870,8 +815,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_24',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b10',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t2',
     examIds: ['tv_hk2_de05'],
     type: 'multi_part_choice',
     difficulty: 'van_dung',
@@ -921,8 +866,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_25',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b10',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t2',
     examIds: ['tv_hk2_de05'],
     type: 'matching_pairs',
     difficulty: 'van_dung',
@@ -947,8 +892,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_26',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd6',
-    lessonId: 'tv_hk2_b11',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t3',
     examIds: ['tv_hk2_de05'],
     type: 'sentence_order',
     difficulty: 'van_dung',
@@ -968,8 +913,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_27',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd5',
-    lessonId: 'tv_hk2_b12',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t6',
     examIds: ['tv_hk2_de05'],
     type: 'essay',
     difficulty: 'van_dung',
@@ -1028,8 +973,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_28',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de06'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -1054,8 +999,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_29',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de06'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -1080,8 +1025,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_30',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de06'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -1106,8 +1051,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_31',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b9',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de06'],
     type: 'multiple_choice',
     difficulty: 'nang_cao',
@@ -1132,8 +1077,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_32',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd6',
-    lessonId: 'tv_hk2_b11',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t3',
     examIds: ['tv_hk2_de06'],
     type: 'multiple_choice',
     difficulty: 'nang_cao',
@@ -1157,8 +1102,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_33',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd6',
-    lessonId: 'tv_hk2_b11',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t3',
     examIds: ['tv_hk2_de06'],
     type: 'multi_part_choice',
     difficulty: 'nang_cao',
@@ -1208,8 +1153,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_34',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd6',
-    lessonId: 'tv_hk2_b11',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t3',
     examIds: ['tv_hk2_de06'],
     type: 'drag_drop',
     difficulty: 'nang_cao',
@@ -1248,8 +1193,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_35',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd6',
-    lessonId: 'tv_hk2_b11',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t3',
     examIds: ['tv_hk2_de06'],
     type: 'sentence_order',
     difficulty: 'nang_cao',
@@ -1269,8 +1214,8 @@ export const TIENG_VIET_HK2_INTENSIVE_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_ext_36',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd5',
-    lessonId: 'tv_hk2_b12',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t6',
     examIds: ['tv_hk2_de06'],
     type: 'essay',
     difficulty: 'nang_cao',

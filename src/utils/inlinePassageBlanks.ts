@@ -79,9 +79,11 @@ const PURE_PUNCTUATION_REGEX = /^[\s.,!?;:'"“”‘’«»()[\]{}–—\-:/]+$
 
 const PUNCTUATION_HINTS: Record<string, string> = {
   ':': 'hai chấm',
-  '“': 'mở ngoặc',
-  '”': 'đóng ngoặc',
+  '“': 'mở ngoặc kép',
+  '”': 'đóng ngoặc kép',
   '"': 'ngoặc kép',
+  '(': 'mở ngoặc đơn',
+  ')': 'đóng ngoặc đơn',
   '?': 'chấm hỏi',
   '!': 'chấm than',
   ',': 'dấu phẩy',
@@ -91,7 +93,7 @@ const PUNCTUATION_HINTS: Record<string, string> = {
   '-': 'gạch ngang',
 };
 
-const PUNCTUATION_CANONICAL_ORDER = [':', '“', '”', '"', '?', '!', ',', '.', ';', '–', '-'];
+const PUNCTUATION_CANONICAL_ORDER = [':', '“', '”', '"', '(', ')', '?', '!', ',', '.', ';', '–', '-'];
 
 export function isPunctuationOnlyAnswer(text: string): boolean {
   const trimmed = text.trim();

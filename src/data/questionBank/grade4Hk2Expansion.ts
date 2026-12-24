@@ -8,26 +8,6 @@ const IMG_HIST_REGIONS = '/src/assets/images/hist_geo_vn_regions_1797773786370.j
 const IMG_TECH_PLANTS = '/src/assets/images/tech_plant_care_1797773788852.jpg';
 
 export const GRADE4_HK2_TOPICS: TopicMeta[] = [
-  // TIẾNG VIỆT 4 — HỌC KÌ 2 (KNTT TẬP 2)
-  {
-    id: 'tv_hk2_cd4',
-    subjectId: 'tieng_viet',
-    order: 36,
-    semester: 'hk2',
-    title: 'Chuyên đề 4: Đọc hiểu & Luyện từ và câu HK2',
-    description:
-      'Nhận diện trạng ngữ chỉ thời gian, nơi chốn, nguyên nhân, mục đích; công dụng dấu ngoặc kép, dấu ngoặc đơn và cấu tạo câu.',
-  },
-  {
-    id: 'tv_hk2_cd5',
-    subjectId: 'tieng_viet',
-    order: 37,
-    semester: 'hk2',
-    title: 'Chuyên đề 5: Luyện viết HK2 — Miêu tả cây cối, con vật & Thư thăm hỏi',
-    description:
-      'Thực hành viết đoạn mở bài gián tiếp, tả ngoại hình – hoạt động con vật, tả cây cối và viết đoạn văn nêu tình cảm.',
-  },
-
   // KHOA HỌC 4 — HỌC KÌ 2 (3 CHỦ ĐỀ KNTT CÒN THIẾU)
   {
     id: 'kh_sgk_cd4',
@@ -59,38 +39,6 @@ export const GRADE4_HK2_TOPICS: TopicMeta[] = [
 ];
 
 export const GRADE4_HK2_LESSONS: LessonMeta[] = [
-  // TIẾNG VIỆT HK2
-  {
-    id: 'tv_hk2_b6',
-    subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    order: 6,
-    semester: 'hk2',
-    title: 'Bài 6. Đọc hiểu văn bản HK2 — Sống để yêu thương & Khám phá thế giới',
-    summary: 'Đọc đoạn văn giàu hình ảnh, trả lời câu hỏi về chi tiết, nhân vật và thông điệp bài đọc.',
-    estimatedMinutes: 15,
-  },
-  {
-    id: 'tv_hk2_b7',
-    subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    order: 7,
-    semester: 'hk2',
-    title: 'Bài 7. Trạng ngữ, Chủ ngữ – Vị ngữ & Dấu ngoặc kép',
-    summary: 'Phân loại trạng ngữ, xác định thành phần chính trong câu và dùng đúng dấu ngoặc kép, dấu ngoặc đơn.',
-    estimatedMinutes: 15,
-  },
-  {
-    id: 'tv_hk2_b8',
-    subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd5',
-    order: 8,
-    semester: 'hk2',
-    title: 'Bài 8. Viết đoạn văn miêu tả cây cối & con vật em yêu thích',
-    summary: 'Luyện viết đoạn văn có câu chủ đề, biện pháp so sánh – nhân hóa và bộc lộ cảm xúc chân thành.',
-    estimatedMinutes: 20,
-  },
-
   // KHOA HỌC HK2 — CHUẨN HÓA ĐÚNG MỤC LỤC SGK KHOA HỌC 4 (KNTT)
   // Chủ đề 4: Nấm (Bài 19–22)
   {
@@ -618,8 +566,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_q01',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b6',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t5',
     examIds: ['tv_hk2_de01'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -645,8 +593,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_q02',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b7',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t2',
     examIds: ['tv_hk2_de01', 'tv_hk2_de02'],
     type: 'multiple_choice',
     difficulty: 'co_ban',
@@ -670,8 +618,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_q03',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b7',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t2',
     examIds: ['tv_hk2_de01', 'tv_hk2_de02'],
     type: 'matching_pairs',
     difficulty: 'van_dung',
@@ -695,8 +643,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_q04',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd4',
-    lessonId: 'tv_hk2_b7',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t3',
     examIds: ['tv_hk2_de02'],
     type: 'multiple_choice',
     difficulty: 'van_dung',
@@ -720,8 +668,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_q05',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd5',
-    lessonId: 'tv_hk2_b8',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t6',
     examIds: ['tv_hk2_de01'],
     type: 'essay',
     difficulty: 'van_dung',
@@ -776,8 +724,8 @@ export const GRADE4_HK2_QUESTIONS: Question[] = [
   {
     id: 'tv_hk2_q06',
     subjectId: 'tieng_viet',
-    topicId: 'tv_hk2_cd5',
-    lessonId: 'tv_hk2_b8',
+    topicId: 'tv_hk2_tuan35',
+    lessonId: 'tv_hk2_t35_t6',
     examIds: ['tv_hk2_de02'],
     type: 'essay',
     difficulty: 'nang_cao',
