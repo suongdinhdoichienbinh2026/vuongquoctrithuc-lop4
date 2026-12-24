@@ -1,4 +1,4 @@
-import { EssayQuestion, Question } from '../types/curriculum';
+import { ConvenientCalcQuestion, EssayQuestion, Question } from '../types/curriculum';
 import { EssaySubpart, extractEssaySubparts } from './essaySubparts';
 
 export interface SentenceUnitSpec {
@@ -26,7 +26,7 @@ export interface SentenceSplitSubpartSpec {
   heading?: string;
   /** Optional parenthetical instruction stripped from the end of rawText (e.g. "(Nêu rõ câu đảo ngữ...)"). */
   note?: string;
-  /** Whether this individual subpart supports marking leading Trạng ngữ (TN). */
+  /** Whether this individual subpart supports marking Trạng ngữ (TN) by clicking words. */
   supportsTrangNgu: boolean;
   units: SentenceUnitSpec[];
 }
@@ -34,7 +34,7 @@ export interface SentenceSplitSubpartSpec {
 export interface VietnameseSentenceSplitSpec {
   /** Whether the prompt specifically focuses on Vị ngữ, CN–VN, or TN + CN–VN. */
   focus: 'vi_ngu' | 'cn_vn' | 'tn_cn_vn';
-  /** Whether students can also mark an optional leading Trạng ngữ (TN) before the slash. */
+  /** Whether students can click individual words to underline Trạng ngữ (TN). */
   supportsTrangNgu: boolean;
   /** True when the question is a single sentence directly in the prompt (no a)/b) prefixes). */
   isSingleSentence: boolean;
@@ -46,10 +46,32 @@ export interface VietnameseSentenceSplitSpec {
 export interface SentenceUnitSelection {
   /** Index of the last token BEFORE `/` (so `/` goes right after `tokens[slashAfterIndex]`). Null = unsplit. */
   slashAfterIndex: number | null;
-  /** Optional index of the last token of Trạng ngữ (must be < slashAfterIndex). Null = no TN marked. */
+  /**
+   * Optional explicit sorted token indices clicked by the student as Trạng ngữ (TN).
+   * Omitted when TN is empty or a clean leading prefix `0..tnEndIndex` so canonical state stays compact.
+   */
+  tnTokenIndices?: number[];
+  /**
+   * Prefix-based TN end index when TN forms a contiguous prefix `0..k` (and `< slashAfterIndex` if split).
+   * Null when no TN is marked or when TN contains non-leading/scattered words stored in `tnTokenIndices`.
+   */
   tnEndIndex: number | null;
   /** True when the student marks this sentence as Câu đảo ngữ (Vị ngữ đứng trước Chủ ngữ). */
   isInverted: boolean;
+}
+
+export interface TrangNguSelectStepSpec {
+  stepId: string;
+  labelPrefix: string;
+  sentence: string;
+  tokens: string[];
+  displayAnswer: string;
+  acceptedAnswers: string[];
+  placeholder: string;
+}
+
+export interface VietnameseTrangNguSelectSpec {
+  steps: TrangNguSelectStepSpec[];
 }
 
 export type MultiPartEssayMode =
@@ -540,51 +562,217 @@ export function getVietnameseSentenceSplitSpec(
 }
 
 /**
- * Formats a single split sentence unit into canonical Vietnamese text that matches
- * both human reading and `gradingEngine.ts` criteria keywords.
+ * Returns the sorted, deduplicated list of token indices marked as Trạng ngữ (TN)
+ * for a sentence unit (supporting both direct word clicks `tnTokenIndices` and
+ * compact leading-prefix `tnEndIndex`).
+ */
+export function getSelectedTnTokenIndices(
+  unit: SentenceUnitSpec,
+  sel: SentenceUnitSelection,
+): number[] {
+  const maxIdx = unit.tokens.length - 1;
+  if (Array.isArray(sel.tnTokenIndices)) {
+    return Array.from(
+      new Set(
+        sel.tnTokenIndices.filter(
+          (i) => Number.isInteger(i) && i >= 0 && i <= maxIdx,
+        ),
+      ),
+    ).sort((a, b) => a - b);
+  }
+  if (sel.tnEndIndex !== null && sel.tnEndIndex >= 0) {
+    const end = Math.min(sel.tnEndIndex, maxIdx);
+    const out: number[] = [];
+    for (let i = 0; i <= end; i += 1) {
+      out.push(i);
+    }
+    return out;
+  }
+  return [];
+}
+
+/**
+ * Normalizes a SentenceUnitSelection so clean contiguous leading TN prefixes
+ * stay stored in compact `tnEndIndex` form while non-leading/scattered selections
+ * stay stored in `tnTokenIndices`.
+ */
+export function normalizeUnitSelection(
+  unit: SentenceUnitSpec,
+  sel: SentenceUnitSelection,
+): SentenceUnitSelection {
+  const validSlash =
+    sel.slashAfterIndex !== null &&
+    sel.slashAfterIndex >= 0 &&
+    sel.slashAfterIndex < unit.tokens.length - 1
+      ? sel.slashAfterIndex
+      : null;
+
+  const indices = getSelectedTnTokenIndices(unit, sel);
+  if (indices.length === 0) {
+    return {
+      slashAfterIndex: validSlash,
+      tnEndIndex: null,
+      isInverted: validSlash !== null ? sel.isInverted : false,
+    };
+  }
+
+  const isContiguousPrefix = indices.every((val, idx) => val === idx);
+  const lastIdx = indices[indices.length - 1];
+  const fitsBeforeSlash = validSlash === null || lastIdx < validSlash;
+
+  if (isContiguousPrefix && fitsBeforeSlash) {
+    return {
+      slashAfterIndex: validSlash,
+      tnEndIndex: lastIdx,
+      isInverted: validSlash !== null ? sel.isInverted : false,
+    };
+  }
+
+  return {
+    slashAfterIndex: validSlash,
+    tnEndIndex: null,
+    tnTokenIndices: indices,
+    isInverted: validSlash !== null ? sel.isInverted : false,
+  };
+}
+
+/**
+ * Toggles a single word token as Trạng ngữ (TN) when the student clicks that word.
+ */
+export function toggleTnTokenIndex(
+  unit: SentenceUnitSpec,
+  prev: SentenceUnitSelection,
+  tokIdx: number,
+): SentenceUnitSelection {
+  if (tokIdx < 0 || tokIdx >= unit.tokens.length) return prev;
+  const current = new Set(getSelectedTnTokenIndices(unit, prev));
+  if (current.has(tokIdx)) {
+    current.delete(tokIdx);
+  } else {
+    current.add(tokIdx);
+  }
+  const nextIndices = Array.from(current).sort((a, b) => a - b);
+  return normalizeUnitSelection(unit, {
+    ...prev,
+    tnTokenIndices: nextIndices,
+    tnEndIndex: null,
+  });
+}
+
+function getContiguousRuns(indices: number[]): Array<{ start: number; end: number }> {
+  if (indices.length === 0) return [];
+  const runs: Array<{ start: number; end: number }> = [];
+  let start = indices[0];
+  let end = indices[0];
+  for (let i = 1; i < indices.length; i += 1) {
+    if (indices[i] === end + 1) {
+      end = indices[i];
+    } else {
+      runs.push({ start, end });
+      start = indices[i];
+      end = indices[i];
+    }
+  }
+  runs.push({ start, end });
+  return runs;
+}
+
+function stripEdgePunctuation(phrase: string): string {
+  return phrase
+    .replace(/^[“”"'.,;:!?()\s]+/, '')
+    .replace(/[,.;:!?]+$/, '')
+    .trim();
+}
+
+/**
+ * Extracts clean human-readable Trạng ngữ phrase(s) from the words clicked by the student.
+ */
+export function extractTnPhrases(
+  unit: SentenceUnitSpec,
+  sel: SentenceUnitSelection,
+): string[] {
+  const indices = getSelectedTnTokenIndices(unit, sel);
+  if (indices.length === 0) return [];
+  return getContiguousRuns(indices)
+    .map(({ start, end }) =>
+      stripEdgePunctuation(unit.tokens.slice(start, end + 1).join(' ')),
+    )
+    .filter(Boolean);
+}
+
+/**
+ * Formats a single split/underlined sentence unit into canonical Vietnamese text
+ * that matches both human reading and `gradingEngine.ts` criteria keywords.
  */
 export function formatSplitSentenceUnit(
   unit: SentenceUnitSpec,
   sel: SentenceUnitSelection,
 ): string {
-  if (
-    sel.slashAfterIndex === null ||
-    sel.slashAfterIndex < 0 ||
-    sel.slashAfterIndex >= unit.tokens.length - 1
-  ) {
+  const normalized = normalizeUnitSelection(unit, sel);
+  const slashIdx = normalized.slashAfterIndex;
+  const tnIndices = getSelectedTnTokenIndices(unit, normalized);
+
+  if (slashIdx === null && tnIndices.length === 0) {
     return '';
   }
 
-  const validTnEnd =
-    sel.tnEndIndex !== null &&
-    sel.tnEndIndex >= 0 &&
-    sel.tnEndIndex < sel.slashAfterIndex
-      ? sel.tnEndIndex
-      : null;
-
-  const parts: string[] = [];
-
-  if (validTnEnd !== null) {
-    const tnTokens = unit.tokens.slice(0, validTnEnd + 1);
-    const lastTn = tnTokens[tnTokens.length - 1];
-    const hasTrailingComma = /,$/.test(lastTn);
-    const tnPhrase = hasTrailingComma
-      ? [...tnTokens.slice(0, -1), lastTn.slice(0, -1)].join(' ')
-      : tnTokens.join(' ');
-    parts.push(`${tnPhrase} (TN)${hasTrailingComma ? ',' : ''}`);
+  // Split any TN run that crosses slashIdx so markers stay balanced on each side of `/`
+  const rawRuns = getContiguousRuns(tnIndices);
+  const runs: Array<{ start: number; end: number }> = [];
+  for (const run of rawRuns) {
+    if (slashIdx !== null && run.start <= slashIdx && run.end > slashIdx) {
+      runs.push({ start: run.start, end: slashIdx });
+      runs.push({ start: slashIdx + 1, end: run.end });
+    } else {
+      runs.push(run);
+    }
   }
 
-  const leftStart = validTnEnd !== null ? validTnEnd + 1 : 0;
-  const leftText = unit.tokens.slice(leftStart, sel.slashAfterIndex + 1).join(' ');
-  const rightText = unit.tokens.slice(sel.slashAfterIndex + 1).join(' ');
-
-  if (sel.isInverted) {
-    parts.push(`${leftText} (VN) / ${rightText} (CN) — Câu đảo ngữ: Vị ngữ đứng trước Chủ ngữ`);
-  } else {
-    parts.push(`${leftText} / ${rightText}`);
+  const runByStart = new Map<number, { start: number; end: number }>();
+  for (const run of runs) {
+    runByStart.set(run.start, run);
   }
 
-  return parts.join(' ').trim();
+  const renderRange = (rangeStart: number, rangeEnd: number): string => {
+    const out: string[] = [];
+    let i = rangeStart;
+    while (i <= rangeEnd) {
+      const run = runByStart.get(i);
+      if (run && run.end <= rangeEnd) {
+        const isCanonicalLeading =
+          run.start === 0 && (slashIdx === null || run.end < slashIdx);
+        const sliceTokens = unit.tokens.slice(run.start, run.end + 1);
+        const lastTok = sliceTokens[sliceTokens.length - 1];
+        const punctMatch = lastTok.match(/([,.;:!?]+)$/);
+        const trailingPunct = punctMatch ? punctMatch[1] : '';
+        const phraseBody = trailingPunct
+          ? [...sliceTokens.slice(0, -1), lastTok.slice(0, -trailingPunct.length)].join(' ')
+          : sliceTokens.join(' ');
+        if (isCanonicalLeading) {
+          out.push(`${phraseBody} (TN)${trailingPunct}`);
+        } else {
+          out.push(`«${phraseBody}» (TN)${trailingPunct}`);
+        }
+        i = run.end + 1;
+      } else {
+        out.push(unit.tokens[i]);
+        i += 1;
+      }
+    }
+    return out.join(' ').trim();
+  };
+
+  if (slashIdx === null) {
+    return renderRange(0, unit.tokens.length - 1);
+  }
+
+  const leftText = renderRange(0, slashIdx);
+  const rightText = renderRange(slashIdx + 1, unit.tokens.length - 1);
+
+  if (normalized.isInverted) {
+    return `${leftText} (VN) / ${rightText} (CN) — Câu đảo ngữ: Vị ngữ đứng trước Chủ ngữ`.trim();
+  }
+  return `${leftText} / ${rightText}`.trim();
 }
 
 /**
@@ -643,45 +831,114 @@ function parseSingleUnitFromSerialized(
     isInverted: false,
   };
   const trimmed = serializedSegment.trim();
-  if (!trimmed || !trimmed.includes('/')) return empty;
+  if (!trimmed) return empty;
+
+  const hasSlash = trimmed.includes('/');
+  const hasTnTag = /\(\s*(?:tn|trạng\s+ngữ)\s*\)/i.test(trimmed);
+  if (!hasSlash && !hasTnTag) return empty;
 
   const isInverted = /đảo\s+ngữ|\(vn\)\s*\/|\bvị\s+ngữ\b.*\bchủ\s+ngữ\b/i.test(trimmed);
-  const slashParts = trimmed.split('/');
-  if (slashParts.length < 2) return empty;
+  const bodyWithoutNote = trimmed.replace(/\s*[—–-]\s*câu\s+đảo\s+ngữ.*$/i, '').trim();
 
-  const leftRaw = slashParts[0];
-  let tnEndIndex: number | null = null;
-  const tnMatch = leftRaw.match(/^(.*?)\(\s*tn\s*\)/i);
-  if (tnMatch) {
-    const tnWordCount = tnMatch[1]
+  // 1. Parse `/` position if present
+  let slashAfterIndex: number | null = null;
+  if (hasSlash) {
+    const slashParts = bodyWithoutNote.split('/');
+    if (slashParts.length < 2) return empty;
+    const cleanLeft = slashParts[0]
+      .replace(/[«»]/g, '')
+      .replace(/\(\s*(?:tn|cn|vn|trạng\s+ngữ|chủ\s+ngữ|vị\s+ngữ)\s*\)/gi, '')
+      .replace(/\s+([,.;:!?])/g, '$1')
+      .trim();
+    const leftTokens = cleanLeft.split(/\s+/).filter(Boolean);
+    if (leftTokens.length === 0 || leftTokens.length >= unit.tokens.length) {
+      return empty;
+    }
+    const expectedPrefix = normalizeForMatch(unit.tokens.slice(0, leftTokens.length).join(' '));
+    const actualPrefix = normalizeForMatch(leftTokens.join(' '));
+    if (expectedPrefix !== actualPrefix) {
+      return empty;
+    }
+    slashAfterIndex = leftTokens.length - 1;
+  }
+
+  // 2. Parse `(TN)` runs (both canonical leading prefixes and `«...» (TN)` spans)
+  const tnIndicesSet = new Set<number>();
+  if (hasTnTag) {
+    const tokenized = bodyWithoutNote
+      .replace(/\s*\/\s*/g, ' ')
+      .replace(/\(\s*(?:cn|vn|chủ\s+ngữ|vị\s+ngữ)\s*\)/gi, ' ')
+      .replace(/\(\s*(?:tn|trạng\s+ngữ)\s*\)([,.;:!?]*)/gi, ' __TN__ ')
       .trim()
       .split(/\s+/)
-      .filter(Boolean).length;
-    if (tnWordCount > 0 && tnWordCount < unit.tokens.length - 1) {
-      tnEndIndex = tnWordCount - 1;
+      .filter(Boolean);
+
+    let cursor = 0;
+    let guillemetStart = -1;
+    let lastGuillemet: { start: number; end: number } | null = null;
+    const reconstructedWords: string[] = [];
+
+    for (const rawTok of tokenized) {
+      if (rawTok === '__TN__') {
+        if (lastGuillemet && lastGuillemet.end === cursor - 1) {
+          for (let k = lastGuillemet.start; k <= lastGuillemet.end; k += 1) {
+            if (k >= 0 && k < unit.tokens.length) tnIndicesSet.add(k);
+          }
+          lastGuillemet = null;
+        } else if (cursor > 0) {
+          const end = Math.min(cursor - 1, unit.tokens.length - 1);
+          for (let k = 0; k <= end; k += 1) {
+            tnIndicesSet.add(k);
+          }
+        }
+        continue;
+      }
+
+      let word = rawTok;
+      if (word.startsWith('«')) {
+        guillemetStart = cursor;
+        word = word.slice(1);
+      }
+      const closesGuillemet = word.includes('»');
+      if (closesGuillemet) {
+        word = word.replace(/»/g, '');
+      }
+
+      // Skip standalone punctuation fragments (e.g. `,` left after `(TN)`)
+      if (!/[a-z0-9\u00c0-\u1ef9]/i.test(word)) {
+        if (closesGuillemet && guillemetStart >= 0 && cursor > 0) {
+          lastGuillemet = { start: guillemetStart, end: cursor - 1 };
+          guillemetStart = -1;
+        }
+        continue;
+      }
+
+      reconstructedWords.push(word);
+      if (closesGuillemet) {
+        lastGuillemet = {
+          start: guillemetStart >= 0 ? guillemetStart : cursor,
+          end: cursor,
+        };
+        guillemetStart = -1;
+      }
+      cursor += 1;
+    }
+
+    // If unsplit (TN-only), verify the serialized sentence matches unit.sentence
+    if (slashAfterIndex === null) {
+      if (normalizeForMatch(reconstructedWords.join(' ')) !== normalizeForMatch(unit.sentence)) {
+        return empty;
+      }
     }
   }
 
-  const cleanLeft = leftRaw
-    .replace(/\(\s*(?:tn|cn|vn|trạng\s+ngữ|chủ\s+ngữ|vị\s+ngữ)\s*\)/gi, '')
-    .replace(/\s+,/g, ',')
-    .trim();
-  const leftTokens = cleanLeft.split(/\s+/).filter(Boolean);
-  if (leftTokens.length === 0 || leftTokens.length >= unit.tokens.length) {
-    return empty;
-  }
-
-  const expectedPrefix = normalizeForMatch(unit.tokens.slice(0, leftTokens.length).join(' '));
-  const actualPrefix = normalizeForMatch(leftTokens.join(' '));
-  if (expectedPrefix !== actualPrefix) {
-    return empty;
-  }
-
-  return {
-    slashAfterIndex: leftTokens.length - 1,
-    tnEndIndex: tnEndIndex !== null && tnEndIndex < leftTokens.length - 1 ? tnEndIndex : null,
+  const tnTokenIndices = Array.from(tnIndicesSet).sort((a, b) => a - b);
+  return normalizeUnitSelection(unit, {
+    slashAfterIndex,
+    tnEndIndex: null,
+    tnTokenIndices,
     isInverted,
-  };
+  });
 }
 
 /**
@@ -734,6 +991,114 @@ export function parseSentenceSplitState(
   }
 
   return result;
+}
+
+/**
+ * Joins clicked word tokens from a sentence into a clean Trạng ngữ answer phrase
+ * (removing trailing/leading comma or period so it matches `acceptedAnswers`).
+ */
+export function extractTrangNguFromSelectedTokens(
+  tokens: string[],
+  selectedIndices: number[],
+): string {
+  const sorted = Array.from(
+    new Set(selectedIndices.filter((i) => Number.isInteger(i) && i >= 0 && i < tokens.length)),
+  ).sort((a, b) => a - b);
+  if (sorted.length === 0) return '';
+  return stripEdgePunctuation(sorted.map((i) => tokens[i]).join(' '));
+}
+
+/**
+ * Finds the exact contiguous token indices inside `tokens` that match a target phrase
+ * (used both to re-hydrate saved answers and to highlight ground-truth Trạng ngữ on review).
+ */
+export function findPhraseTokenIndices(tokens: string[], phrase: string): number[] {
+  const targetNorm = normalizeForMatch(phrase);
+  if (!targetNorm) return [];
+  const targetWords = targetNorm.split(' ').filter(Boolean);
+  if (targetWords.length === 0 || targetWords.length > tokens.length) return [];
+
+  const normTokens = tokens.map((tok) => normalizeForMatch(tok));
+
+  // 1. Exact contiguous span match
+  for (let start = 0; start <= normTokens.length - targetWords.length; start += 1) {
+    let ok = true;
+    for (let offset = 0; offset < targetWords.length; offset += 1) {
+      if (normTokens[start + offset] !== targetWords[offset]) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) {
+      return Array.from({ length: targetWords.length }, (_, k) => start + k);
+    }
+  }
+
+  // 2. Fallback: subsequence match in order (e.g. if student selected scattered words)
+  const matched: number[] = [];
+  let cursor = 0;
+  for (let i = 0; i < normTokens.length && cursor < targetWords.length; i += 1) {
+    if (normTokens[i] === targetWords[cursor]) {
+      matched.push(i);
+      cursor += 1;
+    }
+  }
+  return cursor === targetWords.length ? matched : [];
+}
+
+/**
+ * Detects pure Tiếng Việt "Tìm / Chép lại bộ phận Trạng ngữ" questions structured as
+ * `convenient_calc` (e.g. `tv_t24_t2_b1b`), allowing students to click words directly
+ * to underline the Trạng ngữ instead of manually re-typing the whole phrase.
+ */
+export function getVietnameseTrangNguSelectSpec(
+  question: Question,
+): VietnameseTrangNguSelectSpec | null {
+  if (question.type !== 'convenient_calc' || question.subjectId !== 'tieng_viet') {
+    return null;
+  }
+
+  const q = question as ConvenientCalcQuestion;
+  const prompt = q.prompt || '';
+  if (!/(?:trạng\s+ngữ|\(tn\))/i.test(prompt)) return null;
+  if (/(?:chỗ\s+trống|ô\s+trống|điền\s+|ngữ\s+cảnh|câu\s+hỏi)/i.test(prompt)) {
+    return null;
+  }
+  if (!q.steps || q.steps.length === 0) return null;
+
+  const parsedSteps: TrangNguSelectStepSpec[] = [];
+  for (const step of q.steps) {
+    const rawLabel = (step.label || '').trim();
+    if (/_{3,}|\[\s*\d*\s*\]|\.\.\./.test(rawLabel)) return null;
+
+    const prefixMatch = rawLabel.match(/^([a-zđ]\)|\d+[.)])\s+(.+)$/i);
+    const labelPrefix = prefixMatch ? prefixMatch[1] : '';
+    const sentence = (prefixMatch ? prefixMatch[2] : rawLabel).trim();
+    const tokens = sentence.split(/\s+/).filter(Boolean);
+    if (tokens.length < 4) return null;
+
+    // Verify at least one accepted answer is a verbatim phrase inside this sentence
+    const candidateAnswers = [
+      ...(step.acceptedAnswers ?? []),
+      step.displayAnswer,
+    ].filter(Boolean);
+    const matchesInSentence = candidateAnswers.some(
+      (ans) => findPhraseTokenIndices(tokens, ans).length > 0,
+    );
+    if (!matchesInSentence) return null;
+
+    parsedSteps.push({
+      stepId: step.id,
+      labelPrefix,
+      sentence,
+      tokens,
+      displayAnswer: step.displayAnswer,
+      acceptedAnswers: step.acceptedAnswers,
+      placeholder: step.placeholder,
+    });
+  }
+
+  return { steps: parsedSteps };
 }
 
 /**

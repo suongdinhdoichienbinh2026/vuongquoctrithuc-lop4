@@ -32,6 +32,7 @@ import {
 import { VerticalMathDisplay } from './VerticalMathDisplay';
 import { MultiPartEssayWorkspace } from './MultiPartEssayWorkspace';
 import { VietnameseSentenceSplitWorkspace } from './VietnameseSentenceSplitWorkspace';
+import { VietnameseTrangNguSelectWorkspace } from './VietnameseTrangNguSelectWorkspace';
 import { VietnameseInlineBlankField } from './VietnameseInlineBlankField';
 import { VietnameseInlinePassageMatch } from './VietnameseInlinePassageMatch';
 import { extractEssaySubparts } from '../../utils/essaySubparts';
@@ -39,7 +40,10 @@ import {
   getVietnameseInlineBlankSpec,
   getVietnamesePassageMatchBlankSpec,
 } from '../../utils/inlinePassageBlanks';
-import { getVietnameseSentenceSplitSpec } from '../../utils/vietnameseEssayUX';
+import {
+  getVietnameseSentenceSplitSpec,
+  getVietnameseTrangNguSelectSpec,
+} from '../../utils/vietnameseEssayUX';
 import {
   hasInlineLetterBlanks,
   isGenericImagePairLabel,
@@ -1222,6 +1226,20 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   );
                 })}
               </div>
+            );
+          }
+
+          const vietnameseTrangNguSpec = getVietnameseTrangNguSelectSpec(question);
+          if (vietnameseTrangNguSpec) {
+            return (
+              <VietnameseTrangNguSelectWorkspace
+                questionId={question.id}
+                spec={vietnameseTrangNguSpec}
+                stepValues={current.stepValues}
+                isChecked={isChecked}
+                gradedItems={gradeResult?.items}
+                onChangeStep={updateStep}
+              />
             );
           }
 

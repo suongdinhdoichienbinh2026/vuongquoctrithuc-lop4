@@ -1377,6 +1377,107 @@ test('Tiếng Việt passage-blank matching_pairs renders inline drag-and-click 
   }
 });
 
+test('Tiếng Việt Trạng ngữ click-to-underline works across sentence-split and pure Trạng ngữ questions', async () => {
+  const {
+    extractTrangNguFromSelectedTokens,
+    findPhraseTokenIndices,
+    getSelectedTnTokenIndices,
+    getVietnameseSentenceSplitSpec,
+    getVietnameseTrangNguSelectSpec,
+    parseSentenceSplitState,
+    serializeSentenceSplitState,
+    toggleTnTokenIndex,
+  } = await import('../src/utils/vietnameseEssayUX');
 
+  // 1. Word-by-word Trạng ngữ clicking on tv_t24_t3_b3 (Ngô Quyền — sentence-split + TN)
+  const ngoQuyenQ = QUESTION_MAP['tv_t24_t3_b3'] as EssayQuestion;
+  const ngoSpec = getVietnameseSentenceSplitSpec(ngoQuyenQ);
+  assert.ok(ngoSpec, 'tv_t24_t3_b3 must produce sentence-split spec');
+  const unit1 = ngoSpec.subparts[0].units[0];
+  assert.equal(ngoSpec.subparts[0].supportsTrangNgu, true);
 
+  // Clicking words out of order for "Năm 938, trên sông Bạch Đằng," (tokens 0..5)
+  let sel1: { slashAfterIndex: number | null; tnEndIndex: number | null; tnTokenIndices?: number[]; isInverted: boolean } = {
+    slashAfterIndex: null,
+    tnEndIndex: null,
+    isInverted: false,
+  };
+  for (const idx of [2, 0, 5, 1, 4, 3]) {
+    sel1 = toggleTnTokenIndex(unit1, sel1, idx);
+  }
+  // Even BEFORE placing '/', the selected TN tokens are preserved and round-trip cleanly
+  assert.deepEqual(getSelectedTnTokenIndices(unit1, sel1), [0, 1, 2, 3, 4, 5]);
+  assert.equal(sel1.tnEndIndex, 5);
+  assert.equal(sel1.tnTokenIndices, undefined);
 
+  const unsplitSerialized = serializeSentenceSplitState(ngoSpec, { a: [sel1] }, {});
+  assert.ok(unsplitSerialized.includes('Năm 938, trên sông Bạch Đằng (TN)'), 'Unsplit TN must serialize visibly');
+  assert.deepEqual(parseSentenceSplitState(ngoSpec, unsplitSerialized).a[0], sel1);
+
+  // Clicking an already-selected word un-underlines it and switches to explicit tnTokenIndices
+  const withoutWord2 = toggleTnTokenIndex(unit1, sel1, 2);
+  assert.deepEqual(getSelectedTnTokenIndices(unit1, withoutWord2), [0, 1, 3, 4, 5]);
+  assert.deepEqual(withoutWord2.tnTokenIndices, [0, 1, 3, 4, 5]);
+  const scatteredSerialized = serializeSentenceSplitState(ngoSpec, { a: [withoutWord2] }, {});
+  assert.deepEqual(parseSentenceSplitState(ngoSpec, scatteredSerialized).a[0], withoutWord2);
+
+  // Re-clicking word 2 collapses cleanly back to compact prefix tnEndIndex = 5
+  const restoredPrefix = toggleTnTokenIndex(unit1, withoutWord2, 2);
+  assert.equal(restoredPrefix.tnEndIndex, 5);
+  assert.equal(restoredPrefix.tnTokenIndices, undefined);
+
+  // Mid-sentence / trailing TN word selection also round-trips cleanly
+  let trailingSel = toggleTnTokenIndex(
+    unit1,
+    { slashAfterIndex: 7, tnEndIndex: null, isInverted: false },
+    unit1.tokens.length - 2,
+  );
+  trailingSel = toggleTnTokenIndex(unit1, trailingSel, unit1.tokens.length - 1);
+  assert.deepEqual(getSelectedTnTokenIndices(unit1, trailingSel), [
+    unit1.tokens.length - 2,
+    unit1.tokens.length - 1,
+  ]);
+  const trailingSerialized = serializeSentenceSplitState(ngoSpec, { a: [trailingSel] }, {});
+  assert.deepEqual(parseSentenceSplitState(ngoSpec, trailingSerialized).a[0], trailingSel);
+
+  // 2. All 6 supportsTrangNgu sentence-split questions exist and preserve word-by-word TN selection
+  const tnSplitIds = ALL_QUESTIONS.filter((q) => {
+    const sp = getVietnameseSentenceSplitSpec(q);
+    return Boolean(sp?.subparts.some((p) => p.supportsTrangNgu));
+  })
+    .map((q) => q.id)
+    .sort();
+  assert.deepEqual(tnSplitIds, [
+    'tv_t24_t3_b3',
+    'tv_t27_t2_b1',
+    'tv_t27_t3_b2',
+    'tv_t27_t4_b2',
+    'tv_t28_t4_b2a',
+    'tv_t29_t4_b2a',
+  ]);
+
+  // 3. Pure Trạng ngữ finding questions (convenient_calc -> VietnameseTrangNguSelectWorkspace)
+  const pureTnIds = ALL_QUESTIONS.filter((q) => Boolean(getVietnameseTrangNguSelectSpec(q)))
+    .map((q) => q.id)
+    .sort();
+  assert.deepEqual(pureTnIds, ['tv_t24_t2_b1b']);
+
+  const tnQ = QUESTION_MAP['tv_t24_t2_b1b'] as ConvenientCalcQuestion;
+  const tnSpec = getVietnameseTrangNguSelectSpec(tnQ);
+  assert.ok(tnSpec, 'tv_t24_t2_b1b must produce VietnameseTrangNguSelectSpec');
+  assert.equal(tnSpec.steps.length, 5);
+
+  // Clicking the ground-truth Trạng ngữ words in each sentence produces clean text that grades 100% correct
+  const stepValues: Record<string, string> = {};
+  for (const step of tnSpec.steps) {
+    const indices = findPhraseTokenIndices(step.tokens, step.displayAnswer);
+    assert.ok(indices.length > 0, `${step.stepId} must locate Trạng ngữ tokens in sentence`);
+    const extracted = extractTrangNguFromSelectedTokens(step.tokens, indices);
+    assert.ok(extracted.length > 0 && !/[,;.]$/.test(extracted), `${step.stepId} extracted TN must strip trailing comma`);
+    stepValues[step.stepId] = extracted;
+  }
+
+  const tnGrade = gradeQuestion(tnQ, { kind: 'convenient_calc', stepValues });
+  assert.equal(tnGrade.status, 'correct', 'Clicking Trạng ngữ words in tv_t24_t2_b1b must grade correct');
+  assert.equal(tnGrade.earnedPoints, tnQ.points);
+});

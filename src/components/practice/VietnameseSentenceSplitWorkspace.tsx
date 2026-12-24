@@ -4,9 +4,13 @@ import {
   SentenceUnitSelection,
   SentenceUnitSpec,
   VietnameseSentenceSplitSpec,
+  extractTnPhrases,
+  getSelectedTnTokenIndices,
+  normalizeUnitSelection,
   parseSentenceSplitState,
   parseSentenceSplitTextValues,
   serializeSentenceSplitState,
+  toggleTnTokenIndex,
 } from '../../utils/vietnameseEssayUX';
 import {
   EssaySubpart,
@@ -26,48 +30,52 @@ interface VietnameseSentenceSplitWorkspaceProps {
 function getSegmentTexts(
   unit: SentenceUnitSpec,
   sel: SentenceUnitSelection,
-): { tn: string; cn: string; vn: string } | null {
-  if (
-    sel.slashAfterIndex === null ||
-    sel.slashAfterIndex < 0 ||
-    sel.slashAfterIndex >= unit.tokens.length - 1
-  ) {
+): { tnPhrases: string[]; cn: string; vn: string } | null {
+  const tnPhrases = extractTnPhrases(unit, sel);
+  const hasSlash =
+    sel.slashAfterIndex !== null &&
+    sel.slashAfterIndex >= 0 &&
+    sel.slashAfterIndex < unit.tokens.length - 1;
+
+  if (!hasSlash && tnPhrases.length === 0) {
     return null;
   }
 
-  const validTnEnd =
-    sel.tnEndIndex !== null &&
-    sel.tnEndIndex >= 0 &&
-    sel.tnEndIndex < sel.slashAfterIndex
-      ? sel.tnEndIndex
-      : null;
+  if (!hasSlash) {
+    return { tnPhrases, cn: '', vn: '' };
+  }
 
-  const tn =
-    validTnEnd !== null
-      ? unit.tokens
-          .slice(0, validTnEnd + 1)
-          .join(' ')
-          .replace(/,\s*$/, '')
-      : '';
-  const leftStart = validTnEnd !== null ? validTnEnd + 1 : 0;
-  const left = unit.tokens.slice(leftStart, sel.slashAfterIndex + 1).join(' ');
-  const right = unit.tokens.slice(sel.slashAfterIndex + 1).join(' ');
+  const tnSet = new Set(getSelectedTnTokenIndices(unit, sel));
+  const slashIdx = sel.slashAfterIndex!;
+  const leftTokens: string[] = [];
+  const rightTokens: string[] = [];
+
+  for (let i = 0; i < unit.tokens.length; i += 1) {
+    if (tnSet.has(i)) continue;
+    if (i <= slashIdx) {
+      leftTokens.push(unit.tokens[i]);
+    } else {
+      rightTokens.push(unit.tokens[i]);
+    }
+  }
+
+  const left = leftTokens.join(' ').trim();
+  const right = rightTokens.join(' ').trim();
 
   if (sel.isInverted) {
-    return { tn, cn: right, vn: left };
+    return { tnPhrases, cn: right, vn: left };
   }
-  return { tn, cn: left, vn: right };
+  return { tnPhrases, cn: left, vn: right };
 }
 
 /**
- * Full-width interactive click-to-split workspace for Vietnamese CN / VN
- * (and Trạng ngữ, Câu đảo ngữ) sentence analysis questions.
+ * Full-width interactive workspace for Vietnamese Trạng ngữ / Chủ ngữ / Vị ngữ
+ * (and Câu đảo ngữ) sentence analysis questions.
  *
- * - Students tap directly BETWEEN any two words (or on the preceding word) to place `/`,
- *   with distinct classroom underlines for Trạng ngữ (dashed amber), Chủ ngữ (1 solid sky line),
- *   and Vị ngữ (2 double emerald lines).
- * - Supports multi-part lists, passage-referenced sentences/paragraphs, single-sentence
- *   prompts, and hybrid questions mixing split subparts with compact text subparts.
+ * - On Trạng ngữ questions (`supportsTrangNgu`), clicking any word directly toggles
+ *   its dashed amber Trạng ngữ underline, while tapping the gap between two words
+ *   places `/` to separate Chủ ngữ (1 solid sky line) and Vị ngữ (2 double emerald lines).
+ * - On pure CN / VN questions, tapping either a word or the gap between words places `/`.
  * - Serializes 100% compatibly to `EssayAnswer.text` and supports toggling to manual typing.
  */
 export const VietnameseSentenceSplitWorkspace: React.FC<
@@ -211,7 +219,7 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
 
   const instructionText =
     spec.focus === 'tn_cn_vn'
-      ? 'Chạm vào khoảng trống giữa hai từ để đặt dấu / tách câu (có thể bật/đổi Trạng ngữ).'
+      ? 'Bấm chọn trực tiếp từng từ để gạch chân Trạng ngữ, và chạm khoảng trống giữa hai từ để đặt dấu / tách Chủ ngữ – Vị ngữ.'
       : spec.focus === 'vi_ngu'
         ? 'Chạm vào khoảng trống giữa hai từ để đặt dấu / tách Chủ ngữ và Vị ngữ.'
         : 'Chạm trực tiếp vào khoảng trống giữa hai từ để đặt dấu / tách Chủ ngữ – Vị ngữ.';
@@ -256,7 +264,7 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
               {manualMode ? (
                 <>
                   <MousePointerClick className="w-3.5 h-3.5" />
-                  <span>Chạm tách trực tiếp</span>
+                  <span>Chạm chọn trực tiếp</span>
                 </>
               ) : (
                 <>
@@ -274,7 +282,7 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm font-semibold text-slate-600">
           {spec.supportsTrangNgu && (
             <span className="text-amber-950 underline decoration-amber-600 decoration-dashed decoration-2 underline-offset-[5px]">
-              Trạng ngữ (gạch nét đứt)
+              Trạng ngữ (bấm từ để gạch nét đứt)
             </span>
           )}
           <span className="text-sky-950 underline decoration-sky-600 decoration-solid decoration-2 underline-offset-[5px]">
@@ -343,10 +351,9 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
           </div>
         )
       ) : (
-        /* Interactive Full-Width Click-Between-Words Cards */
+        /* Interactive Full-Width Click-Word (TN) & Click-Gap (/) Cards */
         <div className="space-y-3">
           {spec.subparts.map((part) => {
-            // Hybrid free-text subpart (e.g. ý d) của Ngô Quyền, ý a)/c) của Zorba)
             if (part.kind === 'text') {
               const inputId = `essay_hybrid_${questionId}_${part.key}`;
               const val = textValues[part.key] ?? '';
@@ -380,17 +387,22 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
             }
 
             const partSels = selections[part.key] ?? [];
-            const allPartSplit = part.units.every(
-              (_, idx) =>
-                partSels[idx]?.slashAfterIndex !== null &&
-                partSels[idx]?.slashAfterIndex !== undefined,
+            const allPartDone = part.units.every(
+              (u, idx) =>
+                (partSels[idx]?.slashAfterIndex !== null &&
+                  partSels[idx]?.slashAfterIndex !== undefined) ||
+                getSelectedTnTokenIndices(u, partSels[idx] ?? {
+                  slashAfterIndex: null,
+                  tnEndIndex: null,
+                  isInverted: false,
+                }).length > 0,
             );
 
             return (
               <div
                 key={part.key}
                 className={`rounded-2xl border bg-white px-4 py-3.5 sm:px-5 sm:py-4 transition-colors ${
-                  allPartSplit ? 'border-sky-300/95 shadow-2xs' : 'border-slate-200'
+                  allPartDone ? 'border-sky-300/95 shadow-2xs' : 'border-slate-200'
                 }`}
               >
                 {part.heading && (
@@ -413,68 +425,57 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
                     isInverted: false,
                   };
                   const isSplit = sel.slashAfterIndex !== null;
+                  const tnIndices = getSelectedTnTokenIndices(unit, sel);
+                  const tnSet = new Set(tnIndices);
                   const segments = getSegmentTexts(unit, sel);
+                  const allowDirectWordTn = part.supportsTrangNgu;
 
-                  const eligibleTnCommas = unit.commaEndIndices.filter((cIdx) =>
-                    sel.slashAfterIndex !== null ? cIdx < sel.slashAfterIndex : true,
-                  );
-                  const canMarkTn =
-                    (part.supportsTrangNgu || unit.allowInvertedToggle) &&
-                    eligibleTnCommas.length > 0;
+                  const handleToggleTnWord = (tokIdx: number) => {
+                    if (isChecked || !allowDirectWordTn) return;
+                    updateUnitSelection(part.key, uIdx, (prev) =>
+                      toggleTnTokenIndex(unit, prev, tokIdx),
+                    );
+                  };
 
                   const handlePlaceSlashAfter = (tokIdx: number) => {
                     if (isChecked) return;
                     if (tokIdx < 0 || tokIdx >= unit.tokens.length - 1) return;
 
                     updateUnitSelection(part.key, uIdx, (prev) => {
-                      // Clicking the already-active slash gap toggles/clears it cleanly
+                      const preservedTn = getSelectedTnTokenIndices(unit, prev);
+                      // Clicking the already-active slash gap removes only the slash (keeps student's TN underlines)
                       if (prev.slashAfterIndex === tokIdx) {
-                        return {
+                        return normalizeUnitSelection(unit, {
                           slashAfterIndex: null,
                           tnEndIndex: null,
+                          tnTokenIndices: preservedTn,
                           isInverted: false,
-                        };
+                        });
                       }
 
-                      const nextSlash = tokIdx;
-                      let nextTn = prev.tnEndIndex;
-                      if (nextTn !== null && nextTn >= nextSlash) {
-                        nextTn = null;
-                      }
-                      if (part.supportsTrangNgu && nextTn === null) {
-                        const commasBefore = unit.commaEndIndices.filter((c) => c < nextSlash);
-                        if (commasBefore.length > 0) {
-                          nextTn = commasBefore[commasBefore.length - 1];
-                        }
-                      }
                       const nextInverted =
                         prev.slashAfterIndex === null && unit.defaultInverted
                           ? true
                           : prev.isInverted;
-                      return {
-                        ...prev,
-                        slashAfterIndex: nextSlash,
-                        tnEndIndex: nextTn,
+
+                      return normalizeUnitSelection(unit, {
+                        slashAfterIndex: tokIdx,
+                        tnEndIndex: null,
+                        tnTokenIndices: preservedTn,
                         isInverted: nextInverted,
-                      };
+                      });
                     });
                   };
 
-                  const handleCycleTn = () => {
-                    if (isChecked || eligibleTnCommas.length === 0) return;
-                    updateUnitSelection(part.key, uIdx, (prev) => {
-                      if (prev.tnEndIndex === null) {
-                        return {
-                          ...prev,
-                          tnEndIndex: eligibleTnCommas[eligibleTnCommas.length - 1],
-                        };
-                      }
-                      const curPos = eligibleTnCommas.indexOf(prev.tnEndIndex);
-                      if (curPos > 0) {
-                        return { ...prev, tnEndIndex: eligibleTnCommas[curPos - 1] };
-                      }
-                      return { ...prev, tnEndIndex: null };
-                    });
+                  const handleClearTn = () => {
+                    if (isChecked) return;
+                    updateUnitSelection(part.key, uIdx, (prev) =>
+                      normalizeUnitSelection(unit, {
+                        ...prev,
+                        tnEndIndex: null,
+                        tnTokenIndices: [],
+                      }),
+                    );
                   };
 
                   const handleToggleInverted = () => {
@@ -485,13 +486,16 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
                     }));
                   };
 
-                  const handleClearSplit = () => {
+                  const handleClearSlash = () => {
                     if (isChecked) return;
-                    updateUnitSelection(part.key, uIdx, () => ({
-                      slashAfterIndex: null,
-                      tnEndIndex: null,
-                      isInverted: false,
-                    }));
+                    updateUnitSelection(part.key, uIdx, (prev) =>
+                      normalizeUnitSelection(unit, {
+                        slashAfterIndex: null,
+                        tnEndIndex: null,
+                        tnTokenIndices: getSelectedTnTokenIndices(unit, prev),
+                        isInverted: false,
+                      }),
+                    );
                   };
 
                   const showInlineLabel = !spec.isSingleSentence && !part.heading;
@@ -515,28 +519,23 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
                             </p>
                           )}
 
-                          {/* Flowing Natural-Prose Word Stream with Direct Touch-Between-Words Gaps */}
+                          {/* Flowing Natural-Prose Word Stream: Direct Word Click (TN) + Between-Word Gap Click (/) */}
                           <div
                             className="flex flex-wrap items-center gap-y-2 text-[17px] sm:text-[19px] leading-snug font-medium text-slate-900"
                             role="group"
-                            aria-label={`Tách câu ${part.label || '1'}${part.units.length > 1 ? ` câu ${uIdx + 1}` : ''}`}
+                            aria-label={`Phân tích câu ${part.label || '1'}${part.units.length > 1 ? ` câu ${uIdx + 1}` : ''}`}
                           >
                             {unit.tokens.map((tok, tokIdx) => {
                               const isLast = tokIdx === unit.tokens.length - 1;
                               const isSlashHere = sel.slashAfterIndex === tokIdx;
-                              const validTnEnd =
-                                sel.tnEndIndex !== null &&
-                                sel.slashAfterIndex !== null &&
-                                sel.tnEndIndex < sel.slashAfterIndex
-                                  ? sel.tnEndIndex
-                                  : null;
+                              const isTnWord = tnSet.has(tokIdx);
 
                               let roleStyle = 'text-slate-900';
-                              if (isSplit) {
-                                if (validTnEnd !== null && tokIdx <= validTnEnd) {
-                                  roleStyle =
-                                    'bg-amber-50/90 text-amber-950 underline decoration-amber-600 decoration-dashed decoration-2 underline-offset-[5px]';
-                                } else if (tokIdx <= sel.slashAfterIndex!) {
+                              if (isTnWord) {
+                                roleStyle =
+                                  'bg-amber-50/95 text-amber-950 underline decoration-amber-600 decoration-dashed decoration-2 underline-offset-[5px]';
+                              } else if (isSplit) {
+                                if (tokIdx <= sel.slashAfterIndex!) {
                                   roleStyle = sel.isInverted
                                     ? 'bg-emerald-50/90 text-emerald-950 underline decoration-emerald-600 decoration-double decoration-2 underline-offset-[5px]'
                                     : 'bg-sky-50/90 text-sky-950 underline decoration-sky-600 decoration-solid decoration-2 underline-offset-[5px]';
@@ -547,9 +546,30 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
                                 }
                               }
 
+                              const wordHoverStyle = allowDirectWordTn
+                                ? isTnWord
+                                  ? 'hover:bg-amber-100/90'
+                                  : 'hover:bg-amber-50/80 hover:underline hover:decoration-amber-400 hover:decoration-dashed hover:decoration-2 hover:underline-offset-[5px]'
+                                : 'hover:bg-sky-50/80';
+
                               return (
                                 <React.Fragment key={`${part.key}_${uIdx}_t_${tokIdx}`}>
-                                  {isLast ? (
+                                  {allowDirectWordTn ? (
+                                    <button
+                                      type="button"
+                                      disabled={isChecked}
+                                      aria-pressed={isTnWord}
+                                      onClick={() => handleToggleTnWord(tokIdx)}
+                                      title={
+                                        isTnWord
+                                          ? `Bỏ gạch chân Trạng ngữ cho từ "${tok}"`
+                                          : `Bấm để gạch chân Trạng ngữ cho từ "${tok}"`
+                                      }
+                                      className={`inline-flex items-center min-h-[38px] px-1.5 rounded-md transition-colors cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${wordHoverStyle} ${roleStyle}`}
+                                    >
+                                      {tok}
+                                    </button>
+                                  ) : isLast ? (
                                     <span
                                       className={`inline-flex items-center min-h-[38px] px-1 rounded-md transition-colors ${roleStyle}`}
                                     >
@@ -561,7 +581,7 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
                                       disabled={isChecked}
                                       onClick={() => handlePlaceSlashAfter(tokIdx)}
                                       title={`Đặt dấu / ngay sau từ "${tok}"`}
-                                      className={`inline-flex items-center min-h-[38px] px-1 rounded-md transition-colors cursor-pointer disabled:cursor-default hover:bg-sky-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${roleStyle}`}
+                                      className={`inline-flex items-center min-h-[38px] px-1 rounded-md transition-colors cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${wordHoverStyle} ${roleStyle}`}
                                     >
                                       {tok}
                                     </button>
@@ -581,12 +601,14 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
                                       title={
                                         isSlashHere
                                           ? 'Chạm để xóa dấu /'
-                                          : `Chạm để đặt dấu / giữa "${tok}" và "${unit.tokens[tokIdx + 1]}"`
+                                          : `Chạm khoảng trống để đặt dấu / giữa "${tok}" và "${unit.tokens[tokIdx + 1]}"`
                                       }
                                       className={`group inline-flex items-center justify-center transition-all cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 select-none ${
                                         isSlashHere
                                           ? 'mx-1.5 min-w-[28px] h-8 px-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-mono text-base font-extrabold shadow-xs'
-                                          : 'mx-0.5 min-w-[14px] sm:min-w-[16px] h-9 rounded-md hover:min-w-[22px] hover:bg-sky-100/90 hover:border hover:border-dashed hover:border-sky-400 focus-visible:min-w-[22px] focus-visible:bg-sky-100'
+                                          : allowDirectWordTn
+                                            ? 'mx-0.5 min-w-[18px] sm:min-w-[20px] h-9 rounded-md hover:bg-sky-100/90 hover:border hover:border-dashed hover:border-sky-400 focus-visible:bg-sky-100'
+                                            : 'mx-0.5 min-w-[14px] sm:min-w-[16px] h-9 rounded-md hover:min-w-[22px] hover:bg-sky-100/90 hover:border hover:border-dashed hover:border-sky-400 focus-visible:min-w-[22px] focus-visible:bg-sky-100'
                                       }`}
                                     >
                                       {isSlashHere ? (
@@ -594,7 +616,11 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
                                       ) : (
                                         <span
                                           aria-hidden="true"
-                                          className="font-mono text-sm font-extrabold text-sky-600 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
+                                          className={`font-mono text-sm font-extrabold transition-opacity ${
+                                            allowDirectWordTn
+                                              ? 'text-slate-300 opacity-50 group-hover:text-sky-600 group-hover:opacity-100 group-focus-visible:text-sky-600 group-focus-visible:opacity-100'
+                                              : 'text-sky-600 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+                                          }`}
                                         >
                                           /
                                         </span>
@@ -617,64 +643,67 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
                           {segments ? (
                             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs sm:text-sm">
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-800 leading-relaxed">
-                                {segments.tn && (
+                                {segments.tnPhrases.length > 0 && (
                                   <span>
-                                    <strong className="text-amber-800">TN:</strong>{' '}
-                                    <span>{segments.tn}</span>
+                                    <strong className="text-amber-800">Trạng ngữ:</strong>{' '}
+                                    <span>{segments.tnPhrases.join(' ; ')}</span>
                                   </span>
                                 )}
-                                {sel.isInverted ? (
-                                  <>
-                                    <span>
-                                      <strong className="text-emerald-800">
-                                        Vị ngữ (đứng trước):
-                                      </strong>{' '}
-                                      <span>{segments.vn}</span>
-                                    </span>
-                                    <span aria-hidden="true" className="text-slate-300">
-                                      /
-                                    </span>
-                                    <span>
-                                      <strong className="text-sky-800">
-                                        Chủ ngữ (đứng sau):
-                                      </strong>{' '}
-                                      <span>{segments.cn}</span>
-                                    </span>
-                                  </>
+                                {isSplit ? (
+                                  sel.isInverted ? (
+                                    <>
+                                      <span>
+                                        <strong className="text-emerald-800">
+                                          Vị ngữ (đứng trước):
+                                        </strong>{' '}
+                                        <span>{segments.vn || '—'}</span>
+                                      </span>
+                                      <span aria-hidden="true" className="text-slate-300">
+                                        /
+                                      </span>
+                                      <span>
+                                        <strong className="text-sky-800">
+                                          Chủ ngữ (đứng sau):
+                                        </strong>{' '}
+                                        <span>{segments.cn || '—'}</span>
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span>
+                                        <strong className="text-sky-800">Chủ ngữ:</strong>{' '}
+                                        <span>{segments.cn || '—'}</span>
+                                      </span>
+                                      <span aria-hidden="true" className="text-slate-300">
+                                        /
+                                      </span>
+                                      <span>
+                                        <strong className="text-emerald-800">Vị ngữ:</strong>{' '}
+                                        <span>{segments.vn || '—'}</span>
+                                      </span>
+                                    </>
+                                  )
                                 ) : (
-                                  <>
-                                    <span>
-                                      <strong className="text-sky-800">Chủ ngữ:</strong>{' '}
-                                      <span>{segments.cn}</span>
-                                    </span>
-                                    <span aria-hidden="true" className="text-slate-300">
-                                      /
-                                    </span>
-                                    <span>
-                                      <strong className="text-emerald-800">Vị ngữ:</strong>{' '}
-                                      <span>{segments.vn}</span>
-                                    </span>
-                                  </>
+                                  <span className="text-slate-500">
+                                    · Chạm khoảng trống giữa hai từ để đặt dấu{' '}
+                                    <span className="font-mono font-bold text-sky-700">/</span> tách CN – VN
+                                  </span>
                                 )}
                               </div>
 
                               {!isChecked && (
                                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                  {canMarkTn && (
+                                  {allowDirectWordTn && tnIndices.length > 0 && (
                                     <button
                                       type="button"
-                                      onClick={handleCycleTn}
-                                      className={`inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                                        sel.tnEndIndex !== null
-                                          ? 'bg-amber-50 border-amber-400 text-amber-900 hover:bg-amber-100'
-                                          : 'bg-white border-slate-300 text-slate-700 hover:border-amber-400 hover:text-amber-900'
-                                      }`}
+                                      onClick={handleClearTn}
+                                      className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50/80 hover:bg-amber-100 text-xs font-bold text-amber-900 transition-colors cursor-pointer whitespace-nowrap"
                                     >
-                                      {sel.tnEndIndex !== null ? 'Đổi / Bỏ TN' : '+ Đánh dấu TN'}
+                                      Bỏ gạch TN
                                     </button>
                                   )}
 
-                                  {unit.allowInvertedToggle && (
+                                  {isSplit && unit.allowInvertedToggle && (
                                     <button
                                       type="button"
                                       onClick={handleToggleInverted}
@@ -691,22 +720,34 @@ export const VietnameseSentenceSplitWorkspace: React.FC<
                                     </button>
                                   )}
 
-                                  <button
-                                    type="button"
-                                    onClick={handleClearSplit}
-                                    className="inline-flex items-center gap-1 min-h-[34px] px-2 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer whitespace-nowrap"
-                                  >
-                                    <RotateCcw className="w-3.5 h-3.5" />
-                                    <span>Xóa dấu /</span>
-                                  </button>
+                                  {isSplit && (
+                                    <button
+                                      type="button"
+                                      onClick={handleClearSlash}
+                                      className="inline-flex items-center gap-1 min-h-[34px] px-2 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer whitespace-nowrap"
+                                    >
+                                      <RotateCcw className="w-3.5 h-3.5" />
+                                      <span>Xóa dấu /</span>
+                                    </button>
+                                  )}
                                 </div>
                               )}
                             </div>
                           ) : (
                             !isChecked && (
                               <p className="text-xs text-slate-500">
-                                Chạm vào khoảng trống giữa hai từ để đặt dấu{' '}
-                                <span className="font-mono font-bold text-sky-700">/</span>
+                                {allowDirectWordTn ? (
+                                  <>
+                                    Bấm trực tiếp vào từng từ để gạch chân{' '}
+                                    <span className="font-bold text-amber-800">Trạng ngữ</span>, chạm dấu{' '}
+                                    <span className="font-mono font-bold text-sky-700">/</span> giữa hai từ để tách CN – VN
+                                  </>
+                                ) : (
+                                  <>
+                                    Chạm vào khoảng trống giữa hai từ để đặt dấu{' '}
+                                    <span className="font-mono font-bold text-sky-700">/</span>
+                                  </>
+                                )}
                               </p>
                             )
                           )}
