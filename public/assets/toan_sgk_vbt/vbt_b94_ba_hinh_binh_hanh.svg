@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 260" width="740" height="260" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="740" height="260" rx="16" fill="#FFFFFF"/>
+
+  <text x="370" y="30" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">TÍNH DIỆN TÍCH MỖI HÌNH BÌNH HÀNH</text>
+  <!-- Hình 1: đáy 8 cm, cao 3 cm -->
+  <rect x="20" y="48" width="234" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="72,102 228,102 200,174 44,174" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.8" stroke-linejoin="round"/>
+  <line x1="72" y1="102" x2="72" y2="174" stroke="#E11D48" stroke-width="2.2" stroke-dasharray="5 4"/>
+  <rect x="72" y="162" width="12" height="12" fill="none" stroke="#E11D48" stroke-width="1.6"/>
+  <text x="80" y="144" class="m" font-size="13" font-weight="700" fill="#BE123C">3 cm</text>
+  <text x="126" y="196" text-anchor="middle" class="m" font-size="14" font-weight="700" fill="#0369A1">8 cm</text>
+  <text x="137" y="230" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#0F172A">Hình 1</text>
+
+  <!-- Hình 2: đáy 3 cm, cao 7 cm -->
+  <rect x="268" y="48" width="204" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="348,68 424,68 394,186 318,186" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.8" stroke-linejoin="round"/>
+  <line x1="348" y1="68" x2="348" y2="186" stroke="#E11D48" stroke-width="2.2" stroke-dasharray="5 4"/>
+  <rect x="348" y="174" width="12" height="12" fill="none" stroke="#E11D48" stroke-width="1.6"/>
+  <text x="356" y="132" class="m" font-size="13" font-weight="700" fill="#BE123C">7 cm</text>
+  <text x="356" y="206" text-anchor="middle" class="m" font-size="14" font-weight="700" fill="#0F766E">3 cm</text>
+  <text x="370" y="230" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#0F172A">Hình 2</text>
+
+  <!-- Hình 3: đáy 4 cm, cao 4 cm -->
+  <rect x="486" y="48" width="234" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="564,90 668,90 640,178 536,178" fill="#FEF3C7" stroke="#D97706" stroke-width="2.8" stroke-linejoin="round"/>
+  <line x1="564" y1="90" x2="564" y2="178" stroke="#E11D48" stroke-width="2.2" stroke-dasharray="5 4"/>
+  <rect x="564" y="166" width="12" height="12" fill="none" stroke="#E11D48" stroke-width="1.6"/>
+  <text x="572" y="140" class="m" font-size="13" font-weight="700" fill="#BE123C">4 cm</text>
+  <text x="588" y="200" text-anchor="middle" class="m" font-size="14" font-weight="700" fill="#B45309">4 cm</text>
+  <text x="603" y="230" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#0F172A">Hình 3</text>
+
+</svg>

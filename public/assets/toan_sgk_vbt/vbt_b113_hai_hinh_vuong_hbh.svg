@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" width="640" height="260" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="640" height="260" rx="16" fill="#FFFFFF"/>
+
+  <text x="320" y="30" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">HAI HÌNH VUÔNG ABCD VÀ BMNC CẠNH 3 cm</text>
+  <rect x="140" y="66" width="360" height="150" fill="#F8FAFC" stroke="#0F172A" stroke-width="2.5"/>
+  <!-- Highlight parallelogram BMCD -->
+  <polygon points="320,66 500,66 320,216 140,216" fill="#BAE6FD" fill-opacity="0.72" stroke="#0284C7" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Vertical divider BC -->
+  <line x1="320" y1="66" x2="320" y2="216" stroke="#0F172A" stroke-width="2.2" stroke-dasharray="5 4"/>
+  <!-- Outer borders -->
+  <rect x="140" y="66" width="360" height="150" fill="none" stroke="#0F172A" stroke-width="2.5"/>
+  <!-- Right angle marks -->
+  <rect x="140" y="66" width="13" height="13" fill="none" stroke="#475569" stroke-width="1.6"/>
+  <rect x="320" y="66" width="13" height="13" fill="none" stroke="#475569" stroke-width="1.6"/>
+  <!-- Vertex labels -->
+  <text x="128" y="60" class="t" font-size="16" font-weight="800" fill="#0F172A">A</text>
+  <text x="315" y="58" class="t" font-size="16" font-weight="800" fill="#0F172A">B</text>
+  <text x="502" y="60" class="t" font-size="16" font-weight="800" fill="#0F172A">M</text>
+  <text x="128" y="236" class="t" font-size="16" font-weight="800" fill="#0F172A">D</text>
+  <text x="315" y="238" class="t" font-size="16" font-weight="800" fill="#0F172A">C</text>
+  <text x="502" y="236" class="t" font-size="16" font-weight="800" fill="#0F172A">N</text>
+  <!-- Dimension labels -->
+  <text x="230" y="58" text-anchor="middle" class="m" font-size="14" font-weight="700" fill="#0369A1">3 cm</text>
+  <text x="410" y="58" text-anchor="middle" class="m" font-size="14" font-weight="700" fill="#0369A1">3 cm</text>
+  <text x="106" y="146" text-anchor="middle" class="m" font-size="14" font-weight="700" fill="#0369A1">3 cm</text>
+  <text x="320" y="150" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#0369A1" opacity="0.9">Hình bình hành BMCD</text>
+
+</svg>

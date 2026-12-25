@@ -876,3 +876,29 @@ export function gradeQuestion(
     summaryFeedback,
   };
 }
+
+/**
+ * Only Exam Set ("Bộ đề") sessions display point scoring.
+ * Regular lesson, topic, and wrong-question practice sessions across all subjects
+ * only show correct/incorrect feedback and total correct question count.
+ */
+export function shouldShowPointsForMode(mode?: string | null): boolean {
+  return mode === 'exam';
+}
+
+export function getGradeSummaryFeedback(
+  grade: Pick<QuestionGradeResult, 'status' | 'earnedPoints' | 'maxPoints' | 'summaryFeedback'>,
+  showPoints: boolean,
+): string {
+  if (showPoints) {
+    return grade.summaryFeedback;
+  }
+  if (grade.status === 'correct') {
+    return 'Xuất sắc! Con đã trả lời chính xác câu hỏi này.';
+  }
+  if (grade.status === 'partial') {
+    return 'Rất cố gắng! Con đã làm đúng một phần. Hãy xem chi tiết đáp án để bổ sung các ý còn thiếu nhé.';
+  }
+  return 'Chưa chính xác. Con hãy xem đáp án chuẩn và lời giải 3 bước nhé.';
+}
+

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 290" width="700" height="290" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="290" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">CHỌN HÌNH THÍCH HỢP THAY CHO DẤU ?</text>
+  <!-- Options H1..H5 -->
+  <rect x="64" y="48" width="60" height="44" fill="#F1F5F9" stroke="#334155" stroke-width="2.2"/>
+  <text x="94" y="114" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">H1</text>
+
+  <polygon points="231.9,46.0 246.0,60.1 246.0,79.9 231.9,94.0 212.1,94.0 198.0,79.9 198.0,60.1 212.1,46.0" fill="#F1F5F9" stroke="#334155" stroke-width="2.2"/>
+  <text x="222" y="114" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">H2</text>
+
+  <polygon points="376.0,70.0 363.0,92.5 337.0,92.5 324.0,70.0 337.0,47.5 363.0,47.5" fill="#F1F5F9" stroke="#334155" stroke-width="2.2"/>
+  <text x="350" y="114" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">H3</text>
+
+  <polygon points="456,48 500,48 492,94 464,94" fill="#F1F5F9" stroke="#334155" stroke-width="2.2" stroke-linejoin="round"/>
+  <text x="478" y="114" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">H4</text>
+
+  <circle cx="606" cy="70" r="25" fill="#F1F5F9" stroke="#334155" stroke-width="2.2"/>
+  <text x="606" y="114" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">H5</text>
+
+  <!-- Sequence -->
+  <rect x="24" y="142" width="652" height="124" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polyline points="145,176 74,230 150,230" fill="none" stroke="#0284C7" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <polygon points="210,174 210,232 266,232" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.6" stroke-linejoin="round"/>
+  <polygon points="348,172 390,204 348,236 306,204" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.6" stroke-linejoin="round"/>
+  <polygon points="472.0,174.0 500.5,194.7 489.6,228.3 454.4,228.3 443.5,194.7" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.6"/>
+  <rect x="564" y="176" width="62" height="56" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2.4" stroke-dasharray="5 3"/>
+  <text x="595" y="214" text-anchor="middle" class="t" font-size="26" font-weight="800" fill="#D97706">?</text>
+
+</svg>

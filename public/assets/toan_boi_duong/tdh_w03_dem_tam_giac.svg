@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 270" width="520" height="270" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="520" height="270" rx="16" fill="#FFFFFF"/>
+
+  <text x="260" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">ĐẾM SỐ HÌNH TAM GIÁC TRONG HÌNH VẼ</text>
+  <rect x="40" y="44" width="440" height="206" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <!-- Main triangle: top(260,64), left(150,232), right(370,232) -->
+  <polygon points="260,64 150,232 370,232" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.8" stroke-linejoin="round"/>
+  <!-- Mid vertical line -->
+  <line x1="260" y1="64" x2="260" y2="232" stroke="#0284C7" stroke-width="2.4"/>
+  <!-- Horizontal mid-line from left edge (205,148) to right edge (315,148) -->
+  <line x1="205" y1="148" x2="315" y2="148" stroke="#0284C7" stroke-width="2.4"/>
+  <!-- Two slant lines from mid-edges to bottom-center (260,232) -->
+  <line x1="205" y1="148" x2="260" y2="232" stroke="#0284C7" stroke-width="2.4"/>
+  <line x1="315" y1="148" x2="260" y2="232" stroke="#0284C7" stroke-width="2.4"/>
+
+</svg>

@@ -29,6 +29,7 @@ interface HintAndRubricDeckProps {
   gradeResult?: QuestionGradeResult;
   onUnlockNextHint: () => void;
   showRubric?: boolean;
+  showPoints?: boolean;
   aiTutorAllowed?: boolean;
 }
 
@@ -42,6 +43,7 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
   gradeResult,
   onUnlockNextHint,
   showRubric = true,
+  showPoints = false,
   aiTutorAllowed = false,
 }) => {
   const [tutorQuestion, setTutorQuestion] = useState('');
@@ -254,10 +256,14 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
             <div>
               <h3 className="font-display font-bold text-slate-900 text-base flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-indigo-600" />
-                <span>Chấm gợi ý tự luận theo thang điểm (AI)</span>
+                <span>
+                  {showPoints ? 'Chấm gợi ý tự luận theo thang điểm (AI)' : 'Nhận xét bài tự luận (AI)'}
+                </span>
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                Nhận xét điểm làm tốt, ý còn thiếu và ước lượng điểm theo đúng tiêu chí bài tập lớp 4.
+                {showPoints
+                  ? 'Nhận xét điểm làm tốt, ý còn thiếu và ước lượng điểm theo đúng tiêu chí bài tập lớp 4.'
+                  : 'Nhận xét điểm làm tốt và các ý cần bổ sung theo đúng tiêu chí bài tập lớp 4.'}
               </p>
             </div>
             <button
@@ -286,9 +292,11 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
             <div className="rounded-xl bg-white border border-indigo-200 p-4 space-y-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                 <p className="font-bold text-slate-900">{essayFeedback.summary}</p>
-                <span className="font-mono text-base font-extrabold text-indigo-700 tabular-nums shrink-0">
-                  Gợi ý: {essayFeedback.suggestedScore}/{essayFeedback.maxPoints} đ
-                </span>
+                {showPoints && (
+                  <span className="font-mono text-base font-extrabold text-indigo-700 tabular-nums shrink-0">
+                    Gợi ý: {essayFeedback.suggestedScore}/{essayFeedback.maxPoints} đ
+                  </span>
+                )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -322,7 +330,7 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
               {essayFeedback.criteriaChecklist.length > 0 && (
                 <div className="space-y-1.5 pt-1">
                   <p className="text-xs font-bold text-slate-600 uppercase tracking-wide">
-                    Đối chiếu tiêu chí thang điểm
+                    {showPoints ? 'Đối chiếu tiêu chí thang điểm' : 'Đối chiếu tiêu chí bài viết'}
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {essayFeedback.criteriaChecklist.map((c, idx) => (
@@ -360,17 +368,21 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
             <div className="flex items-center gap-2">
               <ClipboardCheck className="w-4 h-4 text-sky-700" />
               <h3 className="font-display font-bold text-slate-900 text-base">
-                Hướng dẫn chấm điểm
+                {showPoints ? 'Hướng dẫn chấm điểm' : 'Chi tiết đáp án'}
               </h3>
             </div>
-            <span className="font-mono text-sm font-bold text-sky-800 tabular-nums">
-              {gradeResult.earnedPoints}/{gradeResult.maxPoints} đ
-            </span>
+            {showPoints && (
+              <span className="font-mono text-sm font-bold text-sky-800 tabular-nums">
+                {gradeResult.earnedPoints}/{gradeResult.maxPoints} đ
+              </span>
+            )}
           </div>
 
-          <p className={`text-sm sm:text-base text-slate-800 mb-3 ${isMath && hasMathFraction(question.rubricGuide) ? 'leading-[2]' : 'leading-relaxed'}`}>
-            {renderMath(question.rubricGuide)}
-          </p>
+          {showPoints && (
+            <p className={`text-sm sm:text-base text-slate-800 mb-3 ${isMath && hasMathFraction(question.rubricGuide) ? 'leading-[2]' : 'leading-relaxed'}`}>
+              {renderMath(question.rubricGuide)}
+            </p>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-2.5 border-t border-slate-200">
             {gradeResult.items.map((item) => (
@@ -392,7 +404,7 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
                     <span>{renderMath(item.label)}</span>
                   </span>
                   <span className="font-mono font-bold tabular-nums shrink-0">
-                    {item.earned}/{item.max}đ
+                    {showPoints ? `${item.earned}/${item.max}đ` : item.isCorrect ? 'Đúng' : 'Chưa đúng'}
                   </span>
                 </div>
                 <p className="text-slate-800 leading-relaxed">

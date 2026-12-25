@@ -75,6 +75,7 @@ interface QuestionRendererProps {
   optionOrder?: string[];
   isChecked: boolean;
   gradeResult?: QuestionGradeResult;
+  showPoints?: boolean;
   onChangeAnswer: (next: UserAnswer) => void;
   onZoomImage?: (imageUrl: string, caption?: string) => void;
 }
@@ -685,6 +686,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   optionOrder,
   isChecked,
   gradeResult,
+  showPoints = false,
   onChangeAnswer,
   onZoomImage,
 }) => {
@@ -956,7 +958,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     }`}
                   >
                     <span className="font-bold">
-                      Đáp án: {stmt.isTrue ? trueLabel : falseLabel} ({isCorrect ? `+${stmt.points}` : '0'}/{stmt.points} điểm)
+                      Đáp án: {stmt.isTrue ? trueLabel : falseLabel}
+                      {showPoints
+                        ? ` (${isCorrect ? `+${stmt.points}` : '0'}/${stmt.points} điểm)`
+                        : ''}
                     </span>{' '}
                     — {renderMath(stmt.explanation)}
                   </div>
@@ -1695,12 +1700,12 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                         : 'font-mono'
                     }`}
                   >
-                    {renderMath(step.displayExpression)} = {renderMath(step.displayResult)} ({step.unit})
+                    {renderMath(step.displayExpression)} = {renderMath(step.displayResult)} ({renderMath(step.unit)})
                   </p>
                 </div>
               ))}
               <p className="font-bold pt-1 leading-relaxed">
-                Đáp số: {renderMath(question.displayFinalAnswer)} {question.finalAnswerUnit}.
+                Đáp số: {renderMath(question.displayFinalAnswer)} {renderMath(question.finalAnswerUnit)}.
               </p>
             </div>
           </div>

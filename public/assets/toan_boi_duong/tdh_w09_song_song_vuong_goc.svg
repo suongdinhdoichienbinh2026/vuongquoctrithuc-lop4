@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 250" width="700" height="250" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="250" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">HAI ĐƯỜNG THẲNG SONG SONG VÀ VUÔNG GÓC</text>
+  <!-- Bài 1: ABCD with MN and HK -->
+  <rect x="26" y="46" width="310" height="186" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="86" y="78" width="190" height="114" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.6"/>
+  <line x1="86" y1="116" x2="276" y2="116" stroke="#0284C7" stroke-width="2.2"/>
+  <line x1="86" y1="154" x2="276" y2="154" stroke="#0284C7" stroke-width="2.2"/>
+  <text x="72" y="76" class="t" font-size="14" font-weight="800" fill="#0F172A">A</text>
+  <text x="282" y="76" class="t" font-size="14" font-weight="800" fill="#0F172A">B</text>
+  <text x="68" y="121" class="t" font-size="14" font-weight="800" fill="#0369A1">M</text>
+  <text x="282" y="121" class="t" font-size="14" font-weight="800" fill="#0369A1">N</text>
+  <text x="68" y="159" class="t" font-size="14" font-weight="800" fill="#0369A1">H</text>
+  <text x="282" y="159" class="t" font-size="14" font-weight="800" fill="#0369A1">K</text>
+  <text x="72" y="200" class="t" font-size="14" font-weight="800" fill="#0F172A">D</text>
+  <text x="282" y="200" class="t" font-size="14" font-weight="800" fill="#0F172A">C</text>
+  <text x="181" y="220" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#334155">Hình 1 (Bài 1)</text>
+
+  <!-- Bài 2: HCN chia đôi -->
+  <rect x="364" y="46" width="310" height="186" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="424" y="84" width="190" height="102" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.6"/>
+  <line x1="424" y1="135" x2="614" y2="135" stroke="#0D9488" stroke-width="2.4"/>
+  <text x="519" y="220" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#334155">Hình 2 (Đếm cặp đoạn thẳng song song)</text>
+
+</svg>

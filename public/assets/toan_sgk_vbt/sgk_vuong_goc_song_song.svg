@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 260" width="700" height="260" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="260" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="30" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">HAI ĐƯỜNG THẲNG VUÔNG GÓC VÀ HAI ĐƯỜNG THẲNG SONG SONG</text>
+  <!-- Hình chữ nhật ABCD -->
+  <rect x="28" y="48" width="308" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="86" y="84" width="192" height="106" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/>
+  <rect x="86" y="84" width="14" height="14" fill="none" stroke="#0284C7" stroke-width="1.8"/>
+  <rect x="264" y="84" width="14" height="14" fill="none" stroke="#0284C7" stroke-width="1.8"/>
+  <rect x="86" y="176" width="14" height="14" fill="none" stroke="#0284C7" stroke-width="1.8"/>
+  <rect x="264" y="176" width="14" height="14" fill="none" stroke="#0284C7" stroke-width="1.8"/>
+  <text x="72" y="82" class="t" font-size="15" font-weight="800" fill="#0F172A">A</text>
+  <text x="284" y="82" class="t" font-size="15" font-weight="800" fill="#0F172A">B</text>
+  <text x="284" y="204" class="t" font-size="15" font-weight="800" fill="#0F172A">C</text>
+  <text x="72" y="204" class="t" font-size="15" font-weight="800" fill="#0F172A">D</text>
+  <text x="182" y="230" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Hình chữ nhật ABCD</text>
+
+  <!-- Hình thang vuông MNPQ -->
+  <rect x="364" y="48" width="308" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="424,84 554,84 618,190 424,190" fill="#CCFBF1" stroke="#0D9488" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="424" y="84" width="14" height="14" fill="none" stroke="#0D9488" stroke-width="1.8"/>
+  <rect x="424" y="176" width="14" height="14" fill="none" stroke="#0D9488" stroke-width="1.8"/>
+  <text x="406" y="82" class="t" font-size="15" font-weight="800" fill="#0F172A">M</text>
+  <text x="560" y="82" class="t" font-size="15" font-weight="800" fill="#0F172A">N</text>
+  <text x="624" y="204" class="t" font-size="15" font-weight="800" fill="#0F172A">P</text>
+  <text x="406" y="204" class="t" font-size="15" font-weight="800" fill="#0F172A">Q</text>
+  <text x="518" y="230" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Hình thang vuông MNPQ</text>
+
+</svg>

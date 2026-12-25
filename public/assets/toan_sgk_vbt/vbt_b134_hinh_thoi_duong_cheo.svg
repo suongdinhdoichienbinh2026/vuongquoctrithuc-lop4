@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 270" width="700" height="270" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="270" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="30" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">DIỆN TÍCH HÌNH THOI BIẾT ĐỘ DÀI HAI ĐƯỜNG CHÉO</text>
+  <!-- Hình thoi ABCD: 24 cm x 10 cm -->
+  <rect x="24" y="48" width="316" height="206" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="182,82 308,144 182,206 56,144" fill="#E0F2FE" stroke="#0284C7" stroke-width="3" stroke-linejoin="round"/>
+  <line x1="56" y1="144" x2="308" y2="144" stroke="#E11D48" stroke-width="2" stroke-dasharray="5 4"/>
+  <line x1="182" y1="82" x2="182" y2="206" stroke="#E11D48" stroke-width="2" stroke-dasharray="5 4"/>
+  <rect x="182" y="132" width="12" height="12" fill="none" stroke="#E11D48" stroke-width="1.6"/>
+  <text x="182" y="74" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">A</text>
+  <text x="316" y="149" class="t" font-size="14" font-weight="800" fill="#0F172A">B</text>
+  <text x="182" y="224" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">C</text>
+  <text x="42" y="149" class="t" font-size="14" font-weight="800" fill="#0F172A">D</text>
+  <text x="182" y="244" text-anchor="middle" class="m" font-size="13" font-weight="700" fill="#0369A1">BD = 24 cm · AC = 10 cm</text>
+
+  <!-- Hình thoi MNPQ: 14 dm x 7 dm -->
+  <rect x="360" y="48" width="316" height="206" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="518,86 638,144 518,202 398,144" fill="#CCFBF1" stroke="#0D9488" stroke-width="3" stroke-linejoin="round"/>
+  <line x1="398" y1="144" x2="638" y2="144" stroke="#D97706" stroke-width="2" stroke-dasharray="5 4"/>
+  <line x1="518" y1="86" x2="518" y2="202" stroke="#D97706" stroke-width="2" stroke-dasharray="5 4"/>
+  <rect x="518" y="132" width="12" height="12" fill="none" stroke="#D97706" stroke-width="1.6"/>
+  <text x="518" y="78" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">M</text>
+  <text x="646" y="149" class="t" font-size="14" font-weight="800" fill="#0F172A">N</text>
+  <text x="518" y="220" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">P</text>
+  <text x="382" y="149" class="t" font-size="14" font-weight="800" fill="#0F172A">Q</text>
+  <text x="518" y="244" text-anchor="middle" class="m" font-size="13" font-weight="700" fill="#0F766E">NQ = 14 dm · MP = 7 dm</text>
+
+</svg>

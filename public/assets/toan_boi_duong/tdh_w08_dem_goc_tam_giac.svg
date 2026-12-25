@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 260" width="700" height="260" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="260" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">CHÙM TIA ĐẾM GÓC VÀ TAM GIÁC VUÔNG ABC</text>
+  <!-- Bài 7: 5 rays above straight line -->
+  <rect x="26" y="46" width="310" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <line x1="56" y1="192" x2="306" y2="192" stroke="#0F172A" stroke-width="2.5"/>
+  <line x1="181" y1="192" x2="181" y2="76" stroke="#0284C7" stroke-width="2.5"/>
+  <rect x="169" y="180" width="12" height="12" fill="none" stroke="#0284C7" stroke-width="1.8"/>
+  <line x1="181" y1="192" x2="78" y2="152" stroke="#0D9488" stroke-width="2.3"/>
+  <line x1="181" y1="192" x2="226" y2="86" stroke="#0D9488" stroke-width="2.3"/>
+  <line x1="181" y1="192" x2="294" y2="146" stroke="#0D9488" stroke-width="2.3"/>
+  <text x="181" y="226" text-anchor="middle" class="t" font-size="13.5" font-weight="800" fill="#334155">Hình 1 (Chùm tia - Bài 7)</text>
+
+  <!-- Bài 8: Tam giác ABC vuông tại A, AH vuông góc BC, M thuộc BH -->
+  <rect x="364" y="46" width="310" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <!-- A(455,198), B(455,74), C(565,198) -->
+  <polygon points="455,74 455,198 565,198" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="455" y="186" width="12" height="12" fill="none" stroke="#0D9488" stroke-width="1.8"/>
+  <!-- H is foot of altitude from A to BC: BC vector (110,124), len^2=27476. t = ((455-455)*110+(198-74)*124)/27476 = 15376/27476 = 0.56 -> H(516.6, 143.4) -->
+  <line x1="455" y1="198" x2="517" y2="143" stroke="#0284C7" stroke-width="2.3"/>
+  <!-- M on BH: t = 0.36 -> M(495, 119) -->
+  <line x1="455" y1="198" x2="495" y2="119" stroke="#D97706" stroke-width="2.3"/>
+  <!-- Right angle mark at H -->
+  <polyline points="508,151 516,158 524,151" fill="none" stroke="#0284C7" stroke-width="1.8"/>
+  <text x="442" y="208" class="t" font-size="15" font-weight="800" fill="#0F172A">A</text>
+  <text x="450" y="68" class="t" font-size="15" font-weight="800" fill="#0F172A">B</text>
+  <text x="572" y="206" class="t" font-size="15" font-weight="800" fill="#0F172A">C</text>
+  <text x="506" y="114" class="t" font-size="14" font-weight="800" fill="#D97706">M</text>
+  <text x="528" y="143" class="t" font-size="14" font-weight="800" fill="#0284C7">H</text>
+  <text x="519" y="226" text-anchor="middle" class="t" font-size="13.5" font-weight="800" fill="#334155">Hình 2 (Tam giác ABC - Bài 8)</text>
+
+</svg>

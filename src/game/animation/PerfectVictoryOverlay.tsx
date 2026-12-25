@@ -34,11 +34,28 @@ export function shouldTriggerPerfectCelebration({
   return !usedDetailedSolutionHint;
 }
 
-export function getPerfectCelebrationHeadline(score: number, maxScore: number): {
+export function getPerfectCelebrationHeadline(
+  score: number,
+  maxScore: number,
+  showPoints = true,
+  correctCount?: number,
+  totalQuestions?: number,
+): {
   badge: string;
   headline: string;
   subline: string;
 } {
+  if (!showPoints) {
+    const hasCount = typeof totalQuestions === 'number' && totalQuestions > 0;
+    const achieved = correctCount ?? totalQuestions;
+    return {
+      badge: 'TUYỆT VỜI!',
+      headline: hasCount
+        ? `CHIẾN BINH ĐÃ TRẢ LỜI ĐÚNG ${achieved}/${totalQuestions} CÂU!`
+        : 'CHIẾN BINH ĐÃ TRẢ LỜI ĐÚNG TẤT CẢ!',
+      subline: 'Chính xác 100% bằng chính nỗ lực tự làm bài của con!',
+    };
+  }
   const isTenPointScale = Math.abs(maxScore - 10) < 0.01;
   if (isTenPointScale) {
     return {
@@ -85,6 +102,9 @@ interface PerfectVictoryOverlayProps {
   maxScore: number;
   subjectName: string;
   targetTitle: string;
+  showPoints?: boolean;
+  correctCount?: number;
+  totalQuestions?: number;
   onDismiss: () => void;
 }
 
@@ -94,11 +114,20 @@ export const PerfectVictoryOverlay: React.FC<PerfectVictoryOverlayProps> = ({
   maxScore,
   subjectName,
   targetTitle,
+  showPoints = true,
+  correctCount,
+  totalQuestions,
   onDismiss,
 }) => {
   const { settings } = useGameSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const copy = getPerfectCelebrationHeadline(score, maxScore);
+  const copy = getPerfectCelebrationHeadline(
+    score,
+    maxScore,
+    showPoints,
+    correctCount,
+    totalQuestions,
+  );
 
   const allowCanvasFx =
     open && !settings.reduceMotion && settings.graphicsQuality !== 'low';
@@ -350,7 +379,12 @@ export const PerfectVictoryOverlay: React.FC<PerfectVictoryOverlayProps> = ({
             {copy.subline}
           </p>
           <p className="text-xs sm:text-sm font-bold text-sky-800 pt-1">
-            {subjectName} · {targetTitle} · Điểm {score}/{maxScore}
+            {subjectName} · {targetTitle}
+            {showPoints
+              ? ` · Điểm ${score}/${maxScore}`
+              : typeof totalQuestions === 'number' && totalQuestions > 0
+                ? ` · Đúng ${correctCount ?? totalQuestions}/${totalQuestions} câu`
+                : ''}
           </p>
         </div>
 

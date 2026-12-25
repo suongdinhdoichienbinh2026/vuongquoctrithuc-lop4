@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 254" width="730" height="254" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="730" height="254" rx="16" fill="#FFFFFF"/>
+
+  <text x="360" y="30" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">VIẾT PHÂN SỐ CHỈ PHẦN ĐÃ TÔ ĐẬM Ở MỖI HÌNH</text>
+  <!-- Hình 1 -->
+  <rect x="20" y="48" width="228" height="190" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="44" y="94" width="36" height="74" fill="#38BDF8" stroke="#0284C7" stroke-width="2.2"/>
+  <rect x="80" y="94" width="36" height="74" fill="#38BDF8" stroke="#0284C7" stroke-width="2.2"/>
+  <rect x="116" y="94" width="36" height="74" fill="#38BDF8" stroke="#0284C7" stroke-width="2.2"/>
+  <rect x="152" y="94" width="36" height="74" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.2"/>
+  <rect x="188" y="94" width="36" height="74" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.2"/>
+
+  <text x="134" y="220" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">Hình 1</text>
+  <!-- Hình 2 -->
+  <rect x="262" y="48" width="208" height="190" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <path d="M 366 134 L 366 76 A 58 58 0 0 1 407.01 92.99 Z" fill="#2DD4BF" stroke="#0D9488" stroke-width="2.2"/>
+  <path d="M 366 134 L 407.01 92.99 A 58 58 0 0 1 424 134 Z" fill="#2DD4BF" stroke="#0D9488" stroke-width="2.2"/>
+  <path d="M 366 134 L 424 134 A 58 58 0 0 1 407.01 175.01 Z" fill="#2DD4BF" stroke="#0D9488" stroke-width="2.2"/>
+  <path d="M 366 134 L 407.01 175.01 A 58 58 0 0 1 366 192 Z" fill="#2DD4BF" stroke="#0D9488" stroke-width="2.2"/>
+  <path d="M 366 134 L 366 192 A 58 58 0 0 1 324.99 175.01 Z" fill="#2DD4BF" stroke="#0D9488" stroke-width="2.2"/>
+  <path d="M 366 134 L 324.99 175.01 A 58 58 0 0 1 308 134 Z" fill="#2DD4BF" stroke="#0D9488" stroke-width="2.2"/>
+  <path d="M 366 134 L 308 134 A 58 58 0 0 1 324.99 92.99 Z" fill="#FFFFFF" stroke="#0D9488" stroke-width="2.2"/>
+  <path d="M 366 134 L 324.99 92.99 A 58 58 0 0 1 366 76 Z" fill="#FFFFFF" stroke="#0D9488" stroke-width="2.2"/>
+
+  <text x="366" y="220" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">Hình 2</text>
+  <!-- Hình 3 -->
+  <rect x="484" y="48" width="226" height="190" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="534" y="74" width="42" height="42" fill="#FBBF24" stroke="#D97706" stroke-width="2.2"/>
+  <rect x="576" y="74" width="42" height="42" fill="#FBBF24" stroke="#D97706" stroke-width="2.2"/>
+  <rect x="618" y="74" width="42" height="42" fill="#FBBF24" stroke="#D97706" stroke-width="2.2"/>
+  <rect x="534" y="116" width="42" height="42" fill="#FBBF24" stroke="#D97706" stroke-width="2.2"/>
+  <rect x="576" y="116" width="42" height="42" fill="#FBBF24" stroke="#D97706" stroke-width="2.2"/>
+  <rect x="618" y="116" width="42" height="42" fill="#FFFFFF" stroke="#D97706" stroke-width="2.2"/>
+  <rect x="534" y="158" width="42" height="42" fill="#FFFFFF" stroke="#D97706" stroke-width="2.2"/>
+  <rect x="576" y="158" width="42" height="42" fill="#FFFFFF" stroke="#D97706" stroke-width="2.2"/>
+  <rect x="618" y="158" width="42" height="42" fill="#FFFFFF" stroke="#D97706" stroke-width="2.2"/>
+
+  <text x="597" y="220" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">Hình 3</text>
+
+</svg>

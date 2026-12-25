@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 205" width="600" height="205" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="600" height="205" rx="16" fill="#FFFFFF"/>
+
+  <text x="300" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">QUY LUẬT BẢNG SỐ A VÀ BẢNG SỐ B</text>
+  <rect x="62" y="56" width="198" height="100" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/><line x1="62" y1="106" x2="260" y2="106" stroke="#334155" stroke-width="1.6"/><line x1="128" y1="56" x2="128" y2="156" stroke="#334155" stroke-width="1.6"/><line x1="194" y1="56" x2="194" y2="156" stroke="#334155" stroke-width="1.6"/><text x="95" y="87" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">4</text><text x="161" y="87" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">6</text><text x="227" y="87" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">8</text><text x="95" y="137" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">12</text><text x="161" y="137" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">24</text><text x="227" y="137" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">40</text><text x="161" y="180" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#334155">Bảng A</text>
+  <rect x="340" y="56" width="198" height="100" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/><line x1="340" y1="106" x2="538" y2="106" stroke="#334155" stroke-width="1.6"/><line x1="406" y1="56" x2="406" y2="156" stroke="#334155" stroke-width="1.6"/><line x1="472" y1="56" x2="472" y2="156" stroke="#334155" stroke-width="1.6"/><text x="373" y="87" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">5</text><rect x="410" y="60" width="58" height="42" rx="6" fill="#FEF3C7"/><text x="439" y="87" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#D97706">?</text><text x="505" y="87" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">9</text><rect x="344" y="110" width="58" height="42" rx="6" fill="#FEF3C7"/><text x="373" y="137" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#D97706">?</text><text x="439" y="137" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">28</text><rect x="476" y="110" width="58" height="42" rx="6" fill="#FEF3C7"/><text x="505" y="137" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#D97706">?</text><text x="439" y="180" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#334155">Bảng B</text>
+
+</svg>

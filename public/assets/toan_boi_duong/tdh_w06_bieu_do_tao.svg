@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 360" width="680" height="360" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="680" height="360" rx="16" fill="#FFFFFF"/>
+
+  <text x="340" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">BIỂU ĐỒ SỐ TÁO BÁN ĐƯỢC TRONG 7 NGÀY CỦA CỬA HÀNG</text>
+  <rect x="30" y="44" width="620" height="266" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+  <line x1="168" y1="44" x2="168" y2="310" stroke="#334155" stroke-width="1.8"/>
+  
+      
+      <text x="52" y="68" class="t" font-size="14" font-weight="700" fill="#0F172A">Thứ hai</text>
+      <g transform="translate(212,64)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(286,64)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(360,64)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+    
+      <line x1="30" y1="82" x2="650" y2="82" stroke="#CBD5E1" stroke-width="1.4"/>
+      <text x="52" y="106" class="t" font-size="14" font-weight="700" fill="#0F172A">Thứ ba</text>
+      <g transform="translate(212,102)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(286,102)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(360,102)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(434,102)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+    
+      <line x1="30" y1="120" x2="650" y2="120" stroke="#CBD5E1" stroke-width="1.4"/>
+      <text x="52" y="144" class="t" font-size="14" font-weight="700" fill="#0F172A">Thứ tư</text>
+      <g transform="translate(212,140)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(286,140)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+    
+      <line x1="30" y1="158" x2="650" y2="158" stroke="#CBD5E1" stroke-width="1.4"/>
+      <text x="52" y="182" class="t" font-size="14" font-weight="700" fill="#0F172A">Thứ năm</text>
+      <g transform="translate(212,178)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(286,178)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(360,178)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(434,178)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(508,178)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+    
+      <line x1="30" y1="196" x2="650" y2="196" stroke="#CBD5E1" stroke-width="1.4"/>
+      <text x="52" y="220" class="t" font-size="14" font-weight="700" fill="#0F172A">Thứ sáu</text>
+      <g transform="translate(212,216)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+    
+      <line x1="30" y1="234" x2="650" y2="234" stroke="#CBD5E1" stroke-width="1.4"/>
+      <text x="52" y="258" class="t" font-size="14" font-weight="700" fill="#0F172A">Thứ bảy</text>
+      <g transform="translate(212,254)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(286,254)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(360,254)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(434,254)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(508,254)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(582,254)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+    
+      <line x1="30" y1="272" x2="650" y2="272" stroke="#CBD5E1" stroke-width="1.4"/>
+      <text x="52" y="296" class="t" font-size="14" font-weight="700" fill="#0F172A">Chủ nhật</text>
+      <g transform="translate(212,292)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(286,292)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(360,292)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g><g transform="translate(434,292)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+    
+  <g transform="translate(212,336)">
+    <path d="M -11 -2 C -11 -13, 11 -13, 11 -2" fill="none" stroke="#92400E" stroke-width="2"/>
+    <circle cx="-5" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="4" cy="-3" r="4.5" fill="#EF4444"/>
+    <circle cx="0" cy="-6" r="4.5" fill="#DC2626"/>
+    <path d="M -15 -2 L 15 -2 L 11 11 L -11 11 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+  <text x="240" y="341" class="t" font-size="14" font-weight="700" fill="#334155">Mỗi giỏ táo biểu diễn 14 kg táo.</text>
+
+</svg>

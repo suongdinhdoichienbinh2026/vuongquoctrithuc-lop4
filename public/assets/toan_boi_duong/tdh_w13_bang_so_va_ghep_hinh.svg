@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 250" width="700" height="250" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="250" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">BẢNG QUY LUẬT SỐ VÀ BÀI TOÁN GHÉP HÌNH TUẦN 13</text>
+  <rect x="24" y="46" width="314" height="186" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="57" y="80" width="248" height="92" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/><line x1="57" y1="126" x2="305" y2="126" stroke="#334155" stroke-width="1.6"/><line x1="119" y1="80" x2="119" y2="172" stroke="#334155" stroke-width="1.6"/><line x1="181" y1="80" x2="181" y2="172" stroke="#334155" stroke-width="1.6"/><line x1="243" y1="80" x2="243" y2="172" stroke="#334155" stroke-width="1.6"/><text x="88" y="109" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">103</text><text x="150" y="109" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">43</text><text x="212" y="109" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">51</text><rect x="247" y="84" width="54" height="38" rx="6" fill="#FEF3C7"/><text x="274" y="109" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#D97706">?</text><text x="88" y="155" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">25</text><text x="150" y="155" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">10</text><text x="212" y="155" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">12</text><text x="274" y="155" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">27</text><text x="181" y="196" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#334155">Bảng số quy luật (Bài 9)</text>
+
+  <rect x="362" y="46" width="314" height="186" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="408" y="92" width="118" height="58" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.6"/>
+  <text x="386" y="126" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#0369A1">6 cm</text>
+  <text x="467" y="170" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#0369A1">15 cm</text>
+  <polygon points="582,92 582,150 640,150" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="582" y="139" width="11" height="11" fill="none" stroke="#0D9488" stroke-width="1.6"/>
+  <text x="560" y="126" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#0F766E">6 cm</text>
+  <text x="611" y="170" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#0F766E">6 cm</text>
+  <text x="519" y="210" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#334155">2 HCN (6 × 15 cm) và 8 tam giác (6 × 6 cm)</text>
+
+</svg>

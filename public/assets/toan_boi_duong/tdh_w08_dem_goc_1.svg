@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 260" width="700" height="260" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="260" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">ĐẾM GÓC NHỌN, GÓC VUÔNG, GÓC TÙ, GÓC BẸT</text>
+  <!-- Hình 1 (Tuần 8 PI Bài 2) -->
+  <rect x="26" y="46" width="310" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <line x1="60" y1="200" x2="300" y2="200" stroke="#0F172A" stroke-width="2.4"/>
+  <polygon points="180,82 238,141 180,200 122,141" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="180" y1="62" x2="180" y2="200" stroke="#0284C7" stroke-width="2.3"/>
+  <line x1="180" y1="200" x2="232" y2="96" stroke="#D97706" stroke-width="2.3"/>
+  <text x="181" y="228" text-anchor="middle" class="t" font-size="13.5" font-weight="800" fill="#334155">Hình 1 (Bài 2)</text>
+
+  <!-- Hình 2 (Tuần 8 PI Bài 3) -->
+  <rect x="364" y="46" width="310" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="414" y="80" width="210" height="118" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.6"/>
+  <line x1="414" y1="198" x2="554" y2="80" stroke="#0F766E" stroke-width="2.3"/>
+  <line x1="414" y1="198" x2="624" y2="146" stroke="#0F766E" stroke-width="2.3"/>
+  <text x="519" y="228" text-anchor="middle" class="t" font-size="13.5" font-weight="800" fill="#334155">Hình 2 (Bài 3)</text>
+
+</svg>

@@ -2244,8 +2244,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       const qs = getQuestionsByTopic(topic.id);
                       const hasQuestions = qs.length > 0;
                       const lessons = getLessonsByTopic(topic.id);
-                      const totalPoints =
-                        Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
                       const draft = findDraftForTarget('topic', topic.id);
                       const best = findBestCompleted('topic', topic.id);
                       const topicMinutes =
@@ -2314,12 +2312,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                 <span>{lessons.length} bài học</span>
                                 <span aria-hidden="true">·</span>
                                 <span>{qs.length} câu hỏi</span>
-                                {hasQuestions && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span>{totalPoints} điểm</span>
-                                  </>
-                                )}
                                 {hasQuestions && isMockMode && (
                                   <>
                                     <span aria-hidden="true">·</span>
@@ -2613,8 +2605,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               {lessons.map((lesson, lIdx) => {
                                 const qs = getQuestionsByLesson(lesson.id);
                                 const hasQuestions = qs.length > 0;
-                                const totalPoints =
-                                  Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
                                 const draft = findDraftForTarget('lesson', lesson.id);
                                 const best = findBestCompleted('lesson', lesson.id);
                                 const linkedLearningRes = learningResourceByLinkedLessonId.get(
@@ -2672,12 +2662,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                         </p>
                                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-medium text-slate-600 mt-0.5 tabular-nums">
                                           <span>{qs.length} câu hỏi</span>
-                                          {hasQuestions && (
-                                            <>
-                                              <span aria-hidden="true">·</span>
-                                              <span>{totalPoints} điểm</span>
-                                            </>
-                                          )}
                                           {draft && renderDraftMeta(draft)}
                                           {!draft && best && renderBestMeta(best)}
                                         </div>
@@ -2729,8 +2713,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     const renderStandardLessonRow = (lesson: LessonMeta, lessonIdx: number) => {
                       const qs = getQuestionsByLesson(lesson.id);
                       const hasQuestions = qs.length > 0;
-                      const totalPoints =
-                        Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
                       const draft = findDraftForTarget('lesson', lesson.id);
                       const best = findBestCompleted('lesson', lesson.id);
                       const linkedSim = simulationByLinkedLessonId.get(lesson.id);
@@ -2801,12 +2783,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                   </>
                                 )}
                                 <span>{qs.length} câu hỏi</span>
-                                {hasQuestions && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span>{totalPoints} điểm</span>
-                                  </>
-                                )}
                                 {hasQuestions && isMockMode && (
                                   <>
                                     <span aria-hidden="true">·</span>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 694 266" width="694" height="266" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="694" height="266" rx="16" fill="#FFFFFF"/>
+
+  <text x="345" y="30" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">VIẾT PHÂN SỐ TỐI GIẢN CHỈ PHẦN ĐÃ TÔ ĐẬM</text>
+  <rect x="24" y="48" width="312" height="202" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="110,72 180,72 110,142" fill="#38BDF8" stroke="#0284C7" stroke-width="2"/>
+  <polygon points="180,72 110,142 180,142" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+  <polygon points="180,72 250,72 250,142" fill="#38BDF8" stroke="#0284C7" stroke-width="2"/>
+  <polygon points="180,72 250,142 180,142" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+  <polygon points="110,142 110,212 180,212" fill="#38BDF8" stroke="#0284C7" stroke-width="2"/>
+  <polygon points="110,142 180,212 180,142" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+  <polygon points="250,142 250,212 180,212" fill="#38BDF8" stroke="#0284C7" stroke-width="2"/>
+  <polygon points="250,142 180,212 180,142" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+  <text x="180" y="238" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">Hình a (8 tam giác bằng nhau)</text>
+
+  <rect x="354" y="48" width="316" height="202" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="388" y="100" width="42" height="44" fill="#2DD4BF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="430" y="100" width="42" height="44" fill="#2DD4BF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="472" y="100" width="42" height="44" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="514" y="100" width="42" height="44" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="556" y="100" width="42" height="44" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="598" y="100" width="42" height="44" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="388" y="144" width="42" height="44" fill="#2DD4BF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="430" y="144" width="42" height="44" fill="#2DD4BF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="472" y="144" width="42" height="44" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="514" y="144" width="42" height="44" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="556" y="144" width="42" height="44" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="598" y="144" width="42" height="44" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+
+  <text x="512" y="238" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">Hình b (12 ô vuông bằng nhau)</text>
+
+</svg>

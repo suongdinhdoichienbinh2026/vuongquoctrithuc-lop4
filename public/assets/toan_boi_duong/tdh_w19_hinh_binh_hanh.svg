@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 310" width="700" height="310" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="310" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">ĐẾM HÌNH BÌNH HÀNH VÀ GHÉP HÌNH CHỮ NHẬT</text>
+  <!-- Hình 1: Lưới 2x2 HBH (9 HBH) -->
+  <rect x="24" y="44" width="314" height="122" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="104,64 274,64 244,136 74,136" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="189" y1="64" x2="159" y2="136" stroke="#0284C7" stroke-width="2.2"/>
+  <line x1="89" y1="100" x2="259" y2="100" stroke="#0284C7" stroke-width="2.2"/>
+  <text x="181" y="156" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#334155">Hình 1 (Bài 3)</text>
+
+  <!-- Hình 2: 3 tầng HBH (6 HBH) -->
+  <rect x="362" y="44" width="314" height="122" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="442,60 612,60 582,138 412,138" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="432" y1="86" x2="602" y2="86" stroke="#0D9488" stroke-width="2.2"/>
+  <line x1="422" y1="112" x2="592" y2="112" stroke="#0D9488" stroke-width="2.2"/>
+  <text x="519" y="156" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#334155">Hình 2 (Bài 4)</text>
+
+  <!-- Hình 3: Bài 6 ghép 8 HBH + 8 tam giác -->
+  <rect x="24" y="178" width="652" height="118" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="154,196 314,196 266,262 106,262" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="154" y1="196" x2="154" y2="262" stroke="#B45309" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <text x="176" y="232" class="m" font-size="12.5" font-weight="700" fill="#92400E">4 cm</text>
+  <text x="130" y="280" text-anchor="middle" class="m" font-size="12.5" font-weight="700" fill="#92400E">3 cm</text>
+  <text x="210" y="280" text-anchor="middle" class="m" font-size="12.5" font-weight="700" fill="#92400E">7 cm</text>
+  <text x="210" y="294" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#475569">8 miếng hình bình hành</text>
+
+  <polygon points="468,196 468,262 522,262" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="468" y="251" width="11" height="11" fill="none" stroke="#7C3AED" stroke-width="1.6"/>
+  <text x="442" y="234" text-anchor="middle" class="m" font-size="12.5" font-weight="700" fill="#6D28D9">4 cm</text>
+  <text x="495" y="280" text-anchor="middle" class="m" font-size="12.5" font-weight="700" fill="#6D28D9">3 cm</text>
+  <text x="495" y="294" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#475569">8 miếng tam giác vuông</text>
+
+</svg>

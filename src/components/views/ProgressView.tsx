@@ -31,6 +31,7 @@ import { fetchMyStudentAnswers } from '../../firebase/sharedDbService';
 import { StudentAnswerRecord } from '../../firebase/sharedDbTypes';
 import { SavedSession } from '../../types/curriculum';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
+import { shouldShowPointsForMode } from '../../utils/gradingEngine';
 import { buildLearningReportFromSessions } from '../../utils/learningReportBuilder';
 import { LearningReportModal } from '../reports/LearningReportModal';
 import { useGameSettings } from '../../game/gameSettingsContext';
@@ -1247,6 +1248,8 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                   {filteredEssayAnswers.map((ans) => {
                     const subj = getSubjectMeta(ans.subjectId);
                     const qObj = questionMap[ans.questionId];
+                    const linkedSession = sessions.find((s) => s.sessionId === ans.attemptId);
+                    const showEssayPoints = shouldShowPointsForMode(linkedSession?.mode);
                     const isGraded = ans.status === 'teacher_graded';
                     const displayedScore =
                       typeof ans.teacherEarnedPoints === 'number'
@@ -1291,9 +1294,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                                 <span>Chờ Admin chấm</span>
                               </span>
                             )}
-                            <span className="font-mono text-sm sm:text-base font-extrabold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-950 tabular-nums">
-                              {displayedScore}/{ans.maxPoints} điểm
-                            </span>
+                            {showEssayPoints && (
+                              <span className="font-mono text-sm sm:text-base font-extrabold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-950 tabular-nums">
+                                {displayedScore}/{ans.maxPoints} điểm
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -1315,12 +1320,16 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                             <p className="text-sm sm:text-[15px] text-emerald-950 leading-relaxed whitespace-pre-wrap">
                               {ans.teacherFeedback?.trim()
                                 ? ans.teacherFeedback.trim()
-                                : 'Admin Đội chiến binh đã xem và xác nhận điểm cho bài làm này.'}
+                                : showEssayPoints
+                                  ? 'Admin Đội chiến binh đã xem và xác nhận điểm cho bài làm này.'
+                                  : 'Admin Đội chiến binh đã xem và nhận xét bài làm này.'}
                             </p>
                           </div>
                         ) : (
                           <p className="text-xs sm:text-sm font-medium text-slate-600">
-                            Bài làm đã được gửi lên Cloud. Khi Admin Đội chiến binh chấm điểm và ghi nhận xét, kết quả sẽ xuất hiện ngay tại đây.
+                            {showEssayPoints
+                              ? 'Bài làm đã được gửi lên Cloud. Khi Admin Đội chiến binh chấm điểm và ghi nhận xét, kết quả sẽ xuất hiện ngay tại đây.'
+                              : 'Bài làm đã được gửi lên Cloud. Khi Admin Đội chiến binh xem và ghi nhận xét, kết quả sẽ xuất hiện ngay tại đây.'}
                           </p>
                         )}
                       </article>
@@ -1516,7 +1525,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                         <th className="py-4 px-4">Bài làm</th>
                         <th className="py-4 px-4">Chế độ</th>
                         <th className="py-4 px-4">Môn học</th>
-                        <th className="py-4 px-4">Điểm số</th>
+                        <th className="py-4 px-4">Kết quả</th>
                         <th className="py-4 px-4">Chính xác</th>
                         <th className="py-4 px-4">Thời điểm</th>
                         <th className="py-4 px-4 text-right">Xem lại</th>
@@ -1526,6 +1535,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                       {completed.map((item) => {
                         const subj = getSubjectMeta(item.subjectId);
                         const isMock = item.studyMode === 'mock_exam';
+                        const showPoints = shouldShowPointsForMode(item.mode);
+                        const correctCount = Math.max(
+                          0,
+                          item.questionIds.length - item.wrongQuestionIds.length,
+                        );
                         return (
                           <tr key={item.sessionId} className="hover:bg-slate-50/80">
                             <td className="py-4 px-4 font-bold text-slate-950">
@@ -1545,7 +1559,9 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                               {subj.name}
                             </td>
                             <td className="py-4 px-4 font-mono font-bold text-slate-950 tabular-nums whitespace-nowrap">
-                              {item.score}/{item.maxScore}
+                              {showPoints
+                                ? `${item.score}/${item.maxScore} điểm`
+                                : `${correctCount}/${item.questionIds.length} câu`}
                             </td>
                             <td className="py-4 px-4 font-mono font-bold tabular-nums whitespace-nowrap">
                               <span

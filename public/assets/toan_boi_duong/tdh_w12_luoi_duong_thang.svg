@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 245" width="560" height="245" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="560" height="245" rx="16" fill="#FFFFFF"/>
+
+  <text x="280" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">LƯỚI CÁC ĐƯỜNG THẲNG SONG SONG VÀ VUÔNG GÓC</text>
+  <rect x="44" y="46" width="472" height="182" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <!-- 3 horizontal lines -->
+  <line x1="86" y1="90" x2="474" y2="90" stroke="#0284C7" stroke-width="2.6"/><line x1="86" y1="140" x2="474" y2="140" stroke="#0284C7" stroke-width="2.6"/><line x1="86" y1="186" x2="474" y2="186" stroke="#0284C7" stroke-width="2.6"/>
+  <!-- 4 vertical lines -->
+  <line x1="142" y1="62" x2="142" y2="212" stroke="#0D9488" stroke-width="2.6"/><line x1="232" y1="62" x2="232" y2="212" stroke="#0D9488" stroke-width="2.6"/><line x1="322" y1="62" x2="322" y2="212" stroke="#0D9488" stroke-width="2.6"/><line x1="412" y1="62" x2="412" y2="212" stroke="#0D9488" stroke-width="2.6"/>
+  <!-- Right angle mark -->
+  <rect x="142" y="90" width="10" height="10" fill="none" stroke="#334155" stroke-width="1.6"/>
+
+</svg>

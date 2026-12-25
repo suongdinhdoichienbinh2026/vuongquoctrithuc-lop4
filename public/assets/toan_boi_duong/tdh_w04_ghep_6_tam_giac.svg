@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" width="640" height="240" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="640" height="240" rx="16" fill="#FFFFFF"/>
+
+  <text x="320" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">GHÉP 4 MẢNH HÌNH A VÀ 2 MẢNH HÌNH B THÀNH HÌNH VUÔNG</text>
+  <rect x="26" y="46" width="276" height="176" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="120,104 120,180 196,180" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.8" stroke-linejoin="round"/>
+  <rect x="120" y="168" width="12" height="12" fill="none" stroke="#0284C7" stroke-width="1.8"/>
+  <text x="95" y="148" text-anchor="middle" class="m" font-size="13" font-weight="700" fill="#0369A1">3 cm</text>
+  <text x="158" y="198" text-anchor="middle" class="m" font-size="13" font-weight="700" fill="#0369A1">3 cm</text>
+  <text x="164" y="214" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#334155">Hình A (4 mảnh)</text>
+
+  <rect x="338" y="46" width="276" height="176" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="440,66 440,180 508,180" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.8" stroke-linejoin="round"/>
+  <rect x="440" y="168" width="12" height="12" fill="none" stroke="#0D9488" stroke-width="1.8"/>
+  <text x="415" y="128" text-anchor="middle" class="m" font-size="13" font-weight="700" fill="#0F766E">6 cm</text>
+  <text x="474" y="198" text-anchor="middle" class="m" font-size="13" font-weight="700" fill="#0F766E">3 cm</text>
+  <text x="476" y="214" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#334155">Hình B (2 mảnh)</text>
+
+</svg>

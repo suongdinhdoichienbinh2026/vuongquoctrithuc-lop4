@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 260" width="700" height="260" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="260" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">ĐOẠN THẲNG SONG SONG VÀ LƯỚI Ô VUÔNG 2 × 2</text>
+  <!-- Bài 4 -->
+  <rect x="26" y="46" width="310" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <line x1="88" y1="74" x2="274" y2="74" stroke="#D97706" stroke-width="2.6"/>
+  <rect x="88" y="98" width="186" height="86" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.6"/>
+  <line x1="88" y1="208" x2="274" y2="208" stroke="#D97706" stroke-width="2.6"/>
+  <text x="72" y="79" class="t" font-size="14" font-weight="800" fill="#D97706">M</text>
+  <text x="282" y="79" class="t" font-size="14" font-weight="800" fill="#D97706">N</text>
+  <text x="72" y="103" class="t" font-size="14" font-weight="800" fill="#0F172A">A</text>
+  <text x="282" y="103" class="t" font-size="14" font-weight="800" fill="#0F172A">B</text>
+  <text x="72" y="189" class="t" font-size="14" font-weight="800" fill="#0F172A">D</text>
+  <text x="282" y="189" class="t" font-size="14" font-weight="800" fill="#0F172A">C</text>
+  <text x="72" y="213" class="t" font-size="14" font-weight="800" fill="#D97706">E</text>
+  <text x="282" y="213" class="t" font-size="14" font-weight="800" fill="#D97706">H</text>
+  <text x="181" y="234" text-anchor="middle" class="t" font-size="12.5" font-weight="700" fill="#475569">Hình 1 (Bài 4)</text>
+
+  <!-- Bài 6-7: lưới 2x2 mỗi cạnh 4cm -->
+  <rect x="364" y="46" width="310" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="466" y="72" width="120" height="120" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.6"/>
+  <line x1="526" y1="72" x2="526" y2="192" stroke="#0D9488" stroke-width="2.2"/>
+  <line x1="466" y1="132" x2="586" y2="132" stroke="#0D9488" stroke-width="2.2"/>
+  <text x="440" y="106" text-anchor="middle" class="m" font-size="12.5" font-weight="700" fill="#0F766E">4 cm</text>
+  <text x="440" y="166" text-anchor="middle" class="m" font-size="12.5" font-weight="700" fill="#0F766E">4 cm</text>
+  <text x="496" y="210" text-anchor="middle" class="m" font-size="12.5" font-weight="700" fill="#0F766E">4 cm</text>
+  <text x="556" y="210" text-anchor="middle" class="m" font-size="12.5" font-weight="700" fill="#0F766E">4 cm</text>
+  <text x="519" y="234" text-anchor="middle" class="t" font-size="12.5" font-weight="700" fill="#475569">Hình 2 (Lưới 2 × 2, mỗi ô 4 cm × 4 cm)</text>
+
+</svg>

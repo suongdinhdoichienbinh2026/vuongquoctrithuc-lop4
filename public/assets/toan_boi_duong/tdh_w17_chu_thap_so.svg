@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 235" width="700" height="235" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="235" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">QUY LUẬT CÁC SỐ TRONG HÌNH CHỮ THẬP A, B, C, D</text>
+  
+    <rect x="83" y="69" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="102" y="94" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">3</text>
+  
+    <rect x="45" y="107" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="64" y="132" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">15</text>
+  
+    <rect x="83" y="107" width="38" height="38" fill="#E0F2FE" stroke="#334155" stroke-width="2"/>
+    <text x="102" y="132" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">4</text>
+  
+    <rect x="121" y="107" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="140" y="132" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">4</text>
+  
+    <rect x="83" y="145" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="102" y="170" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">5</text>
+  <text x="102" y="205" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#334155">A</text>
+  
+    <rect x="247" y="69" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="266" y="94" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">4</text>
+  
+    <rect x="209" y="107" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="228" y="132" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">8</text>
+  
+    <rect x="247" y="107" width="38" height="38" fill="#E0F2FE" stroke="#334155" stroke-width="2"/>
+    <text x="266" y="132" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">15</text>
+  
+    <rect x="285" y="107" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="304" y="132" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">5</text>
+  
+    <rect x="247" y="145" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="266" y="170" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">6</text>
+  <text x="266" y="205" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#334155">B</text>
+  
+    <rect x="413" y="69" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="432" y="94" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">5</text>
+  
+    <rect x="375" y="107" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="394" y="132" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">14</text>
+  
+    <rect x="413" y="107" width="38" height="38" fill="#E0F2FE" stroke="#334155" stroke-width="2"/>
+    <text x="432" y="132" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">15</text>
+  
+    <rect x="451" y="107" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="470" y="132" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">6</text>
+  
+    <rect x="413" y="145" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="432" y="170" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">7</text>
+  <text x="432" y="205" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#334155">C</text>
+  
+    <rect x="579" y="69" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="598" y="94" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">6</text>
+  
+    <rect x="541" y="107" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="560" y="132" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">21</text>
+  
+    <rect x="579" y="107" width="38" height="38" fill="#FEF3C7" stroke="#334155" stroke-width="2"/>
+    <text x="598" y="132" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#D97706">?</text>
+  
+    <rect x="617" y="107" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="636" y="132" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">7</text>
+  
+    <rect x="579" y="145" width="38" height="38" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <text x="598" y="170" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#0F172A">8</text>
+  <text x="598" y="205" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#334155">D</text>
+
+</svg>

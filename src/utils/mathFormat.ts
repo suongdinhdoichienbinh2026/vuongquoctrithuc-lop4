@@ -206,6 +206,19 @@ function hasMathOpOrDigit(s: string): boolean {
 }
 
 /**
+ * Checks whether the inside of parentheses is a valid arithmetic or algebraic
+ * expression (e.g., "3 × 4", "15 − 5 + 4", "m × n", "a + b", "a × h")
+ * rather than Vietnamese prose.
+ */
+function isParenthesizedMathExpr(inner: string): boolean {
+  if (!/[+−\-×:]/.test(inner)) return false;
+  // Every word-like sequence inside must be a single Latin variable letter or digits
+  return /^(?:(?:\d+(?:[.,]\d+)?|[a-zA-Z]|[?…□])(?:\s*[+−\-×:]\s*(?:\d+(?:[.,]\d+)?|[a-zA-Z]|[?…□]))+)$/.test(
+    inner.trim()
+  );
+}
+
+/**
  * Tokenizes a math text string into plain text and stacked fraction tokens.
  */
 export function tokenizeMathText(rawText: string): MathToken[] {
@@ -251,7 +264,7 @@ export function tokenizeMathText(rawText: string): MathToken[] {
       }
     } else if (g.p3 && g.n3) {
       const inner = g.p3.slice(1, -1).trim();
-      // Distinguish "(...)/28" (blank) vs "(3 × 4)/8" (compound math expr)
+      // Distinguish "(...)/28" (blank) vs "(3 × 4)/8" or "(m × n)/2" (compound math expr)
       if (isBlankAtom(g.p3) || isBlankAtom(inner)) {
         fracToken = {
           type: 'fraction',
@@ -259,7 +272,7 @@ export function tokenizeMathText(rawText: string): MathToken[] {
           denominator: g.n3,
           numBlank: true,
         };
-      } else if (/[+−\-×:]/.test(inner) && /\d/.test(inner)) {
+      } else if (isParenthesizedMathExpr(inner)) {
         fracToken = {
           type: 'fraction',
           numerator: cleanSubExpr(inner),
@@ -275,7 +288,7 @@ export function tokenizeMathText(rawText: string): MathToken[] {
           denominator: normalizeBlankSymbol(inner),
           denBlank: true,
         };
-      } else if (/[+−\-×:]/.test(inner) && /\d/.test(inner)) {
+      } else if (isParenthesizedMathExpr(inner)) {
         fracToken = {
           type: 'fraction',
           numerator: g.n4,

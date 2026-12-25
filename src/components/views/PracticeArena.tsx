@@ -45,7 +45,12 @@ import {
   SavedSession,
   UserAnswer,
 } from '../../types/curriculum';
-import { gradeQuestion, hasAttemptedQuestion } from '../../utils/gradingEngine';
+import {
+  getGradeSummaryFeedback,
+  gradeQuestion,
+  hasAttemptedQuestion,
+  shouldShowPointsForMode,
+} from '../../utils/gradingEngine';
 import {
   playCorrectSound,
   playLowTimeWarningSound,
@@ -115,6 +120,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   onFinishSession,
 }) => {
   const isMockExam = session.studyMode === 'mock_exam';
+  const showPoints = shouldShowPointsForMode(session.mode);
   const timeLimitSeconds = isMockExam ? (session.timeLimitSeconds ?? 2400) : null;
 
   const [elapsed, setElapsed] = useState(session.elapsedSeconds);
@@ -1283,7 +1289,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                     </strong>
                   </>
                 ) : null}
-                . Sau khi nộp bài, hệ thống sẽ chấm điểm và công bố đáp án chi tiết.
+                {showPoints
+                  ? '. Sau khi nộp bài, hệ thống sẽ chấm điểm và công bố đáp án chi tiết.'
+                  : '. Sau khi nộp bài, hệ thống sẽ kiểm tra và công bố đáp án chi tiết.'}
               </p>
             </div>
           </div>
@@ -1546,6 +1554,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             gradeResult={currentGrade}
             onUnlockNextHint={handleUnlockNextHint}
             showRubric={false}
+            showPoints={showPoints}
             aiTutorAllowed={aiTutorAllowed}
           />
         )}
@@ -1595,9 +1604,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               </button>
             )}
 
-            <div className="font-mono text-sm sm:text-base font-extrabold text-sky-800 tabular-nums">
-              {currentQuestion.points} điểm
-            </div>
+            {showPoints && (
+              <div className="font-mono text-sm sm:text-base font-extrabold text-sky-800 tabular-nums">
+                {currentQuestion.points} điểm
+              </div>
+            )}
           </div>
         </div>
 
@@ -1635,6 +1646,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               optionOrder={session.optionOrderMap[currentQuestion.id]}
               isChecked={isMockExam ? false : isCurrentChecked}
               gradeResult={isMockExam ? undefined : currentGrade}
+              showPoints={showPoints}
               onChangeAnswer={handleChangeAnswer}
               onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
             />
@@ -1700,6 +1712,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   optionOrder={session.optionOrderMap[currentQuestion.id]}
                   isChecked={isMockExam ? false : isCurrentChecked}
                   gradeResult={isMockExam ? undefined : currentGrade}
+                  showPoints={showPoints}
                   onChangeAnswer={handleChangeAnswer}
                   onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
                 />
@@ -1725,6 +1738,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 optionOrder={session.optionOrderMap[currentQuestion.id]}
                 isChecked={isMockExam ? false : isCurrentChecked}
                 gradeResult={isMockExam ? undefined : currentGrade}
+                showPoints={showPoints}
                 onChangeAnswer={handleChangeAnswer}
                 onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
               />
@@ -1742,6 +1756,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 optionOrder={session.optionOrderMap[currentQuestion.id]}
                 isChecked={isMockExam ? false : isCurrentChecked}
                 gradeResult={isMockExam ? undefined : currentGrade}
+                showPoints={showPoints}
                 onChangeAnswer={handleChangeAnswer}
                 onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
               />
@@ -1787,6 +1802,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   optionOrder={session.optionOrderMap[currentQuestion.id]}
                   isChecked={isMockExam ? false : isCurrentChecked}
                   gradeResult={isMockExam ? undefined : currentGrade}
+                  showPoints={showPoints}
                   onChangeAnswer={handleChangeAnswer}
                   onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
                 />
@@ -1798,6 +1814,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 optionOrder={session.optionOrderMap[currentQuestion.id]}
                 isChecked={isMockExam ? false : isCurrentChecked}
                 gradeResult={isMockExam ? undefined : currentGrade}
+                showPoints={showPoints}
                 onChangeAnswer={handleChangeAnswer}
                 onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
               />
@@ -1833,26 +1850,34 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   {currentGrade.status === 'correct'
                     ? 'Chính xác hoàn toàn'
                     : currentGrade.status === 'partial'
-                      ? 'Đạt một phần điểm'
-                      : 'Cần xem lại câu này'}{' '}
-                  ({currentGrade.earnedPoints}/{currentGrade.maxPoints} điểm)
+                      ? showPoints
+                        ? 'Đạt một phần điểm'
+                        : 'Đúng một phần'
+                      : 'Cần xem lại câu này'}
+                  {showPoints ? ` (${currentGrade.earnedPoints}/${currentGrade.maxPoints} điểm)` : ''}
                 </p>
-                <p className="font-medium">{currentGrade.summaryFeedback}</p>
+                <p className="font-medium">{getGradeSummaryFeedback(currentGrade, showPoints)}</p>
               </div>
             </div>
 
             {(currentGrade.status !== 'correct' || currentGrade.items.length > 1) && (
               <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
-                <p className="text-sm font-bold text-slate-900 leading-relaxed">
-                  Hướng dẫn chấm:{' '}
-                  <span className="font-medium text-slate-700">
-                    {isMathSubject(currentQuestion.subjectId) ? (
-                      <MathText text={currentQuestion.rubricGuide} />
-                    ) : (
-                      currentQuestion.rubricGuide
-                    )}
-                  </span>
-                </p>
+                {showPoints ? (
+                  <p className="text-sm font-bold text-slate-900 leading-relaxed">
+                    Hướng dẫn chấm:{' '}
+                    <span className="font-medium text-slate-700">
+                      {isMathSubject(currentQuestion.subjectId) ? (
+                        <MathText text={currentQuestion.rubricGuide} />
+                      ) : (
+                        currentQuestion.rubricGuide
+                      )}
+                    </span>
+                  </p>
+                ) : (
+                  <p className="text-sm font-bold text-slate-900 leading-relaxed">
+                    Chi tiết đáp án từng ý:
+                  </p>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {currentGrade.items.map((item) => {
                     const isMath = isMathSubject(currentQuestion.subjectId);
@@ -1870,7 +1895,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                             {isMath ? <MathText text={item.label} /> : item.label}
                           </span>
                           <span className="font-mono font-bold tabular-nums shrink-0">
-                            {item.earned}/{item.max}đ
+                            {showPoints ? `${item.earned}/${item.max}đ` : item.isCorrect ? 'Đúng' : 'Chưa đúng'}
                           </span>
                         </div>
                         <p className="text-slate-800 mt-0.5">

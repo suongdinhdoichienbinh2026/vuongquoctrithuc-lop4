@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 722 236" width="722" height="236" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="722" height="236" rx="16" fill="#FFFFFF"/>
+
+  <text x="360" y="30" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">NHẬN DIỆN GÓC NHỌN, GÓC VUÔNG, GÓC TÙ</text>
+  <!-- Góc A (nhọn 52°) -->
+  <rect x="20" y="48" width="160" height="170" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <path d="M 52 178 L 80 178 A 28 28 0 0 0 69 156 Z" fill="#BAE6FD" opacity="0.8"/>
+  <polyline points="116,96 52,178 152,178" fill="none" stroke="#0284C7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="52" cy="178" r="3.5" fill="#0F172A"/>
+  <text x="42" y="196" class="t" font-size="15" font-weight="800" fill="#0F172A">A</text>
+  <text x="100" y="208" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Góc đỉnh A</text>
+
+  <!-- Góc B (nhọn 65°) -->
+  <rect x="194" y="48" width="160" height="170" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <path d="M 274 172 L 254 149 A 30 30 0 0 1 294 149 Z" fill="#CCFBF1" opacity="0.9"/>
+  <polyline points="222,110 274,172 326,110" fill="none" stroke="#0D9488" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="274" cy="172" r="3.5" fill="#0F172A"/>
+  <text x="274" y="192" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">B</text>
+  <text x="274" y="208" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Góc đỉnh B</text>
+
+  <!-- Góc C (vuông 90°) -->
+  <rect x="368" y="48" width="160" height="170" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="406" y="160" width="18" height="18" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+  <polyline points="406,86 406,178 498,178" fill="none" stroke="#D97706" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="406" cy="178" r="3.5" fill="#0F172A"/>
+  <text x="392" y="194" class="t" font-size="15" font-weight="800" fill="#0F172A">C</text>
+  <text x="448" y="208" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Góc đỉnh C</text>
+
+  <!-- Góc D (tù 128°) -->
+  <rect x="542" y="48" width="160" height="170" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <path d="M 612 178 L 640 178 A 28 28 0 0 0 594 156 Z" fill="#FFE4E6" opacity="0.9"/>
+  <polyline points="562,114 612,178 688,178" fill="none" stroke="#E11D48" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="612" cy="178" r="3.5" fill="#0F172A"/>
+  <text x="606" y="196" class="t" font-size="15" font-weight="800" fill="#0F172A">D</text>
+  <text x="622" y="208" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Góc đỉnh D</text>
+
+</svg>

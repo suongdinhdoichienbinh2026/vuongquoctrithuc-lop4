@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="480" height="240" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="480" height="240" rx="16" fill="#FFFFFF"/>
+
+  <text x="240" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">ĐIỀN CÁC SỐ 4, 5, 11 SAO CHO TỔNG HÀNG, CỘT BẰNG NHAU</text>
+  <rect x="150" y="54" width="180" height="150" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/><line x1="150" y1="104" x2="330" y2="104" stroke="#334155" stroke-width="1.6"/><line x1="150" y1="154" x2="330" y2="154" stroke="#334155" stroke-width="1.6"/><line x1="210" y1="54" x2="210" y2="204" stroke="#334155" stroke-width="1.6"/><line x1="270" y1="54" x2="270" y2="204" stroke="#334155" stroke-width="1.6"/><rect x="154" y="58" width="52" height="42" rx="6" fill="#FEF3C7"/><text x="180" y="85" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#D97706">?</text><text x="240" y="85" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">11</text><rect x="274" y="58" width="52" height="42" rx="6" fill="#FEF3C7"/><text x="300" y="85" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#D97706">?</text><rect x="154" y="108" width="52" height="42" rx="6" fill="#FEF3C7"/><text x="180" y="135" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#D97706">?</text><rect x="214" y="108" width="52" height="42" rx="6" fill="#FEF3C7"/><text x="240" y="135" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#D97706">?</text><rect x="274" y="108" width="52" height="42" rx="6" fill="#FEF3C7"/><text x="300" y="135" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#D97706">?</text><text x="180" y="185" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">11</text><rect x="214" y="158" width="52" height="42" rx="6" fill="#FEF3C7"/><text x="240" y="185" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#D97706">?</text><rect x="274" y="158" width="52" height="42" rx="6" fill="#FEF3C7"/><text x="300" y="185" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#D97706">?</text><text x="240" y="228" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#334155">Mỗi hàng ngang và cột dọc có cùng tổng</text>
+
+</svg>

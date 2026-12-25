@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 340" width="680" height="340" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="680" height="340" rx="16" fill="#FFFFFF"/>
+
+  <text x="340" y="26" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">TÌM NHÓM HÌNH KHÔNG CÙNG QUY LUẬT</text>
+  <!-- Nhóm 1: X, O, +, X+O++ -->
+  <text x="42" y="88" class="t" font-size="14" font-weight="800" fill="#0369A1">Nhóm 1:</text>
+  <rect x="140" y="48" width="66" height="66" fill="#FFFFFF" stroke="#334155" stroke-width="2"/><line x1="140" y1="48" x2="206" y2="114" stroke="#0284C7" stroke-width="2"/><line x1="206" y1="48" x2="140" y2="114" stroke="#0284C7" stroke-width="2"/>
+  <rect x="266" y="48" width="66" height="66" fill="#FFFFFF" stroke="#334155" stroke-width="2"/><circle cx="299" cy="81" r="24" fill="none" stroke="#0D9488" stroke-width="2"/>
+  <rect x="392" y="48" width="66" height="66" fill="#FFFFFF" stroke="#334155" stroke-width="2"/><line x1="425" y1="48" x2="425" y2="114" stroke="#D97706" stroke-width="2"/><line x1="392" y1="81" x2="458" y2="81" stroke="#D97706" stroke-width="2"/>
+  <rect x="534" y="48" width="66" height="66" fill="#FFFFFF" stroke="#334155" stroke-width="2"/><line x1="534" y1="48" x2="600" y2="114" stroke="#0284C7" stroke-width="1.8"/><line x1="600" y1="48" x2="534" y2="114" stroke="#0284C7" stroke-width="1.8"/><circle cx="567" cy="81" r="24" fill="none" stroke="#0D9488" stroke-width="1.8"/><line x1="567" y1="48" x2="567" y2="114" stroke="#D97706" stroke-width="1.8"/><line x1="534" y1="81" x2="600" y2="81" stroke="#D97706" stroke-width="1.8"/>
+
+  <!-- Nhóm 2: O, X++, empty, X+O++ -->
+  <text x="42" y="188" class="t" font-size="14" font-weight="800" fill="#0369A1">Nhóm 2:</text>
+  <rect x="140" y="148" width="66" height="66" fill="#FFFFFF" stroke="#334155" stroke-width="2"/><circle cx="173" cy="181" r="24" fill="none" stroke="#0D9488" stroke-width="2"/>
+  <rect x="266" y="148" width="66" height="66" fill="#FFFFFF" stroke="#334155" stroke-width="2"/><line x1="266" y1="148" x2="332" y2="214" stroke="#0284C7" stroke-width="1.8"/><line x1="332" y1="148" x2="266" y2="214" stroke="#0284C7" stroke-width="1.8"/><line x1="299" y1="148" x2="299" y2="214" stroke="#D97706" stroke-width="1.8"/><line x1="266" y1="181" x2="332" y2="181" stroke="#D97706" stroke-width="1.8"/>
+  <rect x="392" y="148" width="66" height="66" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+  <rect x="534" y="148" width="66" height="66" fill="#FFFFFF" stroke="#334155" stroke-width="2"/><line x1="534" y1="148" x2="600" y2="214" stroke="#0284C7" stroke-width="1.8"/><line x1="600" y1="148" x2="534" y2="214" stroke="#0284C7" stroke-width="1.8"/><circle cx="567" cy="181" r="24" fill="none" stroke="#0D9488" stroke-width="1.8"/><line x1="567" y1="148" x2="567" y2="214" stroke="#D97706" stroke-width="1.8"/><line x1="534" y1="181" x2="600" y2="181" stroke="#D97706" stroke-width="1.8"/>
+
+  <!-- Nhóm 3: 4 corner squares, small O, X, combined missing 2 bottom corner squares! -->
+  <text x="42" y="288" class="t" font-size="14" font-weight="800" fill="#0369A1">Nhóm 3:</text>
+  <rect x="140" y="248" width="66" height="66" fill="#FFFFFF" stroke="#334155" stroke-width="2"/><rect x="140" y="248" width="16" height="16" fill="none" stroke="#7C3AED" stroke-width="1.8"/><rect x="190" y="248" width="16" height="16" fill="none" stroke="#7C3AED" stroke-width="1.8"/><rect x="140" y="298" width="16" height="16" fill="none" stroke="#7C3AED" stroke-width="1.8"/><rect x="190" y="298" width="16" height="16" fill="none" stroke="#7C3AED" stroke-width="1.8"/>
+  <rect x="266" y="248" width="66" height="66" fill="#FFFFFF" stroke="#334155" stroke-width="2"/><circle cx="299" cy="281" r="16" fill="none" stroke="#0D9488" stroke-width="2"/>
+  <rect x="392" y="248" width="66" height="66" fill="#FFFFFF" stroke="#334155" stroke-width="2"/><line x1="392" y1="248" x2="458" y2="314" stroke="#0284C7" stroke-width="2"/><line x1="458" y1="248" x2="392" y2="314" stroke="#0284C7" stroke-width="2"/>
+  <rect x="534" y="248" width="66" height="66" fill="#FFFFFF" stroke="#334155" stroke-width="2"/><rect x="534" y="248" width="16" height="16" fill="none" stroke="#7C3AED" stroke-width="1.8"/><rect x="584" y="248" width="16" height="16" fill="none" stroke="#7C3AED" stroke-width="1.8"/><circle cx="567" cy="281" r="16" fill="none" stroke="#0D9488" stroke-width="1.8"/><line x1="534" y1="248" x2="600" y2="314" stroke="#0284C7" stroke-width="1.8"/><line x1="600" y1="248" x2="534" y2="314" stroke="#0284C7" stroke-width="1.8"/>
+
+</svg>

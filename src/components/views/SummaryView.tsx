@@ -21,7 +21,7 @@ import { getQuestionTypeLabel } from '../../data/questionBank';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { MathSimulationMeta } from '../../firebase/simulationService';
 import { QuestionGradeResult, SavedSession, StudyMode, SubjectId } from '../../types/curriculum';
-import { gradeQuestion } from '../../utils/gradingEngine';
+import { gradeQuestion, shouldShowPointsForMode } from '../../utils/gradingEngine';
 import { audioManager } from '../../game/audioManager';
 import {
   hasSessionBeenCelebrated,
@@ -92,6 +92,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
 
   const subject = getSubjectMeta(session.subjectId);
   const isMockExam = session.studyMode === 'mock_exam';
+  const showPoints = shouldShowPointsForMode(session.mode);
   const isPerfect = session.accuracyPercent === 100 && session.maxScore > 0;
   const usedStep3Hint = Object.values(session.hintLevels ?? {}).some((lvl) => lvl >= 3);
   const flaggedSet = useMemo(
@@ -167,6 +168,9 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
         open={showPerfectOverlay}
         score={session.score}
         maxScore={session.maxScore}
+        showPoints={showPoints}
+        correctCount={fullCorrectCount}
+        totalQuestions={gradedList.length}
         subjectName={subject.name}
         targetTitle={session.targetTitle}
         onDismiss={() => setShowPerfectOverlay(false)}
@@ -215,20 +219,26 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
               </p>
               <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-950">
                 {isPerfect
-                  ? Math.abs(session.maxScore - 10) < 0.01
-                    ? 'Tuyệt vời! Chiến binh đã chinh phục điểm 10!'
-                    : `Tuyệt vời! Chiến binh đã đạt điểm tuyệt đối ${session.score}/${session.maxScore}!`
+                  ? !showPoints
+                    ? `Tuyệt vời! Chiến binh đã trả lời đúng tất cả ${fullCorrectCount}/${gradedList.length} câu!`
+                    : Math.abs(session.maxScore - 10) < 0.01
+                      ? 'Tuyệt vời! Chiến binh đã chinh phục điểm 10!'
+                      : `Tuyệt vời! Chiến binh đã đạt điểm tuyệt đối ${session.score}/${session.maxScore}!`
                   : session.accuracyPercent >= 80
                     ? 'Kết quả rất tốt! Cùng rà soát lại các ý cần củng cố.'
                     : isMockExam
-                      ? 'Bài thi thử đã được chấm điểm! Hãy xem lại các câu sai ở ngay phía dưới.'
+                      ? showPoints
+                        ? 'Bài thi thử đã được chấm điểm! Hãy xem lại các câu sai ở ngay phía dưới.'
+                        : 'Bài thi thử đã hoàn thành! Hãy xem lại các câu sai ở ngay phía dưới.'
                       : 'Con đã hoàn thành bài luyện tập! Hãy ôn lại các câu sai ở ngay phía dưới.'}
               </h1>
               <p className="text-base font-medium text-slate-700">{session.targetTitle}</p>
 
               {isPerfect && usedStep3Hint && (
                 <p className="text-xs sm:text-sm font-semibold text-amber-800">
-                  Mẹo nhỏ: Lượt này con có mở xem lời giải chi tiết Bước 3 — hãy thử tự làm lại không mở lời giải để nhận pháo hoa chúc mừng Điểm 10 nhé!
+                  {showPoints
+                    ? 'Mẹo nhỏ: Lượt này con có mở xem lời giải chi tiết Bước 3 — hãy thử tự làm lại không mở lời giải để nhận pháo hoa chúc mừng Điểm 10 nhé!'
+                    : 'Mẹo nhỏ: Lượt này con có mở xem lời giải chi tiết Bước 3 — hãy thử tự làm lại không mở lời giải để nhận pháo hoa chúc mừng hoàn thành xuất sắc nhé!'}
                 </p>
               )}
 
@@ -312,7 +322,9 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
         {sessionReceipt && (sessionReceipt.xpEarned > 0 || sessionReceipt.starsEarned > 0) && (
           <div className="mt-5 rounded-2xl bg-sky-50/90 border-2 border-sky-200 px-5 py-4 space-y-1.5">
             <p className="text-sm font-extrabold text-sky-950">
-              Phần thưởng kinh nghiệm (độc lập với điểm kiểm tra):{' '}
+              {showPoints
+                ? 'Phần thưởng kinh nghiệm (độc lập với điểm kiểm tra): '
+                : 'Phần thưởng kinh nghiệm (độc lập với kết quả làm bài): '}
               <span className="font-mono text-sky-800">+{sessionReceipt.xpEarned} XP</span>
               {sessionReceipt.starsEarned > 0 && (
                 <span className="font-mono text-amber-700">
@@ -329,24 +341,32 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
           </div>
         )}
 
-        {/* 4-Column Quantitative KPI Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-6 border-t-2 border-slate-200">
+        {/* Quantitative KPI Strip (Points shown ONLY in Exam Set mode) */}
+        <div
+          className={`grid gap-4 mt-6 pt-6 border-t-2 border-slate-200 ${
+            showPoints ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3'
+          }`}
+        >
+          {showPoints && (
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+              <p className="text-sm font-bold text-slate-600">Tổng điểm đạt được</p>
+              <p className="font-mono text-2xl font-extrabold text-slate-950 tabular-nums mt-1">
+                {session.score} / {session.maxScore}
+              </p>
+            </div>
+          )}
           <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
-            <p className="text-sm font-bold text-slate-600">Tổng điểm đạt được</p>
-            <p className="font-mono text-2xl font-extrabold text-slate-950 tabular-nums mt-1">
-              {session.score} / {session.maxScore}
+            <p className="text-sm font-bold text-slate-600">
+              {showPoints ? 'Số câu đúng trọn vẹn' : 'Số câu trả lời đúng'}
             </p>
-          </div>
-          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
-            <p className="text-sm font-bold text-slate-600">Số câu đúng trọn vẹn</p>
             <p className="font-mono text-2xl font-extrabold text-emerald-700 tabular-nums mt-1">
-              {fullCorrectCount} / {gradedList.length}
+              {fullCorrectCount} / {gradedList.length} câu
             </p>
           </div>
           <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
             <p className="text-sm font-bold text-slate-600">Câu cần ôn lại</p>
             <p className="font-mono text-2xl font-extrabold text-rose-700 tabular-nums mt-1">
-              {wrongOrPartialIds.length}
+              {wrongOrPartialIds.length} câu
             </p>
           </div>
           <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
@@ -488,12 +508,14 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
-              Chi tiết chấm điểm từng câu, từng ý
+              {showPoints ? 'Chi tiết chấm điểm từng câu, từng ý' : 'Chi tiết đáp án từng câu, từng ý'}
             </h2>
             <p className="text-base text-slate-700 mt-1">
               {wrongOrPartialIds.length > 0
                 ? 'Các câu làm sai hoặc thiếu ý đã được ưu tiên đưa lên đầu danh sách để con sửa lỗi nhanh nhất.'
-                : 'Tất cả các câu đều đạt điểm tối đa! Con có thể xem lại lời giải chuẩn bên dưới.'}
+                : showPoints
+                  ? 'Tất cả các câu đều đạt điểm tối đa! Con có thể xem lại lời giải chuẩn bên dưới.'
+                  : 'Tất cả các câu đều trả lời chính xác! Con có thể xem lại lời giải chuẩn bên dưới.'}
             </p>
           </div>
         </div>
@@ -563,9 +585,11 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                     </h3>
                   </div>
 
-                  <div className="font-mono text-base font-extrabold text-slate-950 tabular-nums shrink-0">
-                    {grade.earnedPoints} / {grade.maxPoints} điểm
-                  </div>
+                  {showPoints && (
+                    <div className="font-mono text-base font-extrabold text-slate-950 tabular-nums shrink-0">
+                      {grade.earnedPoints} / {grade.maxPoints} điểm
+                    </div>
+                  )}
                 </div>
 
                 {/* Per-item rubric table */}
@@ -590,8 +614,20 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                             )}
                             <span>{isMath ? <MathText text={item.label} /> : item.label}</span>
                           </span>
-                          <span className="font-mono tabular-nums shrink-0">
-                            {item.earned}/{item.max}đ
+                          <span
+                            className={`font-mono tabular-nums shrink-0 ${
+                              !showPoints
+                                ? item.isCorrect
+                                  ? 'text-emerald-700'
+                                  : 'text-rose-700'
+                                : ''
+                            }`}
+                          >
+                            {showPoints
+                              ? `${item.earned}/${item.max}đ`
+                              : item.isCorrect
+                                ? 'Đúng'
+                                : 'Chưa đúng'}
                           </span>
                         </div>
                         <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm sm:text-base text-slate-800 leading-relaxed">

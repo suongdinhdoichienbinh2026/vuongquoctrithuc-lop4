@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 255" width="700" height="255" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="255" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">BẢNG QUY LUẬT 4 × 4 VÀ HÌNH BÌNH HÀNH AMCN</text>
+  <rect x="24" y="44" width="286" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="63" y="56" width="208" height="152" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/><line x1="63" y1="94" x2="271" y2="94" stroke="#334155" stroke-width="1.6"/><line x1="63" y1="132" x2="271" y2="132" stroke="#334155" stroke-width="1.6"/><line x1="63" y1="170" x2="271" y2="170" stroke="#334155" stroke-width="1.6"/><line x1="115" y1="56" x2="115" y2="208" stroke="#334155" stroke-width="1.6"/><line x1="167" y1="56" x2="167" y2="208" stroke="#334155" stroke-width="1.6"/><line x1="219" y1="56" x2="219" y2="208" stroke="#334155" stroke-width="1.6"/><text x="89" y="81" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">1</text><text x="141" y="81" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">2</text><text x="193" y="81" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">3</text><text x="245" y="81" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">5</text><text x="89" y="119" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">2</text><text x="141" y="119" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">3</text><text x="193" y="119" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">4</text><text x="245" y="119" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">10</text><text x="89" y="157" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">3</text><text x="141" y="157" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">4</text><text x="193" y="157" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">5</text><text x="245" y="157" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">17</text><text x="89" y="195" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">4</text><text x="141" y="195" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">5</text><text x="193" y="195" text-anchor="middle" class="m" font-size="17" font-weight="700" fill="#0F172A">6</text><rect x="223" y="174" width="44" height="30" rx="6" fill="#FEF3C7"/><text x="245" y="195" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#D97706">?</text><text x="167" y="232" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#334155">Bảng số (Bài 9)</text>
+
+  <rect x="334" y="44" width="342" height="196" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="378" y="84" width="252" height="106" fill="#F1F5F9" stroke="#334155" stroke-width="2.2"/>
+  <!-- AMCN parallelogram: A(378,84), M(504,84), C(630,190), N(504,190) -->
+  <polygon points="378,84 504,84 630,190 504,190" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.6" stroke-linejoin="round"/>
+  <text x="364" y="80" class="t" font-size="14" font-weight="800" fill="#0F172A">A</text>
+  <text x="504" y="74" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0D9488">M</text>
+  <text x="636" y="80" class="t" font-size="14" font-weight="800" fill="#0F172A">B</text>
+  <text x="636" y="204" class="t" font-size="14" font-weight="800" fill="#0F172A">C</text>
+  <text x="504" y="208" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0D9488">N</text>
+  <text x="364" y="204" class="t" font-size="14" font-weight="800" fill="#0F172A">D</text>
+  <text x="504" y="229" text-anchor="middle" class="t" font-size="12.5" font-weight="700" fill="#475569">AB = 4 m, BC = 15 dm (M, N là trung điểm)</text>
+
+</svg>

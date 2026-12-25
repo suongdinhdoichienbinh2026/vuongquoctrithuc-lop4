@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 355" width="700" height="355" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="355" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">QUY LUẬT SỐ CẠNH TRONG BẢNG ĐA GIÁC</text>
+  <!-- Options A..H -->
+  <rect x="48" y="54" width="42" height="42" fill="#F1F5F9" stroke="#334155" stroke-width="2.2"/>
+  <text x="69" y="118" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">(A)</text>
+
+  <polygon points="154,65 186,65 186,55 206,75 186,95 186,85 154,85" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2" stroke-linejoin="round"/>
+  <text x="180" y="118" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">(B)</text>
+
+  <polygon points="270,75 280,51 280,63 304,63 304,51 314,75 304,99 304,87 280,87 280,99" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.2" stroke-linejoin="round"/>
+  <text x="292" y="118" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">(C)</text>
+
+  <polygon points="429.0,75.0 417.0,95.8 393.0,95.8 381.0,75.0 393.0,54.2 417.0,54.2" fill="#F1F5F9" stroke="#334155" stroke-width="2.2"/>
+  <text x="405" y="118" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">(D)</text>
+
+  <polygon points="524.2,52.8 537.2,65.8 537.2,84.2 524.2,97.2 505.8,97.2 492.8,84.2 492.8,65.8 505.8,52.8" fill="#F1F5F9" stroke="#334155" stroke-width="2.2"/>
+  <text x="515" y="118" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">(E)</text>
+
+  <polygon points="598,61 636,61 636,70 644,70 644,64 654,75 644,86 644,80 636,80 636,89 598,89" fill="#F1F5F9" stroke="#334155" stroke-width="2.2" stroke-linejoin="round"/>
+  <text x="626" y="118" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F172A">(H)</text>
+
+  <!-- 3x3 Grid -->
+  <rect x="215" y="138" width="270" height="201" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/>
+  <line x1="305" y1="138" x2="305" y2="339" stroke="#334155" stroke-width="1.8"/>
+  <line x1="395" y1="138" x2="395" y2="339" stroke="#334155" stroke-width="1.8"/>
+  <line x1="215" y1="205" x2="485" y2="205" stroke="#334155" stroke-width="1.8"/>
+  <line x1="215" y1="272" x2="485" y2="272" stroke="#334155" stroke-width="1.8"/>
+
+  <!-- Row 1: 3-gon, 8-gon, 5-gon (3+5=8) -->
+  <polygon points="260.0,150.0 280.8,186.0 239.2,186.0" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.2"/>
+  <polygon points="359.2,148.8 372.2,161.8 372.2,180.2 359.2,193.2 340.8,193.2 327.8,180.2 327.8,161.8 340.8,148.8" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2"/>
+  <polygon points="440.0,149.0 461.9,164.9 453.5,190.6 426.5,190.6 418.1,164.9" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.2"/>
+
+  <!-- Row 2: 4-gon, 10-sided star, 6-gon (4+6=10) -->
+  <rect x="238" y="217" width="44" height="44" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.2"/>
+  <polygon points="350.0,214.0 355.9,230.9 373.8,231.3 359.5,242.1 364.7,259.2 350.0,249.0 335.3,259.2 340.5,242.1 326.2,231.3 344.1,230.9" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2"/>
+  <polygon points="464.0,239.0 452.0,259.8 428.0,259.8 416.0,239.0 428.0,218.2 452.0,218.2" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.2"/>
+
+  <!-- Row 3: 5-gon, ?, 5-gon house (5+5=10) -->
+  <polygon points="260.0,283.0 281.9,298.9 273.5,324.6 246.5,324.6 238.1,298.9" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.2"/>
+  <rect x="315" y="280" width="70" height="50" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2" stroke-dasharray="4 3"/>
+  <text x="350" y="314" text-anchor="middle" class="t" font-size="24" font-weight="800" fill="#D97706">?</text>
+  <polygon points="418,288 448,288 464,306 448,324 418,324" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.2" stroke-linejoin="round"/>
+
+</svg>

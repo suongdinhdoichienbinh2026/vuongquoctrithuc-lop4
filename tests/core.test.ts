@@ -18,7 +18,11 @@ import {
   SentenceOrderQuestion,
 } from '../src/types/curriculum';
 import { buildDailyStudyPlan } from '../src/utils/dailyStudyPlan';
-import { gradeQuestion } from '../src/utils/gradingEngine';
+import {
+  getGradeSummaryFeedback,
+  gradeQuestion,
+  shouldShowPointsForMode,
+} from '../src/utils/gradingEngine';
 import { buildLearningReportFromSessions } from '../src/utils/learningReportBuilder';
 import {
   hasMathFraction,
@@ -2084,24 +2088,310 @@ test('Math bank audit: all Math questions and SVG diagrams follow textbook mathe
 
   assert.deepEqual(issues, [], `Found Math typography issues:\n${issues.join('\n')}`);
 
-  // Verify all Math SVG diagrams under public/assets/toan_vbt_nc use stacked SVG fractions (no slash fractions in <text>)
-  const svgDir = path.resolve(process.cwd(), 'public/assets/toan_vbt_nc');
-  const svgFiles = fs.readdirSync(svgDir).filter((f) => f.endsWith('.svg'));
-  assert.ok(svgFiles.length >= 10, `Expected at least 10 Math SVG diagrams, found ${svgFiles.length}`);
-
+  // Verify all Math SVG diagrams under public/assets/toan_vbt_nc, toan_sgk_vbt, and toan_boi_duong use stacked SVG fractions (no slash fractions in <text>)
+  const svgDirs = ['public/assets/toan_vbt_nc', 'public/assets/toan_sgk_vbt', 'public/assets/toan_boi_duong'];
   const svgSlashIssues: string[] = [];
-  for (const file of svgFiles) {
-    const content = fs.readFileSync(path.join(svgDir, file), 'utf8');
-    const textMatches = content.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g);
-    for (const tm of textMatches) {
-      const inner = tm[1].replace(/<[^>]+>/g, '').trim();
-      if (/\d+\s*\/\s*\d+/.test(inner) && !/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/.test(inner)) {
-        svgSlashIssues.push(`${file}: "${inner}"`);
+  let totalMathSvgs = 0;
+
+  for (const relDir of svgDirs) {
+    const svgDir = path.resolve(process.cwd(), relDir);
+    const svgFiles = fs.readdirSync(svgDir).filter((f) => f.endsWith('.svg'));
+    assert.ok(svgFiles.length >= 10, `Expected at least 10 Math SVG diagrams in ${relDir}, found ${svgFiles.length}`);
+    totalMathSvgs += svgFiles.length;
+
+    for (const file of svgFiles) {
+      const content = fs.readFileSync(path.join(svgDir, file), 'utf8');
+      const textMatches = content.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g);
+      for (const tm of textMatches) {
+        const inner = tm[1].replace(/<[^>]+>/g, '').trim();
+        if (/\d+\s*\/\s*\d+/.test(inner) && !/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/.test(inner)) {
+          svgSlashIssues.push(`${relDir}/${file}: "${inner}"`);
+        }
       }
     }
   }
+  assert.ok(totalMathSvgs >= 64, `Expected at least 64 Math SVG diagrams total, found ${totalMathSvgs}`);
   assert.deepEqual(svgSlashIssues, [], `Found unstacked slash fractions in Math SVGs:\n${svgSlashIssues.join('\n')}`);
 });
+
+test('SGK & VBT Toán 4 bank: curriculum alignment, SVG asset coverage, and canonical grading', () => {
+  const sgkQuestions = ALL_QUESTIONS.filter((q) => q.id.startsWith('toan_sgkvbt_'));
+  assert.ok(sgkQuestions.length >= 100, `Expected at least 100 toan_sgkvbt_* questions, found ${sgkQuestions.length}`);
+
+  const seenIds = new Set<string>();
+  const toanTopicIds = new Set(TOPICS.filter((t) => t.subjectId === 'toan').map((t) => t.id));
+  const lessonMap = new Map(LESSONS.map((l) => [l.id, l]));
+  const coveredTopics = new Set<string>();
+  const referencedSgkSvgs = new Set<string>();
+
+  for (const q of sgkQuestions) {
+    assert.ok(!seenIds.has(q.id), `Duplicate question ID: ${q.id}`);
+    seenIds.add(q.id);
+
+    assert.equal(q.subjectId, 'toan', `${q.id} must belong to subjectId 'toan'`);
+    assert.ok(toanTopicIds.has(q.topicId), `${q.id} references unknown toan topicId: ${q.topicId}`);
+    coveredTopics.add(q.topicId);
+
+    const lesson = lessonMap.get(q.lessonId);
+    assert.ok(lesson, `${q.id} references unknown lessonId: ${q.lessonId}`);
+    assert.equal(lesson.subjectId, 'toan', `${q.id} lesson ${q.lessonId} must belong to 'toan'`);
+    assert.equal(lesson.topicId, q.topicId, `${q.id} lesson ${q.lessonId} topic mismatch (${lesson.topicId} !== ${q.topicId})`);
+
+    assert.ok(q.prompt.trim().length > 0, `${q.id} has empty prompt`);
+    assert.ok(q.rubricGuide.trim().length > 0, `${q.id} has empty rubricGuide`);
+    assert.ok(q.hints.step1.trim().length > 0 && q.hints.step2.trim().length > 0 && q.hints.step3.trim().length > 0, `${q.id} must have 3 non-empty hints`);
+
+    if (q.imageUrl) {
+      const diskPath = path.resolve(process.cwd(), 'public', q.imageUrl.replace(/^\/+/, ''));
+      assert.ok(fs.existsSync(diskPath), `${q.id} imageUrl not found on disk: ${q.imageUrl}`);
+      if (q.imageUrl.startsWith('/assets/toan_sgk_vbt/')) {
+        referencedSgkSvgs.add(path.basename(q.imageUrl));
+      }
+    }
+
+    // Verify canonical answer grades 'correct' with full score
+    if (q.type === 'multiple_choice') {
+      const texts = new Set(q.options.map((o) => o.text.trim()));
+      assert.equal(texts.size, q.options.length, `${q.id} has duplicate MC options`);
+      const res = gradeQuestion(q, { kind: 'multiple_choice', selectedOptionId: q.correctOptionId });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical MC grading`);
+      assert.equal(res.earnedPoints, q.points, `${q.id} did not award full points`);
+    } else if (q.type === 'multi_part_choice') {
+      const selections: Record<string, boolean> = {};
+      for (const st of q.statements) selections[st.id] = st.isTrue;
+      const res = gradeQuestion(q, { kind: 'multi_part_choice', selections });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical multi_part_choice grading`);
+    } else if (q.type === 'matching_pairs') {
+      const rightTexts = new Set(q.pairs.map((p) => p.rightText.trim()));
+      assert.equal(rightTexts.size, q.pairs.length, `${q.id} has duplicate matching rightText`);
+      const matches: Record<string, string> = {};
+      for (const p of q.pairs) matches[p.id] = p.id;
+      const res = gradeQuestion(q, { kind: 'matching_pairs', matches });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical matching_pairs grading`);
+    } else if (q.type === 'vertical_math') {
+      const res = gradeQuestion(q, {
+        kind: 'vertical_math',
+        alignmentIndex: q.alignmentQuestion?.correctIndex ?? 0,
+        resultText: q.finalResult.displayAnswer,
+      });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical vertical_math grading`);
+    } else if (q.type === 'convenient_calc') {
+      const stepValues: Record<string, string> = {};
+      for (const st of q.steps) stepValues[st.id] = st.displayAnswer;
+      const res = gradeQuestion(q, { kind: 'convenient_calc', stepValues });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical convenient_calc grading`);
+    } else if (q.type === 'word_problem') {
+      const steps: Record<string, { statementIndex: number; expressionText: string; resultText: string }> = {};
+      for (const st of q.steps) {
+        steps[st.id] = {
+          statementIndex: st.correctStatementIndex,
+          expressionText: st.displayExpression,
+          resultText: st.displayResult,
+        };
+      }
+      const res = gradeQuestion(q, {
+        kind: 'word_problem',
+        steps,
+        finalAnswerText: q.displayFinalAnswer,
+      });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical word_problem grading`);
+    }
+  }
+
+  // Must cover all 12 existing toan topics
+  assert.equal(coveredTopics.size, toanTopicIds.size, `Expected all ${toanTopicIds.size} toan topics covered, covered ${coveredTopics.size}`);
+
+  // All SVGs in public/assets/toan_sgk_vbt must be referenced
+  const sgkSvgDir = path.resolve(process.cwd(), 'public/assets/toan_sgk_vbt');
+  const allSgkSvgs = fs.readdirSync(sgkSvgDir).filter((f) => f.endsWith('.svg'));
+  assert.equal(allSgkSvgs.length, 16, `Expected 16 SVG diagrams in public/assets/toan_sgk_vbt, found ${allSgkSvgs.length}`);
+  for (const svg of allSgkSvgs) {
+    assert.ok(referencedSgkSvgs.has(svg), `Unreferenced SVG diagram in public/assets/toan_sgk_vbt: ${svg}`);
+  }
+});
+
+test('MathFormat: renders parenthesized algebraic expressions as stacked fractions (e.g., (m × n)/2, (a + b)/2)', () => {
+  const tokens1 = tokenizeMathText('Diện tích hình thoi: S = (m × n)/2');
+  assert.ok(
+    tokens1.some((t) => t.type === 'fraction' && t.numerator === 'm × n' && t.denominator === '2'),
+    'Expected (m × n)/2 to tokenize as a stacked fraction',
+  );
+  const tokens2 = tokenizeMathText('Trung bình cộng: (a + b)/2');
+  assert.ok(
+    tokens2.some((t) => t.type === 'fraction' && t.numerator === 'a + b' && t.denominator === '2'),
+    'Expected (a + b)/2 to tokenize as a stacked fraction',
+  );
+  assert.equal(hasMathFraction('S = (m × n)/2'), true);
+});
+
+test('Toán HK2: 100% of existing HK2 lessons (toan_hk2_b38..b73) have full coverage with zero unmapped questions', () => {
+  const hk2Topics = TOPICS.filter((t) => t.subjectId === 'toan' && t.semester === 'hk2');
+  const hk2TopicIds = new Set(hk2Topics.map((t) => t.id));
+  const hk2Lessons = LESSONS.filter((l) => l.subjectId === 'toan' && hk2TopicIds.has(l.topicId));
+  assert.equal(hk2Topics.length, 6, 'Expected exactly 6 existing Toán HK2 topics');
+  assert.equal(hk2Lessons.length, 36, 'Expected exactly 36 existing Toán HK2 lessons');
+
+  const hk2LessonIds = new Set(hk2Lessons.map((l) => l.id));
+  const byLesson = new Map<string, number>();
+  for (const l of hk2Lessons) byLesson.set(l.id, 0);
+
+  for (const q of ALL_QUESTIONS) {
+    if (q.subjectId !== 'toan') continue;
+    if (hk2TopicIds.has(q.topicId)) {
+      assert.ok(hk2LessonIds.has(q.lessonId), `HK2 question ${q.id} maps to unknown lesson ${q.lessonId}`);
+      byLesson.set(q.lessonId, (byLesson.get(q.lessonId) ?? 0) + 1);
+    }
+  }
+
+  for (const lesson of hk2Lessons) {
+    const count = byLesson.get(lesson.id) ?? 0;
+    assert.ok(count >= 8, `Expected at least 8 questions in Toán HK2 lesson ${lesson.id}, found ${count}`);
+  }
+});
+
+test('Point Scoring Visibility: shows points ONLY in exam mode and strips point wording in non-exam feedback', () => {
+  assert.equal(shouldShowPointsForMode('exam'), true);
+  assert.equal(shouldShowPointsForMode('lesson'), false);
+  assert.equal(shouldShowPointsForMode('topic'), false);
+  assert.equal(shouldShowPointsForMode('review_wrong'), false);
+  assert.equal(shouldShowPointsForMode(undefined), false);
+  assert.equal(shouldShowPointsForMode(null), false);
+
+  const sampleCorrect = {
+    questionId: 'q1',
+    status: 'correct' as const,
+    earnedPoints: 2,
+    maxPoints: 2,
+    items: [],
+    summaryFeedback: 'Chính xác tuyệt đối! Con đã chọn đúng đáp án và đạt trọn 2/2 điểm.',
+  };
+  const samplePartial = {
+    questionId: 'q2',
+    status: 'partial' as const,
+    earnedPoints: 1,
+    maxPoints: 2,
+    items: [],
+    summaryFeedback: 'Con đã làm đúng một phần và đạt 1/2 điểm.',
+  };
+  const sampleWrong = {
+    questionId: 'q3',
+    status: 'wrong' as const,
+    earnedPoints: 0,
+    maxPoints: 2,
+    items: [],
+    summaryFeedback: 'Chưa chính xác (0/2 điểm).',
+  };
+
+  assert.equal(getGradeSummaryFeedback(sampleCorrect, true), sampleCorrect.summaryFeedback);
+  assert.ok(!getGradeSummaryFeedback(sampleCorrect, false).toLowerCase().includes('điểm'));
+  assert.ok(!getGradeSummaryFeedback(samplePartial, false).toLowerCase().includes('điểm'));
+  assert.ok(!getGradeSummaryFeedback(sampleWrong, false).toLowerCase().includes('điểm'));
+});
+
+test('Bồi dưỡng Toán 4 (Trần Diên Hiển) bank: 100% Tuần 1–26 coverage, curriculum alignment, 40 SVG diagrams, and canonical grading', () => {
+  const tdhQuestions = ALL_QUESTIONS.filter((q) => q.id.startsWith('toan_tdh_'));
+  assert.ok(tdhQuestions.length >= 190, `Expected at least 190 toan_tdh_* questions, found ${tdhQuestions.length}`);
+
+  const seenIds = new Set<string>();
+  const toanTopicIds = new Set(TOPICS.filter((t) => t.subjectId === 'toan').map((t) => t.id));
+  const lessonMap = new Map(LESSONS.map((l) => [l.id, l]));
+  const coveredWeeks = new Set<number>();
+  const referencedTdhSvgs = new Set<string>();
+
+  for (const q of tdhQuestions) {
+    assert.ok(!seenIds.has(q.id), `Duplicate question ID: ${q.id}`);
+    seenIds.add(q.id);
+
+    const wMatch = q.id.match(/^toan_tdh_w(\d+)_/);
+    assert.ok(wMatch, `${q.id} must follow toan_tdh_wNN_* naming`);
+    coveredWeeks.add(Number(wMatch[1]));
+
+    assert.equal(q.subjectId, 'toan', `${q.id} must belong to subjectId 'toan'`);
+    assert.ok(toanTopicIds.has(q.topicId), `${q.id} references unknown toan topicId: ${q.topicId}`);
+
+    const lesson = lessonMap.get(q.lessonId);
+    assert.ok(lesson, `${q.id} references unknown lessonId: ${q.lessonId}`);
+    assert.equal(lesson.subjectId, 'toan', `${q.id} lesson ${q.lessonId} must belong to 'toan'`);
+    assert.equal(lesson.topicId, q.topicId, `${q.id} lesson ${q.lessonId} topic mismatch (${lesson.topicId} !== ${q.topicId})`);
+
+    assert.ok(q.prompt.trim().length > 0, `${q.id} has empty prompt`);
+    assert.ok(q.rubricGuide.trim().length > 0, `${q.id} has empty rubricGuide`);
+    assert.ok(
+      q.hints.step1.trim().length > 0 && q.hints.step2.trim().length > 0 && q.hints.step3.trim().length > 0,
+      `${q.id} must have 3 non-empty hints`,
+    );
+
+    if (q.imageUrl) {
+      const diskPath = path.resolve(process.cwd(), 'public', q.imageUrl.replace(/^\/+/, ''));
+      assert.ok(fs.existsSync(diskPath), `${q.id} imageUrl not found on disk: ${q.imageUrl}`);
+      if (q.imageUrl.startsWith('/assets/toan_boi_duong/')) {
+        referencedTdhSvgs.add(path.basename(q.imageUrl));
+      }
+    }
+
+    if (q.type === 'multiple_choice') {
+      const texts = new Set(q.options.map((o) => o.text.trim()));
+      assert.equal(texts.size, q.options.length, `${q.id} has duplicate MC options`);
+      const res = gradeQuestion(q, { kind: 'multiple_choice', selectedOptionId: q.correctOptionId });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical MC grading`);
+      assert.equal(res.earnedPoints, q.points, `${q.id} did not award full points`);
+    } else if (q.type === 'multi_part_choice') {
+      const selections: Record<string, boolean> = {};
+      for (const st of q.statements) selections[st.id] = st.isTrue;
+      const res = gradeQuestion(q, { kind: 'multi_part_choice', selections });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical multi_part_choice grading`);
+    } else if (q.type === 'matching_pairs') {
+      const rightTexts = new Set(q.pairs.map((p) => p.rightText.trim()));
+      assert.equal(rightTexts.size, q.pairs.length, `${q.id} has duplicate matching rightText`);
+      const matches: Record<string, string> = {};
+      for (const p of q.pairs) matches[p.id] = p.id;
+      const res = gradeQuestion(q, { kind: 'matching_pairs', matches });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical matching_pairs grading`);
+    } else if (q.type === 'vertical_math') {
+      const res = gradeQuestion(q, {
+        kind: 'vertical_math',
+        alignmentIndex: q.alignmentQuestion?.correctIndex ?? 0,
+        resultText: q.finalResult.displayAnswer,
+      });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical vertical_math grading`);
+    } else if (q.type === 'convenient_calc') {
+      const stepValues: Record<string, string> = {};
+      for (const st of q.steps) stepValues[st.id] = st.displayAnswer;
+      const res = gradeQuestion(q, { kind: 'convenient_calc', stepValues });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical convenient_calc grading`);
+    } else if (q.type === 'word_problem') {
+      const steps: Record<string, { statementIndex: number; expressionText: string; resultText: string }> = {};
+      for (const st of q.steps) {
+        steps[st.id] = {
+          statementIndex: st.correctStatementIndex,
+          expressionText: st.displayExpression,
+          resultText: st.displayResult,
+        };
+      }
+      const res = gradeQuestion(q, {
+        kind: 'word_problem',
+        steps,
+        finalAnswerText: q.displayFinalAnswer,
+      });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical word_problem grading`);
+    }
+  }
+
+  // Must cover all 26 weeks present in the uploaded PDF (Tuần 1..26)
+  for (let w = 1; w <= 26; w++) {
+    assert.ok(coveredWeeks.has(w), `Missing Bồi dưỡng Toán 4 questions for Tuần ${w}`);
+  }
+
+  // All 40 SVGs in public/assets/toan_boi_duong must be referenced
+  const tdhSvgDir = path.resolve(process.cwd(), 'public/assets/toan_boi_duong');
+  const allTdhSvgs = fs.readdirSync(tdhSvgDir).filter((f) => f.endsWith('.svg'));
+  assert.equal(allTdhSvgs.length, 40, `Expected 40 SVG diagrams in public/assets/toan_boi_duong, found ${allTdhSvgs.length}`);
+  for (const svg of allTdhSvgs) {
+    assert.ok(referencedTdhSvgs.has(svg), `Unreferenced SVG diagram in public/assets/toan_boi_duong: ${svg}`);
+  }
+});
+
+
 
 
 

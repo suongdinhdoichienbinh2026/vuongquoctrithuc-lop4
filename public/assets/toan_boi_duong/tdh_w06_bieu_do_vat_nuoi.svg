@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 270" width="680" height="270" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="680" height="270" rx="16" fill="#FFFFFF"/>
+
+  <text x="340" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">BIỂU ĐỒ CÁC CON VẬT NUÔI CỦA BỐN GIA ĐÌNH</text>
+  <rect x="30" y="46" width="620" height="204" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+  <line x1="230" y1="46" x2="230" y2="250" stroke="#334155" stroke-width="1.8"/>
+  
+    
+    <text x="50" y="77" class="t" font-size="15" font-weight="700" fill="#0F172A">Gia đình cô Hoa</text>
+    <g transform="translate(330,71)">
+    <rect x="-26" y="-14" width="52" height="28" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+    <text x="0" y="5" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#92400E">Chó</text>
+  </g><g transform="translate(520,71)">
+    <rect x="-26" y="-14" width="52" height="28" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+    <text x="0" y="5" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#92400E">Chó</text>
+  </g>
+  
+    <line x1="30" y1="97" x2="650" y2="97" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="50" y="128" class="t" font-size="15" font-weight="700" fill="#0F172A">Gia đình cô Lan</text>
+    <g transform="translate(330,122)">
+    <rect x="-28" y="-14" width="56" height="28" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+    <text x="0" y="5" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#0369A1">Ngựa</text>
+  </g>
+  
+    <line x1="30" y1="148" x2="650" y2="148" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="50" y="179" class="t" font-size="15" font-weight="700" fill="#0F172A">Gia đình cô Hạnh</text>
+    <g transform="translate(330,173)">
+    <rect x="-26" y="-14" width="52" height="28" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+    <text x="0" y="5" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#92400E">Chó</text>
+  </g><g transform="translate(520,173)">
+    <rect x="-28" y="-14" width="56" height="28" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+    <text x="0" y="5" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#0369A1">Ngựa</text>
+  </g>
+  
+    <line x1="30" y1="199" x2="650" y2="199" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="50" y="230" class="t" font-size="15" font-weight="700" fill="#0F172A">Gia đình cô Phúc</text>
+    <g transform="translate(330,224)">
+    <rect x="-28" y="-14" width="56" height="28" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+    <text x="0" y="5" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#0369A1">Ngựa</text>
+  </g><g transform="translate(520,224)">
+    <rect x="-28" y="-14" width="56" height="28" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+    <text x="0" y="5" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#0369A1">Ngựa</text>
+  </g>
+  
+
+</svg>

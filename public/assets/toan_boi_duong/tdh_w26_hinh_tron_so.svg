@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 215" width="700" height="215" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="700" height="215" rx="16" fill="#FFFFFF"/>
+
+  <text x="350" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">QUY LUẬT CÁC SỐ TRONG HÌNH TRÒN A, B, C, D</text>
+  
+    <circle cx="105" cy="114" r="58" fill="#F8FAFC" stroke="#0284C7" stroke-width="2.5"/>
+    <line x1="47" y1="114" x2="163" y2="114" stroke="#0284C7" stroke-width="2"/>
+    <line x1="105" y1="56" x2="105" y2="172" stroke="#0284C7" stroke-width="2"/>
+    <text x="80.64" y="98.92" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">2</text>
+    <text x="129.36" y="98.92" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">5</text>
+    <text x="80.64" y="144.16" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">30</text>
+    <text x="129.36" y="144.16" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">13</text>
+    <text x="105" y="198" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#334155">Hình A</text>
+  
+  
+    <circle cx="268" cy="114" r="58" fill="#F8FAFC" stroke="#0284C7" stroke-width="2.5"/>
+    <line x1="210" y1="114" x2="326" y2="114" stroke="#0284C7" stroke-width="2"/>
+    <line x1="268" y1="56" x2="268" y2="172" stroke="#0284C7" stroke-width="2"/>
+    <text x="243.64" y="98.92" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">12</text>
+    <text x="292.36" y="98.92" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">13</text>
+    <text x="243.64" y="144.16" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">19</text>
+    <text x="292.36" y="144.16" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">6</text>
+    <text x="268" y="198" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#334155">Hình B</text>
+  
+  
+    <circle cx="432" cy="114" r="58" fill="#F8FAFC" stroke="#0284C7" stroke-width="2.5"/>
+    <line x1="374" y1="114" x2="490" y2="114" stroke="#0284C7" stroke-width="2"/>
+    <line x1="432" y1="56" x2="432" y2="172" stroke="#0284C7" stroke-width="2"/>
+    <text x="407.64" y="98.92" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">10</text>
+    <text x="456.36" y="98.92" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">15</text>
+    <text x="407.64" y="144.16" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">24</text>
+    <text x="456.36" y="144.16" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">1</text>
+    <text x="432" y="198" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#334155">Hình C</text>
+  
+  
+    <circle cx="595" cy="114" r="58" fill="#F8FAFC" stroke="#0284C7" stroke-width="2.5"/>
+    <line x1="537" y1="114" x2="653" y2="114" stroke="#0284C7" stroke-width="2"/>
+    <line x1="595" y1="56" x2="595" y2="172" stroke="#0284C7" stroke-width="2"/>
+    <text x="570.64" y="98.92" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">2</text>
+    <text x="619.36" y="98.92" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">6</text>
+    <text x="570.64" y="144.16" text-anchor="middle" class="m" font-size="20" font-weight="800" fill="#D97706">?</text>
+    <text x="619.36" y="144.16" text-anchor="middle" class="m" font-size="16" font-weight="800" fill="#0F172A">12</text>
+    <text x="595" y="198" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#334155">Hình D</text>
+  
+
+</svg>

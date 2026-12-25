@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 254" width="680" height="254" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="680" height="254" rx="16" fill="#FFFFFF"/>
+
+  <text x="340" y="30" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">HÌNH THOI CÓ DIỆN TÍCH BẰNG MỘT NỬA HÌNH CHỮ NHẬT</text>
+  <!-- Hình thoi -->
+  <rect x="24" y="48" width="286" height="190" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <polygon points="167,74 268,136 167,198 66,136" fill="#FEF3C7" stroke="#D97706" stroke-width="3" stroke-linejoin="round"/>
+  <text x="167" y="141" text-anchor="middle" class="m" font-size="15" font-weight="800" fill="#92400E">S = 36 cm²</text>
+  <text x="167" y="226" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Hình thoi</text>
+
+  <!-- Hình chữ nhật -->
+  <rect x="330" y="48" width="326" height="190" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="378" y="88" width="224" height="106" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/>
+  <text x="490" y="78" text-anchor="middle" class="m" font-size="14" font-weight="700" fill="#0369A1">12 cm</text>
+  <text x="622" y="146" text-anchor="middle" class="m" font-size="14" font-weight="700" fill="#E11D48">? cm</text>
+  <text x="490" y="146" text-anchor="middle" class="t" font-size="14" font-weight="700" fill="#0369A1">S gấp đôi hình thoi</text>
+  <text x="493" y="226" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Hình chữ nhật (tính chu vi)</text>
+
+</svg>
