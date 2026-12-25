@@ -16,6 +16,8 @@ import {
   requestAiEssayFeedback,
   requestAiTutorExplanation,
 } from '../../services/studentAiClient';
+import { MathText } from './MathText';
+import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
 
 interface HintAndRubricDeckProps {
   question: Question;
@@ -59,6 +61,9 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
     setEssayFeedback(null);
     setEssayError(null);
   }, [question.id]);
+
+  const isMath = isMathSubject(question.subjectId);
+  const renderMath = (text: string) => (isMath ? <MathText text={text} /> : text);
 
   const hintItems = [
     { level: 1, title: 'Bước 1: Định hướng & nhận diện', text: question.hints.step1 },
@@ -158,7 +163,9 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
                   className="reading-paper-surface rounded-xl p-3.5 text-sm sm:text-base leading-relaxed"
                 >
                   <p className="font-bold text-amber-950 mb-0.5">{h.title}</p>
-                  <p className="text-slate-800">{h.text}</p>
+                  <p className={`text-slate-800 ${isMath && hasMathFraction(h.text) ? 'leading-[2]' : ''}`}>
+                    {renderMath(h.text)}
+                  </p>
                 </div>
               );
             })}
@@ -231,7 +238,7 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
                           : '· Gợi mở tư duy (chưa lộ đáp án)'}
                       </span>
                     </div>
-                    <p>{tutorResponse}</p>
+                    <p>{renderMath(tutorResponse)}</p>
                   </div>
                 )}
               </div>
@@ -361,8 +368,8 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
             </span>
           </div>
 
-          <p className="text-sm sm:text-base text-slate-800 leading-relaxed mb-3">
-            {question.rubricGuide}
+          <p className={`text-sm sm:text-base text-slate-800 mb-3 ${isMath && hasMathFraction(question.rubricGuide) ? 'leading-[2]' : 'leading-relaxed'}`}>
+            {renderMath(question.rubricGuide)}
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-2.5 border-t border-slate-200">
@@ -382,22 +389,22 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
                     ) : (
                       <XCircle className="w-4 h-4 text-rose-700 shrink-0" />
                     )}
-                    <span>{item.label}</span>
+                    <span>{renderMath(item.label)}</span>
                   </span>
                   <span className="font-mono font-bold tabular-nums shrink-0">
                     {item.earned}/{item.max}đ
                   </span>
                 </div>
-                <p className="text-slate-800">
-                  Bài làm: <span className="font-semibold">{item.userDisplay}</span>
+                <p className="text-slate-800 leading-relaxed">
+                  Bài làm: <span className="font-semibold">{renderMath(item.userDisplay)}</span>
                 </p>
                 {!item.isCorrect && (
-                  <p className="text-emerald-900 mt-0.5">
-                    Đáp án đúng: <span className="font-bold">{item.expectedDisplay}</span>
+                  <p className="text-emerald-900 mt-0.5 leading-relaxed">
+                    Đáp án đúng: <span className="font-bold">{renderMath(item.expectedDisplay)}</span>
                   </p>
                 )}
                 {item.note && (
-                  <p className="text-slate-700 mt-0.5 italic">{item.note}</p>
+                  <p className="text-slate-700 mt-0.5 italic leading-relaxed">{renderMath(item.note)}</p>
                 )}
               </div>
             ))}

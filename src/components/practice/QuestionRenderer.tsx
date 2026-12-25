@@ -49,6 +49,8 @@ import {
   isGenericImagePairLabel,
   normalizeInlineBlankExpression,
 } from '../../utils/questionDisplay';
+import { MathText } from './MathText';
+import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
 
 /**
  * Splits multi-part expressions (e.g. "a) ... | b) ..." or "a) ...\nb) ...")
@@ -690,6 +692,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   const [selectedMatchLeftId, setSelectedMatchLeftId] = useState<string | null>(null);
   const [localZoom, setLocalZoom] = useState<{ url: string; caption?: string } | null>(null);
 
+  const isMath = isMathSubject(question.subjectId);
+  const renderMath = (text: string, displaySize: 'inline' | 'display' = 'inline') =>
+    isMath ? <MathText text={text} displaySize={displaySize} /> : text;
+
   const openZoom = (url: string, caption?: string) => {
     if (onZoomImage) {
       onZoomImage(url, caption);
@@ -819,8 +825,16 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 >
                   {OPTION_LETTERS[idx] ?? idx + 1}
                 </span>
-                <span className="flex-1 text-base sm:text-[19px] font-semibold leading-relaxed">
-                  {renderUnderlinedOptionText(opt.text)}
+                <span
+                  className={`flex-1 text-base sm:text-[19px] font-semibold ${
+                    isMath && hasMathFraction(opt.text) ? 'leading-[1.95]' : 'leading-relaxed'
+                  }`}
+                >
+                  {isMath ? (
+                    <MathText text={opt.text} allowInlineHtml />
+                  ) : (
+                    renderUnderlinedOptionText(opt.text)
+                  )}
                 </span>
                 {isChecked && isCorrectOption && (
                   <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-emerald-800 shrink-0">
@@ -890,11 +904,15 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <p className="text-base sm:text-[19px] text-slate-900 leading-relaxed flex-1 font-semibold">
+                <p
+                  className={`text-base sm:text-[19px] text-slate-900 flex-1 font-semibold ${
+                    isMath && hasMathFraction(stmt.text) ? 'leading-[1.95]' : 'leading-relaxed'
+                  }`}
+                >
                   <span className="font-mono font-extrabold text-sky-800 mr-2">
                     {displayLabel})
                   </span>
-                  {stmt.text}
+                  {renderMath(stmt.text)}
                 </p>
 
                 <div className="flex items-center gap-2.5 shrink-0">
@@ -932,11 +950,15 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   ) : (
                     <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                   )}
-                  <div className="text-slate-800 leading-relaxed">
+                  <div
+                    className={`text-slate-800 ${
+                      isMath && hasMathFraction(stmt.explanation) ? 'leading-[1.95]' : 'leading-relaxed'
+                    }`}
+                  >
                     <span className="font-bold">
                       Đáp án: {stmt.isTrue ? trueLabel : falseLabel} ({isCorrect ? `+${stmt.points}` : '0'}/{stmt.points} điểm)
                     </span>{' '}
-                    — {stmt.explanation}
+                    — {renderMath(stmt.explanation)}
                   </div>
                 </div>
               )}
@@ -1033,8 +1055,14 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         <div className="space-y-4">
           <div className="rounded-2xl bg-sky-50 border-2 border-sky-300 px-5 py-5 text-center">
             <p className="text-sm font-bold text-sky-800 mb-1.5">Biểu thức cần tính</p>
-            <p className="font-mono text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
-              {question.expression}
+            <p
+              className={`text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums ${
+                isMath && hasMathFraction(question.expression)
+                  ? 'font-sans leading-[1.8]'
+                  : 'font-mono'
+              }`}
+            >
+              {renderMath(question.expression, 'display')}
             </p>
           </div>
 
@@ -1067,10 +1095,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               <p className="text-sm sm:text-base font-bold text-emerald-900">
                 Bài giải tham khảo:
               </p>
-              <div className="font-mono text-base sm:text-lg font-semibold text-emerald-950 space-y-1">
-                <div>{question.expression}</div>
+              <div className="font-mono text-base sm:text-lg font-semibold text-emerald-950 space-y-2 leading-relaxed">
+                <div>{renderMath(question.expression)}</div>
                 {question.steps.map((st) => (
-                  <div key={st.id}>= {st.displayAnswer}</div>
+                  <div key={st.id}>= {renderMath(st.displayAnswer)}</div>
                 ))}
               </div>
             </div>
@@ -1172,27 +1200,31 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           <div className="rounded-2xl bg-sky-50 border-2 border-sky-300 px-5 py-4">
             {expressionLines.length > 1 ? (
               <div
-                className={`flex flex-col items-start gap-2.5 w-fit mx-auto text-left text-lg sm:text-xl font-bold text-slate-900 leading-relaxed ${
-                  isEnglishFill && !question.expression.includes('__')
-                    ? 'font-sans'
-                    : 'font-mono tabular-nums tracking-wider'
+                className={`flex flex-col items-start gap-2.5 w-fit mx-auto text-left text-lg sm:text-xl font-bold text-slate-900 ${
+                  isMath && hasMathFraction(question.expression)
+                    ? 'font-sans tabular-nums leading-[1.9]'
+                    : isEnglishFill && !question.expression.includes('__')
+                      ? 'font-sans leading-relaxed'
+                      : 'font-mono tabular-nums tracking-wider leading-relaxed'
                 }`}
               >
                 {expressionLines.map((line, idx) => (
                   <p key={idx} className="m-0">
-                    {line}
+                    {renderMath(line, 'display')}
                   </p>
                 ))}
               </div>
             ) : (
               <p
-                className={`text-center text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed ${
-                  isEnglishFill && !question.expression.includes('__')
-                    ? 'font-sans'
-                    : 'font-mono tabular-nums tracking-wider'
+                className={`text-center text-xl sm:text-2xl font-bold text-slate-900 ${
+                  isMath && hasMathFraction(question.expression)
+                    ? 'font-sans tabular-nums leading-[1.85]'
+                    : isEnglishFill && !question.expression.includes('__')
+                      ? 'font-sans leading-relaxed'
+                      : 'font-mono tabular-nums tracking-wider leading-relaxed'
                 }`}
               >
-                {question.expression}
+                {renderMath(question.expression, 'display')}
               </p>
             )}
           </div>
@@ -1329,9 +1361,13 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                       <div className="flex items-center justify-between gap-3">
                         <label
                           htmlFor={`cc_${step.id}`}
-                          className="font-mono text-base sm:text-[17px] font-extrabold text-slate-900 leading-snug shrink-0"
+                          className={`text-base sm:text-[17px] font-extrabold text-slate-900 shrink-0 ${
+                            isMath && hasMathFraction(step.label)
+                              ? 'font-sans tabular-nums leading-[1.85]'
+                              : 'font-mono leading-snug'
+                          }`}
                         >
-                          {step.label}
+                          {renderMath(step.label)}
                         </label>
                         <input
                           id={`cc_${step.id}`}
@@ -1348,10 +1384,14 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                         <label
                           htmlFor={`cc_${step.id}`}
                           className={`block text-sm sm:text-base font-bold text-slate-900 mb-2.5 ${
-                            isVietnameseFill ? 'leading-relaxed' : 'leading-snug'
+                            isMath && hasMathFraction(step.label)
+                              ? 'leading-[1.95]'
+                              : isVietnameseFill
+                                ? 'leading-relaxed'
+                                : 'leading-snug'
                           }`}
                         >
-                          {renderLabelWithBlanks(step.label)}
+                          {isMath ? renderMath(step.label) : renderLabelWithBlanks(step.label)}
                         </label>
                         <input
                           id={`cc_${step.id}`}
@@ -1367,14 +1407,16 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                       </>
                     )}
                     {isChecked && gradedItem && (
-                      <p className="mt-2 text-sm font-medium text-slate-800">
+                      <p className="mt-2 text-sm font-medium text-slate-800 leading-relaxed">
                         Đáp án chuẩn:{' '}
                         <span
                           className={`font-bold text-emerald-800 ${
-                            useSansFont ? 'font-sans' : 'font-mono'
+                            useSansFont || (isMath && hasMathFraction(step.displayAnswer))
+                              ? 'font-sans tabular-nums'
+                              : 'font-mono'
                           }`}
                         >
-                          {step.displayAnswer}
+                          {renderMath(step.displayAnswer)}
                         </span>
                       </p>
                     )}
@@ -1419,7 +1461,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
     return (
       <div className="space-y-5">
-        <p className="text-base text-slate-700 font-medium">{question.instruction}</p>
+        <p className="text-base text-slate-700 font-medium leading-relaxed">
+          {renderMath(question.instruction)}
+        </p>
 
         {/* Source Bank */}
         <div className="rounded-2xl bg-slate-50 border-2 border-dashed border-slate-400 p-4 sm:p-5">
@@ -1469,8 +1513,12 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     }`}
                   >
                     <GripVertical className="w-4 h-4 opacity-60 shrink-0" />
-                    <span className="text-left">
-                      {renderUnderlinedOptionText(item.label, isSelected)}
+                    <span className="text-left leading-relaxed">
+                      {isMath ? (
+                        <MathText text={item.label} allowInlineHtml />
+                      ) : (
+                        renderUnderlinedOptionText(item.label, isSelected)
+                      )}
                     </span>
                   </button>
                 );
@@ -1508,11 +1556,13 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 }`}
               >
                 <div className="mb-3">
-                  <h4 className="font-display font-bold text-slate-900 text-lg">
-                    {zone.label}
+                  <h4 className="font-display font-bold text-slate-900 text-lg leading-snug">
+                    {renderMath(zone.label)}
                   </h4>
                   {zone.description && (
-                    <p className="text-sm text-slate-600 mt-0.5">{zone.description}</p>
+                    <p className="text-sm text-slate-600 mt-0.5 leading-relaxed">
+                      {renderMath(zone.description)}
+                    </p>
                   )}
                 </div>
 
@@ -1537,7 +1587,13 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                               : 'bg-sky-50 border-sky-300 text-sky-950'
                           }`}
                         >
-                          <span>{renderUnderlinedOptionText(item.label)}</span>
+                          <span className="leading-relaxed">
+                            {isMath ? (
+                              <MathText text={item.label} allowInlineHtml />
+                            ) : (
+                              renderUnderlinedOptionText(item.label)
+                            )}
+                          </span>
                           {!isChecked ? (
                             <button
                               type="button"
@@ -1580,8 +1636,12 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       <div className="space-y-4">
         {question.problemText?.trim() &&
           question.problemText.trim() !== question.prompt.trim() && (
-            <div className="rounded-2xl bg-slate-50/90 border border-slate-200 px-5 py-4 text-base sm:text-[17px] text-slate-900 leading-relaxed font-medium whitespace-pre-line tabular-nums">
-              {question.problemText}
+            <div
+              className={`rounded-2xl bg-slate-50/90 border border-slate-200 px-5 py-4 text-base sm:text-[17px] text-slate-900 font-medium whitespace-pre-line tabular-nums ${
+                isMath && hasMathFraction(question.problemText) ? 'leading-[2]' : 'leading-relaxed'
+              }`}
+            >
+              {renderMath(question.problemText)}
             </div>
           )}
 
@@ -1620,19 +1680,27 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             <p className="text-base font-bold text-emerald-900">
               Bài giải tham khảo:
             </p>
-            <div className="space-y-2 text-base text-emerald-950 leading-relaxed">
+            <div className="space-y-2.5 text-base text-emerald-950 leading-relaxed">
               {question.steps.map((step) => (
                 <div key={step.id}>
                   <p className="font-semibold">
-                    {step.statementOptions[step.correctStatementIndex]}:
+                    {renderMath(step.statementOptions[step.correctStatementIndex])}:
                   </p>
-                  <p className="font-mono font-bold pl-4">
-                    {step.displayExpression} = {step.displayResult} ({step.unit})
+                  <p
+                    className={`font-bold pl-4 ${
+                      isMath &&
+                      (hasMathFraction(step.displayExpression) ||
+                        hasMathFraction(step.displayResult))
+                        ? 'font-sans tabular-nums leading-[1.9]'
+                        : 'font-mono'
+                    }`}
+                  >
+                    {renderMath(step.displayExpression)} = {renderMath(step.displayResult)} ({step.unit})
                   </p>
                 </div>
               ))}
-              <p className="font-bold pt-1">
-                Đáp số: {question.displayFinalAnswer} {question.finalAnswerUnit}.
+              <p className="font-bold pt-1 leading-relaxed">
+                Đáp số: {renderMath(question.displayFinalAnswer)} {question.finalAnswerUnit}.
               </p>
             </div>
           </div>
@@ -1879,9 +1947,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-base text-slate-700 font-medium">
-            {question.instruction ||
-              'Bấm chọn 1 ô ở Cột A, rồi bấm vào ô tương ứng ở Cột B để nối cặp.'}
+          <p className="text-base text-slate-700 font-medium leading-relaxed">
+            {question.instruction
+              ? renderMath(question.instruction)
+              : 'Bấm chọn 1 ô ở Cột A, rồi bấm vào ô tương ứng ở Cột B để nối cặp.'}
           </p>
           {!isChecked && matchedCount > 0 && (
             <button
@@ -1988,8 +2057,12 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                         </div>
                       )}
                       {(!pair.leftImageUrl || !isGenericImagePairLabel(pair.leftText)) && (
-                        <span className="block text-base sm:text-lg font-bold leading-snug">
-                          {pair.leftText}
+                        <span
+                          className={`block text-base sm:text-lg font-bold ${
+                            isMath && hasMathFraction(pair.leftText) ? 'leading-[1.9]' : 'leading-snug'
+                          }`}
+                        >
+                          {renderMath(pair.leftText)}
                         </span>
                       )}
                     </div>
@@ -2095,8 +2168,12 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                         </span>
                       </div>
                     )}
-                    <span className="block text-base sm:text-lg font-semibold leading-snug">
-                      {pair.rightText}
+                    <span
+                      className={`block text-base sm:text-lg font-semibold ${
+                        isMath && hasMathFraction(pair.rightText) ? 'leading-[1.9]' : 'leading-snug'
+                      }`}
+                    >
+                      {renderMath(pair.rightText)}
                     </span>
                   </div>
                 </button>
@@ -2111,11 +2188,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             <p className="text-sm font-bold text-emerald-900">Các cặp nối đúng:</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm sm:text-base text-emerald-950">
               {question.pairs.map((p, idx) => (
-                <div key={p.id} className="font-medium">
+                <div key={p.id} className="font-medium leading-relaxed">
                   <span className="font-mono font-bold mr-1.5">{idx + 1}.</span>
-                  <span className="font-bold">{p.leftText}</span>
+                  <span className="font-bold">{renderMath(p.leftText)}</span>
                   <span className="mx-1.5 text-emerald-700">→</span>
-                  <span>{p.rightText}</span>
+                  <span>{renderMath(p.rightText)}</span>
                 </div>
               ))}
             </div>
@@ -2201,8 +2278,12 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           <p className="text-base font-bold text-emerald-900">
             {isMathEssay ? 'Bài giải / Đáp án tham khảo:' : 'Câu trả lời / Bài tham khảo:'}
           </p>
-          <p className="text-base text-emerald-950 leading-relaxed whitespace-pre-line font-medium tabular-nums">
-            {question.modelAnswer}
+          <p
+            className={`text-base text-emerald-950 whitespace-pre-line font-medium tabular-nums ${
+              isMath && hasMathFraction(question.modelAnswer) ? 'leading-[2]' : 'leading-relaxed'
+            }`}
+          >
+            {renderMath(question.modelAnswer)}
           </p>
         </div>
       )}

@@ -1,4 +1,6 @@
 import React from 'react';
+import { MathText } from './MathText';
+import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
 
 interface MathPromptDisplayProps {
   prompt: string;
@@ -111,7 +113,7 @@ function parseMathPromptBlocks(prompt: string): PromptBlock[] {
 
 /**
  * Renders Math question prompts with textbook-grade visual hierarchy:
- * - Main instruction heading in crisp display font
+ * - Main instruction heading in crisp display font with stacked fractions
  * - Sub-parts (a, b, c, d) in neat 1- or 2-column cards with tabular numerals
  * - Structured pipe tables as clean bordered HTML data tables
  * - Supporting context lines in comfortable body typography (never a wall of huge bold H2 text)
@@ -122,22 +124,27 @@ export const MathPromptDisplay: React.FC<MathPromptDisplayProps> = ({
   dark = false,
   hideSubparts = false,
 }) => {
-  const isMath = subjectId === 'toan' || subjectId === 'toan_violympic';
+  const isMath = isMathSubject(subjectId);
   const isVietnamese = subjectId === 'tieng_viet';
   const hasRichStructure =
     prompt.includes('\n') && (isMath || prompt.includes('|') || hideSubparts);
   const headingSizeClass = isVietnamese
     ? 'text-lg sm:text-[21px]'
     : 'text-xl sm:text-2xl';
+  const renderText = (value: string) =>
+    isMath ? <MathText text={value} /> : value;
 
   if (!hasRichStructure) {
+    const hasFrac = isMath && hasMathFraction(prompt);
     return (
       <h2
-        className={`w-full font-display ${headingSizeClass} font-extrabold leading-snug text-wrap whitespace-pre-line ${
+        className={`w-full font-display ${headingSizeClass} font-extrabold ${
+          hasFrac ? 'leading-[1.7]' : 'leading-snug'
+        } text-wrap whitespace-pre-line ${
           dark ? 'text-white' : 'text-slate-900'
         }`}
       >
-        {prompt}
+        {renderText(prompt)}
       </h2>
     );
   }
@@ -148,27 +155,33 @@ export const MathPromptDisplay: React.FC<MathPromptDisplayProps> = ({
     <div className="space-y-3">
       {blocks.map((block, idx) => {
         if (block.kind === 'heading') {
+          const hasFrac = isMath && hasMathFraction(block.text);
           return (
             <h2
               key={idx}
-              className={`w-full font-display text-lg sm:text-[21px] font-extrabold leading-snug text-wrap ${
+              className={`w-full font-display text-lg sm:text-[21px] font-extrabold ${
+                hasFrac ? 'leading-[1.7]' : 'leading-snug'
+              } text-wrap ${
                 dark ? 'text-white' : 'text-slate-900'
               }`}
             >
-              {block.text}
+              {renderText(block.text)}
             </h2>
           );
         }
 
         if (block.kind === 'paragraph') {
+          const hasFrac = isMath && hasMathFraction(block.text);
           return (
             <p
               key={idx}
-              className={`text-base sm:text-[17px] font-medium leading-relaxed tabular-nums ${
+              className={`text-base sm:text-[17px] font-medium ${
+                hasFrac ? 'leading-[2]' : 'leading-relaxed'
+              } tabular-nums ${
                 dark ? 'text-slate-100' : 'text-slate-800'
               }`}
             >
-              {block.text}
+              {renderText(block.text)}
             </p>
           );
         }
@@ -189,27 +202,34 @@ export const MathPromptDisplay: React.FC<MathPromptDisplayProps> = ({
                   : 'space-y-2 pt-0.5'
               }
             >
-              {block.items.map((item, sIdx) => (
-                <div
-                  key={sIdx}
-                  className={`flex items-baseline gap-2.5 rounded-xl px-3.5 py-2.5 border ${
-                    dark
-                      ? 'bg-slate-800/80 border-slate-700 text-slate-100'
-                      : 'bg-slate-50/90 border-slate-200/90 text-slate-900'
-                  }`}
-                >
-                  <span
-                    className={`font-display font-extrabold text-sm sm:text-base shrink-0 ${
-                      dark ? 'text-sky-300' : 'text-sky-700'
+              {block.items.map((item, sIdx) => {
+                const hasFrac = isMath && hasMathFraction(item.body);
+                return (
+                  <div
+                    key={sIdx}
+                    className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 border ${
+                      dark
+                        ? 'bg-slate-800/80 border-slate-700 text-slate-100'
+                        : 'bg-slate-50/90 border-slate-200/90 text-slate-900'
                     }`}
                   >
-                    {item.label}
-                  </span>
-                  <span className="text-base sm:text-[17px] font-semibold leading-snug tabular-nums">
-                    {item.body}
-                  </span>
-                </div>
-              ))}
+                    <span
+                      className={`font-display font-extrabold text-sm sm:text-base shrink-0 ${
+                        dark ? 'text-sky-300' : 'text-sky-700'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                    <span
+                      className={`text-base sm:text-[17px] font-semibold ${
+                        hasFrac ? 'leading-[1.95]' : 'leading-snug'
+                      } tabular-nums`}
+                    >
+                      {renderText(item.body)}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           );
         }
@@ -222,17 +242,22 @@ export const MathPromptDisplay: React.FC<MathPromptDisplayProps> = ({
                 dark ? 'text-slate-100' : 'text-slate-800'
               }`}
             >
-              {block.items.map((text, bIdx) => (
-                <li key={bIdx} className="flex items-start gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className={`mt-2 w-1.5 h-1.5 rounded-full shrink-0 ${
-                      dark ? 'bg-sky-400' : 'bg-sky-600'
-                    }`}
-                  />
-                  <span>{text}</span>
-                </li>
-              ))}
+              {block.items.map((text, bIdx) => {
+                const hasFrac = isMath && hasMathFraction(text);
+                return (
+                  <li key={bIdx} className="flex items-start gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className={`mt-2 w-1.5 h-1.5 rounded-full shrink-0 ${
+                        dark ? 'bg-sky-400' : 'bg-sky-600'
+                      }`}
+                    />
+                    <span className={hasFrac ? 'leading-[2]' : undefined}>
+                      {renderText(text)}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           );
         }
@@ -253,7 +278,7 @@ export const MathPromptDisplay: React.FC<MathPromptDisplayProps> = ({
                         hIdx === 0 ? 'text-left' : 'text-center'
                       }`}
                     >
-                      {h}
+                      {renderText(h)}
                     </th>
                   ))}
                 </tr>
@@ -271,7 +296,7 @@ export const MathPromptDisplay: React.FC<MathPromptDisplayProps> = ({
                           cIdx === 0 ? 'text-left font-bold text-slate-900' : 'text-center'
                         }`}
                       >
-                        {cell}
+                        {renderText(cell)}
                       </td>
                     ))}
                   </tr>

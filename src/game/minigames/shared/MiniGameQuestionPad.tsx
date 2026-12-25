@@ -15,7 +15,9 @@ import { hasAttemptedQuestion } from '../../../utils/gradingEngine';
 import { ImageZoomModal } from '../../../components/practice/ImageZoomModal';
 import { MathGeometryDiagram } from '../../../components/practice/MathGeometryDiagram';
 import { MathPromptDisplay } from '../../../components/practice/MathPromptDisplay';
+import { MathText } from '../../../components/practice/MathText';
 import { QuestionRenderer } from '../../../components/practice/QuestionRenderer';
+import { hasMathFraction, isMathSubject } from '../../../utils/mathFormat';
 import {
   parsePromptDisplay,
   shouldShowImageCaption,
@@ -277,13 +279,21 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
       {/* Optional Reading Passage / Word Bank */}
       {question.contextPassage && !shouldHideExternalContextPassage(question) && (
         <div
-          className={`rounded-2xl p-4 sm:p-5 text-base sm:text-lg leading-loose whitespace-pre-line ${
+          className={`rounded-2xl p-4 sm:p-5 text-base sm:text-lg whitespace-pre-line ${
+            isMathSubject(question.subjectId) && hasMathFraction(question.contextPassage)
+              ? 'leading-[2.1]'
+              : 'leading-loose'
+          } ${
             isDark
               ? 'bg-slate-800/85 border border-slate-700 text-slate-100'
               : 'reading-paper-surface'
           }`}
         >
-          {question.contextPassage}
+          {isMathSubject(question.subjectId) ? (
+            <MathText text={question.contextPassage} />
+          ) : (
+            question.contextPassage
+          )}
         </div>
       )}
 
@@ -304,9 +314,15 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
               <figure className="rounded-2xl overflow-hidden border border-slate-200 bg-white max-w-2xl mx-auto shadow-xs">
                 <div className="flex items-start sm:items-center justify-between gap-2 px-3.5 py-2 bg-slate-50 border-b border-slate-200/80">
                   <figcaption className="text-xs sm:text-sm font-bold text-slate-800 leading-snug">
-                    {showCaption && question.imageCaption
-                      ? question.imageCaption
-                      : 'Hình minh họa'}
+                    {showCaption && question.imageCaption ? (
+                      isMathSubject(question.subjectId) ? (
+                        <MathText text={question.imageCaption} />
+                      ) : (
+                        question.imageCaption
+                      )
+                    ) : (
+                      'Hình minh họa'
+                    )}
                   </figcaption>
                   <button
                     type="button"
@@ -364,7 +380,13 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
           <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
           <div>
             <p className="font-bold text-xs mb-0.5">Gợi ý định hướng (Chiến binh):</p>
-            <p>{lifelineHintText}</p>
+            <p className={isMathSubject(question.subjectId) && hasMathFraction(lifelineHintText) ? 'leading-[2]' : ''}>
+              {isMathSubject(question.subjectId) ? (
+                <MathText text={lifelineHintText} />
+              ) : (
+                lifelineHintText
+              )}
+            </p>
           </div>
         </div>
       )}
@@ -466,8 +488,18 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
                   >
                     {letter}
                   </span>
-                  <span className="font-semibold text-base sm:text-lg leading-relaxed flex-1">
-                    {opt.text}
+                  <span
+                    className={`font-semibold text-base sm:text-lg flex-1 ${
+                      isMathSubject(question.subjectId) && hasMathFraction(opt.text)
+                        ? 'leading-[1.95]'
+                        : 'leading-relaxed'
+                    }`}
+                  >
+                    {isMathSubject(question.subjectId) ? (
+                      <MathText text={opt.text} allowInlineHtml />
+                    ) : (
+                      opt.text
+                    )}
                   </span>
                   {isAnswered && isCorrectOpt && (
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
@@ -522,9 +554,19 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
                 className={`rounded-2xl border-2 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${rowStyle}`}
               >
                 <div className="space-y-1 flex-1">
-                  <p className="text-base sm:text-lg font-semibold leading-relaxed">
+                  <p
+                    className={`text-base sm:text-lg font-semibold ${
+                      isMathSubject(question.subjectId) && hasMathFraction(stmt.text)
+                        ? 'leading-[2]'
+                        : 'leading-relaxed'
+                    }`}
+                  >
                     <span className="font-extrabold mr-1.5">{displayLabel})</span>
-                    {stmt.text}
+                    {isMathSubject(question.subjectId) ? (
+                      <MathText text={stmt.text} />
+                    ) : (
+                      stmt.text
+                    )}
                   </p>
                   {isAnswered && (
                     <p
@@ -599,7 +641,7 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
             }`}
           >
             <span>{question.operandA}</span>
-            <span>{question.operator}</span>
+            <span>{question.operator === '-' ? '−' : question.operator}</span>
             <span>{question.operandB}</span>
             <span>=</span>
             <span>?</span>
@@ -683,15 +725,35 @@ export const MiniGameQuestionPad: React.FC<MiniGameQuestionPadProps> = ({
                     ? 'Chính xác tuyệt đối!'
                     : 'Chưa đúng lần này — cùng xem giải thích rồi đi tiếp nhé!'}
                 </p>
-                {grade.items.map((item) => (
-                  <p key={item.id} className="text-sm sm:text-base mt-1 leading-relaxed">
-                    <span className="font-bold">Đáp án chuẩn:</span> {item.expectedDisplay}
-                    {item.note ? ` — ${item.note}` : ''}
-                  </p>
-                ))}
+                {grade.items.map((item) => {
+                  const isMath = isMathSubject(question.subjectId);
+                  return (
+                    <p key={item.id} className="text-sm sm:text-base mt-1 leading-relaxed">
+                      <span className="font-bold">Đáp án chuẩn:</span>{' '}
+                      {isMath ? <MathText text={item.expectedDisplay} /> : item.expectedDisplay}
+                      {item.note ? (
+                        <>
+                          {' — '}
+                          {isMath ? <MathText text={item.note} /> : item.note}
+                        </>
+                      ) : null}
+                    </p>
+                  );
+                })}
                 {question.hints?.step3 && (
-                  <p className="text-sm sm:text-base text-slate-800 mt-1.5 leading-relaxed">
-                    <span className="font-bold">Giải thích:</span> {question.hints.step3}
+                  <p
+                    className={`text-sm sm:text-base text-slate-800 mt-1.5 ${
+                      isMathSubject(question.subjectId) && hasMathFraction(question.hints.step3)
+                        ? 'leading-[2]'
+                        : 'leading-relaxed'
+                    }`}
+                  >
+                    <span className="font-bold">Giải thích:</span>{' '}
+                    {isMathSubject(question.subjectId) ? (
+                      <MathText text={question.hints.step3} />
+                    ) : (
+                      question.hints.step3
+                    )}
                   </p>
                 )}
               </div>

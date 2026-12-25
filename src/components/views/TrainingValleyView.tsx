@@ -38,6 +38,8 @@ import {
   ReportSemesterFilter,
   resolveAttemptSemester,
 } from '../../utils/semesterUtils';
+import { MathText } from '../practice/MathText';
+import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
 
 interface TrainingValleyViewProps {
   wrongBank: WrongQuestionBankMap;
@@ -1181,8 +1183,19 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                             </div>
 
                                             {/* Question Prompt */}
-                                            <p className="text-sm sm:text-base font-bold text-slate-950 leading-snug whitespace-pre-line">
-                                              {question.prompt}
+                                            <p
+                                              className={`text-sm sm:text-base font-bold text-slate-950 whitespace-pre-line ${
+                                                isMathSubject(question.subjectId) &&
+                                                hasMathFraction(question.prompt)
+                                                  ? 'leading-[2]'
+                                                  : 'leading-snug'
+                                              }`}
+                                            >
+                                              {isMathSubject(question.subjectId) ? (
+                                                <MathText text={question.prompt} />
+                                              ) : (
+                                                question.prompt
+                                              )}
                                             </p>
 
                                             {/* Row Action Controls with 2-Step Safe Delete */}
@@ -1284,24 +1297,57 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                                   <p className="font-bold text-amber-950 mb-1">
                                                     Bước 1: Định hướng
                                                   </p>
-                                                  <p className="leading-relaxed whitespace-pre-line">
-                                                    {question.hints.step1}
+                                                  <p
+                                                    className={`whitespace-pre-line ${
+                                                      isMathSubject(question.subjectId) &&
+                                                      hasMathFraction(question.hints.step1)
+                                                        ? 'leading-[2.05]'
+                                                        : 'leading-relaxed'
+                                                    }`}
+                                                  >
+                                                    {isMathSubject(question.subjectId) ? (
+                                                      <MathText text={question.hints.step1} />
+                                                    ) : (
+                                                      question.hints.step1
+                                                    )}
                                                   </p>
                                                 </div>
                                                 <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3">
                                                   <p className="font-bold text-amber-950 mb-1">
                                                     Bước 2: Phương pháp
                                                   </p>
-                                                  <p className="leading-relaxed whitespace-pre-line">
-                                                    {question.hints.step2}
+                                                  <p
+                                                    className={`whitespace-pre-line ${
+                                                      isMathSubject(question.subjectId) &&
+                                                      hasMathFraction(question.hints.step2)
+                                                        ? 'leading-[2.05]'
+                                                        : 'leading-relaxed'
+                                                    }`}
+                                                  >
+                                                    {isMathSubject(question.subjectId) ? (
+                                                      <MathText text={question.hints.step2} />
+                                                    ) : (
+                                                      question.hints.step2
+                                                    )}
                                                   </p>
                                                 </div>
                                                 <div className="rounded-xl bg-emerald-50/80 border border-emerald-200 p-3">
                                                   <p className="font-bold text-emerald-950 mb-1">
                                                     Bước 3: Lời giải chi tiết
                                                   </p>
-                                                  <p className="leading-relaxed whitespace-pre-line">
-                                                    {question.hints.step3}
+                                                  <p
+                                                    className={`whitespace-pre-line ${
+                                                      isMathSubject(question.subjectId) &&
+                                                      hasMathFraction(question.hints.step3)
+                                                        ? 'leading-[2.05]'
+                                                        : 'leading-relaxed'
+                                                    }`}
+                                                  >
+                                                    {isMathSubject(question.subjectId) ? (
+                                                      <MathText text={question.hints.step3} />
+                                                    ) : (
+                                                      question.hints.step3
+                                                    )}
                                                   </p>
                                                 </div>
                                               </div>

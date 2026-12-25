@@ -598,8 +598,8 @@ export const TOAN_PTNL_TAP2_PART2_QUESTIONS: Question[] = [
     ],
     hints: {
       step1: 'Muốn nhân hai phân số, ta lấy tử số nhân với tử số, mẫu số nhân với mẫu số.',
-      step2: '1×1 / (3×5) = 1/15; 3×2 / (5×7) = 6/35.',
-      step3: '1×3 / (4×4) = 3/16; 9×5 / (11×8) = 45/88.',
+      step2: '(1 × 1)/(3 × 5) = 1/15; (3 × 2)/(5 × 7) = 6/35.',
+      step3: '(1 × 3)/(4 × 4) = 3/16; (9 × 5)/(11 × 8) = 45/88.',
     },
     rubricGuide: 'Mỗi phép nhân đúng đạt 0,25 điểm.',
   },
@@ -623,7 +623,7 @@ export const TOAN_PTNL_TAP2_PART2_QUESTIONS: Question[] = [
     ],
     hints: {
       step1: 'Nhân phân số với số tự nhiên: lấy tử số nhân số tự nhiên, giữ nguyên mẫu số rồi rút gọn.',
-      step2: '4×3/7 = 12/7; 5×2/3 = 10/3; 4×6/8 = 24/8 = 3.',
+      step2: '(4 × 3)/7 = 12/7; (5 × 2)/3 = 10/3; (4 × 6)/8 = 24/8 = 3.',
       step3: '6 cốc nước: 1/3 × 6 = 6/3 = 2 (lít nước).',
     },
     rubricGuide: 'Mỗi ý đúng đạt 0,25 điểm.',

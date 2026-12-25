@@ -1,22 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 290" width="540" height="290" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 310" width="540" height="310" role="img">
   <defs>
     <style>
       .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
       .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
     </style>
   </defs>
-  <rect width="540" height="290" rx="16" fill="#FFFFFF"/>
-  
+  <rect width="540" height="310" rx="16" fill="#FFFFFF"/>
+
   <text x="270" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">HÌNH TỨ GIÁC ABCD</text>
-  <polygon points="150,86 380,86 435,226 105,226" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/>
-  <text x="132" y="82" class="t" font-size="17" font-weight="800" fill="#0F172A">A</text>
-  <text x="392" y="82" class="t" font-size="17" font-weight="800" fill="#0F172A">B</text>
-  <text x="448" y="236" class="t" font-size="17" font-weight="800" fill="#0F172A">C</text>
-  <text x="84" y="236" class="t" font-size="17" font-weight="800" fill="#0F172A">D</text>
-  <text x="265" y="72" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0369A1">3/5 m</text>
-  <text x="454" y="156" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0369A1">2/5 m</text>
-  <text x="270" y="256" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0369A1">4/5 m</text>
-  <text x="80" y="156" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0369A1">2/5 m</text>
+  <polygon points="150,96 380,96 435,232 105,232" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/>
+  <text x="132" y="92" class="t" font-size="17" font-weight="800" fill="#0F172A">A</text>
+  <text x="392" y="92" class="t" font-size="17" font-weight="800" fill="#0F172A">B</text>
+  <text x="448" y="242" class="t" font-size="17" font-weight="800" fill="#0F172A">C</text>
+  <text x="84" y="242" class="t" font-size="17" font-weight="800" fill="#0F172A">D</text>
+
+  <!-- AB = 3/5 m -->
+  <text x="256" y="61" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">3</text>
+  <line x1="246" y1="67" x2="266" y2="67" stroke="#0369A1" stroke-width="2" stroke-linecap="round"/>
+  <text x="256" y="83" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">5</text>
+  <text x="273" y="72" text-anchor="start" class="t" font-size="16" font-weight="800" fill="#0369A1">m</text>
+
+  <!-- BC = 2/5 m -->
+  <text x="444" y="156" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">2</text>
+  <line x1="434" y1="162" x2="454" y2="162" stroke="#0369A1" stroke-width="2" stroke-linecap="round"/>
+  <text x="444" y="178" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">5</text>
+  <text x="461" y="167" text-anchor="start" class="t" font-size="16" font-weight="800" fill="#0369A1">m</text>
+
+  <!-- CD = 4/5 m -->
+  <text x="261" y="261" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">4</text>
+  <line x1="251" y1="267" x2="271" y2="267" stroke="#0369A1" stroke-width="2" stroke-linecap="round"/>
+  <text x="261" y="283" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">5</text>
+  <text x="278" y="272" text-anchor="start" class="t" font-size="16" font-weight="800" fill="#0369A1">m</text>
+
+  <!-- AD = 2/5 m -->
+  <text x="72" y="156" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">2</text>
+  <line x1="62" y1="162" x2="82" y2="162" stroke="#0369A1" stroke-width="2" stroke-linecap="round"/>
+  <text x="72" y="178" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">5</text>
+  <text x="89" y="167" text-anchor="start" class="t" font-size="16" font-weight="800" fill="#0369A1">m</text>
 
 </svg>

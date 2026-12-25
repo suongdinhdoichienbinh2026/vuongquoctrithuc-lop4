@@ -258,13 +258,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 857 642 - 324 315",
+    "prompt": "Đặt tính rồi tính: 857 642 − 324 315",
     "points": 0.5,
     "operandA": "857 642",
     "operandB": "324 315",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 857 642 - 324 315, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 857 642 − 324 315, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -290,7 +290,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 857 642 - 324 315 = 533 327."
+      "step3": "Kết quả chính xác: 857 642 − 324 315 = 533 327."
     },
     "rubricGuide": "Tính đúng kết quả 533 327: 0,5 điểm."
   },
@@ -579,7 +579,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "24 - 4",
           "24-4"
         ],
-        "displayExpression": "24 - 4",
+        "displayExpression": "24 − 4",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "20",
@@ -627,7 +627,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 6 × 4 = 24 (m²) → 24 - 4 = 20 (m²) → 20 : 5 = 4 (cuộn thảm). Đáp số: 4 cuộn thảm."
+      "step3": "Các bước giải: 6 × 4 = 24 (m²) → 24 − 4 = 20 (m²) → 20 : 5 = 4 (cuộn thảm). Đáp số: 4 cuộn thảm."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 4 cuộn thảm (0,5đ). Tổng 2 điểm."
   },
@@ -888,13 +888,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 875 642 - 243 318",
+    "prompt": "Đặt tính rồi tính: 875 642 − 243 318",
     "points": 0.5,
     "operandA": "875 642",
     "operandB": "243 318",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 875 642 - 243 318, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 875 642 − 243 318, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -920,7 +920,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 875 642 - 243 318 = 632 324."
+      "step3": "Kết quả chính xác: 875 642 − 243 318 = 632 324."
     },
     "rubricGuide": "Tính đúng kết quả 632 324: 0,5 điểm."
   },
@@ -1240,7 +1240,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "216 - 16",
           "216-16"
         ],
-        "displayExpression": "216 - 16",
+        "displayExpression": "216 − 16",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "200",
@@ -1263,7 +1263,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 18 × 12 = 216 (m²) → 4 × 4 = 16 (m²) → 216 - 16 = 200 (m²). Đáp số: 200 m²."
+      "step3": "Các bước giải: 18 × 12 = 216 (m²) → 4 × 4 = 16 (m²) → 216 − 16 = 200 (m²). Đáp số: 200 m²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 200 m² (0,5đ). Tổng 2 điểm."
   },
@@ -1524,13 +1524,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 984 753 - 351 429",
+    "prompt": "Đặt tính rồi tính: 984 753 − 351 429",
     "points": 0.5,
     "operandA": "984 753",
     "operandB": "351 429",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 984 753 - 351 429, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 984 753 − 351 429, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -1556,7 +1556,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 984 753 - 351 429 = 633 324."
+      "step3": "Kết quả chính xác: 984 753 − 351 429 = 633 324."
     },
     "rubricGuide": "Tính đúng kết quả 633 324: 0,5 điểm."
   },
@@ -1876,7 +1876,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "360 - 25",
           "360-25"
         ],
-        "displayExpression": "360 - 25",
+        "displayExpression": "360 − 25",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "335",
@@ -1899,7 +1899,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 24 × 15 = 360 (m²) → 5 × 5 = 25 (m²) → 360 - 25 = 335 (m²). Đáp số: 335 m²."
+      "step3": "Các bước giải: 24 × 15 = 360 (m²) → 5 × 5 = 25 (m²) → 360 − 25 = 335 (m²). Đáp số: 335 m²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 335 m² (0,5đ). Tổng 2 điểm."
   },
@@ -2160,13 +2160,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 796 853 - 352 417",
+    "prompt": "Đặt tính rồi tính: 796 853 − 352 417",
     "points": 0.5,
     "operandA": "796 853",
     "operandB": "352 417",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 796 853 - 352 417, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 796 853 − 352 417, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -2192,7 +2192,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 796 853 - 352 417 = 444 436."
+      "step3": "Kết quả chính xác: 796 853 − 352 417 = 444 436."
     },
     "rubricGuide": "Tính đúng kết quả 444 436: 0,5 điểm."
   },
@@ -2512,7 +2512,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "448 - 36",
           "448-36"
         ],
-        "displayExpression": "448 - 36",
+        "displayExpression": "448 − 36",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "412",
@@ -2535,7 +2535,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 28 × 16 = 448 (m²) → 6 × 6 = 36 (m²) → 448 - 36 = 412 (m²). Đáp số: 412 m²."
+      "step3": "Các bước giải: 28 × 16 = 448 (m²) → 6 × 6 = 36 (m²) → 448 − 36 = 412 (m²). Đáp số: 412 m²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 412 m² (0,5đ). Tổng 2 điểm."
   },
@@ -2796,13 +2796,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 865 742 - 231 316",
+    "prompt": "Đặt tính rồi tính: 865 742 − 231 316",
     "points": 0.5,
     "operandA": "865 742",
     "operandB": "231 316",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 865 742 - 231 316, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 865 742 − 231 316, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -2828,7 +2828,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 865 742 - 231 316 = 634 426."
+      "step3": "Kết quả chính xác: 865 742 − 231 316 = 634 426."
     },
     "rubricGuide": "Tính đúng kết quả 634 426: 0,5 điểm."
   },
@@ -3148,7 +3148,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "208 - 25",
           "208-25"
         ],
-        "displayExpression": "208 - 25",
+        "displayExpression": "208 − 25",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "183",
@@ -3171,7 +3171,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 26 × 8 = 208 (m²) → 5 × 5 = 25 (m²) → 208 - 25 = 183 (m²). Đáp số: 183 m²."
+      "step3": "Các bước giải: 26 × 8 = 208 (m²) → 5 × 5 = 25 (m²) → 208 − 25 = 183 (m²). Đáp số: 183 m²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 183 m² (0,5đ). Tổng 2 điểm."
   },
@@ -3432,13 +3432,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 976 854 - 352 418",
+    "prompt": "Đặt tính rồi tính: 976 854 − 352 418",
     "points": 0.5,
     "operandA": "976 854",
     "operandB": "352 418",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 976 854 - 352 418, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 976 854 − 352 418, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -3464,7 +3464,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 976 854 - 352 418 = 624 436."
+      "step3": "Kết quả chính xác: 976 854 − 352 418 = 624 436."
     },
     "rubricGuide": "Tính đúng kết quả 624 436: 0,5 điểm."
   },
@@ -3784,7 +3784,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "288 - 16",
           "288-16"
         ],
-        "displayExpression": "288 - 16",
+        "displayExpression": "288 − 16",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "272",
@@ -3807,7 +3807,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 32 × 9 = 288 (m²) → 4 × 4 = 16 (m²) → 288 - 16 = 272 (m²). Đáp số: 272 m²."
+      "step3": "Các bước giải: 32 × 9 = 288 (m²) → 4 × 4 = 16 (m²) → 288 − 16 = 272 (m²). Đáp số: 272 m²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 272 m² (0,5đ). Tổng 2 điểm."
   },
@@ -4068,13 +4068,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 897 643 - 243 318",
+    "prompt": "Đặt tính rồi tính: 897 643 − 243 318",
     "points": 0.5,
     "operandA": "897 643",
     "operandB": "243 318",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 897 643 - 243 318, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 897 643 − 243 318, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -4100,7 +4100,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 897 643 - 243 318 = 654 325."
+      "step3": "Kết quả chính xác: 897 643 − 243 318 = 654 325."
     },
     "rubricGuide": "Tính đúng kết quả 654 325: 0,5 điểm."
   },
@@ -4420,7 +4420,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "315 - 36",
           "315-36"
         ],
-        "displayExpression": "315 - 36",
+        "displayExpression": "315 − 36",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "279",
@@ -4443,7 +4443,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 35 × 9 = 315 (cm²) → 6 × 6 = 36 (cm²) → 315 - 36 = 279 (cm²). Đáp số: 279 cm²."
+      "step3": "Các bước giải: 35 × 9 = 315 (cm²) → 6 × 6 = 36 (cm²) → 315 − 36 = 279 (cm²). Đáp số: 279 cm²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 279 cm² (0,5đ). Tổng 2 điểm."
   },
@@ -4704,13 +4704,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 786 453 - 253 217",
+    "prompt": "Đặt tính rồi tính: 786 453 − 253 217",
     "points": 0.5,
     "operandA": "786 453",
     "operandB": "253 217",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 786 453 - 253 217, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 786 453 − 253 217, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -4736,7 +4736,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 786 453 - 253 217 = 533 236."
+      "step3": "Kết quả chính xác: 786 453 − 253 217 = 533 236."
     },
     "rubricGuide": "Tính đúng kết quả 533 236: 0,5 điểm."
   },
@@ -5056,7 +5056,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "186 - 16",
           "186-16"
         ],
-        "displayExpression": "186 - 16",
+        "displayExpression": "186 − 16",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "170",
@@ -5079,7 +5079,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 31 × 6 = 186 (m²) → 4 × 4 = 16 (m²) → 186 - 16 = 170 (m²). Đáp số: 170 m²."
+      "step3": "Các bước giải: 31 × 6 = 186 (m²) → 4 × 4 = 16 (m²) → 186 − 16 = 170 (m²). Đáp số: 170 m²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 170 m² (0,5đ). Tổng 2 điểm."
   },
@@ -5340,13 +5340,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 958 762 - 324 135",
+    "prompt": "Đặt tính rồi tính: 958 762 − 324 135",
     "points": 0.5,
     "operandA": "958 762",
     "operandB": "324 135",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 958 762 - 324 135, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 958 762 − 324 135, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -5372,7 +5372,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 958 762 - 324 135 = 634 627."
+      "step3": "Kết quả chính xác: 958 762 − 324 135 = 634 627."
     },
     "rubricGuide": "Tính đúng kết quả 634 627: 0,5 điểm."
   },
@@ -5692,7 +5692,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "72 - 4",
           "72-4"
         ],
-        "displayExpression": "72 - 4",
+        "displayExpression": "72 − 4",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "68",
@@ -5715,7 +5715,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 24 × 3 = 72 (m²) → 2 × 2 = 4 (m²) → 72 - 4 = 68 (m²). Đáp số: 68 m²."
+      "step3": "Các bước giải: 24 × 3 = 72 (m²) → 2 × 2 = 4 (m²) → 72 − 4 = 68 (m²). Đáp số: 68 m²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 68 m² (0,5đ). Tổng 2 điểm."
   },
@@ -5976,13 +5976,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 864 731 - 231 415",
+    "prompt": "Đặt tính rồi tính: 864 731 − 231 415",
     "points": 0.5,
     "operandA": "864 731",
     "operandB": "231 415",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 864 731 - 231 415, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 864 731 − 231 415, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -6008,7 +6008,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 864 731 - 231 415 = 633 316."
+      "step3": "Kết quả chính xác: 864 731 − 231 415 = 633 316."
     },
     "rubricGuide": "Tính đúng kết quả 633 316: 0,5 điểm."
   },
@@ -6328,7 +6328,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "287 - 9",
           "287-9"
         ],
-        "displayExpression": "287 - 9",
+        "displayExpression": "287 − 9",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "278",
@@ -6351,7 +6351,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 41 × 7 = 287 (cm²) → 3 × 3 = 9 (cm²) → 287 - 9 = 278 (cm²). Đáp số: 278 cm²."
+      "step3": "Các bước giải: 41 × 7 = 287 (cm²) → 3 × 3 = 9 (cm²) → 287 − 9 = 278 (cm²). Đáp số: 278 cm²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 278 cm² (0,5đ). Tổng 2 điểm."
   },
@@ -6612,13 +6612,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 566 789 - 175 730",
+    "prompt": "Đặt tính rồi tính: 566 789 − 175 730",
     "points": 0.5,
     "operandA": "566 789",
     "operandB": "175 730",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 566 789 - 175 730, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 566 789 − 175 730, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -6644,7 +6644,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 566 789 - 175 730 = 391 059."
+      "step3": "Kết quả chính xác: 566 789 − 175 730 = 391 059."
     },
     "rubricGuide": "Tính đúng kết quả 391 059: 0,5 điểm."
   },
@@ -6962,7 +6962,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "80 - 16",
           "80-16"
         ],
-        "displayExpression": "80 - 16",
+        "displayExpression": "80 − 16",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "64",
@@ -6985,7 +6985,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 16 × 5 = 80 (m²) → 4 × 4 = 16 (m²) → 80 - 16 = 64 (m²). Đáp số: 64 m²."
+      "step3": "Các bước giải: 16 × 5 = 80 (m²) → 4 × 4 = 16 (m²) → 80 − 16 = 64 (m²). Đáp số: 64 m²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 64 m² (0,5đ). Tổng 2 điểm."
   },
@@ -7246,13 +7246,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 774 641 - 147 320",
+    "prompt": "Đặt tính rồi tính: 774 641 − 147 320",
     "points": 0.5,
     "operandA": "774 641",
     "operandB": "147 320",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 774 641 - 147 320, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 774 641 − 147 320, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -7278,7 +7278,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 774 641 - 147 320 = 627 321."
+      "step3": "Kết quả chính xác: 774 641 − 147 320 = 627 321."
     },
     "rubricGuide": "Tính đúng kết quả 627 321: 0,5 điểm."
   },
@@ -7598,7 +7598,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "92 - 36",
           "92-36"
         ],
-        "displayExpression": "92 - 36",
+        "displayExpression": "92 − 36",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "56",
@@ -7621,7 +7621,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 23 × 4 = 92 (cm²) → 12 × 3 = 36 (cm²) → 92 - 36 = 56 (cm²). Đáp số: 56 cm²."
+      "step3": "Các bước giải: 23 × 4 = 92 (cm²) → 12 × 3 = 36 (cm²) → 92 − 36 = 56 (cm²). Đáp số: 56 cm²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 56 cm² (0,5đ). Tổng 2 điểm."
   },
@@ -7882,13 +7882,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 374 341 - 238 009",
+    "prompt": "Đặt tính rồi tính: 374 341 − 238 009",
     "points": 0.5,
     "operandA": "374 341",
     "operandB": "238 009",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 374 341 - 238 009, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 374 341 − 238 009, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -7914,7 +7914,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 374 341 - 238 009 = 136 332."
+      "step3": "Kết quả chính xác: 374 341 − 238 009 = 136 332."
     },
     "rubricGuide": "Tính đúng kết quả 136 332: 0,5 điểm."
   },
@@ -8520,13 +8520,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 788 167 - 185 653",
+    "prompt": "Đặt tính rồi tính: 788 167 − 185 653",
     "points": 0.5,
     "operandA": "788 167",
     "operandB": "185 653",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 788 167 - 185 653, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 788 167 − 185 653, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -8552,7 +8552,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 788 167 - 185 653 = 602 514."
+      "step3": "Kết quả chính xác: 788 167 − 185 653 = 602 514."
     },
     "rubricGuide": "Tính đúng kết quả 602 514: 0,5 điểm."
   },
@@ -8818,7 +8818,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "24 - 21",
           "24-21"
         ],
-        "displayExpression": "24 - 21",
+        "displayExpression": "24 − 21",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "3",
@@ -8893,7 +8893,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 24 - 21 = 3 (m) → 24 × 3 = 72 (m²) → 72 : 4 = 18 (m²). Đáp số: 18 m²."
+      "step3": "Các bước giải: 24 − 21 = 3 (m) → 24 × 3 = 72 (m²) → 72 : 4 = 18 (m²). Đáp số: 18 m²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 18 m² (0,5đ). Tổng 2 điểm."
   },
@@ -9154,13 +9154,13 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     ],
     "type": "vertical_math",
     "difficulty": "co_ban",
-    "prompt": "Đặt tính rồi tính: 779 607 - 220 065",
+    "prompt": "Đặt tính rồi tính: 779 607 − 220 065",
     "points": 0.5,
     "operandA": "779 607",
     "operandB": "220 065",
     "operator": "-",
     "alignmentQuestion": {
-      "prompt": "Bước 1 — Khi đặt tính phép trừ 779 607 - 220 065, ta viết các chữ số như thế nào?",
+      "prompt": "Bước 1 — Khi đặt tính phép trừ 779 607 − 220 065, ta viết các chữ số như thế nào?",
       "options": [
         "Viết các chữ số cùng một hàng thẳng cột với nhau (đơn vị thẳng đơn vị, chục thẳng chục...) rồi tính từ phải sang trái.",
         "Viết thẳng lề trái của hai số rồi tính từ trái sang phải.",
@@ -9186,7 +9186,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đặt tính sao cho các chữ số ở cùng một hàng (đơn vị, chục, trăm, nghìn...) thẳng cột với nhau.",
       "step2": "Thực hiện phép trừ lần lượt từ phải sang trái, chú ý nhớ (hoặc mượn) sang hàng liền kề.",
-      "step3": "Kết quả chính xác: 779 607 - 220 065 = 559 542."
+      "step3": "Kết quả chính xác: 779 607 − 220 065 = 559 542."
     },
     "rubricGuide": "Tính đúng kết quả 559 542: 0,5 điểm."
   },
@@ -9506,7 +9506,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
           "72 - 18",
           "72-18"
         ],
-        "displayExpression": "72 - 18",
+        "displayExpression": "72 − 18",
         "resultPlaceholder": "Kết quả",
         "acceptedResults": [
           "54",
@@ -9529,7 +9529,7 @@ export const TOAN_PDF_QUESTIONS: Question[] = [
     "hints": {
       "step1": "Đọc kĩ đề bài, gạch chân các kích thước (chiều dài, chiều rộng, cạnh hình vuông) và chú ý đơn vị đo.",
       "step2": "Áp dụng công thức diện tích hình chữ nhật = dài × rộng, diện tích hình vuông = cạnh × cạnh, rồi thực hiện phép tính theo yêu cầu đề bài.",
-      "step3": "Các bước giải: 18 × 4 = 72 (m²) → 9 × 2 = 18 (m²) → 72 - 18 = 54 (m²). Đáp số: 54 m²."
+      "step3": "Các bước giải: 18 × 4 = 72 (m²) → 9 × 2 = 18 (m²) → 72 − 18 = 54 (m²). Đáp số: 54 m²."
     },
     "rubricGuide": "Mỗi bước đúng lời giải (0,2đ) và phép tính + kết quả (0,3đ) đạt 0,5đ × 3 bước = 1,5đ; ghi đúng đáp số 54 m² (0,5đ). Tổng 2 điểm."
   }

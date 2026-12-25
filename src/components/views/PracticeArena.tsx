@@ -67,6 +67,8 @@ import { ListeningAudioPlayer } from '../practice/ListeningAudioPlayer';
 import { ImageZoomModal } from '../practice/ImageZoomModal';
 import { MathScratchpadDrawer } from '../practice/MathScratchpadDrawer';
 import { MathPromptDisplay } from '../practice/MathPromptDisplay';
+import { MathText } from '../practice/MathText';
+import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
 import { shouldUseMultiPartEssay } from '../../utils/essaySubparts';
 import { getSafeMediaUrl } from '../../utils/safeUrl';
 
@@ -900,9 +902,15 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         >
           <div className="flex items-start sm:items-center justify-between gap-3 px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80">
             <figcaption className="text-xs sm:text-sm font-bold text-slate-800 leading-snug">
-              {showImageCaption && currentQuestion.imageCaption
-                ? currentQuestion.imageCaption
-                : 'Hình vẽ / Biểu đồ minh họa'}
+              {showImageCaption && currentQuestion.imageCaption ? (
+                isMathSubject(currentQuestion.subjectId) ? (
+                  <MathText text={currentQuestion.imageCaption} />
+                ) : (
+                  currentQuestion.imageCaption
+                )
+              ) : (
+                'Hình vẽ / Biểu đồ minh họa'
+              )}
             </figcaption>
             <button
               type="button"
@@ -1000,9 +1008,13 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         </button>
         {showImageCaption && currentQuestion.imageCaption && (
           <figcaption className="text-xs sm:text-sm font-semibold text-slate-700 text-center">
-            {currentQuestion.subjectId === 'tieng_anh' && !isWideChartImg
-              ? `Nghĩa minh họa: ${currentQuestion.imageCaption}`
-              : currentQuestion.imageCaption}
+            {currentQuestion.subjectId === 'tieng_anh' && !isWideChartImg ? (
+              `Nghĩa minh họa: ${currentQuestion.imageCaption}`
+            ) : isMathSubject(currentQuestion.subjectId) ? (
+              <MathText text={currentQuestion.imageCaption} />
+            ) : (
+              currentQuestion.imageCaption
+            )}
           </figcaption>
         )}
       </figure>
@@ -1656,7 +1668,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 </div>
               )}
               <div
-                className={`px-4 py-3.5 sm:px-5 sm:py-4 text-base sm:text-[17px] leading-relaxed whitespace-pre-line ${
+                className={`px-4 py-3.5 sm:px-5 sm:py-4 text-base sm:text-[17px] whitespace-pre-line ${
+                  isMathSubject(currentQuestion.subjectId) &&
+                  hasMathFraction(currentQuestion.contextPassage)
+                    ? 'leading-[2.1]'
+                    : 'leading-relaxed'
+                } ${
                   isLongVietnamesePassage
                     ? passageExpanded
                       ? 'max-h-[46vh] overflow-y-auto'
@@ -1664,7 +1681,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                     : ''
                 }`}
               >
-                {currentQuestion.contextPassage}
+                {isMathSubject(currentQuestion.subjectId) ? (
+                  <MathText text={currentQuestion.contextPassage ?? ''} />
+                ) : (
+                  currentQuestion.contextPassage
+                )}
               </div>
             </div>
 
@@ -1689,7 +1710,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-5 lg:sticky lg:top-4 space-y-4">
               <div className="reading-paper-surface rounded-2xl p-4 sm:p-5 text-base sm:text-[17px] leading-relaxed whitespace-pre-line max-h-[58vh] overflow-y-auto">
-                {currentQuestion.contextPassage}
+                {isMathSubject(currentQuestion.subjectId) ? (
+                  <MathText text={currentQuestion.contextPassage ?? ''} />
+                ) : (
+                  currentQuestion.contextPassage
+                )}
               </div>
               {renderFigure(false)}
             </div>
@@ -1725,8 +1750,19 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         ) : (
           <div className="space-y-4">
             {currentQuestion.contextPassage && !hideExternalPassage && (
-              <div className="reading-paper-surface rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 text-base sm:text-lg leading-relaxed whitespace-pre-line">
-                {currentQuestion.contextPassage}
+              <div
+                className={`reading-paper-surface rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 text-base sm:text-lg whitespace-pre-line ${
+                  isMathSubject(currentQuestion.subjectId) &&
+                  hasMathFraction(currentQuestion.contextPassage)
+                    ? 'leading-[2.1]'
+                    : 'leading-relaxed'
+                }`}
+              >
+                {isMathSubject(currentQuestion.subjectId) ? (
+                  <MathText text={currentQuestion.contextPassage} />
+                ) : (
+                  currentQuestion.contextPassage
+                )}
               </div>
             )}
 
@@ -1807,35 +1843,53 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
 
             {(currentGrade.status !== 'correct' || currentGrade.items.length > 1) && (
               <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
-                <p className="text-sm font-bold text-slate-900">
-                  Hướng dẫn chấm: <span className="font-medium text-slate-700">{currentQuestion.rubricGuide}</span>
+                <p className="text-sm font-bold text-slate-900 leading-relaxed">
+                  Hướng dẫn chấm:{' '}
+                  <span className="font-medium text-slate-700">
+                    {isMathSubject(currentQuestion.subjectId) ? (
+                      <MathText text={currentQuestion.rubricGuide} />
+                    ) : (
+                      currentQuestion.rubricGuide
+                    )}
+                  </span>
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {currentGrade.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`rounded-xl px-3 py-2.5 border text-sm ${
-                        item.isCorrect
-                          ? 'bg-emerald-50/75 border-emerald-300 text-emerald-950'
-                          : 'bg-rose-50/75 border-rose-300 text-rose-950'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="font-bold">{item.label}</span>
-                        <span className="font-mono font-bold tabular-nums shrink-0">
-                          {item.earned}/{item.max}đ
-                        </span>
-                      </div>
-                      <p className="text-slate-800 mt-0.5">
-                        Bài làm: <span className="font-semibold">{item.userDisplay}</span>
-                      </p>
-                      {!item.isCorrect && (
-                        <p className="text-emerald-900 mt-0.5">
-                          Đáp án đúng: <span className="font-bold">{item.expectedDisplay}</span>
+                  {currentGrade.items.map((item) => {
+                    const isMath = isMathSubject(currentQuestion.subjectId);
+                    return (
+                      <div
+                        key={item.id}
+                        className={`rounded-xl px-3 py-2.5 border text-sm leading-relaxed ${
+                          item.isCorrect
+                            ? 'bg-emerald-50/75 border-emerald-300 text-emerald-950'
+                            : 'bg-rose-50/75 border-rose-300 text-rose-950'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-bold">
+                            {isMath ? <MathText text={item.label} /> : item.label}
+                          </span>
+                          <span className="font-mono font-bold tabular-nums shrink-0">
+                            {item.earned}/{item.max}đ
+                          </span>
+                        </div>
+                        <p className="text-slate-800 mt-0.5">
+                          Bài làm:{' '}
+                          <span className="font-semibold">
+                            {isMath ? <MathText text={item.userDisplay} /> : item.userDisplay}
+                          </span>
                         </p>
-                      )}
-                    </div>
-                  ))}
+                        {!item.isCorrect && (
+                          <p className="text-emerald-900 mt-0.5">
+                            Đáp án đúng:{' '}
+                            <span className="font-bold">
+                              {isMath ? <MathText text={item.expectedDisplay} /> : item.expectedDisplay}
+                            </span>
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

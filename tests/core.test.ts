@@ -21,6 +21,12 @@ import { buildDailyStudyPlan } from '../src/utils/dailyStudyPlan';
 import { gradeQuestion } from '../src/utils/gradingEngine';
 import { buildLearningReportFromSessions } from '../src/utils/learningReportBuilder';
 import {
+  hasMathFraction,
+  isMathSubject,
+  normalizeMathOperators,
+  tokenizeMathText,
+} from '../src/utils/mathFormat';
+import {
   hasInlineLetterBlanks,
   normalizeInlineBlankExpression,
   parsePromptDisplay,
@@ -1788,5 +1794,315 @@ test('Tiếng Việt 3 chuyên đề mới (Chinh phục ngôn từ, Đọc hi�
     );
   }
 });
+
+test('Toán 4 "Để Giỏi Toán con phải Giỏi Tính 4" bank: existing topic/lesson sync, vertical layout, fraction/remainder/distributive grading', async () => {
+  const { buildVerticalMathLayout } = await import('../src/utils/verticalMathFormat');
+  const { isFreeFormConvenientCalc, normalizeMathText } = await import('../src/utils/gradingEngine');
+
+  // 1. Unicode minus (−) normalizes identically to ASCII hyphen (-)
+  assert.equal(
+    normalizeMathText('87 × (210 080 − 110 080)'),
+    normalizeMathText('87 x (210080 - 110080)'),
+  );
+
+  // 2. All 97 imported calculation questions belong to Toán and existing topics/lessons across HK1 & HK2
+  const gtQuestions = ALL_QUESTIONS.filter((q) => /^toan_gt_/.test(q.id));
+  assert.equal(gtQuestions.length, 97, `Expected 97 toan_gt_* questions, found ${gtQuestions.length}`);
+
+  const topicMap = new Map(TOPICS.map((t) => [t.id, t]));
+  const lessonMap = new Map(LESSONS.map((l) => [l.id, l]));
+  const coveredLessons = new Set<string>();
+
+  for (const q of gtQuestions) {
+    assert.equal(q.subjectId, 'toan', `${q.id} must belong to subject toan`);
+    const topic = topicMap.get(q.topicId);
+    const lesson = lessonMap.get(q.lessonId);
+    assert.ok(topic && topic.subjectId === 'toan', `${q.id} must map to existing Toán topic ${q.topicId}`);
+    assert.ok(
+      lesson && lesson.subjectId === 'toan' && lesson.topicId === q.topicId,
+      `${q.id} must map to existing Toán lesson ${q.lessonId} under topic ${q.topicId}`,
+    );
+    coveredLessons.add(q.lessonId);
+
+    if (q.type === 'vertical_math') {
+      const layout = buildVerticalMathLayout(q.operandA, q.operandB, q.operator);
+      assert.ok(layout, `${q.id} must produce valid vertical math layout`);
+      assert.equal(
+        gradeQuestion(q, {
+          kind: 'vertical_math',
+          alignmentIndex: q.alignmentQuestion.correctIndex,
+          resultText: q.finalResult.displayAnswer,
+        }).status,
+        'correct',
+        `${q.id} must grade correct with spaced displayAnswer`,
+      );
+      assert.equal(
+        gradeQuestion(q, {
+          kind: 'vertical_math',
+          alignmentIndex: q.alignmentQuestion.correctIndex,
+          resultText: q.finalResult.displayAnswer.replace(/\s+/g, ''),
+        }).status,
+        'correct',
+        `${q.id} must grade correct with unspaced integer`,
+      );
+    } else if (q.type === 'convenient_calc') {
+      const isDistributive = q.lessonId === 'toan_hk2_b42';
+      assert.equal(
+        isFreeFormConvenientCalc(q),
+        isDistributive,
+        `${q.id} free-form mode mismatch (expected ${isDistributive})`,
+      );
+      if (isDistributive) {
+        const freeText = `= ${q.steps[0].acceptedAnswers[0]}\n= ${q.steps[1].displayAnswer}`;
+        assert.equal(
+          gradeQuestion(q, { kind: 'convenient_calc', stepValues: {}, freeText }).status,
+          'correct',
+          `${q.id} distributive free-form workspace must grade full score`,
+        );
+      } else {
+        const values: Record<string, string> = {};
+        for (const st of q.steps) {
+          assert.ok(
+            st.label.length <= 54 && st.displayAnswer.trim().length <= 28,
+            `${q.id} (${st.id}) must fit compact math grid constraints`,
+          );
+          values[st.id] = st.displayAnswer;
+        }
+        assert.equal(
+          gradeQuestion(q, { kind: 'convenient_calc', stepValues: values, freeText: '' }).status,
+          'correct',
+          `${q.id} compact calculation grid must grade full score`,
+        );
+      }
+    } else if (q.type === 'matching_pairs') {
+      const fullMatches = Object.fromEntries(q.pairs.map((p) => [p.id, p.id]));
+      assert.equal(
+        gradeQuestion(q, { kind: 'matching_pairs', matches: fullMatches }).status,
+        'correct',
+        `${q.id} matching_pairs must grade full score`,
+      );
+      const uniqueRight = new Set(q.pairs.map((p) => p.rightText));
+      assert.equal(uniqueRight.size, q.pairs.length, `${q.id} matching_pairs right values must be unique`);
+    } else if (q.type === 'multiple_choice') {
+      assert.equal(
+        gradeQuestion(q, { kind: 'multiple_choice', selectedOptionId: q.correctOptionId }).status,
+        'correct',
+        `${q.id} multiple_choice must grade full score`,
+      );
+      const uniqueOpts = new Set(q.options.map((o) => o.text));
+      assert.equal(uniqueOpts.size, 4, `${q.id} multiple_choice options must be distinct`);
+    }
+  }
+
+  // 3. All 17 target natural-number & fraction lessons are covered
+  const expectedLessons = [
+    'toan_sgk_b22',
+    'toan_sgk_b23',
+    'toan_hk2_b38',
+    'toan_hk2_b39',
+    'toan_hk2_b41',
+    'toan_hk2_b42',
+    'toan_hk2_b43',
+    'toan_hk2_b44',
+    'toan_hk2_b48',
+    'toan_hk2_b60',
+    'toan_hk2_b61',
+    'toan_hk2_b62',
+    'toan_hk2_b63',
+    'toan_hk2_b64',
+    'toan_hk2_b66',
+    'toan_hk2_b68',
+    'toan_hk2_b70',
+  ];
+  assert.deepEqual([...coveredLessons].sort(), [...expectedLessons].sort());
+});
+
+test('Math typography formatter: tokenizes stacked fractions, compound/blank/variable fractions, and safely excludes dates, parallel lines, units, and typing hints', () => {
+  assert.equal(isMathSubject('toan'), true);
+  assert.equal(isMathSubject('toan_violympic'), true);
+  assert.equal(isMathSubject('tieng_viet'), false);
+  assert.equal(isMathSubject('khoa_hoc'), false);
+
+  const getFractions = (input: string) =>
+    tokenizeMathText(input).filter((t) => t.type === 'fraction');
+
+  // 1. Standard numeric fractions
+  assert.deepEqual(getFractions('18/24'), [
+    { type: 'fraction', numerator: '18', denominator: '24' },
+  ]);
+  assert.deepEqual(getFractions('3/4 + 5/8 = 11/8'), [
+    { type: 'fraction', numerator: '3', denominator: '4' },
+    { type: 'fraction', numerator: '5', denominator: '8' },
+    { type: 'fraction', numerator: '11', denominator: '8' },
+  ]);
+  assert.deepEqual(getFractions('Muốn lấy 3/6 m từ 4/6 m'), [
+    { type: 'fraction', numerator: '3', denominator: '6' },
+    { type: 'fraction', numerator: '4', denominator: '6' },
+  ]);
+  assert.deepEqual(getFractions('1/2 – 4/8'), [
+    { type: 'fraction', numerator: '1', denominator: '2' },
+    { type: 'fraction', numerator: '4', denominator: '8' },
+  ]);
+
+  // 2. Compound numerator/denominator fractions
+  assert.deepEqual(getFractions('(3 × 8)/(4 × 9)'), [
+    { type: 'fraction', numerator: '3 × 8', denominator: '4 × 9' },
+  ]);
+  assert.deepEqual(getFractions('(15 - 5 + 4) / 6'), [
+    { type: 'fraction', numerator: '15 − 5 + 4', denominator: '6' },
+  ]);
+
+  // 3. Blank fractions & labeled/variable fractions
+  assert.deepEqual(getFractions('? / 9'), [
+    { type: 'fraction', numerator: '?', denominator: '9', numBlank: true },
+  ]);
+  assert.deepEqual(getFractions('8 / [ ? ]'), [
+    { type: 'fraction', numerator: '8', denominator: '?', denBlank: true },
+  ]);
+  assert.deepEqual(getFractions('.../28'), [
+    { type: 'fraction', numerator: '…', denominator: '28', numBlank: true },
+  ]);
+  assert.deepEqual(getFractions('35/(...)'), [
+    { type: 'fraction', numerator: '35', denominator: '…', denBlank: true },
+  ]);
+  assert.deepEqual(getFractions('3/10 = Xoài/20 = Cam/50'), [
+    { type: 'fraction', numerator: '3', denominator: '10' },
+    { type: 'fraction', numerator: 'Xoài', denominator: '20' },
+    { type: 'fraction', numerator: 'Cam', denominator: '50' },
+  ]);
+  assert.deepEqual(getFractions('a/b × b/a = 1 và n/1 = n'), [
+    { type: 'fraction', numerator: 'a', denominator: 'b' },
+    { type: 'fraction', numerator: 'b', denominator: 'a' },
+    { type: 'fraction', numerator: 'n', denominator: '1' },
+  ]);
+
+  // 4. Exclusions: dates, parallel lines, units, word pairs, Đ/S, and typing hints
+  const excludedSamples = [
+    '31/12/1100',
+    'ngày 31/12/...',
+    'Ngày Phụ nữ Việt Nam 20/10',
+    'Ngày Nhà giáo Việt Nam 20/11',
+    '1/4/2024',
+    'từ 2/5 đến 14/5',
+    'ngày 15/5',
+    'AB // DC',
+    '45 km/giờ',
+    '5 000 đồng/cái',
+    '12 lượt/ngày',
+    'cộng/trừ',
+    'Đ/S',
+    '(viết dạng a/b, ví dụ: 1/2)',
+  ];
+  for (const sample of excludedSamples) {
+    assert.equal(
+      hasMathFraction(sample),
+      false,
+      `Expected no stacked fraction in excluded sample: "${sample}"`,
+    );
+  }
+
+  // 5. Mixed prompt: stack ONLY the actual fraction, preserve keyboard hint literal
+  const mixedPrompt = 'Rút gọn phân số 18/24 (viết dạng a/b, ví dụ: 1/2):';
+  assert.deepEqual(getFractions(mixedPrompt), [
+    { type: 'fraction', numerator: '18', denominator: '24' },
+  ]);
+
+  // 6. Operator normalization
+  assert.equal(normalizeMathOperators('5/6 - 1/3'), '5/6 − 1/3');
+  assert.equal(normalizeMathOperators('Bài 2 - Tiết 3'), 'Bài 2 - Tiết 3');
+  assert.equal(normalizeMathOperators('12 m^2 + 5 cm^2'), '12 m² + 5 cm²');
+});
+
+test('Math bank audit: all Math questions and SVG diagrams follow textbook mathematical typography', () => {
+  const mathQuestions = ALL_QUESTIONS.filter((q) => isMathSubject(q.subjectId));
+  assert.ok(mathQuestions.length >= 890, `Expected at least 890 Math questions, found ${mathQuestions.length}`);
+
+  const issues: string[] = [];
+  const checkField = (qid: string, field: string, text?: string) => {
+    if (!text) return;
+    if (/\d\s*\*\s*\d/.test(text)) {
+      issues.push(`${qid}.${field}: raw ASCII '*' multiplication -> ${text.slice(0, 120)}`);
+    }
+    if (/\d\s+[xX]\s+\d/.test(text)) {
+      issues.push(`${qid}.${field}: ASCII 'x' multiplication -> ${text.slice(0, 120)}`);
+    }
+    if (/\b(mm|cm|dm|km|m)2\b/.test(text)) {
+      issues.push(`${qid}.${field}: ASCII unit power '2' -> ${text.slice(0, 120)}`);
+    }
+    if (/÷/.test(text)) {
+      issues.push(`${qid}.${field}: raw '÷' division symbol -> ${text.slice(0, 120)}`);
+    }
+    const asciiMinusRe = /(?:\d|\))\s-\s(?:\d|\()/g;
+    let m: RegExpExecArray | null;
+    while ((m = asciiMinusRe.exec(text)) !== null) {
+      const prefix = text.slice(Math.max(0, m.index - 14), m.index + 1);
+      if (/(?:bài|câu|tuần|tiết|đề|phiếu|phần|mục|hình|trang|bước|cách|lớp|tập|ý)\s+\d+$/i.test(prefix)) {
+        continue;
+      }
+      issues.push(`${qid}.${field}: ASCII binary '-' subtraction -> ${text.slice(Math.max(0, m.index - 15), m.index + 25)}`);
+    }
+  };
+
+  for (const q of mathQuestions) {
+    checkField(q.id, 'prompt', q.prompt);
+    checkField(q.id, 'contextPassage', q.contextPassage);
+    checkField(q.id, 'rubricGuide', q.rubricGuide);
+    checkField(q.id, 'hints.step1', q.hints.step1);
+    checkField(q.id, 'hints.step2', q.hints.step2);
+    checkField(q.id, 'hints.step3', q.hints.step3);
+
+    if (q.type === 'multiple_choice') {
+      q.options.forEach((opt, i) => checkField(q.id, `options[${i}]`, opt.text));
+      checkField(q.id, 'explanation', q.explanation);
+    } else if (q.type === 'multi_part_choice') {
+      q.statements.forEach((st, i) => {
+        checkField(q.id, `statements[${i}].text`, st.text);
+        checkField(q.id, `statements[${i}].explanation`, st.explanation);
+      });
+    } else if (q.type === 'convenient_calc') {
+      checkField(q.id, 'expression', q.expression);
+      q.steps.forEach((st, i) => {
+        checkField(q.id, `steps[${i}].label`, st.label);
+        checkField(q.id, `steps[${i}].displayAnswer`, st.displayAnswer);
+      });
+    } else if (q.type === 'word_problem') {
+      checkField(q.id, 'problemText', q.problemText);
+      q.steps.forEach((st, i) => {
+        checkField(q.id, `steps[${i}].displayExpression`, st.displayExpression);
+        checkField(q.id, `steps[${i}].displayResult`, st.displayResult);
+      });
+      checkField(q.id, 'displayFinalAnswer', q.displayFinalAnswer);
+    } else if (q.type === 'matching_pairs') {
+      q.pairs.forEach((p, i) => {
+        checkField(q.id, `pairs[${i}].leftText`, p.leftText);
+        checkField(q.id, `pairs[${i}].rightText`, p.rightText);
+      });
+    } else if (q.type === 'essay') {
+      checkField(q.id, 'modelAnswer', q.modelAnswer);
+    }
+  }
+
+  assert.deepEqual(issues, [], `Found Math typography issues:\n${issues.join('\n')}`);
+
+  // Verify all Math SVG diagrams under public/assets/toan_vbt_nc use stacked SVG fractions (no slash fractions in <text>)
+  const svgDir = path.resolve(process.cwd(), 'public/assets/toan_vbt_nc');
+  const svgFiles = fs.readdirSync(svgDir).filter((f) => f.endsWith('.svg'));
+  assert.ok(svgFiles.length >= 10, `Expected at least 10 Math SVG diagrams, found ${svgFiles.length}`);
+
+  const svgSlashIssues: string[] = [];
+  for (const file of svgFiles) {
+    const content = fs.readFileSync(path.join(svgDir, file), 'utf8');
+    const textMatches = content.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g);
+    for (const tm of textMatches) {
+      const inner = tm[1].replace(/<[^>]+>/g, '').trim();
+      if (/\d+\s*\/\s*\d+/.test(inner) && !/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/.test(inner)) {
+        svgSlashIssues.push(`${file}: "${inner}"`);
+      }
+    }
+  }
+  assert.deepEqual(svgSlashIssues, [], `Found unstacked slash fractions in Math SVGs:\n${svgSlashIssues.join('\n')}`);
+});
+
+
 
 

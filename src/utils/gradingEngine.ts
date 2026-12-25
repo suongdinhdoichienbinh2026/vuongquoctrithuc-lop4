@@ -21,7 +21,7 @@ export function normalizeMathText(input: string): string {
     .replace(/,/g, '.')
     .replace(/[x*·]/g, '×')
     .replace(/[÷/]/g, ':')
-    .replace(/–|—/g, '-');
+    .replace(/[–—−]/g, '-');
 }
 
 export function normalizeVietnameseText(input: string): string {

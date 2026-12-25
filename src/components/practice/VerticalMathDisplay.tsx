@@ -115,7 +115,7 @@ export const VerticalMathDisplay: React.FC<VerticalMathDisplayProps> = ({
   if (!layout) {
     return (
       <div className={`font-mono font-bold tabular-nums ${mainText}`}>
-        {operandA} {operator} {operandB}
+        {operandA} {operator === '-' ? '−' : operator} {operandB}
       </div>
     );
   }
@@ -145,7 +145,7 @@ export const VerticalMathDisplay: React.FC<VerticalMathDisplayProps> = ({
           <span
             className={`inline-flex items-center justify-center w-[1.8ch] pr-[0.4ch] font-extrabold ${opColor} translate-y-[0.55em]`}
           >
-            {layout.operator}
+            {layout.operator === '-' ? '−' : layout.operator}
           </span>
           {/* Operand A digits */}
           <div className="inline-flex">

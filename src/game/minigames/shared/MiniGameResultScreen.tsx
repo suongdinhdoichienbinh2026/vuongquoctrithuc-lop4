@@ -14,7 +14,9 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { ImageZoomModal } from '../../../components/practice/ImageZoomModal';
+import { MathText } from '../../../components/practice/MathText';
 import { Question, QuestionGradeResult } from '../../../types/curriculum';
+import { hasMathFraction, isMathSubject } from '../../../utils/mathFormat';
 import { getMiniGameTemplateById } from '../miniGameRegistry';
 import { MiniGameResultSummary, MiniGameRunSnapshot } from '../miniGameTypes';
 
@@ -111,8 +113,19 @@ export const MiniGameResultScreen: React.FC<MiniGameResultScreenProps> = ({
                 key={question.id}
                 className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2"
               >
-                <p className="font-bold text-sm sm:text-base text-slate-950 whitespace-pre-line">
-                  {idx + 1}. {question.prompt}
+                <p
+                  className={`font-bold text-sm sm:text-base text-slate-950 whitespace-pre-line ${
+                    isMathSubject(question.subjectId) && hasMathFraction(question.prompt)
+                      ? 'leading-[2]'
+                      : 'leading-snug'
+                  }`}
+                >
+                  {idx + 1}.{' '}
+                  {isMathSubject(question.subjectId) ? (
+                    <MathText text={question.prompt} />
+                  ) : (
+                    question.prompt
+                  )}
                 </p>
 
                 {question.imageUrl && (
@@ -140,31 +153,45 @@ export const MiniGameResultScreen: React.FC<MiniGameResultScreenProps> = ({
                 )}
 
                 {grade &&
-                  grade.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="text-xs sm:text-sm space-y-1 text-slate-700"
-                    >
-                      <p>
-                        <span className="font-semibold text-rose-700">Con đã chọn:</span>{' '}
-                        {item.userDisplay}
-                      </p>
-                      <p>
-                        <span className="font-semibold text-emerald-700">Đáp án chuẩn:</span>{' '}
-                        {item.expectedDisplay}
-                      </p>
-                      {item.note && (
-                        <p className="text-slate-600">
-                          <span className="font-semibold">Giải thích:</span> {item.note}
+                  grade.items.map((item) => {
+                    const isMath = isMathSubject(question.subjectId);
+                    return (
+                      <div
+                        key={item.id}
+                        className="text-xs sm:text-sm space-y-1 text-slate-700 leading-relaxed"
+                      >
+                        <p>
+                          <span className="font-semibold text-rose-700">Con đã chọn:</span>{' '}
+                          {isMath ? <MathText text={item.userDisplay} /> : item.userDisplay}
                         </p>
-                      )}
-                    </div>
-                  ))}
+                        <p>
+                          <span className="font-semibold text-emerald-700">Đáp án chuẩn:</span>{' '}
+                          {isMath ? <MathText text={item.expectedDisplay} /> : item.expectedDisplay}
+                        </p>
+                        {item.note && (
+                          <p className="text-slate-600">
+                            <span className="font-semibold">Giải thích:</span>{' '}
+                            {isMath ? <MathText text={item.note} /> : item.note}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
 
                 {question.hints?.step3 && (
-                  <p className="text-xs sm:text-sm text-slate-700 bg-white rounded-xl px-3 py-2 border border-slate-200">
+                  <p
+                    className={`text-xs sm:text-sm text-slate-700 bg-white rounded-xl px-3 py-2 border border-slate-200 ${
+                      isMathSubject(question.subjectId) && hasMathFraction(question.hints.step3)
+                        ? 'leading-[2]'
+                        : 'leading-relaxed'
+                    }`}
+                  >
                     <span className="font-bold text-sky-800">Hướng dẫn chi tiết:</span>{' '}
-                    {question.hints.step3}
+                    {isMathSubject(question.subjectId) ? (
+                      <MathText text={question.hints.step3} />
+                    ) : (
+                      question.hints.step3
+                    )}
                   </p>
                 )}
               </div>

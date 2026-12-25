@@ -7,6 +7,8 @@ import {
   serializeEssaySubparts,
 } from '../../utils/essaySubparts';
 import { getMultiPartEssayPresentation } from '../../utils/vietnameseEssayUX';
+import { MathText } from './MathText';
+import { hasMathFraction } from '../../utils/mathFormat';
 
 interface MultiPartEssayWorkspaceProps {
   question: EssayQuestion;
@@ -153,7 +155,9 @@ export const MultiPartEssayWorkspace: React.FC<MultiPartEssayWorkspaceProps> = (
               <div className="flex items-start justify-between gap-3">
                 <label
                   htmlFor={inputId}
-                  className="flex items-baseline gap-2 text-base sm:text-[17px] leading-snug text-slate-900 cursor-pointer flex-1"
+                  className={`flex items-center gap-2 text-base sm:text-[17px] ${
+                    isMath && hasMathFraction(part.text) ? 'leading-[1.95]' : 'leading-snug'
+                  } text-slate-900 cursor-pointer flex-1`}
                 >
                   <span className="font-display font-extrabold text-sky-700 shrink-0">
                     {part.label}
@@ -167,7 +171,7 @@ export const MultiPartEssayWorkspace: React.FC<MultiPartEssayWorkspaceProps> = (
                           : ''
                     }`}
                   >
-                    {part.text}
+                    {isMath ? <MathText text={part.text} /> : part.text}
                   </span>
                 </label>
 

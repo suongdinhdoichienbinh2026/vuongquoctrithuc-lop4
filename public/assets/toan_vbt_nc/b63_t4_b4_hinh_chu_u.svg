@@ -1,21 +1,53 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" width="640" height="290" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 310" width="640" height="310" role="img">
   <defs>
     <style>
       .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
       .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
     </style>
   </defs>
-  <rect width="640" height="290" rx="16" fill="#FFFFFF"/>
-  
+  <rect width="640" height="310" rx="16" fill="#FFFFFF"/>
+
   <text x="320" y="28" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">HÌNH CHỮ U (ĐƠN VỊ: m)</text>
-  <path d="M 140 76 L 260 76 L 260 186 L 380 186 L 380 76 L 500 76 L 500 226 L 140 226 Z" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/>
-  <text x="200" y="64" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">2/3 m</text>
-  <text x="440" y="64" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">2/3 m</text>
-  <text x="320" y="176" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">2/3 m</text>
-  <text x="292" y="136" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F766E">2/3 m</text>
-  <text x="102" y="156" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">5/6 m</text>
-  <text x="538" y="156" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">5/6 m</text>
-  <text x="320" y="256" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">2 m</text>
+  <path d="M 140 94 L 260 94 L 260 202 L 380 202 L 380 94 L 500 94 L 500 244 L 140 244 Z" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/>
+
+  <!-- Top left 2/3 m -->
+  <text x="190" y="61" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">2</text>
+  <line x1="180" y1="67" x2="200" y2="67" stroke="#0369A1" stroke-width="2" stroke-linecap="round"/>
+  <text x="190" y="83" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">3</text>
+  <text x="207" y="72" text-anchor="start" class="t" font-size="15" font-weight="800" fill="#0369A1">m</text>
+
+  <!-- Top right 2/3 m -->
+  <text x="430" y="61" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">2</text>
+  <line x1="420" y1="67" x2="440" y2="67" stroke="#0369A1" stroke-width="2" stroke-linecap="round"/>
+  <text x="430" y="83" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">3</text>
+  <text x="447" y="72" text-anchor="start" class="t" font-size="15" font-weight="800" fill="#0369A1">m</text>
+
+  <!-- Inner bottom 2/3 m -->
+  <text x="310" y="172" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">2</text>
+  <line x1="300" y1="178" x2="320" y2="178" stroke="#0369A1" stroke-width="2" stroke-linecap="round"/>
+  <text x="310" y="194" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">3</text>
+  <text x="327" y="183" text-anchor="start" class="t" font-size="15" font-weight="800" fill="#0369A1">m</text>
+
+  <!-- Inner vertical 2/3 m -->
+  <text x="282" y="128" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F766E">2</text>
+  <line x1="273" y1="133" x2="291" y2="133" stroke="#0F766E" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="282" y="148" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#0F766E">3</text>
+  <text x="297" y="138" text-anchor="start" class="t" font-size="14" font-weight="800" fill="#0F766E">m</text>
+
+  <!-- Outer left 5/6 m -->
+  <text x="92" y="162" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">5</text>
+  <line x1="82" y1="168" x2="102" y2="168" stroke="#0369A1" stroke-width="2" stroke-linecap="round"/>
+  <text x="92" y="184" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">6</text>
+  <text x="109" y="173" text-anchor="start" class="t" font-size="15" font-weight="800" fill="#0369A1">m</text>
+
+  <!-- Outer right 5/6 m -->
+  <text x="530" y="162" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">5</text>
+  <line x1="520" y1="168" x2="540" y2="168" stroke="#0369A1" stroke-width="2" stroke-linecap="round"/>
+  <text x="530" y="184" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0369A1">6</text>
+  <text x="547" y="173" text-anchor="start" class="t" font-size="15" font-weight="800" fill="#0369A1">m</text>
+
+  <!-- Bottom 2 m -->
+  <text x="320" y="274" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#0F172A">2 m</text>
 
 </svg>

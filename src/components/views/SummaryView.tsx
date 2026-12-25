@@ -36,6 +36,8 @@ import {
 import { CharacterAvatar, CharacterMood } from '../../game/svg/CharacterAvatar';
 import { TreasureChestSvg, Trophy3DSvg } from '../../game/svg/GameArtAssets';
 import { ListeningAudioPlayer } from '../practice/ListeningAudioPlayer';
+import { MathText } from '../practice/MathText';
+import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
 
 interface SummaryViewProps {
   session: SavedSession;
@@ -546,8 +548,18 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                       )}
                     </div>
 
-                    <h3 className="font-display text-lg sm:text-xl font-bold text-slate-950">
-                      {question.prompt}
+                    <h3
+                      className={`font-display text-lg sm:text-xl font-bold text-slate-950 whitespace-pre-line ${
+                        isMathSubject(question.subjectId) && hasMathFraction(question.prompt)
+                          ? 'leading-[2]'
+                          : 'leading-snug'
+                      }`}
+                    >
+                      {isMathSubject(question.subjectId) ? (
+                        <MathText text={question.prompt} />
+                      ) : (
+                        question.prompt
+                      )}
                     </h3>
                   </div>
 
@@ -558,47 +570,52 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
 
                 {/* Per-item rubric table */}
                 <div className="space-y-2.5">
-                  {grade.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`rounded-xl p-4 border-2 text-sm sm:text-base ${
-                        item.isCorrect
-                          ? 'bg-emerald-50/70 border-emerald-300'
-                          : 'bg-rose-50/70 border-rose-300'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2 font-bold text-slate-950">
-                        <span className="flex items-center gap-2">
-                          {item.isCorrect ? (
-                            <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
-                          ) : (
-                            <XCircle className="w-5 h-5 text-rose-700 shrink-0" />
-                          )}
-                          <span>{item.label}</span>
-                        </span>
-                        <span className="font-mono tabular-nums shrink-0">
-                          {item.earned}/{item.max}đ
-                        </span>
-                      </div>
-                      <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm sm:text-base text-slate-800">
-                        <p>
-                          Bài làm của con:{' '}
-                          <span className="font-bold text-slate-950">
-                            {item.userDisplay}
+                  {grade.items.map((item) => {
+                    const isMath = isMathSubject(question.subjectId);
+                    return (
+                      <div
+                        key={item.id}
+                        className={`rounded-xl p-4 border-2 text-sm sm:text-base ${
+                          item.isCorrect
+                            ? 'bg-emerald-50/70 border-emerald-300'
+                            : 'bg-rose-50/70 border-rose-300'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2 font-bold text-slate-950">
+                          <span className="flex items-center gap-2">
+                            {item.isCorrect ? (
+                              <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                            ) : (
+                              <XCircle className="w-5 h-5 text-rose-700 shrink-0" />
+                            )}
+                            <span>{isMath ? <MathText text={item.label} /> : item.label}</span>
                           </span>
-                        </p>
-                        <p>
-                          Đáp án chuẩn:{' '}
-                          <span className="font-bold text-emerald-900">
-                            {item.expectedDisplay}
+                          <span className="font-mono tabular-nums shrink-0">
+                            {item.earned}/{item.max}đ
                           </span>
-                        </p>
+                        </div>
+                        <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm sm:text-base text-slate-800 leading-relaxed">
+                          <p>
+                            Bài làm của con:{' '}
+                            <span className="font-bold text-slate-950">
+                              {isMath ? <MathText text={item.userDisplay} /> : item.userDisplay}
+                            </span>
+                          </p>
+                          <p>
+                            Đáp án chuẩn:{' '}
+                            <span className="font-bold text-emerald-900">
+                              {isMath ? <MathText text={item.expectedDisplay} /> : item.expectedDisplay}
+                            </span>
+                          </p>
+                        </div>
+                        {item.note && (
+                          <p className="mt-1.5 text-sm text-slate-700 italic leading-relaxed">
+                            {isMath ? <MathText text={item.note} /> : item.note}
+                          </p>
+                        )}
                       </div>
-                      {item.note && (
-                        <p className="mt-1.5 text-sm text-slate-700 italic">{item.note}</p>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {/* Expandable 3-step Solution */}
@@ -635,15 +652,54 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-base text-slate-800">
                         <div className="reading-paper-surface rounded-xl p-4">
                           <p className="font-bold text-amber-950 mb-1.5">Bước 1: Định hướng</p>
-                          <p className="leading-relaxed">{question.hints.step1}</p>
+                          <p
+                            className={
+                              isMathSubject(question.subjectId) &&
+                              hasMathFraction(question.hints.step1)
+                                ? 'leading-[2.05]'
+                                : 'leading-relaxed'
+                            }
+                          >
+                            {isMathSubject(question.subjectId) ? (
+                              <MathText text={question.hints.step1} />
+                            ) : (
+                              question.hints.step1
+                            )}
+                          </p>
                         </div>
                         <div className="reading-paper-surface rounded-xl p-4">
                           <p className="font-bold text-amber-950 mb-1.5">Bước 2: Phương pháp</p>
-                          <p className="leading-relaxed">{question.hints.step2}</p>
+                          <p
+                            className={
+                              isMathSubject(question.subjectId) &&
+                              hasMathFraction(question.hints.step2)
+                                ? 'leading-[2.05]'
+                                : 'leading-relaxed'
+                            }
+                          >
+                            {isMathSubject(question.subjectId) ? (
+                              <MathText text={question.hints.step2} />
+                            ) : (
+                              question.hints.step2
+                            )}
+                          </p>
                         </div>
                         <div className="rounded-xl bg-emerald-50 border-2 border-emerald-300 p-4">
                           <p className="font-bold text-emerald-950 mb-1.5">Bước 3: Lời giải chi tiết</p>
-                          <p className="leading-relaxed">{question.hints.step3}</p>
+                          <p
+                            className={
+                              isMathSubject(question.subjectId) &&
+                              hasMathFraction(question.hints.step3)
+                                ? 'leading-[2.05]'
+                                : 'leading-relaxed'
+                            }
+                          >
+                            {isMathSubject(question.subjectId) ? (
+                              <MathText text={question.hints.step3} />
+                            ) : (
+                              question.hints.step3
+                            )}
+                          </p>
                         </div>
                       </div>
                     </div>
