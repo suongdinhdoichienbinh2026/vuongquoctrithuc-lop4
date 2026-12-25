@@ -647,10 +647,10 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b62',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Tự luận Bài 7, 8, 9) Giải bài toán vòi nước nhiều hơn – ít hơn (và kiểm tra chiều cao hình bình hành Bài 9):',
+      '(Bồi dưỡng Toán 4 – Tuần 24 · Tự luận Bài 7) Giải bài toán vòi nước nhiều hơn – ít hơn:',
     problemText:
-      'Hai vòi cùng chảy vào một bể nước, vòi thứ nhất chảy được 2/5 bể, vòi thứ hai chảy được ít hơn vòi thứ nhất 1/7 bể. Hỏi cả hai vòi chảy được mấy phần bể nước? (Ghi nhớ thêm: Bài 8 vòi 1 chảy 3/8 bể, vòi 2 nhiều hơn 1/5 bể → cả hai vòi chảy 19/20 bể; Bài 9 hình bình hành đáy 84 m cùng diện tích hình chữ nhật 84 m × 25 m → chiều cao 25 m).',
-    points: 2.5,
+      'Hai vòi cùng chảy vào một bể nước, vòi thứ nhất chảy được 2/5 bể, vòi thứ hai chảy được ít hơn vòi thứ nhất 1/7 bể. Hỏi cả hai vòi chảy được mấy phần bể nước?',
+    points: 2,
     steps: [
       {
         stepTitle: 'Bước 1: Tìm số phần bể vòi thứ hai chảy được',
@@ -683,13 +683,41 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     ],
     acceptedFinalAnswers: fracAccepted(23, 35),
     displayFinalAnswer: '23/35',
-    finalAnswerUnit: 'bể nước (Bài 8: 19/20 bể · Bài 9: 25 m)',
+    finalAnswerUnit: 'bể nước',
     hints: [
       'Vòi 2: 2/5 − 1/7 = (14 − 5)/35 = 9/35 bể.',
       'Cả hai vòi: 2/5 + 9/35 = 14/35 + 9/35 = 23/35 bể.',
-      'Tương tự Bài 8: 3/8 + (3/8 + 1/5) = 19/20 bể; Bài 9: chiều cao = (84 × 25) : 84 = 25 m.',
+      'Đáp số: 23/35 bể nước.',
     ],
-    rubricGuide: 'Bài 7: 23/35 bể · Bài 8: 19/20 bể · Bài 9: 25 m.',
+    rubricGuide: 'Bài 7: 23/35 bể nước.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w24_p2_b8_9',
+    topicId: 'toan_hk2_cd11',
+    lessonId: 'toan_hk2_b62',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 24 · Tự luận Bài 8, 9) Giải bài toán vòi nước và tính chiều cao hình bình hành:',
+    points: 1.5,
+    steps: [
+      {
+        label: 'Bài 8: Hai vòi cùng chảy vào bể, vòi 1 chảy 3/8 bể, vòi 2 chảy nhiều hơn vòi 1 là 1/5 bể. Cả hai vòi chảy được mấy phần bể?',
+        accepted: [...fracAccepted(19, 20), '19/20 bể'],
+        display: '19/20 bể',
+      },
+      {
+        label: 'Bài 9: Miếng đất hình bình hành đáy 84 m có cùng diện tích với hình chữ nhật dài 84 m, rộng 25 m. Chiều cao hình bình hành là (... m):',
+        accepted: [...intAccepted(25), '25 m'],
+        display: '25 m',
+      },
+    ],
+    hints: [
+      'Bài 8: Vòi 2 chảy 3/8 + 1/5 = 23/40 bể → cả hai vòi chảy 15/40 + 23/40 = 38/40 = 19/20 bể.',
+      'Bài 9: Diện tích hình bình hành = diện tích hình chữ nhật = 84 × 25 (m²).',
+      'Chiều cao hình bình hành = (84 × 25) : 84 = 25 m.',
+    ],
+    rubricGuide: 'Bài 8: 19/20 bể · Bài 9: 25 m.',
   }),
 
   tdhMc({
@@ -945,9 +973,14 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
         display: '4',
       },
       {
-        label: 'Bài 7b & 8: Diện tích miếng tôn chữ nhật rộng 13/8 m, dài gấp 3 lần rộng là (... m²) (và Bài 7b: 4/7 × 113/120 + 7/120 × 21/4 = 2 837/3 360):',
+        label: 'Bài 7b: Tính 4/7 × 113/120 + 7/120 × 21/4 =',
+        accepted: fracAccepted(2837, 3360),
+        display: '2837/3360',
+      },
+      {
+        label: 'Bài 8: Diện tích miếng tôn chữ nhật rộng 13/8 m, dài gấp 3 lần rộng là (... m²):',
         accepted: [...fracAccepted(507, 64), '507/64 m²'],
-        display: '507/64 m² (Bài 7b: 2 837/3 360)',
+        display: '507/64 m²',
       },
     ],
     hints: [

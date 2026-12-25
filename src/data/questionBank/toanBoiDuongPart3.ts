@@ -536,9 +536,14 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
         display: '25/7',
       },
       {
-        label: 'Bài 6d–e: Viết số tự nhiên 14 dưới dạng phân số có mẫu bằng 1 (và tương tự 11 = 11/1):',
+        label: 'Bài 6d: Viết số tự nhiên 14 dưới dạng phân số có mẫu bằng 1:',
         accepted: ['14/1'],
-        display: '14/1 (và 11 = 11/1)',
+        display: '14/1',
+      },
+      {
+        label: 'Bài 6e: Viết số tự nhiên 11 dưới dạng phân số có mẫu bằng 1:',
+        accepted: ['11/1'],
+        display: '11/1',
       },
     ],
     hints: [
@@ -1138,7 +1143,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
         display: '25/23; 73/71; 105/103; 2013/2011',
       },
       {
-        label: 'Bài 4b–5: Xếp 17/13; 2012/2009; 61/57; 123/120 từ BÉ đến LỚN (và tương tự Bài 5a: 2008/2011 > 122/125 > 67/71 > 13/17; 5b: 2010/2013 < 128/125 < 27/23 < 17/13):',
+        label: 'Bài 4b: Xếp 17/13; 2012/2009; 61/57; 123/120 từ BÉ đến LỚN:',
         accepted: [
           '2012/2009; 123/120; 61/57; 17/13',
           '2012/2009, 123/120, 61/57, 17/13',
@@ -1153,6 +1158,40 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     ],
     rubricGuide:
       'B2: >, < · B3a: 2009/2011; 101/103; 69/71; 11/13 · B3b: 9/13; 53/57; 117/120; 2006/2009 · B4a: 25/23; 73/71; 105/103; 2013/2011 · B4b: 2012/2009; 123/120; 61/57; 17/13.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w22_p1_b5',
+    topicId: 'toan_hk2_cd10',
+    lessonId: 'toan_hk2_b58',
+    difficulty: 'nang_cao',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 22 · Bài 5) Sắp xếp các phân số sau theo thứ tự yêu cầu (không quy đồng mẫu số):',
+    points: 1.5,
+    steps: [
+      {
+        label: 'Bài 5a: Xếp 2008/2011; 122/125; 67/71; 13/17 từ LỚN đến BÉ:',
+        accepted: [
+          '2008/2011; 122/125; 67/71; 13/17',
+          '2008/2011, 122/125, 67/71, 13/17',
+        ],
+        display: '2008/2011; 122/125; 67/71; 13/17',
+      },
+      {
+        label: 'Bài 5b: Xếp 2010/2013; 128/125; 27/23; 17/13 từ BÉ đến LỚN:',
+        accepted: [
+          '2010/2013; 128/125; 27/23; 17/13',
+          '2010/2013, 128/125, 27/23, 17/13',
+        ],
+        display: '2010/2013; 128/125; 27/23; 17/13',
+      },
+    ],
+    hints: [
+      'Bài 5a: Xét phần bù so với 1: 3/2011 < 3/125 < 4/71 < 4/17 nên phân số giảm dần 2008/2011 > 122/125 > 67/71 > 13/17.',
+      'Bài 5b: 2010/2013 < 1; các phân số còn lại đều > 1 với phần hơn 3/125 < 4/23 < 4/13.',
+      'Thứ tự 5b từ bé đến lớn: 2010/2013; 128/125; 27/23; 17/13.',
+    ],
+    rubricGuide: 'B5a: 2008/2011; 122/125; 67/71; 13/17 · B5b: 2010/2013; 128/125; 27/23; 17/13.',
   }),
 
   tdhMc({

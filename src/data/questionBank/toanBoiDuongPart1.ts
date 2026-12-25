@@ -1117,7 +1117,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b12',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 3) Chữ số 5 trong lớp triệu của số 507 653 125 có giá trị lớn hơn chữ số 5 trong lớp nghìn của số đó là bao nhiêu? (Ngoài ra trong số 84 072 604, chữ số 8 lớp triệu gấp 20 000 000 lần chữ số 4 lớp đơn vị)',
+      '(Bồi dưỡng Toán 4 – Tuần 3) Chữ số 5 trong lớp triệu của số 507 653 125 có giá trị lớn hơn chữ số 5 trong lớp nghìn của số đó là bao nhiêu?',
     options: ['450', '499 950 000', '507 600 000', '0 đơn vị'],
     correct: 'b',
     explanation:
@@ -1128,6 +1128,25 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
       '500 000 000 − 50 000 = 499 950 000.',
     ],
     rubricGuide: 'Chọn B (499 950 000).',
+  }),
+
+  tdhMc({
+    id: 'toan_tdh_w03_p1_b4b',
+    topicId: 'toan_sgk_cd3',
+    lessonId: 'toan_sgk_b12',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 3 · Bài 4b) Trong số 84 072 604, giá trị chữ số 8 ở lớp triệu gấp mấy lần giá trị chữ số 4 ở lớp đơn vị?',
+    options: ['2 lần', '20 000 lần', '2 000 000 lần', '20 000 000 lần'],
+    correct: 'd',
+    explanation:
+      'Chữ số 8 lớp triệu ở hàng chục triệu có giá trị 80 000 000; chữ số 4 lớp đơn vị ở hàng đơn vị có giá trị 4. Thương: 80 000 000 : 4 = 20 000 000 lần.',
+    hints: [
+      'Xác định hàng của chữ số 8 (hàng chục triệu) và chữ số 4 ở lớp đơn vị (hàng đơn vị).',
+      'Giá trị của 8 chục triệu là 80 000 000; giá trị của 4 đơn vị là 4.',
+      '80 000 000 : 4 = 20 000 000 lần.',
+    ],
+    rubricGuide: 'Chọn D (20 000 000 lần).',
   }),
 
   tdhMc({
@@ -1520,46 +1539,51 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b21',
     difficulty: 'van_dung',
     prompt: '(Bồi dưỡng Toán 4 – Tuần 4) Đổi đơn vị đo thời gian (giờ, phút, giây, thế kỉ):',
-    points: 3,
+    points: 3.5,
     steps: [
       {
-        label: 'a) 2 giờ 35 phút = … phút (biết 155 phút = 9300 giây). Nhập số phút:',
+        label: 'a) 2 giờ 35 phút = … phút:',
         accepted: intAccepted(155),
-        display: '155 phút (= 9300 giây)',
+        display: '155 phút',
       },
       {
-        label: 'b) 1 giờ 12 phút 20 giây = … giây:',
+        label: 'b) Đổi tiếp 2 giờ 35 phút (= 155 phút) = … giây:',
+        accepted: intAccepted(9300),
+        display: '9300 giây',
+      },
+      {
+        label: 'c) 1 giờ 12 phút 20 giây = … giây:',
         accepted: intAccepted(4340),
         display: '4340 giây',
       },
       {
-        label: 'c) 342 phút = 5 giờ … phút; và 3665 giây = 1 giờ 1 phút … giây. Nhập hai số phút và giây (cách nhau bởi dấu phẩy):',
+        label: 'd) 342 phút = 5 giờ … phút; và 3665 giây = 1 giờ 1 phút … giây. Nhập hai số phút và giây (cách nhau bởi dấu phẩy):',
         placeholder: 'Ví dụ: 42, 5',
         accepted: ['42, 5', '42,5', '42; 5'],
         display: '42 phút và 5 giây',
       },
       {
-        label: 'd) Nguyễn Du sinh năm 1766 (thế kỉ XVIII) và mất năm 1820. Ông mất vào thế kỉ thứ mấy (viết số tự nhiên hoặc số La Mã)?',
+        label: 'e) Nguyễn Du sinh năm 1766 và mất năm 1820. Ông mất vào thế kỉ thứ mấy (viết số tự nhiên hoặc số La Mã)?',
         accepted: ['19', 'XIX', 'xix'],
-        display: 'XIX (19)',
+        display: 'XIX',
       },
       {
-        label: 'e) Hồ Quý Ly lên ngôi năm 1400 (thế kỉ XIV); khởi nghĩa Lam Sơn (1418–1427) thuộc thế kỉ thứ mấy?',
+        label: 'f) Hồ Quý Ly lên ngôi năm 1400; khởi nghĩa Lam Sơn (1418–1427) thuộc thế kỉ thứ mấy?',
         accepted: ['15', 'XV', 'xv'],
-        display: 'XV (15)',
+        display: 'XV',
       },
       {
-        label: 'f) Thế kỉ XVII từ năm 1601 đến năm 1700 (1700 thuộc TK XVII, 1800 thuộc TK XVIII). Từ năm 901 đến năm 2012 có 11 thế kỉ và mấy năm?',
+        label: 'g) Từ năm 901 đến năm 2012 có 11 thế kỉ và mấy năm?',
         accepted: intAccepted(12),
-        display: '12 năm (11 thế kỉ và 12 năm)',
+        display: '12 năm',
       },
     ],
     hints: [
-      '1 giờ = 60 phút = 3600 giây. 1 giờ 12 phút 20 giây = 3600 + 720 + 20 = 4340 giây.',
-      'Năm tròn trăm (1400, 1700, 1800) thuộc thế kỉ kết thúc ở năm đó (XIV, XVII, XVIII).',
-      'f) Từ 901 đến 2000 là đúng 11 thế kỉ; từ 2001 đến 2012 là 12 năm.',
+      '1 giờ = 60 phút = 3600 giây. 155 × 60 = 9300 giây; 1 giờ 12 phút 20 giây = 3600 + 720 + 20 = 4340 giây.',
+      'Năm tròn trăm (1400, 1700, 1800) thuộc thế kỉ kết thúc ở năm đó (XIV, XVII, XVIII); năm 1820 thuộc thế kỉ XIX.',
+      'g) Từ 901 đến 2000 là đúng 11 thế kỉ; từ 2001 đến 2012 là 12 năm.',
     ],
-    rubricGuide: 'a) 155; b) 4340; c) 42, 5; d) XIX; e) XV; f) 12.',
+    rubricGuide: 'a) 155; b) 9300; c) 4340; d) 42, 5; e) XIX; f) XV; g) 12.',
   }),
 
   tdhFill({
@@ -2553,7 +2577,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b11',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 7) Xét hai câu hỏi về giá trị chữ số: (1) Chữ số 8 lớp nghìn của số 807 185 hơn chữ số 8 lớp đơn vị bao nhiêu? (2) Chữ số 9 lớp triệu của số 904 634 552 gấp mấy lần chữ số 3 lớp nghìn? (Biết thêm: chữ số 3 trong 346 056 có giá trị 300 000; chữ số 7 lớp nghìn của 751 579 thuộc hàng trăm nghìn)',
+      '(Bồi dưỡng Toán 4 – Tuần 7) Xét hai câu hỏi về giá trị chữ số: (1) Chữ số 8 lớp nghìn của số 807 185 hơn chữ số 8 lớp đơn vị bao nhiêu? (2) Chữ số 9 lớp triệu của số 904 634 552 gấp mấy lần chữ số 3 lớp nghìn?',
     options: [
       '(1) 720 và (2) 3 lần',
       '(1) 799 920 và (2) 30 000 lần',
@@ -2569,6 +2593,35 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
       '800 000 − 80 = 799 920 và 900 000 000 : 30 000 = 30 000 lần.',
     ],
     rubricGuide: 'Chọn B (799 920 và 30 000 lần).',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w07_p1_b8_9b',
+    topicId: 'toan_sgk_cd3',
+    lessonId: 'toan_sgk_b11',
+    difficulty: 'co_ban',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 7 · Bài 8b, 9b) Xác định giá trị và hàng của chữ số trong các số tự nhiên sau:',
+    points: 1,
+    steps: [
+      {
+        label: 'a) Giá trị của chữ số 3 trong số 346 056 là:',
+        accepted: intAccepted(300000),
+        display: '300 000',
+      },
+      {
+        label: 'b) Chữ số 7 ở lớp nghìn của số 751 579 thuộc hàng nào?',
+        placeholder: 'Ví dụ: trăm nghìn',
+        accepted: ['trăm nghìn', 'hàng trăm nghìn', 'tram nghin', 'hang tram nghin'],
+        display: 'trăm nghìn',
+      },
+    ],
+    hints: [
+      'Tách mỗi số thành lớp nghìn và lớp đơn vị (mỗi lớp gồm 3 chữ số).',
+      'Trong 346 056, chữ số 3 ở hàng trăm nghìn → giá trị 300 000.',
+      'Trong 751 579, chữ số 7 ở lớp nghìn đứng đầu tiên → hàng trăm nghìn.',
+    ],
+    rubricGuide: 'a) 300 000; b) hàng trăm nghìn.',
   }),
 
   tdhFill({
@@ -2934,7 +2987,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     difficulty: 'van_dung',
     prompt: '(Bồi dưỡng Toán 4 – Tuần 8) Giải bài toán tổng – hiệu về tuổi cha và con:',
     problemText:
-      'Năm năm trước, cha hơn con 32 tuổi. Năm nay tổng số tuổi của hai cha con bằng 48 tuổi. Tìm tuổi của cha hiện nay (và biết thêm: ở bài 6, hiệu đúng 540, cộng nhầm thành 2012 nên hai số là 1276 và 736).',
+      'Năm năm trước, cha hơn con 32 tuổi. Năm nay tổng số tuổi của hai cha con bằng 48 tuổi. Tìm tuổi của cha hiện nay.',
     points: 2,
     steps: [
       {
@@ -2968,13 +3021,33 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     ],
     acceptedFinalAnswers: intAccepted(40),
     displayFinalAnswer: '40',
-    finalAnswerUnit: 'tuổi (con 8 tuổi)',
+    finalAnswerUnit: 'tuổi',
     hints: [
       'Hiệu số tuổi của hai người không thay đổi theo thời gian, nên năm nay cha vẫn hơn con 32 tuổi.',
       'Tuổi con = (48 − 32) : 2 = 8 tuổi.',
       'Tuổi cha = 8 + 32 = 40 tuổi.',
     ],
-    rubricGuide: 'Con 8 tuổi, cha 40 tuổi. (Bài 6: hai số là (2012 + 540) : 2 = 1276 và 736.)',
+    rubricGuide: 'Con 8 tuổi, cha 40 tuổi.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w08_p2_b6',
+    topicId: 'toan_sgk_cd1',
+    lessonId: 'toan_sgk_b5',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 8 · Tự luận Bài 6) Tìm hai số có hiệu đúng bằng 540, biết rằng khi thực hiện phép trừ một học sinh đã chép nhầm dấu trừ (−) thành dấu cộng (+) nên nhận được kết quả bằng 2012:',
+    points: 1.5,
+    steps: [
+      { label: 'a) Số lớn là:', accepted: intAccepted(1276), display: '1276' },
+      { label: 'b) Số bé là:', accepted: intAccepted(736), display: '736' },
+    ],
+    hints: [
+      'Vì chép nhầm dấu trừ thành dấu cộng nên 2012 chính là tổng của hai số.',
+      'Số lớn = (2012 + 540) : 2 = 1276.',
+      'Số bé = 1276 − 540 = 736.',
+    ],
+    rubricGuide: 'a) 1276; b) 736.',
   }),
 
   tdhFill({
@@ -2986,7 +3059,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
       '(Bồi dưỡng Toán 4 – Tuần 8) Quan sát hai hình vẽ dưới đây và thực hiện yêu cầu đếm góc và phân loại tam giác:',
     image: 'tdh_w08_dem_goc_tam_giac.svg',
     imageCaption: 'Hình bài 7 (chùm tia đếm góc) và hình bài 8 (tam giác vuông ABC có đường cao AH)',
-    points: 2,
+    points: 2.5,
     steps: [
       {
         label: 'a) Hình bên trái (Bài 7) có bao nhiêu góc nhọn?',
@@ -3005,18 +3078,23 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
         display: 'AMC',
       },
       {
-        label: 'd) Hình bên phải (Bài 8): tên tam giác có 1 góc tù là (còn 4 tam giác vuông là ABC, AHB, AHM, AHC):',
+        label: 'd) Hình bên phải (Bài 8): tên tam giác có 1 góc tù là:',
         placeholder: 'Ví dụ: ABM',
         accepted: ['ABM', 'AMB', 'BAM', 'BMA', 'MAB', 'MBA', 'abm'],
         display: 'ABM',
       },
+      {
+        label: 'e) Hình bên phải (Bài 8) có tất cả bao nhiêu tam giác vuông?',
+        accepted: intAccepted(4),
+        display: '4 tam giác vuông',
+      },
     ],
     hints: [
       'Hình bài 7 có chùm 6 tia chung gốc: đếm các góc đơn và góc ghép sao cho bé hơn 90° (7 góc nhọn) hoặc lớn hơn 90° và bé hơn 180° (4 góc tù).',
-      'Trong hình bài 8: góc AMB nhọn ở phía C (góc AMC nhọn) nên góc AMB tù → tam giác ABM có 1 góc tù.',
-      'Tam giác AMC có cả 3 góc đều nhọn; 4 tam giác vuông gồm ABC (vuông ở A), AHB, AHM, AHC (vuông ở H).',
+      'Trong hình bài 8: góc AMB tù → tam giác ABM có 1 góc tù; tam giác AMC có 3 góc nhọn.',
+      '4 tam giác vuông gồm: ABC (vuông ở A), AHB, AHM, AHC (vuông ở H).',
     ],
-    rubricGuide: 'a) 7; b) 4; c) AMC; d) ABM.',
+    rubricGuide: 'a) 7; b) 4; c) AMC; d) ABM; e) 4.',
   }),
 
   tdhMc({
@@ -3058,24 +3136,24 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     points: 2,
     steps: [
       {
-        label: 'a) Trong hình Bài 1 (ABCD với MN, HK), cạnh AB song song với mấy cạnh (MN, HK, DC)?',
+        label: 'a) Trong hình Bài 1 (ABCD với MN, HK), cạnh AB song song với mấy cạnh?',
         accepted: intAccepted(3),
-        display: '3 cạnh (MN, HK, DC)',
+        display: '3 cạnh',
       },
       {
-        label: 'b) Trong hình Bài 1, cạnh AD vuông góc với mấy cạnh (AB, MN, HK, DC)?',
+        label: 'b) Trong hình Bài 1, cạnh AD vuông góc với mấy cạnh?',
         accepted: intAccepted(4),
-        display: '4 cạnh (còn MN vuông góc với 2 cạnh AD, BC)',
+        display: '4 cạnh',
       },
       {
         label: 'c) Hình Bài 2 (hình chữ nhật chia đôi nằm ngang) có tất cả mấy cặp đoạn thẳng song song?',
         accepted: intAccepted(4),
-        display: '4 cặp (3 cặp ngang + 1 cặp đứng)',
+        display: '4 cặp',
       },
       {
         label: 'd) Hình Tự luận Bài 4 (MN, ABCD, EH) có tất cả mấy cặp đoạn thẳng song song?',
         accepted: intAccepted(7),
-        display: '7 cặp (6 cặp từ 4 đoạn ngang MN, AB, DC, EH và 1 cặp AD // BC)',
+        display: '7 cặp',
       },
     ],
     hints: [
@@ -3154,32 +3232,37 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
         display: '1500 cm²',
       },
       {
-        label: 'c) Đổi: 16 tấn 2 yến = … kg (và biết 25 tạ 8 yến = 2580 kg):',
+        label: 'c) Đổi: 16 tấn 2 yến = … kg:',
         accepted: intAccepted(16020),
         display: '16 020 kg',
       },
       {
-        label: 'd) Đổi: 5 giờ 25 giây = … giây:',
+        label: 'd) Đổi: 25 tạ 8 yến = … kg:',
+        accepted: intAccepted(2580),
+        display: '2580 kg',
+      },
+      {
+        label: 'e) Đổi: 5 giờ 25 giây = … giây:',
         accepted: intAccepted(18025),
         display: '18 025 giây',
       },
       {
-        label: 'e) Tổng của số liền trước số lớn nhất có 6 chữ số khác nhau và số liền sau số nhỏ nhất có 6 chữ số khác nhau:',
+        label: 'f) Tổng của số liền trước số lớn nhất có 6 chữ số khác nhau và số liền sau số nhỏ nhất có 6 chữ số khác nhau:',
         accepted: intAccepted(1089999),
         display: '1 089 999',
       },
       {
-        label: 'f) Hiệu của số liền trước số lớn nhất có 6 chữ số khác nhau có hàng nghìn bằng 9 và số liền trước số nhỏ nhất có 6 chữ số khác nhau:',
+        label: 'g) Hiệu của số liền trước số lớn nhất có 6 chữ số khác nhau có hàng nghìn bằng 9 và số liền trước số nhỏ nhất có 6 chữ số khác nhau:',
         accepted: intAccepted(777309),
         display: '777 309',
       },
     ],
     hints: [
       'b) 1 m 6 dm = 160 cm → nửa chu vi = 80 cm, hiệu = 20 cm → dài 50 cm, rộng 30 cm → diện tích = 1500 cm².',
-      'd) 5 × 3600 + 25 = 18 025 giây. e) 987 653 + 102 346 = 1 089 999.',
-      'f) 879 653 − 102 344 = 777 309.',
+      'c–d) 16 tấn 2 yến = 16 020 kg; 25 tạ 8 yến = 2580 kg; e) 5 × 3600 + 25 = 18 025 giây.',
+      'f) 987 653 + 102 346 = 1 089 999; g) 879 653 − 102 344 = 777 309.',
     ],
-    rubricGuide: 'a) 0; b) 1500; c) 16 020; d) 18 025; e) 1 089 999; f) 777 309.',
+    rubricGuide: 'a) 0; b) 1500; c) 16 020; d) 2580; e) 18 025; f) 1 089 999; g) 777 309.',
   }),
 
   tdhFill({

@@ -2288,9 +2288,12 @@ test('Point Scoring Visibility: shows points ONLY in exam mode and strips point 
   assert.ok(!getGradeSummaryFeedback(sampleWrong, false).toLowerCase().includes('điểm'));
 });
 
-test('Bồi dưỡng Toán 4 (Trần Diên Hiển) bank: 100% Tuần 1–26 coverage, curriculum alignment, 40 SVG diagrams, and canonical grading', () => {
+test('Bồi dưỡng Toán 4 (Trần Diên Hiển) bank: 100% Tuần 1–26 coverage, curriculum alignment, 40 SVG diagrams, zero tucked-in spoilers, and canonical grading', () => {
   const tdhQuestions = ALL_QUESTIONS.filter((q) => q.id.startsWith('toan_tdh_'));
-  assert.ok(tdhQuestions.length >= 190, `Expected at least 190 toan_tdh_* questions, found ${tdhQuestions.length}`);
+  assert.ok(tdhQuestions.length >= 215, `Expected at least 215 toan_tdh_* questions, found ${tdhQuestions.length}`);
+
+  const tuckedSpoilerPattern =
+    /\((?:và\s+[^)]*=|và\s+biết|và\s+tương tự|và\s+Bài\s+\d+|Bài\s+\d+:|Ghi nhớ thêm:|Biết thêm:|Ngoài ra trong số|còn\s+\d+\s+tam giác vuông)/i;
 
   const seenIds = new Set<string>();
   const toanTopicIds = new Set(TOPICS.filter((t) => t.subjectId === 'toan').map((t) => t.id));
@@ -2301,6 +2304,8 @@ test('Bồi dưỡng Toán 4 (Trần Diên Hiển) bank: 100% Tuần 1–26 cove
   for (const q of tdhQuestions) {
     assert.ok(!seenIds.has(q.id), `Duplicate question ID: ${q.id}`);
     seenIds.add(q.id);
+
+    assert.ok(!tuckedSpoilerPattern.test(q.prompt), `${q.id} prompt contains tucked-in exercise/spoiler: ${q.prompt}`);
 
     const wMatch = q.id.match(/^toan_tdh_w(\d+)_/);
     assert.ok(wMatch, `${q.id} must follow toan_tdh_wNN_* naming`);
@@ -2356,10 +2361,18 @@ test('Bồi dưỡng Toán 4 (Trần Diên Hiển) bank: 100% Tuần 1–26 cove
       assert.equal(res.status, 'correct', `${q.id} failed canonical vertical_math grading`);
     } else if (q.type === 'convenient_calc') {
       const stepValues: Record<string, string> = {};
-      for (const st of q.steps) stepValues[st.id] = st.displayAnswer;
+      for (const st of q.steps) {
+        assert.ok(!tuckedSpoilerPattern.test(st.label), `${q.id} step label contains tucked-in spoiler: ${st.label}`);
+        stepValues[st.id] = st.displayAnswer;
+      }
       const res = gradeQuestion(q, { kind: 'convenient_calc', stepValues });
       assert.equal(res.status, 'correct', `${q.id} failed canonical convenient_calc grading`);
     } else if (q.type === 'word_problem') {
+      assert.ok(!tuckedSpoilerPattern.test(q.problemText), `${q.id} problemText contains tucked-in spoiler: ${q.problemText}`);
+      assert.ok(
+        !tuckedSpoilerPattern.test(q.finalAnswerUnit ?? ''),
+        `${q.id} finalAnswerUnit contains tucked-in spoiler: ${q.finalAnswerUnit}`,
+      );
       const steps: Record<string, { statementIndex: number; expressionText: string; resultText: string }> = {};
       for (const st of q.steps) {
         steps[st.id] = {

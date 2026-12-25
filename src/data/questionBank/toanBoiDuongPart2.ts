@@ -26,34 +26,34 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     points: 3,
     steps: [
       {
-        label: 'a) Tổng số lớn nhất và bé nhất trong {434 105; 434 205; 435 105; 435 250} (và hiệu 475 010 − 375 001 = 100 009; tích 103 581 × 6 = 621 486):',
+        label: 'a) Tổng của số lớn nhất và số bé nhất trong {434 105; 434 205; 435 105; 435 250}:',
         accepted: intAccepted(869355),
         display: '869 355',
       },
       {
         label: 'b) Hiệu của số tròn chục lớn nhất có 6 chữ số khác nhau có hàng nghìn là 5 và số nhỏ nhất có 6 chữ số khác nhau:',
         accepted: intAccepted(883415),
-        display: '883 415 (985 760 − 102 345)',
+        display: '883 415',
       },
       {
         label: 'c) Hiệu của số có 6 chữ số giống nhau có hàng chục là 3 và số lớn nhất có 6 chữ số có hàng trăm nghìn là 2:',
         accepted: intAccepted(33334),
-        display: '33 334 (333 333 − 299 999)',
+        display: '33 334',
       },
       {
         label: 'd) Tích của số liền sau số nhỏ nhất có 6 chữ số khác nhau với 7:',
         accepted: intAccepted(716422),
-        display: '716 422 (102 346 × 7)',
+        display: '716 422',
       },
       {
         label: 'e) Tích của số nhỏ nhất có 6 chữ số khác nhau có hàng trăm nghìn là 2 với 4:',
         accepted: intAccepted(805380),
-        display: '805 380 (201 345 × 4)',
+        display: '805 380',
       },
       {
         label: 'f) Tích của số lớn nhất có 6 chữ số khác nhau có hàng trăm nghìn là 1 với 8:',
         accepted: intAccepted(1590120),
-        display: '1 590 120 (198 765 × 8)',
+        display: '1 590 120',
       },
     ],
     hints: [
@@ -62,6 +62,34 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       'e) 201 345 × 4 = 805 380. f) 198 765 × 8 = 1 590 120.',
     ],
     rubricGuide: 'a) 869 355; b) 883 415; c) 33 334; d) 716 422; e) 805 380; f) 1 590 120.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w10_p1_b1bc',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b38',
+    difficulty: 'co_ban',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 10 · Bài 1b, 1c) Đặt tính rồi tính hiệu và tích sau:',
+    points: 1,
+    steps: [
+      {
+        label: 'a) 475 010 − 375 001 =',
+        accepted: intAccepted(100009),
+        display: '100 009',
+      },
+      {
+        label: 'b) 103 581 × 6 =',
+        accepted: intAccepted(621486),
+        display: '621 486',
+      },
+    ],
+    hints: [
+      'Đặt tính thẳng cột theo từng hàng từ hàng đơn vị đến hàng trăm nghìn.',
+      '475 010 − 375 001 = 100 009.',
+      '103 581 × 6 = 621 486.',
+    ],
+    rubricGuide: 'a) 100 009; b) 621 486.',
   }),
 
   tdhFill({
@@ -181,12 +209,12 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       { label: 'c) 519 613 + 6 × 29 679 =', accepted: intAccepted(697687), display: '697 687' },
       { label: 'd) 24 168 × (675 012 − 675 004) =', accepted: intAccepted(193344), display: '193 344' },
       {
-        label: 'e) Khôi phục phép cộng: 8★6★48 + 45 76★ = 902 6★3 (và 102 047 − 39 569 = 62 478). Nhập tổng đúng:',
+        label: 'e) Khôi phục phép cộng: 8★6★48 + 45 76★ = 902 6★3. Nhập tổng đúng:',
         accepted: intAccepted(902613),
         display: '902 613',
       },
       {
-        label: 'f) Khôi phục phép nhân: 2★3★★6 × 4 = ★9★82★ (và 108 213 × 7 = 757 491). Nhập tích đúng:',
+        label: 'f) Khôi phục phép nhân: 2★3★★6 × 4 = ★9★82★. Nhập tích đúng:',
         accepted: intAccepted(893824),
         display: '893 824',
       },
@@ -200,35 +228,70 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
   }),
 
   tdhFill({
+    id: 'toan_tdh_w11_p1_b2bd',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b38',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 11 · Bài 2b, 2d) Khôi phục phép trừ và phép nhân có chữ số bị ẩn bởi dấu ★:',
+    points: 1.5,
+    steps: [
+      {
+        label: 'a) Khôi phục phép trừ: ★★2 04★ − 3★ 5★9 = 62 ★78. Nhập hiệu đúng của phép trừ:',
+        accepted: intAccepted(62478),
+        display: '62 478',
+      },
+      {
+        label: 'b) Khôi phục phép nhân: ★0★ 21★ × 7 = 7★7 ★★1. Nhập tích đúng của phép nhân:',
+        accepted: intAccepted(757491),
+        display: '757 491',
+      },
+    ],
+    hints: [
+      'Xét từ hàng đơn vị lên hàng cao nhất để tìm lần lượt từng dấu ★.',
+      'a) 102 047 − 39 569 = 62 478.',
+      'b) 108 213 × 7 = 757 491.',
+    ],
+    rubricGuide: 'a) 62 478 (102 047 − 39 569); b) 757 491 (108 213 × 7).',
+  }),
+
+  tdhFill({
     id: 'toan_tdh_w11_p1_b3_4',
     topicId: 'toan_sgk_cd4',
     lessonId: 'toan_sgk_b21',
     difficulty: 'co_ban',
     prompt: '(Bồi dưỡng Toán 4 – Tuần 11) Đổi và so sánh các đơn vị đo diện tích (m², dm², cm²):',
-    points: 2.5,
+    points: 3,
     steps: [
       { label: 'a) 5 m² 3 dm² 25 cm² = … cm²:', accepted: intAccepted(50325), display: '50 325 cm²' },
-      { label: 'b) 404 dm² = 4 m² … cm² (và 10 400 cm² = 1 m² 4 dm²):', accepted: intAccepted(400), display: '400 cm²' },
-      { label: 'c) 12 m² 500 cm² = … dm²:', accepted: intAccepted(1205), display: '1205 dm²' },
+      { label: 'b) 404 dm² = 4 m² … cm²:', accepted: intAccepted(400), display: '400 cm²' },
+      { label: 'c) 10 400 cm² = 1 m² … dm²:', accepted: intAccepted(4), display: '4 dm²' },
+      { label: 'd) 12 m² 500 cm² = … dm²:', accepted: intAccepted(1205), display: '1205 dm²' },
       {
-        label: 'd) Điền dấu (>, <, =): 475 dm² 5 cm²  □  4 m² 755 cm²',
+        label: 'e) Điền dấu (>, <, =): 475 dm² 5 cm²  □  4 m² 755 cm²',
         placeholder: '>, < hoặc =',
         accepted: ['>'],
         display: '>',
       },
       {
-        label: 'e) Điền dấu (>, <, =): 15 m² 15 cm²  □  1515 cm² (và biết 4 m² 6 dm² = 40 600 cm²)',
+        label: 'f) Điền dấu (>, <, =): 15 m² 15 cm²  □  1515 cm²',
         placeholder: '>, < hoặc =',
         accepted: ['>'],
         display: '>',
+      },
+      {
+        label: 'g) Điền dấu (>, <, =): 4 m² 6 dm²  □  40 600 cm²',
+        placeholder: '>, < hoặc =',
+        accepted: ['='],
+        display: '=',
       },
     ],
     hints: [
       '1 m² = 100 dm² = 10 000 cm²; 1 dm² = 100 cm².',
-      'a) 50 000 + 300 + 25 = 50 325 cm². c) 1200 dm² + 5 dm² = 1205 dm².',
-      'd) 47 505 cm² > 40 755 cm²; e) 150 015 cm² > 1515 cm².',
+      'a) 50 000 + 300 + 25 = 50 325 cm²; c) 10 400 cm² = 10 000 cm² + 400 cm² = 1 m² 4 dm².',
+      'e) 47 505 cm² > 40 755 cm²; f) 150 015 cm² > 1515 cm²; g) 4 m² 6 dm² = 40 600 cm².',
     ],
-    rubricGuide: 'a) 50 325; b) 400; c) 1205; d) >; e) >.',
+    rubricGuide: 'a) 50 325; b) 400; c) 4; d) 1205; e) >; f) >; g) =.',
   }),
 
   tdhFill({
@@ -250,24 +313,24 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
         display: '106 822',
       },
       {
-        label: 'c) 907 402 − a × b với a = 102 365, b = 7 (và 168 784 × (36 : 9) = 675 136):',
+        label: 'c) 907 402 − a × b với a = 102 365, b = 7:',
         accepted: intAccepted(190847),
         display: '190 847',
       },
       {
-        label: 'd) 7 × (b − c) với b = 120 128, c = 18 543 (và 724 008 − 24 784 × 8 = 525 736):',
+        label: 'd) 7 × (b − c) với b = 120 128, c = 18 543:',
         accepted: intAccepted(711095),
         display: '711 095',
       },
       {
         label: 'e) Trong phép chia, số bị chia gấp 8 lần thương và gấp 3456 lần số chia. Tìm số bị chia:',
         accepted: intAccepted(27648),
-        display: '27 648 (27 648 : 8 = 3456)',
+        display: '27 648',
       },
       {
         label: 'f) Trong phép nhân, tích gấp 7 lần thừa số thứ nhất và thừa số thứ hai kém thừa số thứ nhất 106 536. Tìm tích:',
         accepted: intAccepted(745801),
-        display: '745 801 (106 543 × 7 = 745 801)',
+        display: '745 801',
       },
     ],
     hints: [
@@ -276,6 +339,33 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       'f) Thừa số thứ hai = 7 → thừa số thứ nhất = 106 536 + 7 = 106 543 → tích = 745 801.',
     ],
     rubricGuide: 'a) 13 159; b) 106 822; c) 190 847; d) 711 095; e) 27 648; f) 745 801.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w11_p1_b6bd',
+    topicId: 'toan_sgk_cd1',
+    lessonId: 'toan_sgk_b4',
+    difficulty: 'co_ban',
+    prompt: '(Bồi dưỡng Toán 4 – Tuần 11 · Bài 6b, 6d) Tính giá trị của hai biểu thức chứa hai chữ:',
+    points: 1,
+    steps: [
+      {
+        label: 'a) 168 784 × (a : b) với a = 36, b = 9:',
+        accepted: intAccepted(675136),
+        display: '675 136',
+      },
+      {
+        label: 'b) a − 24 784 × b với a = 724 008, b = 8:',
+        accepted: intAccepted(525736),
+        display: '525 736',
+      },
+    ],
+    hints: [
+      'Thay giá trị của a và b vào biểu thức rồi tính theo thứ tự ngoặc / nhân chia trước.',
+      'a) 168 784 × (36 : 9) = 168 784 × 4 = 675 136.',
+      'b) 724 008 − 24 784 × 8 = 724 008 − 198 272 = 525 736.',
+    ],
+    rubricGuide: 'a) 675 136; b) 525 736.',
   }),
 
   tdhFill({
@@ -310,12 +400,12 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       '(Bồi dưỡng Toán 4 – Tuần 11) Tính thuận tiện bằng tính chất giao hoán – kết hợp và giải các bài toán tự luận Tuần 11:',
     points: 3,
     steps: [
-      { label: 'a) Tính nhanh: 6 × 125 × 275 × 4 = (và 625 × 150 × 4 × 4 = 1 500 000)', accepted: intAccepted(825000), display: '825 000' },
+      { label: 'a) Tính nhanh: 6 × 125 × 275 × 4 =', accepted: intAccepted(825000), display: '825 000' },
       { label: 'b) Hai biển hình chữ nhật (9 m × 4 m) và hình vuông có cùng diện tích. Cần bao nhiêu mét nhôm viền cả hai biển?', accepted: intAccepted(50), display: '50 m' },
       { label: 'c) Lát sân dùng 700 viên gạch vuông cạnh 50 cm. Diện tích sân là bao nhiêu m²?', accepted: intAccepted(175), display: '175 m²' },
       { label: 'd) 4 khối, mỗi khối 8 hàng, mỗi hàng 24 học sinh. Tổng số học sinh diễu hành là:', accepted: intAccepted(768), display: '768 học sinh' },
       { label: 'e) Thửa 1 rộng 1775 m², thửa 2 gấp 3 lần thửa 1, mỗi m² thu 1 kg thóc. Cả hai thửa thu được bao nhiêu tạ thóc?', accepted: intAccepted(71), display: '71 tạ' },
-      { label: 'f) Chở 548 tấn xi măng + 756 tấn VLXD, mỗi xe 8 tấn cần mấy chuyến? (và Bài 7: 467 tấn cho 3 công trình → 152, 175, 140 tấn; Bài 8: 8 cây trồng 6 hàng mỗi hàng 3 cây theo hình lưới chữ X)', accepted: intAccepted(163), display: '163 chuyến' },
+      { label: 'f) Chở 548 tấn xi măng + 756 tấn VLXD, mỗi xe 8 tấn cần mấy chuyến?', accepted: intAccepted(163), display: '163 chuyến' },
     ],
     hints: [
       'a) (125 × 4 × 2) × (275 × 3) = 1000 × 825 = 825 000.',
@@ -323,6 +413,59 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       'e) 1775 × 4 = 7100 kg = 71 tạ. f) (548 + 756) : 8 = 1304 : 8 = 163 chuyến.',
     ],
     rubricGuide: 'a) 825 000; b) 50 m; c) 175 m²; d) 768; e) 71 tạ; f) 163 chuyến.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w11_p2_b1b_7',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b40',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 11 · Tự luận Bài 1b, Bài 7) Tính nhanh và giải bài toán chia hàng cho ba công trình:',
+    points: 1.5,
+    steps: [
+      {
+        label: 'a) Tính nhanh: 625 × 150 × 4 × 4 =',
+        accepted: intAccepted(1500000),
+        display: '1 500 000',
+      },
+      {
+        label: 'b) Ba công trình nhận tổng cộng 467 tấn xi măng; công trình I nhận ít hơn công trình II là 23 tấn và nhiều hơn công trình III là 12 tấn. Nhập số tấn của ba công trình I, II, III (cách nhau bởi dấu phẩy):',
+        placeholder: 'Ví dụ: 152, 175, 140',
+        accepted: ['152, 175, 140', '152,175,140', '152; 175; 140'],
+        display: '152; 175; 140',
+      },
+    ],
+    hints: [
+      'a) (625 × 4 × 4) × 150 = 10 000 × 150 = 1 500 000.',
+      'b) 3 lần số tấn của công trình I bằng 467 − 23 + 12 = 456 tấn → công trình I nhận 456 : 3 = 152 tấn.',
+      'Công trình II nhận 152 + 23 = 175 tấn; công trình III nhận 152 − 12 = 140 tấn.',
+    ],
+    rubricGuide: 'a) 1 500 000; b) 152 tấn, 175 tấn, 140 tấn.',
+  }),
+
+  tdhMc({
+    id: 'toan_tdh_w11_p2_b8',
+    topicId: 'toan_sgk_cd7',
+    lessonId: 'toan_sgk_b37',
+    difficulty: 'nang_cao',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 11 · Tự luận Bài 8) Có 8 cây cau, làm thế nào để trồng thành 6 hàng mà mỗi hàng có đúng 3 cây?',
+    options: [
+      'Xếp 8 cây nằm trên một đường tròn bất kì',
+      'Xếp lưới 3 × 3 gồm 9 vị trí rồi bỏ đi 1 đỉnh góc (còn 8 cây nằm trên 2 hàng ngang, 2 hàng dọc và 2 đường chéo hoặc 4 cạnh + 2 đường chéo chữ X có tâm)',
+      'Xếp 2 hàng song song mỗi hàng 4 cây',
+      'Xếp thành hai hình vuông rời nhau mỗi hình 4 cây',
+    ],
+    correct: 'b',
+    explanation:
+      'Trên lưới 3 × 3 gồm 9 vị trí (tạo 3 ngang + 3 dọc + 2 chéo = 8 hàng 3 cây), nếu bỏ bớt 1 vị trí ở trung điểm cạnh (hoặc 1 vị trí góc ngoài sao cho mất đúng 2 hàng không đi qua đó: ví dụ bỏ ô chính giữa một cạnh mất 1 hàng ngang + 1 hàng dọc, còn lại đúng 2 ngang + 2 dọc + 2 chéo = 6 hàng mỗi hàng 3 cây!).',
+    hints: [
+      'Một lưới 3 × 3 gồm 9 vị trí có 3 hàng ngang, 3 hàng dọc và 2 đường chéo (tổng 8 hàng).',
+      'Bỏ đi 1 điểm ở trung điểm một cạnh của hình vuông 3 × 3 thì điểm đó chỉ thuộc 1 hàng ngang và 1 hàng dọc.',
+      'Khi đó còn 8 cây tạo thành 8 − 2 = 6 hàng, mỗi hàng đều có đúng 3 cây.',
+    ],
+    rubricGuide: 'Chọn B (bỏ 1 điểm ở trung điểm cạnh của lưới 3 × 3 → còn 8 cây tạo 6 hàng mỗi hàng 3 cây).',
   }),
 
   // ===========================================================================
@@ -337,12 +480,12 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       '(Bồi dưỡng Toán 4 – Tuần 12) Thực hiện phép nhân với số có hai chữ số, đổi thời gian và tìm số theo quy luật:',
     points: 3,
     steps: [
-      { label: 'a) 12 403 + 321 × 18 = (và 52 348 − 167 × 35 = 46 503; 12 × 403 + 516 × 15 = 12 576; 7312 × 24 − 42 × 2143 = 85 482)', accepted: intAccepted(18181), display: '18 181' },
-      { label: 'b) Đổi: 25 phút 30 giây = … giây (và 4 giờ 25 phút = 265 phút; 452 phút = 7 giờ 32 phút; 3672 giây = 1 giờ 1 phút 12 giây):', accepted: intAccepted(1530), display: '1530 giây' },
-      { label: 'c) Giảm số có 7 chữ số đi 12 lần được số gấp 15 lần 34 205. Số đó là (và 23 102 × 21 + 5420 = 490 562):', accepted: intAccepted(6156900), display: '6 156 900' },
+      { label: 'a) 12 403 + 321 × 18 =', accepted: intAccepted(18181), display: '18 181' },
+      { label: 'b) Đổi: 25 phút 30 giây = … giây:', accepted: intAccepted(1530), display: '1530 giây' },
+      { label: 'c) Giảm số có 7 chữ số đi 12 lần được số gấp 15 lần 34 205. Số đó là:', accepted: intAccepted(6156900), display: '6 156 900' },
       { label: 'd) Giảm số có 6 chữ số đi 25 lần được số nhỏ nhất có 5 chữ số khác nhau (10 234). Số đó là:', accepted: intAccepted(255850), display: '255 850' },
       { label: 'e) Khu đất hình chữ nhật rộng 74 m, dài gấp 15 lần rộng. Diện tích khu đất (m²) là:', accepted: intAccepted(82140), display: '82 140 m²' },
-      { label: 'f) Quy luật: 30 (50) 20 ; 17 (48) 35 ; 9 (42) 49. Tìm số thay dấu ? trong 27 (?) 48:', accepted: intAccepted(25), display: '25 (tổng mỗi bộ ba bằng 100)' },
+      { label: 'f) Quy luật: 30 (50) 20 ; 17 (48) 35 ; 9 (42) 49. Tìm số thay dấu ? trong 27 (?) 48:', accepted: intAccepted(25), display: '25' },
     ],
     hints: [
       'a) 12 403 + 5778 = 18 181. c) 34 205 × 15 × 12 = 6 156 900.',
@@ -350,6 +493,48 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       'f) 30 + 50 + 20 = 100; 17 + 48 + 35 = 100 → 100 − 27 − 48 = 25.',
     ],
     rubricGuide: 'a) 18 181; b) 1530; c) 6 156 900; d) 255 850; e) 82 140; f) 25.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w12_p1_b1bcd_3b',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b43',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 12 · Bài 1b, 1c, 1d và Bài 3b) Tính giá trị các biểu thức nhân với số có hai chữ số:',
+    points: 2,
+    steps: [
+      { label: 'a) 52 348 − 167 × 35 =', accepted: intAccepted(46503), display: '46 503' },
+      { label: 'b) 12 × 403 + 516 × 15 =', accepted: intAccepted(12576), display: '12 576' },
+      { label: 'c) 7312 × 24 − 42 × 2143 =', accepted: intAccepted(85482), display: '85 482' },
+      { label: 'd) 23 102 × 21 + 5420 =', accepted: intAccepted(490562), display: '490 562' },
+    ],
+    hints: [
+      'Thực hiện phép nhân trước rồi mới cộng hoặc trừ.',
+      'a) 52 348 − 5845 = 46 503; b) 4836 + 7740 = 12 576.',
+      'c) 175 488 − 90 006 = 85 482; d) 485 142 + 5420 = 490 562.',
+    ],
+    rubricGuide: 'a) 46 503; b) 12 576; c) 85 482; d) 490 562.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w12_p1_b2bcd',
+    topicId: 'toan_sgk_cd4',
+    lessonId: 'toan_sgk_b21',
+    difficulty: 'co_ban',
+    prompt: '(Bồi dưỡng Toán 4 – Tuần 12 · Bài 2b, 2c, 2d) Đổi các đơn vị đo thời gian:',
+    points: 1.5,
+    steps: [
+      { label: 'a) 4 giờ 25 phút = … phút:', accepted: intAccepted(265), display: '265 phút' },
+      { label: 'b) 452 phút = 7 giờ … phút:', accepted: intAccepted(32), display: '32 phút' },
+      { label: 'c) 3672 giây = 1 giờ 1 phút … giây:', accepted: intAccepted(12), display: '12 giây' },
+    ],
+    hints: [
+      '1 giờ = 60 phút = 3600 giây; 1 phút = 60 giây.',
+      'a) 4 × 60 + 25 = 265 phút; b) 452 − 7 × 60 = 32 phút.',
+      'c) 3672 − 3600 − 60 = 12 giây.',
+    ],
+    rubricGuide: 'a) 265; b) 32; c) 12.',
   }),
 
   tdhMc({
@@ -391,8 +576,8 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       { label: 'b) 6318 × 36 + 11 × 10 336 + 72 × 3159 + 2584 × 56 =', accepted: intAccepted(713296), display: '713 296' },
       { label: 'c) 12 475 × 3 + 43 459 × 6 + 7 × 12 475 + 6 × 56 541 =', accepted: intAccepted(724750), display: '724 750' },
       { label: 'd) 6578 × 37 + 43 × 3422 + 63 × 6578 + 3422 × 57 =', accepted: intAccepted(1000000), display: '1 000 000' },
-      { label: 'e) 25 × 750 × 24 = (và 75 × 224 × 125 = 2 100 000)', accepted: intAccepted(450000), display: '450 000' },
-      { label: 'f) 67 × 36 454 − 36 454 × 17 + 93 × 73 546 − 73 546 × 43 = (và 423 × 25 − 25 × 223 + 549 × 75 − 75 × 149 = 35 000)', accepted: intAccepted(5500000), display: '5 500 000' },
+      { label: 'e) 25 × 750 × 24 =', accepted: intAccepted(450000), display: '450 000' },
+      { label: 'f) 67 × 36 454 − 36 454 × 17 + 93 × 73 546 − 73 546 × 43 =', accepted: intAccepted(5500000), display: '5 500 000' },
     ],
     hints: [
       'a) 4528 × (27 + 73) + 5472 × (44 + 56) = (4528 + 5472) × 100 = 1 000 000.',
@@ -400,6 +585,26 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       'c) 12 475 × 10 + 6 × 100 000 = 724 750; f) 50 × (36 454 + 73 546) = 50 × 110 000 = 5 500 000.',
     ],
     rubricGuide: 'a) 1 000 000; b) 713 296; c) 724 750; d) 1 000 000; e) 450 000; f) 5 500 000.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w12_p2_b2b_3b',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b42',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 12 · Tự luận Bài 2b, 3b) Tính bằng cách thuận tiện nhất:',
+    points: 1.5,
+    steps: [
+      { label: 'a) 75 × 224 × 125 =', accepted: intAccepted(2100000), display: '2 100 000' },
+      { label: 'b) 423 × 25 − 25 × 223 + 549 × 75 − 75 × 149 =', accepted: intAccepted(35000), display: '35 000' },
+    ],
+    hints: [
+      'a) Tách 224 = 4 × 8 × 7 → (75 × 4) × (125 × 8) × 7 = 300 × 1000 × 7 = 2 100 000.',
+      'b) 25 × (423 − 223) + 75 × (549 − 149) = 25 × 200 + 75 × 400.',
+      '5000 + 30 000 = 35 000.',
+    ],
+    rubricGuide: 'a) 2 100 000; b) 35 000.',
   }),
 
   tdhFill({
@@ -413,7 +618,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       { label: 'a) Quý I bán 102 345 tấn xi măng; nếu quý II bán thêm 250 tấn thì gấp đôi quý I. Cả hai quý bán mấy tấn?', accepted: intAccepted(306785), display: '306 785 tấn' },
       { label: 'b) Quý I dệt 104 470 m vải; nếu quý I thêm 5260 m thì bằng quý II. Cả hai quý dệt bao nhiêu mét vải?', accepted: intAccepted(214200), display: '214 200 m' },
       { label: 'c) Xã Thắng Lợi có 12 845 người, thôn Đông có 3562 người. Xã nhiều hơn 3 lần thôn Đông mấy người?', accepted: intAccepted(2159), display: '2159 người' },
-      { label: 'd) Xe chở 6 chuyến được 48 tấn. Cần ít nhất mấy chuyến để chở hết 380 tấn? (Bài 8: 9 cây trồng lưới 3 × 3 thành 8 hàng 3 cây)', accepted: intAccepted(48), display: '48 chuyến' },
+      { label: 'd) Xe chở 6 chuyến được 48 tấn. Cần ít nhất mấy chuyến để chở hết 380 tấn?', accepted: intAccepted(48), display: '48 chuyến' },
     ],
     hints: [
       'a) Quý II = 102 345 × 2 − 250 = 204 440 → tổng = 306 785 tấn.',
@@ -421,6 +626,30 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       'c) 12 845 − 3562 × 3 = 2159 người. d) Mỗi chuyến 8 tấn; 380 : 8 = 47 dư 4 → 48 chuyến.',
     ],
     rubricGuide: 'a) 306 785; b) 214 200; c) 2159; d) 48.',
+  }),
+
+  tdhMc({
+    id: 'toan_tdh_w12_p2_b8',
+    topicId: 'toan_sgk_cd7',
+    lessonId: 'toan_sgk_b37',
+    difficulty: 'nang_cao',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 12 · Tự luận Bài 8) Có 9 cây cau, cách trồng nào dưới đây tạo thành đúng 8 hàng mà mỗi hàng đều có 3 cây?',
+    options: [
+      'Xếp 9 cây theo lưới hình vuông 3 × 3 (gồm 3 hàng ngang, 3 hàng dọc và 2 đường chéo)',
+      'Xếp 9 cây trên một đường thẳng duy nhất',
+      'Xếp 9 cây thành 3 tam giác rời nhau',
+      'Xếp 9 cây thành vòng tròn đều nhau',
+    ],
+    correct: 'a',
+    explanation:
+      'Xếp 9 cây tại 9 giao điểm của lưới vuông 3 × 3 ta có: 3 hàng ngang + 3 hàng dọc + 2 đường chéo chính = 8 hàng, mỗi hàng đều có đúng 3 cây.',
+    hints: [
+      'Nghĩ đến hình vuông gồm 3 hàng × 3 cột.',
+      'Đếm số hàng ngang (3), số hàng dọc (3) và số đường chéo (2).',
+      '3 + 3 + 2 = 8 hàng, mỗi hàng có đúng 3 cây.',
+    ],
+    rubricGuide: 'Chọn A (lưới vuông 3 × 3: 3 ngang + 3 dọc + 2 chéo = 8 hàng).',
   }),
 
   // ===========================================================================
@@ -435,9 +664,9 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       '(Bồi dưỡng Toán 4 – Tuần 13) Nhân số có ba chữ số, tính nhanh, tìm y và giải toán tổng – hiệu – TBC:',
     points: 3,
     steps: [
-      { label: 'a) 830 547 − 335 × 218 = (và 42 308 + 127 × 305 = 81 043; 142 × 403 + 216 × 15 = 60 466; 7312 × 24 − 402 × 143 = 118 002)', accepted: intAccepted(757517), display: '757 517' },
-      { label: 'b) 437 × 213 + 563 × 6184 − 5184 × 563 + 787 × 437 = (và 561 × 418 + 439 × 307 + 582 × 561 + 693 × 439 = 1 000 000)', accepted: intAccepted(1000000), display: '1 000 000' },
-      { label: 'c) Tìm y: y : 214 − 23 006 = 325 × 14 (và (y − 42 214) : 109 = 335 × 26 → y = 991 604):', accepted: intAccepted(5896984), display: '5 896 984' },
+      { label: 'a) 830 547 − 335 × 218 =', accepted: intAccepted(757517), display: '757 517' },
+      { label: 'b) 437 × 213 + 563 × 6184 − 5184 × 563 + 787 × 437 =', accepted: intAccepted(1000000), display: '1 000 000' },
+      { label: 'c) Tìm y: y : 214 − 23 006 = 325 × 14:', accepted: intAccepted(5896984), display: '5 896 984' },
       { label: 'd) Tổng hai số bằng 248; chuyển 12 từ số thứ nhất sang số thứ hai thì số thứ hai hơn số thứ nhất 48. Hai số đó là (thứ nhất, thứ hai):', placeholder: 'Ví dụ: 112, 136', accepted: ['112, 136', '112,136', '112; 136'], display: '112 và 136' },
       { label: 'e) TBC hai số bằng 60; tăng số thứ nhất gấp 3 lần thì TBC bằng 100. Hai số đó là (thứ nhất, thứ hai):', placeholder: 'Ví dụ: 40, 80', accepted: ['40, 80', '40,80', '40; 80'], display: '40 và 80' },
       { label: 'f) TBC ba số bằng 50; số thứ hai hơn số thứ nhất 12 và kém số thứ ba 12. Ba số đó là (cách nhau bởi dấu phẩy):', placeholder: 'Ví dụ: 38, 50, 62', accepted: ['38, 50, 62', '38,50,62', '38; 50; 62'], display: '38; 50; 62' },
@@ -447,7 +676,87 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       'c) y : 214 = 4550 + 23 006 = 27 556 → y = 5 896 984.',
       'd) Ban đầu số thứ hai hơn số thứ nhất 48 − 24 = 24 → số bé 112, số lớn 136. e) 2 lần số thứ nhất = 200 − 120 = 80 → 40 và 80.',
     ],
-    rubricGuide: 'a) 757 517; b) 1 000 000; c) 5 896 984; d) 112, 136; e) 40, 80; f) 38, 50, 62. (Bài 3: 109 107 < 110 098; 196 098 < 196 189; 189 191 > 189 092; Bài 4 nối khối lượng như Tuần 4.)',
+    rubricGuide: 'a) 757 517; b) 1 000 000; c) 5 896 984; d) 112, 136; e) 40, 80; f) 38, 50, 62.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w13_p1_b1bcd_2b_5b',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b43',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 13 · Bài 1b, 1c, 1d, 2b và 5b) Tính giá trị biểu thức, tính nhanh và tìm y:',
+    points: 2.5,
+    steps: [
+      { label: 'a) 42 308 + 127 × 305 =', accepted: intAccepted(81043), display: '81 043' },
+      { label: 'b) 142 × 403 + 216 × 15 =', accepted: intAccepted(60466), display: '60 466' },
+      { label: 'c) 7312 × 24 − 402 × 143 =', accepted: intAccepted(118002), display: '118 002' },
+      { label: 'd) Tính nhanh: 561 × 418 + 439 × 307 + 582 × 561 + 693 × 439 =', accepted: intAccepted(1000000), display: '1 000 000' },
+      { label: 'e) Tìm y: (y − 42 214) : 109 = 335 × 26:', accepted: intAccepted(991604), display: '991 604' },
+    ],
+    hints: [
+      'a) 42 308 + 38 735 = 81 043; b) 57 226 + 3240 = 60 466; c) 175 488 − 57 486 = 118 002.',
+      'd) 561 × (418 + 582) + 439 × (307 + 693) = (561 + 439) × 1000 = 1 000 000.',
+      'e) y − 42 214 = 8710 × 109 = 949 390 → y = 991 604.',
+    ],
+    rubricGuide: 'a) 81 043; b) 60 466; c) 118 002; d) 1 000 000; e) 991 604.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w13_p1_b3',
+    topicId: 'toan_sgk_cd3',
+    lessonId: 'toan_sgk_b11',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 13 · Bài 3) Thay dấu ★ bằng chữ số thích hợp (chữ số hàng trăm nghìn khác 0) để có bất đẳng thức đúng:',
+    points: 1.5,
+    steps: [
+      {
+        label: 'a) ★★9 107 < 110 098. Viết số có 6 chữ số ở vế trái:',
+        accepted: intAccepted(109107),
+        display: '109 107',
+      },
+      {
+        label: 'b) ★96 ★98 < 1★6 189. Viết số có 6 chữ số ở vế trái:',
+        accepted: intAccepted(196098),
+        display: '196 098',
+      },
+      {
+        label: 'c) 18★ 191 > ★89 ★92. Viết số có 6 chữ số ở vế phải:',
+        accepted: intAccepted(189092),
+        display: '189 092',
+      },
+    ],
+    hints: [
+      'So sánh từ hàng cao nhất (hàng trăm nghìn) đến hàng thấp hơn.',
+      'a) Hàng trăm nghìn là 1, hàng chục nghìn phải là 0 → 109 107 < 110 098.',
+      'b) 196 098 < 196 189; c) 189 191 > 189 092.',
+    ],
+    rubricGuide: 'a) 109 107; b) 196 098; c) 189 092.',
+  }),
+
+  tdhMatch({
+    id: 'toan_tdh_w13_p1_b4',
+    topicId: 'toan_sgk_cd4',
+    lessonId: 'toan_sgk_b21',
+    difficulty: 'co_ban',
+    prompt: '(Bồi dưỡng Toán 4 – Tuần 13 · Bài 4) Nối mỗi số đo khối lượng ở Cột A với giá trị bằng nó ở Cột B:',
+    leftTitle: 'Số đo khối lượng',
+    rightTitle: 'Đổi sang kg',
+    points: 2,
+    pairs: [
+      ['4 tấn 3 tạ 2 yến', '4320 kg'],
+      ['3 tấn 2 tạ 8 kg', '3208 kg'],
+      ['5 tấn 8 yến 12 kg', '5092 kg'],
+      ['2 tạ 4 yến 6 kg', '246 kg'],
+      ['7 tấn 12 yến 135 kg', '7255 kg'],
+    ],
+    hints: [
+      '1 tấn = 1000 kg; 1 tạ = 100 kg; 1 yến = 10 kg.',
+      '5 tấn 8 yến 12 kg = 5000 + 80 + 12 = 5092 kg.',
+      '7 tấn 12 yến 135 kg = 7000 + 120 + 135 = 7255 kg.',
+    ],
+    rubricGuide: '1–4320 kg; 2–3208 kg; 3–5092 kg; 4–246 kg; 5–7255 kg.',
   }),
 
   tdhFill({
@@ -482,19 +791,39 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       '(Bồi dưỡng Toán 4 – Tuần 13) Giải các bài toán tự luận về tìm y, diện tích – xây tường và sơ đồ Ven:',
     points: 3,
     steps: [
-      { label: 'a) Tìm y: y : 312 + 23 006 = 475 × 74 (và (y : 124) : 259 = 14 × 17 → y = 7 643 608):', accepted: intAccepted(3788928), display: '3 788 928' },
-      { label: 'b) Giảm 6 lần một số 5 chữ số được số lớn hơn 9876 là 245 (và gấp 5 lần một số 5 chữ số được số lớn hơn 98 765 là 120 → 19 777). Số ở bài 2 là:', accepted: intAccepted(60726), display: '60 726' },
+      { label: 'a) Tìm y: y : 312 + 23 006 = 475 × 74:', accepted: intAccepted(3788928), display: '3 788 928' },
+      { label: 'b) Giảm 6 lần một số có 5 chữ số được số lớn hơn số lớn nhất có 4 chữ số khác nhau (9876) là 245. Tìm số đó:', accepted: intAccepted(60726), display: '60 726' },
       { label: 'c) Khu đất HCN diện tích 256 m², dài gấp 4 lần rộng; xây tường bao cao 1 m chừa cổng rộng 3 m, mỗi m² cần 50 viên gạch. Cần bao nhiêu viên gạch?', accepted: intAccepted(3850), display: '3850 viên gạch' },
-      { label: 'd) Khu đất 240 m² gồm ao và vườn hoa; diện tích trồng hoa hơn diện tích ao 140 m². Diện tích ao là bao nhiêu m² (vườn hoa 190 m²)?', accepted: intAccepted(50), display: '50 m²' },
-      { label: 'e) Khu đất dài 324 m, rộng 284 m chia thành 4 phần bằng nhau. Diện tích mỗi phần (m²) là:', accepted: intAccepted(23004), display: '23 004 m²' },
-      { label: 'f) Đội tuyển 25 em có 18 em đá cầu lông và 12 em cờ vua (ai cũng thi ít nhất 1 môn). Có mấy em thi cả hai môn?', accepted: intAccepted(5), display: '5 em' },
+      { label: 'd) Khu đất 240 m² gồm ao và vườn hoa; diện tích trồng hoa hơn diện tích ao 140 m². Diện tích ao là bao nhiêu m²?', accepted: intAccepted(50), display: '50 m²' },
+      { label: 'e) Trong bài toán ở câu d), diện tích trồng hoa và cây cảnh là bao nhiêu m²?', accepted: intAccepted(190), display: '190 m²' },
+      { label: 'f) Khu đất dài 324 m, rộng 284 m chia thành 4 phần bằng nhau. Diện tích mỗi phần (m²) là:', accepted: intAccepted(23004), display: '23 004 m²' },
+      { label: 'g) Đội tuyển 25 em có 18 em đá cầu lông và 12 em cờ vua (ai cũng thi ít nhất 1 môn). Có mấy em thi cả hai môn?', accepted: intAccepted(5), display: '5 em' },
     ],
     hints: [
       'a) y : 312 = 35 150 − 23 006 = 12 144 → y = 3 788 928. b) (9876 + 245) × 6 = 60 726.',
       'c) Chia thành 4 HV, mỗi HV 64 m² → rộng 8 m, dài 32 m → chu vi 80 m → chiều dài tường 77 m → 77 × 50 = 3850 viên.',
-      'd) (240 − 140) : 2 = 50 m². e) 324 × 284 : 4 = 23 004 m². f) 18 + 12 − 25 = 5 em.',
+      'd–e) Ao = (240 − 140) : 2 = 50 m²; vườn hoa = 50 + 140 = 190 m². f) 324 × 284 : 4 = 23 004 m². g) 18 + 12 − 25 = 5 em.',
     ],
-    rubricGuide: 'a) 3 788 928; b) 60 726; c) 3850; d) 50; e) 23 004; f) 5.',
+    rubricGuide: 'a) 3 788 928; b) 60 726; c) 3850; d) 50; e) 190; f) 23 004; g) 5.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w13_p2_b1b_3',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b43',
+    difficulty: 'van_dung',
+    prompt: '(Bồi dưỡng Toán 4 – Tuần 13 · Tự luận Bài 1b, Bài 3) Tìm y và tìm số có năm chữ số:',
+    points: 1.5,
+    steps: [
+      { label: 'a) Tìm y: (y : 124) : 259 = 14 × 17:', accepted: intAccepted(7643608), display: '7 643 608' },
+      { label: 'b) Gấp 5 lần một số có năm chữ số ta được số lớn hơn số lớn nhất có năm chữ số khác nhau (98 765) là 120 đơn vị. Tìm số đó:', accepted: intAccepted(19777), display: '19 777' },
+    ],
+    hints: [
+      'a) y : 124 = 238 × 259 = 61 642 → y = 61 642 × 124 = 7 643 608.',
+      'b) Số lớn nhất có năm chữ số khác nhau là 98 765.',
+      '(98 765 + 120) : 5 = 98 885 : 5 = 19 777.',
+    ],
+    rubricGuide: 'a) 7 643 608; b) 19 777.',
   }),
 
   // ===========================================================================
@@ -509,12 +838,12 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       '(Bồi dưỡng Toán 4 – Tuần 14) Ôn tập chia một số cho một tích, chia một tích cho một số, TBC và tìm y:',
     points: 3,
     steps: [
-      { label: 'a) Điền dấu (>, <, =): số ngày của 1/5 năm thường  □  số ngày 2 tháng đầu năm thường (biết 1/5 thế kỉ = 20 năm; 1/4 ngày = 6 giờ):', placeholder: '>, < hoặc =', accepted: ['>'], display: '> (73 ngày > 59 ngày)' },
-      { label: 'b) TBC hai số là 312, thêm số thứ ba 162 thì TBC ba số là (và Bài 3: TBC 4 số 150, TBC 2 số đầu 173 → TBC 2 số cuối là 127):', accepted: intAccepted(262), display: '262' },
-      { label: 'c) 325 687 − 345 684 : 4 = (và 75 480 : (5 × 6) = 2516; 715 824 : 8 × 426 = 38 117 628; 7 215 478 − (123 208 × 424) : 8 = 685 454)', accepted: intAccepted(239266), display: '239 266' },
-      { label: 'd) Tìm y: y × 9 + 23 454 = 7416 × 208 (và 874 424 − 8 × y = 168 × 2354 → y = 59 869):', accepted: intAccepted(168786), display: '168 786' },
+      { label: 'a) Điền dấu (>, <, =): số ngày của 1/5 năm thường  □  số ngày 2 tháng đầu năm thường:', placeholder: '>, < hoặc =', accepted: ['>'], display: '>' },
+      { label: 'b) TBC hai số là 312, thêm số thứ ba 162 thì TBC ba số là:', accepted: intAccepted(262), display: '262' },
+      { label: 'c) 325 687 − 345 684 : 4 =', accepted: intAccepted(239266), display: '239 266' },
+      { label: 'd) Tìm y: y × 9 + 23 454 = 7416 × 208:', accepted: intAccepted(168786), display: '168 786' },
       { label: 'e) Điền dấu (>, <, =): 324 024 : (4 × 6)  □  324 024 : 4 × 6', placeholder: '>, < hoặc =', accepted: ['<'], display: '<' },
-      { label: 'f) Phép chia có số bị chia gấp 8 lần thương và thương gấp 245 lần số chia. Tìm số bị chia:', accepted: intAccepted(15680), display: '15 680 (15 680 : 8 = 1960)' },
+      { label: 'f) Phép chia có số bị chia gấp 8 lần thương và thương gấp 245 lần số chia. Tìm số bị chia:', accepted: intAccepted(15680), display: '15 680' },
     ],
     hints: [
       'a) 365 : 5 = 73 ngày > 31 + 28 = 59 ngày. b) (312 × 2 + 162) : 3 = 262.',
@@ -522,6 +851,51 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       'f) Số chia = 8, thương = 245 × 8 = 1960 → số bị chia = 1960 × 8 = 15 680.',
     ],
     rubricGuide: 'a) >; b) 262; c) 239 266; d) 168 786; e) <; f) 15 680.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w14_p1_b1bc_3_6bcd',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b48',
+    difficulty: 'co_ban',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 14 · Bài 1b, 1c, Bài 3 và Bài 6b, 6c, 6d) So sánh đơn vị thời gian, tính TBC và so sánh biểu thức phép chia:',
+    points: 3,
+    steps: [
+      { label: 'a) Điền dấu (>, <, =): 1/5 thế kỉ  □  20 năm', placeholder: '>, < hoặc =', accepted: ['='], display: '=' },
+      { label: 'b) Điền dấu (>, <, =): 1/4 ngày  □  6 giờ', placeholder: '>, < hoặc =', accepted: ['='], display: '=' },
+      { label: 'c) Trung bình cộng của bốn số bằng 150. Trung bình cộng của hai số đầu bằng 173. Trung bình cộng của hai số cuối là:', accepted: intAccepted(127), display: '127' },
+      { label: 'd) Điền dấu (>, <, =): (1248 × 328) : 8  □  (1248 : 8) × (328 : 8)', placeholder: '>, < hoặc =', accepted: ['>'], display: '>' },
+      { label: 'e) Điền dấu (>, <, =): 324 024 : (4 × 6)  □  324 024 : 4 : 6', placeholder: '>, < hoặc =', accepted: ['='], display: '=' },
+      { label: 'f) Điền dấu (>, <, =): (1248 × 328) : 8  □  (1248 : 8) × 328', placeholder: '>, < hoặc =', accepted: ['='], display: '=' },
+    ],
+    hints: [
+      'a) 1 thế kỉ = 100 năm → 1/5 thế kỉ = 20 năm; b) 1 ngày = 24 giờ → 1/4 ngày = 6 giờ.',
+      'c) Tổng 4 số = 600, tổng 2 số đầu = 346 → tổng 2 số cuối = 254 → TBC = 127.',
+      'd–f) Chia một tích cho một số chỉ chia một thừa số: (a × b) : c = (a : c) × b.',
+    ],
+    rubricGuide: 'a) =; b) =; c) 127; d) >; e) =; f) =.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w14_p1_b4bcd_5b',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b48',
+    difficulty: 'van_dung',
+    prompt: '(Bồi dưỡng Toán 4 – Tuần 14 · Bài 4b, 4c, 4d và Bài 5b) Tính giá trị biểu thức và tìm y:',
+    points: 2,
+    steps: [
+      { label: 'a) 715 824 : 8 × 426 =', accepted: intAccepted(38117628), display: '38 117 628' },
+      { label: 'b) 75 480 : (5 × 6) =', accepted: intAccepted(2516), display: '2516' },
+      { label: 'c) 7 215 478 − (123 208 × 424) : 8 =', accepted: intAccepted(685454), display: '685 454' },
+      { label: 'd) Tìm y: 874 424 − 8 × y = 168 × 2354:', accepted: intAccepted(59869), display: '59 869' },
+    ],
+    hints: [
+      'a) 89 478 × 426 = 38 117 628; b) 75 480 : 30 = 2516.',
+      'c) 123 208 × (424 : 8) = 123 208 × 53 = 6 530 024 → 7 215 478 − 6 530 024 = 685 454.',
+      'd) 168 × 2354 = 395 472 → 8 × y = 874 424 − 395 472 = 478 952 → y = 59 869.',
+    ],
+    rubricGuide: 'a) 38 117 628; b) 2516; c) 685 454; d) 59 869.',
   }),
 
   tdhTf({
@@ -591,11 +965,11 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     prompt: '(Bồi dưỡng Toán 4 – Tuần 14) Giải các bài toán tự luận Tuần 14:',
     points: 3,
     steps: [
-      { label: 'a) Gấp số 5 chữ số lên 7 lần được số gấp 3 lần 140 784 (và Bài 2: 102 345 × 12 : 6 = 204 690). Số ở Bài 1 là:', accepted: intAccepted(60336), display: '60 336' },
-      { label: 'b) Cửa hàng mở 8 giờ sáng – 9 giờ tối (nghỉ trưa 1 giờ = 12 giờ/ngày), đóng cửa thứ Hai. Ngày 1 tháng 3 là thứ Năm. Tháng 3 mở mấy giờ?', accepted: intAccepted(324), display: '324 giờ (27 ngày × 12 giờ)' },
-      { label: 'c) Tính 345 864 : 4 − 315 684 : 9 = (và Bài 5: 5 234 508 − 9 × y = 7416 × 143 → y = 463 780; 5 × y × 9 = 345 × 207 → y = 1587):', accepted: intAccepted(51390), display: '51 390' },
+      { label: 'a) Gấp một số có 5 chữ số lên 7 lần ta được số gấp 3 lần 140 784. Tìm số có 5 chữ số đó:', accepted: intAccepted(60336), display: '60 336' },
+      { label: 'b) Cửa hàng mở 8 giờ sáng – 9 giờ tối (nghỉ trưa 1 giờ = 12 giờ/ngày), đóng cửa thứ Hai. Ngày 1 tháng 3 là thứ Năm. Tháng 3 mở mấy giờ?', accepted: intAccepted(324), display: '324 giờ' },
+      { label: 'c) Tính 345 864 : 4 − 315 684 : 9 =', accepted: intAccepted(51390), display: '51 390' },
       { label: 'd) Mua 115 tá bút chì giá 264 000 đồng/tá, đưa 62 tờ 500 000 đồng. Tiền trả lại (đồng) là:', accepted: intAccepted(640000), display: '640 000 đồng' },
-      { label: 'e) Mua 9 tá bút chì, đưa 5 tờ 50 000 đồng, trả lại 34 000 đồng. Giá 1 tá bút chì (đồng) là (và Bài 8: 8 × 12 420 : 9 = 11 040 lít):', accepted: intAccepted(24000), display: '24 000 đồng' },
+      { label: 'e) Mua 9 tá bút chì, đưa 5 tờ 50 000 đồng, trả lại 34 000 đồng. Giá 1 tá bút chì (đồng) là:', accepted: intAccepted(24000), display: '24 000 đồng' },
       { label: 'f) Khối Bốn có 35 em học ngoại khoá: 25 em Toán, 20 em Tiếng Việt. Có mấy em học cả hai môn?', accepted: intAccepted(10), display: '10 em' },
     ],
     hints: [
@@ -604,6 +978,47 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       'e) (250 000 − 34 000) : 9 = 24 000 đồng. f) 25 + 20 − 35 = 10 em.',
     ],
     rubricGuide: 'a) 60 336; b) 324; c) 51 390; d) 640 000; e) 24 000; f) 10.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w14_p2_b2_4bcd',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b48',
+    difficulty: 'van_dung',
+    prompt: '(Bồi dưỡng Toán 4 – Tuần 14 · Tự luận Bài 2 và Bài 4b, 4c, 4d) Tìm số và tính giá trị biểu thức:',
+    points: 2,
+    steps: [
+      { label: 'a) Gấp một số có sáu chữ số lên 6 lần ta được số lớn gấp 12 lần số nhỏ nhất có sáu chữ số khác nhau (102 345). Tìm số có sáu chữ số đó:', accepted: intAccepted(204690), display: '204 690' },
+      { label: 'b) 715 824 : 8 + 572 × 426 =', accepted: intAccepted(333150), display: '333 150' },
+      { label: 'c) 475 480 : 5 × 7 =', accepted: intAccepted(665672), display: '665 672' },
+      { label: 'd) 2 054 478 − (3208 × 211) : 8 =', accepted: intAccepted(1969867), display: '1 969 867' },
+    ],
+    hints: [
+      'a) Số đó bằng 102 345 × 12 : 6 = 102 345 × 2 = 204 690.',
+      'b) 89 478 + 243 672 = 333 150; c) 95 096 × 7 = 665 672.',
+      'd) (3208 : 8) × 211 = 401 × 211 = 84 611 → 2 054 478 − 84 611 = 1 969 867.',
+    ],
+    rubricGuide: 'a) 204 690; b) 333 150; c) 665 672; d) 1 969 867.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w14_p2_b5ab_8',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b48',
+    difficulty: 'van_dung',
+    prompt: '(Bồi dưỡng Toán 4 – Tuần 14 · Tự luận Bài 5 và Bài 8) Tìm y và giải bài toán chia nước mắm:',
+    points: 2,
+    steps: [
+      { label: 'a) Tìm y: 5 234 508 − 9 × y = 7416 × 143:', accepted: intAccepted(463780), display: '463 780' },
+      { label: 'b) Tìm y: 5 × y × 9 = 345 × 207:', accepted: intAccepted(1587), display: '1587' },
+      { label: 'c) Xí nghiệp có 8 tổ, mỗi tổ sản xuất 12 420 lít nước mắm rồi chia đều vào 9 chum. Mỗi chum đựng bao nhiêu lít?', accepted: intAccepted(11040), display: '11 040 lít' },
+    ],
+    hints: [
+      'a) 7416 × 143 = 1 060 488 → 9 × y = 5 234 508 − 1 060 488 = 4 174 020 → y = 463 780.',
+      'b) y = (345 : 5) × (207 : 9) = 69 × 23 = 1587.',
+      'c) 8 × (12 420 : 9) = 8 × 1380 = 11 040 lít.',
+    ],
+    rubricGuide: 'a) 463 780; b) 1587; c) 11 040 lít.',
   }),
 
   // ===========================================================================
@@ -618,11 +1033,11 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       '(Bồi dưỡng Toán 4 – Tuần 15) Chia cho số có hai chữ số, chia có dư và tính giá trị biểu thức:',
     points: 3,
     steps: [
-      { label: 'a) 43 764 : 12 + 76 236 : 12 + (3275 × 14 + 2725 × 14) = (và 189 750 : 550 − 189 750 : 22 : 25 = 0)', accepted: intAccepted(94000), display: '94 000' },
-      { label: 'b) Tìm y: 57 494 − 34 × y = 105 × 544 (và y × 25 : 32 = 21 × 75 → y = 2016):', accepted: intAccepted(11), display: '11' },
-      { label: 'c) Chia một số cho 34 được thương gấp 132 lần số chia. Tìm số bị chia (và Bài 4a: 267 840 : (24 × 45) = 248):', accepted: intAccepted(152592), display: '152 592 (152 592 : 34 = 4488)' },
+      { label: 'a) 43 764 : 12 + 76 236 : 12 + (3275 × 14 + 2725 × 14) =', accepted: intAccepted(94000), display: '94 000' },
+      { label: 'b) Tìm y: 57 494 − 34 × y = 105 × 544:', accepted: intAccepted(11), display: '11' },
+      { label: 'c) Chia một số cho 34 được thương gấp 132 lần số chia. Tìm số bị chia:', accepted: intAccepted(152592), display: '152 592' },
       { label: 'd) Mỗi hộp 12 bút chì, mỗi thùng 72 hộp. Xếp hết 15 000 bút chì cần ít nhất mấy thùng?', accepted: intAccepted(18), display: '18 thùng' },
-      { label: 'e) Chia một số cho 38 được thương 145. Giá trị lớn nhất của số bị chia là (và Bài 7: 45 × 124 × 45 + 3 = 251 103):', accepted: intAccepted(5547), display: '5547 (145 × 38 + 37)' },
+      { label: 'e) Chia một số cho 38 được thương 145. Giá trị lớn nhất của số bị chia là:', accepted: intAccepted(5547), display: '5547' },
       { label: 'f) Đi xe đạp 1 giờ 24 phút được 21 km. Trung bình 1 giờ đi được bao nhiêu km?', accepted: intAccepted(15), display: '15 km' },
     ],
     hints: [
@@ -631,6 +1046,49 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       'e) Số dư lớn nhất là 37 → 145 × 38 + 37 = 5547. f) 84 phút đi 21 000 m → 1 phút 250 m → 60 phút = 15 km.',
     ],
     rubricGuide: 'a) 94 000; b) 11; c) 152 592; d) 18; e) 5547; f) 15.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w15_p1_b1b_2b_7_10',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b44',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 15 · Bài 1b, 2b, 7 và Bài 10) Tính nhanh, tìm y, phép chia có dư và tìm quy luật nhóm số:',
+    points: 2,
+    steps: [
+      { label: 'a) 189 750 : 550 − 189 750 : 22 : 25 =', accepted: intAccepted(0), display: '0' },
+      { label: 'b) Tìm y: y × 25 : 32 = 21 × 75:', accepted: intAccepted(2016), display: '2016' },
+      { label: 'c) Chia một số tự nhiên cho 45 được thương gấp 124 lần số chia và dư 3. Tìm số bị chia:', accepted: intAccepted(251103), display: '251 103' },
+      { label: 'd) Theo quy luật 12 (14) 16 ; 21 (24) 27 ; 34 (40) 46, điền số thay dấu ? trong 105 (?) 141:', accepted: intAccepted(123), display: '123' },
+    ],
+    hints: [
+      'a) Vì 22 × 25 = 550 nên 189 750 : 22 : 25 = 189 750 : 550 → hiệu bằng 0.',
+      'b) y = 21 × (75 : 25) × 32 = 21 × 3 × 32 = 2016. c) Thương = 45 × 124 = 5580 → 5580 × 45 + 3 = 251 103.',
+      'd) Số ở giữa là trung bình cộng hai số bên ngoài: (105 + 141) : 2 = 123.',
+    ],
+    rubricGuide: 'a) 0; b) 2016; c) 251 103; d) 123.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w15_p1_b4abcd',
+    topicId: 'toan_sgk_cd1',
+    lessonId: 'toan_sgk_b4',
+    difficulty: 'van_dung',
+    prompt: '(Bồi dưỡng Toán 4 – Tuần 15 · Bài 4) Tính giá trị của các biểu thức chứa hai chữ:',
+    points: 2,
+    steps: [
+      { label: 'a) 267 840 : (a × b) với a = 24, b = 45:', accepted: intAccepted(248), display: '248' },
+      { label: 'b) 161 832 : (a : b) với a = 2112, b = 32:', accepted: intAccepted(2452), display: '2452' },
+      { label: 'c) (a × 495) : b với a = 1246, b = 45:', accepted: intAccepted(13706), display: '13 706' },
+      { label: 'd) a × 564 − 26 414 : b với a = 341, b = 47:', accepted: intAccepted(191762), display: '191 762' },
+    ],
+    hints: [
+      'a) 24 × 45 = 1080 → 267 840 : 1080 = 248; b) 2112 : 32 = 66 → 161 832 : 66 = 2452.',
+      'c) 1246 × (495 : 45) = 1246 × 11 = 13 706.',
+      'd) 341 × 564 − 562 = 192 324 − 562 = 191 762.',
+    ],
+    rubricGuide: 'a) 248; b) 2452; c) 13 706; d) 191 762.',
   }),
 
   tdhMc({
@@ -660,12 +1118,12 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     prompt: '(Bồi dưỡng Toán 4 – Tuần 15) Giải các bài toán tự luận Tuần 15 (chia cho số có hai chữ số):',
     points: 3,
     steps: [
-      { label: 'a) 37 572 : 12 + 82 428 : 12 + (2448 × 18 + 2552 × 18) = (và 696 960 : 15 : 32 − 696 960 : 480 = 0)', accepted: intAccepted(100000), display: '100 000' },
-      { label: 'b) Tìm y: 12 × y × 11 = 458 × 132 (và 213 405 − y × 15 = 327 × 45 → y = 13 246):', accepted: intAccepted(458), display: '458' },
-      { label: 'c) Chia cho số có hai chữ số: số bị chia gấp 74 lần thương và gấp 246 lần số chia. Số bị chia là (và Bài 3: 125 × 42 = 5250):', accepted: intAccepted(18204), display: '18 204 (18 204 : 74 = 246)' },
+      { label: 'a) 37 572 : 12 + 82 428 : 12 + (2448 × 18 + 2552 × 18) =', accepted: intAccepted(100000), display: '100 000' },
+      { label: 'b) Tìm y: 12 × y × 11 = 458 × 132:', accepted: intAccepted(458), display: '458' },
+      { label: 'c) Chia cho số có hai chữ số: số bị chia gấp 74 lần thương và gấp 246 lần số chia. Số bị chia là:', accepted: intAccepted(18204), display: '18 204' },
       { label: 'd) Khu đất HCN có cùng diện tích với HV cạnh 108 m, rộng 54 m. Trồng bạch đàn xung quanh cách đều 2 m cần mấy cây?', accepted: intAccepted(270), display: '270 cây' },
       { label: 'e) Mỗi thùng 84 hộp phấn, mỗi chuyến chở 48 thùng. Chở hết 122 640 hộp cần ít nhất mấy chuyến?', accepted: intAccepted(31), display: '31 chuyến' },
-      { label: 'f) Sân HCN rộng 42 m, dài gấp 3 lần rộng, mỗi m² lát 4 viên gạch, mỗi chuyến chở 200 viên. Cần ít nhất mấy chuyến? (và Bài 7: 44 can 18 lít đầy + 1 can chưa đầy → ít nhất 793 lít, nhiều nhất 809 lít)', accepted: intAccepted(106), display: '106 chuyến' },
+      { label: 'f) Sân HCN rộng 42 m, dài gấp 3 lần rộng, mỗi m² lát 4 viên gạch, mỗi chuyến chở 200 viên. Cần ít nhất mấy chuyến?', accepted: intAccepted(106), display: '106 chuyến' },
     ],
     hints: [
       'a) 120 000 : 12 + 5000 × 18 = 100 000. b) 12 × 11 = 132 nên y = 458.',
@@ -673,6 +1131,29 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       'e) Mỗi chuyến 84 × 48 = 4032 hộp → 122 640 : 4032 = 30 dư 1680 → 31 chuyến. f) 42 × 126 × 4 : 200 = 21 168 : 200 = 105 dư 168 → 106 chuyến.',
     ],
     rubricGuide: 'a) 100 000; b) 458; c) 18 204; d) 270; e) 31; f) 106.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w15_p2_b1b_2b_3_7',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b44',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 15 · Tự luận Bài 1b, 2b, 3 và Bài 7) Tính nhanh, tìm y, phép nhân và bài toán can nước mắm:',
+    points: 2.5,
+    steps: [
+      { label: 'a) 696 960 : 15 : 32 − 696 960 : 480 =', accepted: intAccepted(0), display: '0' },
+      { label: 'b) Tìm y: 213 405 − y × 15 = 327 × 45:', accepted: intAccepted(13246), display: '13 246' },
+      { label: 'c) Khi nhân một số với 42 ta được tích lớn gấp 125 lần thừa số thứ hai. Tìm tích của phép nhân đó:', accepted: intAccepted(5250), display: '5250' },
+      { label: 'd) Đổ nước mắm vào 45 can loại 18 lít (44 can đầy, 1 can chưa đầy, số lít là số tự nhiên). Cửa hàng có ít nhất bao nhiêu lít?', accepted: intAccepted(793), display: '793 lít' },
+      { label: 'e) Trong bài toán ở câu d), cửa hàng có nhiều nhất bao nhiêu lít nước mắm?', accepted: intAccepted(809), display: '809 lít' },
+    ],
+    hints: [
+      'a) 15 × 32 = 480 nên hai thương bằng nhau → hiệu bằng 0. b) 15 × y = 213 405 − 14 715 = 198 690 → y = 13 246.',
+      'c) Thừa số thứ nhất = 125 → tích = 125 × 42 = 5250.',
+      'd–e) 44 can đầy có 44 × 18 = 792 lít; can thứ 45 chứa ít nhất 1 lít (793 lít) và nhiều nhất 17 lít (809 lít).',
+    ],
+    rubricGuide: 'a) 0; b) 13 246; c) 5250; d) 793 lít; e) 809 lít.',
   }),
 
   // ===========================================================================
@@ -710,12 +1191,12 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       '(Bồi dưỡng Toán 4 – Tuần 16) Giải các bài toán về thương gần đúng, chia cho số có ba chữ số và quy luật số:',
     points: 3,
     steps: [
-      { label: 'a) Hiệu của số liền sau số nhỏ nhất có 6 chữ số khác nhau có hàng trăm nghìn là 5 và số liền trước số có 6 chữ số giống nhau hàng chục là 3 (và 100 001 − 98 764 = 1237):', accepted: intAccepted(167903), display: '167 903 (501 235 − 333 332)' },
+      { label: 'a) Hiệu của số liền sau số nhỏ nhất có 6 chữ số khác nhau có hàng trăm nghìn là 5 và số liền trước số có 6 chữ số giống nhau hàng chục là 3:', accepted: intAccepted(167903), display: '167 903' },
       { label: 'b) Chia một số cho 312 được thương gần đúng bằng 11. Giá trị nhỏ nhất và lớn nhất của số bị chia là (cách nhau bởi dấu phẩy):', placeholder: 'Ví dụ: 3432, 3743', accepted: ['3432, 3743', '3432,3743', '3432; 3743'], display: '3432 và 3743' },
       { label: 'c) Thương của 777 777 với 259 là:', accepted: intAccepted(3003), display: '3003' },
-      { label: 'd) Chia x cho 987 nhưng nhầm : thành × nên được 2 922 507. Thương đúng của phép chia là:', accepted: intAccepted(3), display: '3 (2961 : 987 = 3)' },
-      { label: 'e) Chia x cho 207 nhưng bỏ quên chữ số 0 của 207 nên được thương 828. Thương đúng của phép chia là:', accepted: intAccepted(108), display: '108 (22 356 : 207 = 108)' },
-      { label: 'f) Quy luật: 1 (2) 2 ; 2 (3) 6 ; 4 (2) 8. Điền số thay dấu ? trong 15 (?) 60 (và Bài 7: 4 m² 5 dm² 5 cm² = 40 505 cm²; 25 dm² 25 cm² < 250 025 cm²; 5 tấn 6 yến > 560 kg; 21 tấn 7 tạ 5 kg = 21 705 kg):', accepted: intAccepted(4), display: '4 (60 : 15 = 4)' },
+      { label: 'd) Chia x cho 987 nhưng nhầm : thành × nên được 2 922 507. Thương đúng của phép chia là:', accepted: intAccepted(3), display: '3' },
+      { label: 'e) Chia x cho 207 nhưng bỏ quên chữ số 0 của 207 nên được thương 828. Thương đúng của phép chia là:', accepted: intAccepted(108), display: '108' },
+      { label: 'f) Quy luật: 1 (2) 2 ; 2 (3) 6 ; 4 (2) 8. Điền số thay dấu ? trong 15 (?) 60:', accepted: intAccepted(4), display: '4' },
     ],
     hints: [
       'b) Nhỏ nhất = 312 × 11 = 3432 (dư 0); lớn nhất = 312 × 11 + 311 = 3743.',
@@ -726,12 +1207,35 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
   }),
 
   tdhFill({
+    id: 'toan_tdh_w16_p1_b2b_7',
+    topicId: 'toan_sgk_cd4',
+    lessonId: 'toan_sgk_b21',
+    difficulty: 'co_ban',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 16 · Bài 2b và Bài 7) Tính hiệu hai số tự nhiên và so sánh các số đo diện tích, khối lượng:',
+    points: 2.5,
+    steps: [
+      { label: 'a) Hiệu của số liền sau số nhỏ nhất có sáu chữ số và số liền trước số lớn nhất có năm chữ số khác nhau là:', accepted: intAccepted(1237), display: '1237' },
+      { label: 'b) Điền dấu (>, <, =): 4 m² 5 dm² 5 cm²  □  40 505 cm²', placeholder: '>, < hoặc =', accepted: ['='], display: '=' },
+      { label: 'c) Điền dấu (>, <, =): 25 dm² 25 cm²  □  250 025 cm²', placeholder: '>, < hoặc =', accepted: ['<'], display: '<' },
+      { label: 'd) Điền dấu (>, <, =): 5 tấn 6 yến  □  560 kg', placeholder: '>, < hoặc =', accepted: ['>'], display: '>' },
+      { label: 'e) Điền dấu (>, <, =): 21 tấn 7 tạ 5 kg  □  21 705 kg', placeholder: '>, < hoặc =', accepted: ['='], display: '=' },
+    ],
+    hints: [
+      'a) 100 001 − 98 764 = 1237.',
+      'b) 4 m² 5 dm² 5 cm² = 40 505 cm²; c) 25 dm² 25 cm² = 2525 cm² < 250 025 cm².',
+      'd) 5 tấn 6 yến = 5060 kg > 560 kg; e) 21 tấn 7 tạ 5 kg = 21 705 kg.',
+    ],
+    rubricGuide: 'a) 1237; b) =; c) <; d) >; e) =.',
+  }),
+
+  tdhFill({
     id: 'toan_tdh_w16_p2_b1',
     topicId: 'toan_sgk_cd2',
     lessonId: 'toan_sgk_b8',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 16) Quan sát hình chữ nhật ABCD với điểm M trên AB và điểm N trên BD như hình vẽ rồi kể tên các tam giác:',
+      '(Bồi dưỡng Toán 4 – Tuần 16) Quan sát hình chữ nhật ABCD với điểm M trên AB và điểm N trên BD như hình vẽ rồi kể tên và đếm các tam giác:',
     image: 'tdh_w16_tam_giac_hcn.svg',
     imageCaption: 'Hình chữ nhật ABCD với đoạn DM, BD và NC (Tuần 16)',
     points: 1.5,
@@ -743,14 +1247,14 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
         display: 'BNC',
       },
       {
-        label: 'b) Trong hình có mấy tam giác có 1 góc tù (DMB và DNC)?',
+        label: 'b) Trong hình có mấy tam giác có 1 góc tù?',
         accepted: intAccepted(2),
-        display: '2 tam giác (DMB, DNC)',
+        display: '2 tam giác',
       },
       {
-        label: 'c) Trong hình có mấy tam giác có 1 góc vuông (ADM, ADB và CBD)?',
+        label: 'c) Trong hình có mấy tam giác có 1 góc vuông?',
         accepted: intAccepted(3),
-        display: '3 tam giác (ADM, ADB, CBD)',
+        display: '3 tam giác',
       },
     ],
     hints: [
@@ -770,11 +1274,11 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       '(Bồi dưỡng Toán 4 – Tuần 16) Giải các bài toán tìm kết quả đúng khi mắc sơ suất nhân/chia số có ba chữ số và bài toán tổ hợp:',
     points: 3,
     steps: [
-      { label: 'a) Nhân x với 235 nhưng đặt các tích riêng thẳng cột nên được 12 340. Tích đúng là:', accepted: intAccepted(289990), display: '289 990 (1234 × 235)' },
-      { label: 'b) Nhân x với 306 nhưng bỏ quên chữ số 0 của 306 nên tích giảm đi 33 210. Tích đúng là:', accepted: intAccepted(37638), display: '37 638 (123 × 306)' },
-      { label: 'c) Nhân x với 207 nhưng bỏ quên chữ số 0 của 207 nên được 9315. Tích đúng là:', accepted: intAccepted(71415), display: '71 415 (345 × 207)' },
-      { label: 'd) Chia x cho 305 nhưng bỏ quên chữ số 0 nên được thương 1220 (và Bài 6: nhầm thêm : thành × được 1 494 500 → thương đúng cũng là 140). Thương đúng là:', accepted: intAccepted(140), display: '140 (42 700 : 305)' },
-      { label: 'e) Chia x cho 312 nhưng đổi chỗ chữ số hàng chục và đơn vị của số chia nên được thương 936. Thương đúng là:', accepted: intAccepted(963), display: '963 (300 456 : 312)' },
+      { label: 'a) Nhân x với 235 nhưng đặt các tích riêng thẳng cột nên được 12 340. Tích đúng là:', accepted: intAccepted(289990), display: '289 990' },
+      { label: 'b) Nhân x với 306 nhưng bỏ quên chữ số 0 của 306 nên tích giảm đi 33 210. Tích đúng là:', accepted: intAccepted(37638), display: '37 638' },
+      { label: 'c) Nhân x với 207 nhưng bỏ quên chữ số 0 của 207 nên được 9315. Tích đúng là:', accepted: intAccepted(71415), display: '71 415' },
+      { label: 'd) Chia x cho 305 nhưng bỏ quên chữ số 0 nên được thương 1220. Thương đúng là:', accepted: intAccepted(140), display: '140' },
+      { label: 'e) Chia x cho 312 nhưng đổi chỗ chữ số hàng chục và đơn vị của số chia nên được thương 936. Thương đúng là:', accepted: intAccepted(963), display: '963' },
       { label: 'f) Tổ Một lớp 4A có 8 học sinh. Cô giáo có bao nhiêu cách cử 2 em làm trực nhật?', accepted: intAccepted(28), display: '28 cách' },
     ],
     hints: [
@@ -783,6 +1287,26 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       'd) x = 1220 × 35 = 42 700 → 42 700 : 305 = 140. e) x = 936 × 321 = 300 456 → : 312 = 963. f) (8 × 7) : 2 = 28 cách.',
     ],
     rubricGuide: 'a) 289 990; b) 37 638; c) 71 415; d) 140; e) 963; f) 28.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w16_p2_b6',
+    topicId: 'toan_hk2_cd13',
+    lessonId: 'toan_hk2_b68',
+    difficulty: 'nang_cao',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 16 · Tự luận Bài 6) Khi chia một số tự nhiên cho 305, do sơ suất, một học sinh đã bỏ quên chữ số 0 của số chia đồng thời chép nhầm dấu chia (:) thành dấu nhân (×) nên nhận được kết quả bằng 1 494 500.',
+    points: 1.5,
+    steps: [
+      { label: 'a) Tìm số bị chia x của phép chia đó:', accepted: intAccepted(42700), display: '42 700' },
+      { label: 'b) Tìm kết quả (thương) đúng của phép chia đó:', accepted: intAccepted(140), display: '140' },
+    ],
+    hints: [
+      'Học sinh đã lấy x × 35 = 1 494 500.',
+      'Số bị chia x = 1 494 500 : 35 = 42 700.',
+      'Thương đúng = 42 700 : 305 = 140.',
+    ],
+    rubricGuide: 'a) 42 700; b) 140.',
   }),
 
   // ===========================================================================
@@ -824,15 +1348,16 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       { label: 'b) Số lẻ nhỏ nhất có năm chữ số chia cho 5 dư 3 là:', accepted: intAccepted(10003), display: '10 003' },
       { label: 'c) Số chẵn nhỏ nhất có năm chữ số lớn hơn 70 000 chia cho 5 dư 1 là:', accepted: intAccepted(70006), display: '70 006' },
       { label: 'd) Số lẻ lớn nhất có năm chữ số nhỏ hơn 40 000 chia cho 5 dư 2 là:', accepted: intAccepted(39997), display: '39 997' },
-      { label: 'e) Trong phép trừ, số trừ kém số bị trừ 29 816 và bằng 1/4 hiệu số. Tìm số bị trừ (và Bài 7: (165 + 159) : 12 = 27 người):', accepted: intAccepted(37270), display: '37 270 (37 270 − 7454 = 29 816)' },
-      { label: 'f) Chia một số có 6 chữ số cho 216 được thương 2355 và còn dư. Giá trị lớn nhất của số bị chia là:', accepted: intAccepted(508895), display: '508 895 (2355 × 216 + 215)' },
+      { label: 'e) Trong phép trừ, số trừ kém số bị trừ 29 816 và bằng 1/4 hiệu số. Tìm số bị trừ:', accepted: intAccepted(37270), display: '37 270' },
+      { label: 'f) Đội thứ nhất có 165 người, đội thứ hai có 159 người, chia đều thành 12 tổ. Mỗi tổ có bao nhiêu người?', accepted: intAccepted(27), display: '27 người' },
+      { label: 'g) Chia một số có 6 chữ số cho 216 được thương 2355 và còn dư. Giá trị lớn nhất của số bị chia là:', accepted: intAccepted(508895), display: '508 895' },
     ],
     hints: [
       'a) Chia 5 dư 4 tận cùng là 4 hoặc 9; vì chẵn nên tận cùng là 4 → 99 994. b) Lẻ chia 5 dư 3 tận cùng 3 → 10 003.',
       'c) Chẵn chia 5 dư 1 tận cùng 6 → 70 006. d) Lẻ chia 5 dư 2 tận cùng 7 → 39 997.',
-      'e) Hiệu = 29 816, số trừ = 29 816 : 4 = 7454 → số bị trừ = 37 270. f) 2355 × 216 + 215 = 508 895.',
+      'e) Hiệu = 29 816, số trừ = 7454 → số bị trừ = 37 270. f) (165 + 159) : 12 = 27 người. g) 2355 × 216 + 215 = 508 895.',
     ],
-    rubricGuide: 'a) 99 994; b) 10 003; c) 70 006; d) 39 997; e) 37 270; f) 508 895.',
+    rubricGuide: 'a) 99 994; b) 10 003; c) 70 006; d) 39 997; e) 37 270; f) 27; g) 508 895.',
   }),
 
   tdhMatch({
@@ -887,19 +1412,91 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       '(Bồi dưỡng Toán 4 – Tuần 17) Giải tổng hợp các bài toán tự luận Tuần 17 (lập số chia hết cho 2, 5; bài toán thùng đinh; tính nhanh; tư duy):',
     points: 3,
     steps: [
-      { label: 'a) Từ {0, 1, 2, 4, 5}, có bao nhiêu số chẵn có 4 chữ số khác nhau chia hết cho 5? (và Bài 1a: 60 số; 1c: 18 số; 1d: 24 số; Bài 2: 544)', accepted: intAccepted(24), display: '24 số' },
+      { label: 'a) Từ năm chữ số 0, 1, 2, 4 và 5, có bao nhiêu số chẵn có 4 chữ số khác nhau chia hết cho 5?', accepted: intAccepted(24), display: '24 số' },
       { label: 'b) Khu đất HCN chu vi 558 m, rộng kém dài 69 m. Diện tích khu đất (m²) là:', accepted: intAccepted(18270), display: '18 270 m²' },
       { label: 'c) Sân HCN diện tích 6732 m², dài là số nhỏ nhất có 3 chữ số khác nhau (102 m). Trồng phi lao cách 2 m, chừa cổng 4 m cần mấy cây?', accepted: intAccepted(167), display: '167 cây' },
-      { label: 'd) Bốn thùng đinh 40 kg, 25 kg, 37 kg, 60 kg gồm đinh 5 phân và 10 phân. Bán hết 1 thùng 5 phân thì đinh 10 phân còn lại gấp 4 lần đinh 5 phân. Lúc đầu có bao nhiêu kg đinh 5 phân (và 100 kg đinh 10 phân)?', accepted: intAccepted(62), display: '62 kg (thùng 37 kg và 25 kg)' },
-      { label: 'e) Tính nhanh: (a × 27 + 116 × b) : c với a = 1368, b = 54, c = 108 (và Bài 6a: 42 500 000; 6b: 16 200 000; 6c: 200 000; 6d: 50 000):', accepted: intAccepted(400), display: '400' },
-      { label: 'f) Rán 9 miếng bánh mì hai mặt (mỗi mặt 2 phút, chảo vừa 6 miếng). Cần ít nhất mấy phút? (Bài 8: cả hai phép tính đều SAI nhờ xét chia hết cho 5 và chữ số tận cùng 0)', accepted: intAccepted(6), display: '6 phút' },
+      { label: 'd) Bốn thùng đinh 40 kg, 25 kg, 37 kg, 60 kg gồm đinh 5 phân và 10 phân. Bán hết 1 thùng 5 phân thì đinh 10 phân còn lại gấp 4 lần đinh 5 phân. Lúc đầu có bao nhiêu kg đinh 5 phân?', accepted: intAccepted(62), display: '62 kg' },
+      { label: 'e) Trong bài toán ở câu d), lúc đầu cửa hàng có bao nhiêu kg đinh 10 phân?', accepted: intAccepted(100), display: '100 kg' },
+      { label: 'f) Tính nhanh: (a × 27 + 116 × b) : c với a = 1368, b = 54, c = 108:', accepted: intAccepted(400), display: '400' },
+      { label: 'g) Rán 9 miếng bánh mì hai mặt (mỗi mặt 2 phút, chảo vừa 6 miếng). Cần ít nhất mấy phút?', accepted: intAccepted(6), display: '6 phút' },
     ],
     hints: [
       'a) Chia hết cho cả 2 và 5 nên tận cùng là 0 → 3 vị trí đầu chọn từ {1, 2, 4, 5}: 4 × 3 × 2 = 24 số.',
       'b) Nửa chu vi 279 m → dài 174 m, rộng 105 m → 174 × 105 = 18 270 m². c) Rộng 66 m → chu vi 336 m → (336 − 4) : 2 + 1 = 167 cây.',
-      'd) Tổng 162 kg chia 5 dư 2; còn lại chia hết cho 5 → thùng đã bán chia 5 dư 2 là 37 kg → đinh 5 phân còn lại (162 − 37) : 5 = 25 kg → lúc đầu 37 + 25 = 62 kg. e) 1368 = 54 × 25 + ... cách nhanh: 1368 × 27 = 342 × 108; 116 × 54 = 58 × 108 → (342 + 58) = 400.',
+      'd–e) Tổng 162 kg chia 5 dư 2; thùng đã bán là 37 kg → đinh 5 phân lúc đầu 37 + 25 = 62 kg, đinh 10 phân lúc đầu 40 + 60 = 100 kg. f) (342 × 108 + 58 × 108) : 108 = 400.',
     ],
-    rubricGuide: 'a) 24; b) 18 270; c) 167; d) 62; e) 400; f) 6.',
+    rubricGuide: 'a) 24; b) 18 270; c) 167; d) 62; e) 100; f) 400; g) 6.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w17_p2_b1acd_2',
+    topicId: 'toan_hk2_cd13',
+    lessonId: 'toan_hk2_b67',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 17 · Tự luận Bài 1a, 1c, 1d và Bài 2) Đếm số lập từ các chữ số {0, 1, 2, 4, 5} và tìm số theo dấu hiệu chia hết:',
+    points: 2,
+    steps: [
+      { label: 'a) Từ {0, 1, 2, 4, 5}, viết được bao nhiêu số chẵn có bốn chữ số có hàng chục bằng 4?', accepted: intAccepted(60), display: '60 số' },
+      { label: 'b) Từ {0, 1, 2, 4, 5}, viết được bao nhiêu số lẻ có bốn chữ số khác nhau chia hết cho 5?', accepted: intAccepted(18), display: '18 số' },
+      { label: 'c) Từ {0, 1, 2, 4, 5}, viết được bao nhiêu số có bốn chữ số khác nhau chia hết cho 5 và nhỏ hơn 4000?', accepted: intAccepted(24), display: '24 số' },
+      { label: 'd) Thay a bởi chữ số thích hợp để n = 54a là số chẵn, chia cho 5 dư 4. Viết số n:', accepted: intAccepted(544), display: '544' },
+    ],
+    hints: [
+      'a) Hàng nghìn 4 cách (1,2,4,5), hàng trăm 5 cách, hàng chục 1 cách (4), hàng đơn vị chẵn 3 cách (0,2,4) → 4 × 5 × 1 × 3 = 60 số.',
+      'b) Tận cùng 5; hàng nghìn 3 cách (1,2,4), hàng trăm 3 cách, hàng chục 2 cách → 3 × 3 × 2 = 18 số.',
+      'c) Hàng nghìn ∈ {1, 2} (2 cách), tận cùng ∈ {0, 5} (2 cách), hai hàng giữa 3 × 2 = 6 cách → 2 × 2 × 6 = 24 số. d) Tận cùng 4 → 544.',
+    ],
+    rubricGuide: 'a) 60; b) 18; c) 24; d) 544.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w17_p2_b6abcd',
+    topicId: 'toan_hk2_cd8',
+    lessonId: 'toan_hk2_b40',
+    difficulty: 'van_dung',
+    prompt: '(Bồi dưỡng Toán 4 – Tuần 17 · Tự luận Bài 6) Tính giá trị các biểu thức bằng cách hợp lí nhất:',
+    points: 2,
+    steps: [
+      { label: 'a) 25 × 425 × 125 × 8 × 4 =', accepted: intAccepted(42500000), display: '42 500 000' },
+      { label: 'b) 27 × 4 × 240 × 125 × 5 =', accepted: intAccepted(16200000), display: '16 200 000' },
+      { label: 'c) 21 087 + 36 725 + 78 913 + 63 275 =', accepted: intAccepted(200000), display: '200 000' },
+      { label: 'd) 274 × 24 + 76 × 312 + 24 × 226 + 188 × 76 =', accepted: intAccepted(50000), display: '50 000' },
+    ],
+    hints: [
+      'a) (25 × 4) × (125 × 8) × 425 = 100 × 1000 × 425 = 42 500 000.',
+      'b) 240 = 3 × 80 → (27 × 3) × (4 × 5) × (80 × 125) = 81 × 20 × 10 000 = 16 200 000.',
+      'c) 100 000 + 100 000 = 200 000; d) 24 × 500 + 76 × 500 = 100 × 500 = 50 000.',
+    ],
+    rubricGuide: 'a) 42 500 000; b) 16 200 000; c) 200 000; d) 50 000.',
+  }),
+
+  tdhTf({
+    id: 'toan_tdh_w17_p2_b8',
+    topicId: 'toan_hk2_cd13',
+    lessonId: 'toan_hk2_b67',
+    difficulty: 'van_dung',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 17 · Tự luận Bài 8) Không làm phép tính, hãy cho biết mỗi phép tính sau Đúng (Đ) hay Sai (S):',
+    points: 1,
+    items: [
+      {
+        text: 'a) 312 425 + 459 560 + 5 × 678 = 775 573',
+        isTrue: false,
+        explanation: 'Sai: cả ba số hạng ở vế trái đều chia hết cho 5 nên tổng chia hết cho 5, còn 775 573 có tận cùng là 3 không chia hết cho 5.',
+      },
+      {
+        text: 'b) abcd − bcad = 428 (với a, b, c, d là các chữ số)',
+        isTrue: false,
+        explanation: 'Sai: abcd và bcad có cùng tổng các chữ số nên hiệu của chúng luôn chia hết cho 9, còn 428 (4 + 2 + 8 = 14) không chia hết cho 9.',
+      },
+    ],
+    hints: [
+      'a) Kiểm tra tính chia hết cho 5 của từng số hạng ở vế trái và kết quả ở vế phải.',
+      'b) Hai số tạo từ cùng một bộ chữ số luôn có hiệu chia hết cho 9.',
+      'Cả hai phép tính đều Sai (S).',
+    ],
+    rubricGuide: 'a) S; b) S.',
   }),
 
   // ===========================================================================
@@ -962,18 +1559,64 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
       '(Bồi dưỡng Toán 4 – Tuần 18) Giải tổng hợp các bài toán tự luận về dấu hiệu chia hết cho 2, 3, 5, 9 và hình học:',
     points: 3,
     steps: [
-      { label: 'a) Tìm số lớn nhất có 4 chữ số khác nhau dạng 2a5b chia hết cho 3 và 5 (và Bài 2: số chẵn lớn nhất a461b có 5 chữ số khác nhau chia hết cho 9 là 74 610):', accepted: intAccepted(2850), display: '2850' },
+      { label: 'a) Tìm số có 4 chữ số khác nhau dạng 2a5b chia hết cho 3 và 5:', accepted: intAccepted(2850), display: '2850' },
       { label: 'b) Tìm số lớn nhất có 5 chữ số khác nhau dạng a54bc chia hết cho 5 và 9:', accepted: intAccepted(85410), display: '85 410' },
       { label: 'c) Tìm số nhỏ nhất có 5 chữ số khác nhau dạng a3b7c chia 5 dư 3 và chia 9 dư 5:', accepted: intAccepted(13478), display: '13 478' },
-      { label: 'd) Có bao nhiêu số chẵn có hai chữ số chia hết cho 3? (Bài 6: có 50 số lẻ 3 chữ số chia hết cho 9; Bài 7: có 90 số chẵn 3 chữ số chia 5 dư 3)', accepted: intAccepted(15), display: '15 số (12, 18, ..., 96)' },
-      { label: 'e) Năm thùng trứng 267, 174, 220, 204, 156 quả; bán hết 1 thùng trứng gà thì gà còn lại bằng nửa vịt. Lúc đầu có bao nhiêu trứng gà (và 534 trứng vịt)?', accepted: intAccepted(487), display: '487 quả (thùng 220 và 267)' },
-      { label: 'f) Khu đất HCN diện tích 486 m², dài gấp 6 lần rộng; xây tường cao 2 m chừa cổng 3 m, mỗi m² cần 65 viên gạch. Cần bao nhiêu viên gạch? (Bài 10: 12 que diêm xếp 5 tam giác gồm 1 hình thoi chia 2 + 3 tam giác kề nhau)', accepted: intAccepted(15990), display: '15 990 viên' },
+      { label: 'd) Có bao nhiêu số chẵn có hai chữ số chia hết cho 3?', accepted: intAccepted(15), display: '15 số' },
+      { label: 'e) Năm thùng trứng 267, 174, 220, 204, 156 quả; bán hết 1 thùng trứng gà thì gà còn lại bằng nửa vịt. Lúc đầu có bao nhiêu trứng gà?', accepted: intAccepted(487), display: '487 quả' },
+      { label: 'f) Khu đất HCN diện tích 486 m², dài gấp 6 lần rộng; xây tường cao 2 m chừa cổng 3 m, mỗi m² cần 65 viên gạch. Cần bao nhiêu viên gạch?', accepted: intAccepted(15990), display: '15 990 viên' },
     ],
     hints: [
-      'a) b = 0 để không trùng 5 và lớn nhất → 2 + a + 5 + 0 = 7 + a chia hết cho 3 → a = 8 → 2850.',
-      'b) Để lớn nhất chọn a = 8 (9 không chọn được vì còn lại b, c không trùng? Thử a = 9, c = 0 → 9 + 5 + 4 + b + 0 chia hết cho 9 → b = 0 hoặc 9 đều trùng! Nên a = 8, c = 0, b = 1 → 85 410).',
-      'c) Chia 5 dư 3 nên c ∈ {3, 8}, tránh trùng 3 nên c = 8; a = 1 nhỏ nhất → 1 + 3 + b + 7 + 8 = 19 + b chia 9 dư 5 → b = 4 → 13 478. f) 6 HV × 81 m² → rộng 9 m, dài 54 m → chu vi 126 m → dài tường 123 m → 123 × 2 × 65 = 15 990 viên.',
+      'a) b = 0 để không trùng 5 → 2 + a + 5 + 0 = 7 + a chia hết cho 3 → a = 8 (a = 2, 5 trùng chữ số) → 2850.',
+      'b) Nếu a = 9, c = 0 thì b ∈ {0, 9} bị trùng; chọn a = 8, c = 0, b = 1 → 85 410.',
+      'c) Chia 5 dư 3 và khác 3 nên c = 8; a = 1 nhỏ nhất → 19 + b chia 9 dư 5 → b = 4 → 13 478. f) 6 HV × 81 m² → rộng 9 m, dài 54 m → chu vi 126 m → 123 × 2 × 65 = 15 990 viên.',
     ],
     rubricGuide: 'a) 2850; b) 85 410; c) 13 478; d) 15; e) 487; f) 15 990.',
+  }),
+
+  tdhFill({
+    id: 'toan_tdh_w18_p2_b2_6_7_8b',
+    topicId: 'toan_hk2_cd13',
+    lessonId: 'toan_hk2_b67',
+    difficulty: 'nang_cao',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 18 · Tự luận Bài 2, 6, 7 và Bài 8) Tìm số theo dấu hiệu chia hết cho 3, 5, 9 và tìm số trứng vịt lúc đầu:',
+    points: 2,
+    steps: [
+      { label: 'a) Tìm số chẵn lớn nhất có 5 chữ số khác nhau dạng a461b chia hết cho 9:', accepted: intAccepted(74610), display: '74 610' },
+      { label: 'b) Có bao nhiêu số lẻ có ba chữ số chia hết cho 9?', accepted: intAccepted(50), display: '50 số' },
+      { label: 'c) Có bao nhiêu số chẵn có ba chữ số khi chia cho 5 dư 3?', accepted: intAccepted(90), display: '90 số' },
+      { label: 'd) Trong bài toán 5 thùng trứng (267, 174, 220, 204, 156 quả; bán 1 thùng gà thì gà còn lại bằng nửa vịt), lúc đầu có bao nhiêu quả trứng vịt?', accepted: intAccepted(534), display: '534 quả' },
+    ],
+    hints: [
+      'a) Thử a = 9 → b = 7 (lẻ); a = 8 → b = 8 (trùng); a = 7 → b = 0 → 74 610.',
+      'b) Số lẻ 3 chữ số chia hết cho 9 từ 117 đến 999 cách đều 18: (999 − 117) : 18 + 1 = 50 số.',
+      'c) Chẵn chia 5 dư 3 tận cùng bằng 8 (108 đến 998): (998 − 108) : 10 + 1 = 90 số. d) Tổng 1021 − 487 = 534 quả.',
+    ],
+    rubricGuide: 'a) 74 610; b) 50; c) 90; d) 534 quả.',
+  }),
+
+  tdhMc({
+    id: 'toan_tdh_w18_p2_b10',
+    topicId: 'toan_hk2_cd13',
+    lessonId: 'toan_hk2_b71',
+    difficulty: 'nang_cao',
+    prompt:
+      '(Bồi dưỡng Toán 4 – Tuần 18 · Tự luận Bài 10) Có 12 que diêm bằng nhau, cách xếp nào dưới đây tạo thành đúng 5 hình tam giác?',
+    options: [
+      'Xếp 5 hình tam giác rời nhau hoàn toàn',
+      'Xếp 1 hình tam giác lớn cạnh bằng 2 que diêm (6 que) và chia bên trong bởi 3 đường trung bình (3 que → 9 que tạo 5 tam giác), còn thừa 3 que',
+      'Xếp 1 hình thoi gồm 2 tam giác đều chung cạnh (5 que), ghép thêm 2 tam giác đều chung cạnh nối tiếp (4 que) và thêm 1 tam giác đều rời (3 que) — tổng 12 que tạo đúng 5 hình tam giác',
+      'Xếp 4 hình vuông liền nhau thành một hàng ngang',
+    ],
+    correct: 'c',
+    explanation:
+      'Để dùng hết đúng 12 que diêm tạo 5 hình tam giác: ghép 3 tam giác đều liên tiếp dùng 3 + 2 + 2 = 7 que (3 tam giác), hoặc 4 tam giác liên tiếp dùng 3 + 2 + 2 + 2 = 9 que (4 tam giác) cộng thêm 1 tam giác đều rời (3 que) = đúng 12 que và 5 tam giác (hoặc 1 hình thoi 2 tam giác = 5 que + 2 tam giác ghép chung cạnh = 4 que + 1 tam giác rời = 3 que → 12 que, 5 tam giác).',
+    hints: [
+      'Mỗi tam giác đều rời cần 3 que; mỗi tam giác ghép thêm chung 1 cạnh chỉ cần thêm 2 que.',
+      'Nếu dùng 12 que mà không ghép chung cạnh nào thì chỉ tạo được 12 : 3 = 4 tam giác.',
+      'Ghép chung cạnh 3 lần (tiết kiệm 3 que) sẽ tạo được 5 tam giác bằng đúng 12 que diêm.',
+    ],
+    rubricGuide: 'Chọn C (dùng đúng 12 que diêm xếp thành 5 hình tam giác bằng cách ghép chung cạnh).',
   }),
 ];
