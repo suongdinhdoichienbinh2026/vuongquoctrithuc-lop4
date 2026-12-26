@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 276" width="760" height="276" role="img" aria-label="Sơ đồ cây 18 số có 3 chữ số khác nhau lập từ 0, 2, 3, 5">
+  <rect width="760" height="276" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="380" y="28" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15.5" font-weight="700" fill="#0f172a">Sơ đồ cây: 18 số có 3 chữ số khác nhau lập từ 0; 2; 3; 5</text>
+
+  <!-- Three branch panels: 5xx, 3xx, 2xx -->
+  <g font-family="system-ui, -apple-system, sans-serif" font-size="13">
+    <!-- Panel 1: Hàng trăm = 5 -->
+    <rect x="24" y="44" width="228" height="184" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+    <rect x="24" y="44" width="228" height="30" rx="10" fill="#eff6ff"/>
+    <text x="138" y="64" text-anchor="middle" font-weight="700" fill="#1d4ed8">Hàng trăm là 5 (6 số)</text>
+    <text x="54" y="98" font-weight="600" fill="#334155">5 → 2 → 0 :</text><text x="160" y="98" font-weight="700" fill="#0f172a">520</text>
+    <text x="54" y="122" font-weight="600" fill="#334155">5 → 2 → 3 :</text><text x="160" y="122" font-weight="700" fill="#0f172a">523</text>
+    <text x="54" y="146" font-weight="600" fill="#334155">5 → 3 → 2 :</text><text x="160" y="146" font-weight="700" fill="#0f172a">532</text>
+    <text x="54" y="170" font-weight="600" fill="#334155">5 → 3 → 0 :</text><text x="160" y="170" font-weight="700" fill="#0f172a">530</text>
+    <text x="54" y="194" font-weight="600" fill="#334155">5 → 0 → 2 :</text><text x="160" y="194" font-weight="700" fill="#0f172a">502</text>
+    <text x="54" y="218" font-weight="600" fill="#334155">5 → 0 → 3 :</text><text x="160" y="218" font-weight="700" fill="#0f172a">503</text>
+
+    <!-- Panel 2: Hàng trăm = 3 -->
+    <rect x="266" y="44" width="228" height="184" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.5"/>
+    <rect x="266" y="44" width="228" height="30" rx="10" fill="#ecfdf5"/>
+    <text x="380" y="64" text-anchor="middle" font-weight="700" fill="#047857">Hàng trăm là 3 (6 số)</text>
+    <text x="296" y="98" font-weight="600" fill="#334155">3 → 5 → 2 :</text><text x="402" y="98" font-weight="700" fill="#0f172a">352</text>
+    <text x="296" y="122" font-weight="600" fill="#334155">3 → 5 → 0 :</text><text x="402" y="122" font-weight="700" fill="#0f172a">350</text>
+    <text x="296" y="146" font-weight="600" fill="#334155">3 → 2 → 5 :</text><text x="402" y="146" font-weight="700" fill="#0f172a">325</text>
+    <text x="296" y="170" font-weight="600" fill="#334155">3 → 2 → 0 :</text><text x="402" y="170" font-weight="700" fill="#0f172a">320</text>
+    <text x="296" y="194" font-weight="600" fill="#334155">3 → 0 → 5 :</text><text x="402" y="194" font-weight="700" fill="#0f172a">305</text>
+    <text x="296" y="218" font-weight="600" fill="#334155">3 → 0 → 2 :</text><text x="402" y="218" font-weight="700" fill="#0f172a">302</text>
+
+    <!-- Panel 3: Hàng trăm = 2 -->
+    <rect x="508" y="44" width="228" height="184" rx="10" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5"/>
+    <rect x="508" y="44" width="228" height="30" rx="10" fill="#fffbeb"/>
+    <text x="622" y="64" text-anchor="middle" font-weight="700" fill="#b45309">Hàng trăm là 2 (6 số)</text>
+    <text x="538" y="98" font-weight="600" fill="#334155">2 → 5 → 3 :</text><text x="644" y="98" font-weight="700" fill="#0f172a">253</text>
+    <text x="538" y="122" font-weight="600" fill="#334155">2 → 5 → 0 :</text><text x="644" y="122" font-weight="700" fill="#0f172a">250</text>
+    <text x="538" y="146" font-weight="600" fill="#334155">2 → 3 → 5 :</text><text x="644" y="146" font-weight="700" fill="#0f172a">235</text>
+    <text x="538" y="170" font-weight="600" fill="#334155">2 → 3 → 0 :</text><text x="644" y="170" font-weight="700" fill="#0f172a">230</text>
+    <text x="538" y="194" font-weight="600" fill="#334155">2 → 0 → 5 :</text><text x="644" y="194" font-weight="700" fill="#0f172a">205</text>
+    <text x="538" y="218" font-weight="600" fill="#334155">2 → 0 → 3 :</text><text x="644" y="218" font-weight="700" fill="#0f172a">203</text>
+
+    <!-- Bottom summary -->
+    <rect x="24" y="236" width="712" height="28" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="380" y="255" text-anchor="middle" font-weight="700" fill="#1e293b">Mỗi chữ số 2, 3, 5 xuất hiện: 6 lần ở hàng trăm, 4 lần ở hàng chục, 4 lần ở hàng đơn vị</text>
+  </g>
+</svg>

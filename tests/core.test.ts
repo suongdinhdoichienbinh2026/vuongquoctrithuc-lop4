@@ -2094,6 +2094,7 @@ test('Math bank audit: all Math questions and SVG diagrams follow textbook mathe
     'public/assets/toan_sgk_vbt',
     'public/assets/toan_boi_duong',
     'public/assets/toan_chon_loc',
+    'public/assets/toan_iq',
   ];
   const svgSlashIssues: string[] = [];
   let totalMathSvgs = 0;
@@ -2229,6 +2230,24 @@ test('MathFormat: renders parenthesized algebraic expressions as stacked fractio
     'Expected (a + b)/2 to tokenize as a stacked fraction',
   );
   assert.equal(hasMathFraction('S = (m × n)/2'), true);
+
+  // Algebraic fractions with uppercase X / lowercase y / parenthesized products
+  const tokensX = tokenizeMathText('Tìm X biết X/4 + 1/X = (X + 2)/44 và y/20 = 3/5');
+  assert.ok(tokensX.some((t) => t.type === 'fraction' && t.numerator === 'X' && t.denominator === '4'));
+  assert.ok(tokensX.some((t) => t.type === 'fraction' && t.numerator === '1' && t.denominator === 'X'));
+  assert.ok(tokensX.some((t) => t.type === 'fraction' && t.numerator === 'X + 2' && t.denominator === '44'));
+  assert.ok(tokensX.some((t) => t.type === 'fraction' && t.numerator === 'y' && t.denominator === '20'));
+  const tokensComplex = tokenizeMathText('(399 × 45 + 55 × 399)/(1995 × 1996 − 1991 × 1995)');
+  assert.ok(
+    tokensComplex.some(
+      (t) =>
+        t.type === 'fraction' &&
+        t.numerator === '399 × 45 + 55 × 399' &&
+        t.denominator === '1995 × 1996 − 1991 × 1995',
+    ),
+  );
+  // Non-fractions must NOT be tokenized as fractions
+  assert.equal(hasMathFraction('Chọn Đ/S hoặc T/F và vận tốc km/h'), false);
 });
 
 test('Toán HK2: 100% of existing HK2 lessons (toan_hk2_b38..b73) have full coverage with zero unmapped questions', () => {
@@ -2597,6 +2616,117 @@ test('Chuyên đề Toán chọn lọc – nâng cao (216 bài): 100% coverage B
   expectFill('toan_cl_b215', ['67']);
   expectFill('toan_cl_b216', ['926']);
 });
+
+test('Tuyển tập 4 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% coverage Chuyên đề 1–4, nguồn trích dẫn, 19 SVG và chấm điểm chuẩn', () => {
+  const expectedTopicIds = [
+    'toan_hk2_cd_iq01',
+    'toan_hk2_cd_iq02',
+    'toan_hk2_cd_iq03',
+    'toan_hk2_cd_iq04',
+  ];
+  for (const tid of expectedTopicIds) {
+    const topic = TOPICS.find((t) => t.id === tid);
+    assert.ok(topic, `Missing ToánIQ topic ${tid}`);
+    assert.equal(topic.subjectId, 'toan');
+    assert.equal(topic.topicCategory, 'skill');
+    assert.equal(topic.semester, 'hk2');
+  }
+
+  const iqLessons = LESSONS.filter((l) => expectedTopicIds.includes(l.topicId));
+  assert.equal(iqLessons.length, 18, `Expected 18 ToánIQ lessons across 4 Chuyên đề, found ${iqLessons.length}`);
+  const lessonIds = new Set(iqLessons.map((l) => l.id));
+
+  const iqQuestions = ALL_QUESTIONS.filter((q) => q.id.startsWith('toan_iq_'));
+  assert.ok(iqQuestions.length >= 215, `Expected at least 215 toan_iq_* questions, found ${iqQuestions.length}`);
+
+  const seenIds = new Set<string>();
+  const countByLesson = new Map<string, number>();
+  for (const l of iqLessons) countByLesson.set(l.id, 0);
+  const referencedSvgs = new Set<string>();
+  const expectedCitation = 'Nguồn: Tuyển tập 24 chuyên đề bồi dưỡng Toán lớp 4 – Cô Trang (ToánIQ.com)';
+
+  for (const q of iqQuestions) {
+    assert.ok(!seenIds.has(q.id), `Duplicate ToánIQ question ID: ${q.id}`);
+    seenIds.add(q.id);
+
+    assert.equal(q.subjectId, 'toan', `${q.id} must belong to 'toan'`);
+    assert.ok(expectedTopicIds.includes(q.topicId), `${q.id} references unexpected topicId ${q.topicId}`);
+    assert.ok(lessonIds.has(q.lessonId), `${q.id} references unknown lessonId ${q.lessonId}`);
+    countByLesson.set(q.lessonId, (countByLesson.get(q.lessonId) ?? 0) + 1);
+
+    assert.ok(q.prompt.trim().length > 0, `${q.id} has empty prompt`);
+    assert.ok(q.rubricGuide.trim().length > 0, `${q.id} has empty rubricGuide`);
+    assert.ok(
+      q.hints.step1.trim().length > 0 && q.hints.step2.trim().length > 0 && q.hints.step3.trim().length > 0,
+      `${q.id} must have 3 non-empty hints`,
+    );
+
+    // Mandatory source citation in explanation / rubricGuide / step3
+    assert.ok(q.hints.step3.includes(expectedCitation), `${q.id} hints.step3 missing ToánIQ citation`);
+    assert.ok(q.rubricGuide.includes(expectedCitation), `${q.id} rubricGuide missing ToánIQ citation`);
+    if (q.type === 'multiple_choice') {
+      assert.ok(q.explanation.includes(expectedCitation), `${q.id} explanation missing ToánIQ citation`);
+    }
+
+    if (q.imageUrl) {
+      const diskPath = path.resolve(process.cwd(), 'public', q.imageUrl.replace(/^\/+/, ''));
+      assert.ok(fs.existsSync(diskPath), `${q.id} imageUrl not found on disk: ${q.imageUrl}`);
+      if (q.imageUrl.startsWith('/assets/toan_iq/')) {
+        referencedSvgs.add(path.basename(q.imageUrl));
+      }
+    }
+
+    // Canonical grading check
+    if (q.type === 'multiple_choice') {
+      const texts = new Set(q.options.map((o) => o.text.trim()));
+      assert.equal(texts.size, q.options.length, `${q.id} has duplicate MC options`);
+      const res = gradeQuestion(q, { kind: 'multiple_choice', selectedOptionId: q.correctOptionId });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical MC grading`);
+    } else if (q.type === 'multi_part_choice') {
+      const selections: Record<string, boolean> = {};
+      for (const st of q.statements) selections[st.id] = st.isTrue;
+      const res = gradeQuestion(q, { kind: 'multi_part_choice', selections });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical multi_part_choice grading`);
+    } else if (q.type === 'matching_pairs') {
+      const rightTexts = new Set(q.pairs.map((p) => p.rightText.trim()));
+      assert.equal(rightTexts.size, q.pairs.length, `${q.id} has duplicate matching rightText`);
+      const matches: Record<string, string> = {};
+      for (const p of q.pairs) matches[p.id] = p.id;
+      const res = gradeQuestion(q, { kind: 'matching_pairs', matches });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical matching_pairs grading`);
+    } else if (q.type === 'convenient_calc') {
+      const stepValues: Record<string, string> = {};
+      for (const st of q.steps) stepValues[st.id] = st.displayAnswer;
+      const res = gradeQuestion(q, { kind: 'convenient_calc', stepValues });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical convenient_calc grading`);
+    } else if (q.type === 'word_problem') {
+      const steps: Record<string, { statementIndex: number; expressionText: string; resultText: string }> = {};
+      for (const st of q.steps) {
+        steps[st.id] = {
+          statementIndex: st.correctStatementIndex,
+          expressionText: st.displayExpression,
+          resultText: st.displayResult,
+        };
+      }
+      const res = gradeQuestion(q, { kind: 'word_problem', steps, finalAnswerText: q.displayFinalAnswer });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical word_problem grading`);
+    }
+  }
+
+  for (const lesson of iqLessons) {
+    const count = countByLesson.get(lesson.id) ?? 0;
+    assert.ok(count >= 4, `Expected at least 4 questions in ToánIQ lesson ${lesson.id}, found ${count}`);
+  }
+
+  // Verify all 19 SVGs in public/assets/toan_iq are referenced
+  const iqSvgDir = path.resolve(process.cwd(), 'public/assets/toan_iq');
+  const allIqSvgs = fs.readdirSync(iqSvgDir).filter((f) => f.endsWith('.svg'));
+  assert.equal(allIqSvgs.length, 19, `Expected 19 SVGs in public/assets/toan_iq, found ${allIqSvgs.length}`);
+  for (const svg of allIqSvgs) {
+    assert.ok(referencedSvgs.has(svg), `Unreferenced SVG in public/assets/toan_iq: ${svg}`);
+  }
+});
+
 
 
 

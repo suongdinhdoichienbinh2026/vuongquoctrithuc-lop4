@@ -16,6 +16,10 @@ import {
   TOAN_CHON_LOC_TOPICS,
 } from './questionBank/toanChonLocCurriculum';
 import {
+  TOAN_IQ_LESSONS,
+  TOAN_IQ_TOPICS,
+} from './questionBank/toanIqCurriculum';
+import {
   TIENG_VIET_HK2_INTENSIVE_EXAMS,
   TIENG_VIET_HK2_INTENSIVE_LESSONS,
   TIENG_VIET_HK2_INTENSIVE_TOPICS,
@@ -38,6 +42,10 @@ const HK2_TOPIC_IDS = new Set<string>([
   'toan_hk2_cd12',
   'toan_hk2_cd13',
   'toan_hk2_cd_chon_loc',
+  'toan_hk2_cd_iq01',
+  'toan_hk2_cd_iq02',
+  'toan_hk2_cd_iq03',
+  'toan_hk2_cd_iq04',
   'tv_hk2_tuan19',
   'tv_hk2_tuan20',
   'tv_hk2_tuan21',
@@ -103,6 +111,7 @@ const RAW_TOPICS: TopicMeta[] = [
   ...IMPORTED_TOPICS,
   ...TOAN_HK2_SGK_TOPICS,
   ...TOAN_CHON_LOC_TOPICS,
+  ...TOAN_IQ_TOPICS,
   ...TIENG_VIET_TUAN_TOPICS,
   ...TIENG_VIET_CHUYEN_DE_TOPICS,
   ...GRADE4_HK2_TOPICS,
@@ -126,6 +135,7 @@ export const LESSONS: LessonMeta[] = [
   ...IMPORTED_LESSONS,
   ...TOAN_HK2_SGK_LESSONS,
   ...TOAN_CHON_LOC_LESSONS,
+  ...TOAN_IQ_LESSONS,
   ...GRADE4_HK2_LESSONS,
   ...TIENG_VIET_TUAN_LESSONS,
   ...TIENG_VIET_CHUYEN_DE_LESSONS,

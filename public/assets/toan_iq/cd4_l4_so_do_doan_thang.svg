@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" width="760" height="220" role="img" aria-label="Sơ đồ đoạn thẳng minh họa khi viết thêm chữ số 5 vào bên phải số cần tìm">
+  <rect width="760" height="220" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="380" y="30" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0f172a">Sơ đồ đoạn thẳng: Viết thêm chữ số 5 vào bên phải số cần tìm</text>
+
+  <!-- Row 1: Số cần tìm (1 phần) -->
+  <text x="24" y="84" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#1e293b">Số cần tìm:</text>
+  <line x1="128" y1="79" x2="184" y2="79" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="128" y1="71" x2="128" y2="87" stroke="#2563eb" stroke-width="2.5"/>
+  <line x1="184" y1="71" x2="184" y2="87" stroke="#2563eb" stroke-width="2.5"/>
+  <text x="156" y="66" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#2563eb">1 phần</text>
+
+  <!-- Dashed guide from end of 1st segment -->
+  <line x1="184" y1="88" x2="184" y2="148" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+  <!-- Row 2: Số mới (10 phần + 5 đơn vị) -->
+  <text x="24" y="136" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#1e293b">Số mới:</text>
+  <line x1="128" y1="131" x2="688" y2="131" stroke="#0d9488" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- 10 equal segments of 56px each: 128, 184, 240, 296, 352, 408, 464, 520, 576, 632, 688 -->
+  <g stroke="#0d9488" stroke-width="2">
+    <line x1="128" y1="123" x2="128" y2="139"/>
+    <line x1="184" y1="123" x2="184" y2="139"/>
+    <line x1="240" y1="123" x2="240" y2="139"/>
+    <line x1="296" y1="123" x2="296" y2="139"/>
+    <line x1="352" y1="123" x2="352" y2="139"/>
+    <line x1="408" y1="123" x2="408" y2="139"/>
+    <line x1="464" y1="123" x2="464" y2="139"/>
+    <line x1="520" y1="123" x2="520" y2="139"/>
+    <line x1="576" y1="123" x2="576" y2="139"/>
+    <line x1="632" y1="123" x2="632" y2="139"/>
+    <line x1="688" y1="123" x2="688" y2="139"/>
+  </g>
+  <!-- +5 segment -->
+  <line x1="688" y1="131" x2="730" y2="131" stroke="#d97706" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="730" y1="123" x2="730" y2="139" stroke="#d97706" stroke-width="2.5"/>
+  <text x="709" y="116" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#b45309">+ 5</text>
+
+  <!-- Bracket for 9 parts + 5 = 689 -->
+  <path d="M 186 152 Q 186 164 198 164 L 446 164 Q 458 164 458 174 Q 458 164 470 164 L 718 164 Q 730 164 730 152" fill="none" stroke="#dc2626" stroke-width="2"/>
+  <text x="458" y="196" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#dc2626">Hiệu = 9 phần + 5 đơn vị = 689 ⇒ 9 phần = 689 − 5 = 684</text>
+</svg>

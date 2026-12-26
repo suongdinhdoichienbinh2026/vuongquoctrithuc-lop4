@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 812 432" width="812" height="432">
+  <rect x="0" y="0" width="812" height="432" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="16" y="10" width="780" height="28" rx="8" fill="#0EA5E9"/>
+  <text x="406" y="29" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Bảng 15 – Chọn các giá trị theo thứ tự tăng dần (20 ô)</text>
+  <rect x="16" y="46" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="185" y="50" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="196" y="61.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">1</text>
+  <text x="109.5" y="89.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">385 + 129 × 105</text>
+  <rect x="211" y="46" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="380" y="50" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="391" y="61.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">2</text>
+  <text x="304.5" y="89.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">69620 − 51212 : 236</text>
+  <rect x="406" y="46" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="575" y="50" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="586" y="61.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">3</text>
+  <text x="499.5" y="89.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">10057 − 9849</text>
+  <rect x="601" y="46" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="770" y="50" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="781" y="61.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">4</text>
+  <text x="694.5" y="89.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">27125 : 125</text>
+  <rect x="16" y="120" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="185" y="124" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="196" y="135.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">5</text>
+  <text x="109.5" y="163.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">48 × 351</text>
+  <rect x="211" y="120" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="380" y="124" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="391" y="135.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">6</text>
+  <text x="304.5" y="163.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">6312 : (789 × 4)</text>
+  <rect x="406" y="120" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="575" y="124" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="586" y="135.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">7</text>
+  <text x="499.5" y="163.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">350 × 4 : 5</text>
+  <rect x="601" y="120" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="770" y="124" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="781" y="135.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">8</text>
+  <text x="694.5" y="163.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">5110 : 365</text>
+  <rect x="16" y="194" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="185" y="198" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="196" y="209.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">9</text>
+  <text x="109.5" y="222.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#0F172A">Thương của số lớn</text>
+  <text x="109.5" y="237.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#0F172A">nhất có 4 chữ số khác</text>
+  <text x="109.5" y="252.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#0F172A">nhau và 823</text>
+  <rect x="211" y="194" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="380" y="198" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="391" y="209.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">10</text>
+  <text x="304.5" y="229.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">a : 458 + 1723 khi a</text>
+  <text x="304.5" y="245.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">= 463496</text>
+  <rect x="406" y="194" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="575" y="198" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="586" y="209.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">11</text>
+  <text x="499.5" y="229.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">2016 − 53430 : a khi</text>
+  <text x="499.5" y="245.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">a = 195</text>
+  <rect x="601" y="194" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="770" y="198" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="781" y="209.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">12</text>
+  <text x="694.5" y="229.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">Số dư của phép chia</text>
+  <text x="694.5" y="245.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">47586 cho 5</text>
+  <rect x="16" y="268" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="185" y="272" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="196" y="283.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">13</text>
+  <text x="109.5" y="311.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">4956 + 1053</text>
+  <rect x="211" y="268" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="380" y="272" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="391" y="283.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">14</text>
+  <text x="304.5" y="303.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">Số dư của phép chia</text>
+  <text x="304.5" y="319.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">12016 cho 2</text>
+  <rect x="406" y="268" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="575" y="272" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="586" y="283.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">15</text>
+  <text x="499.5" y="303.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">Thương của 62109 và</text>
+  <text x="499.5" y="319.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">201</text>
+  <rect x="601" y="268" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="770" y="272" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="781" y="283.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">16</text>
+  <text x="694.5" y="311.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">5110 : 365</text>
+  <rect x="16" y="342" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="185" y="346" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="196" y="357.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">17</text>
+  <text x="109.5" y="385.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">32 × 7 × 25</text>
+  <rect x="211" y="342" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="380" y="346" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="391" y="357.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">18</text>
+  <text x="304.5" y="385.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">(8692 − 7954) × 47</text>
+  <rect x="406" y="342" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="575" y="346" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="586" y="357.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">19</text>
+  <text x="499.5" y="377.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">2587 − (4683 : 21 −</text>
+  <text x="499.5" y="393.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">200)</text>
+  <rect x="601" y="342" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="770" y="346" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="781" y="357.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">20</text>
+  <text x="694.5" y="385.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">10476 : 97</text>
+</svg>

@@ -1,0 +1,1036 @@
+import { Question } from '../../types/curriculum';
+import { iqFill, iqIntAccepted } from './toanIqHelpers';
+
+/**
+ * Chuyên đề 2: Tính giá trị biểu thức – Tính nhanh — Phần 4
+ * Gồm 100% Phần II – Bài tập tự luyện, HSG (Bài 1 → Bài 28, đủ tất cả các ý a–j).
+ * Nguồn: Tuyển tập 24 chuyên đề bồi dưỡng Toán lớp 4 – Cô Trang (ToánIQ.com).
+ */
+export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
+  iqFill({
+    id: "toan_iq_cd2_p2_b01",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 1",
+    difficulty: "co_ban",
+    prompt: "(Phần II – Bài 1) Tính nhẩm các phép tính sau bằng cách hợp lí:",
+    expression: "Bài 1: Tính nhẩm các phép tính sau bằng cách hợp lí",
+    steps: [
+      {
+        label: "a) 63000 − 49000 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "14 000",
+        acceptedAnswers: iqIntAccepted(14000),
+      },
+      {
+        label: "b) 81000 − 45000 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "36 000",
+        acceptedAnswers: iqIntAccepted(36000),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 63000 − 49000 = 14 000 (63 nghìn − 49 nghìn = 14 nghìn).\n• b) 81000 − 45000 = 36 000 (81 nghìn − 45 nghìn = 36 nghìn).",
+    },
+    rubricGuide: "• a) 63000 − 49000 = 14 000 (63 nghìn − 49 nghìn = 14 nghìn).\n• b) 81000 − 45000 = 36 000 (81 nghìn − 45 nghìn = 36 nghìn).",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b02",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 2",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 2) Viết số tự nhiên gồm: a × 100 000 + b × 10 000 + c × 100 + d × 10 + e (với a, b, c, d, e là các chữ số, a khác 0).",
+    expression: "a × 100 000 + b × 10 000 + c × 100 + d × 10 + e = ?",
+    steps: [
+      {
+        label: "Viết dạng cấu tạo của số có 6 chữ số đó (dùng chữ cái và chữ số 0):",
+        placeholder: "Ví dụ: ab0cde",
+        displayAnswer: "ab0cde",
+        acceptedAnswers: ["ab0cde", "ab0cde."],
+      },
+    ],
+    hints: {
+      step1: "Xác định hàng của từng chữ số: a ở hàng trăm nghìn, b ở hàng chục nghìn, hàng nghìn khuyết nên bằng 0, c ở hàng trăm, d ở hàng chục, e ở hàng đơn vị.",
+      step2: "Ghép 6 hàng từ trái sang phải: a, b, 0, c, d, e.",
+      step3: "a × 100 000 + b × 10 000 + 0 × 1000 + c × 100 + d × 10 + e = ab0cde.",
+    },
+    rubricGuide: "Số cần viết là số có 6 chữ số ab0cde (hàng nghìn bằng 0).",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b03",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 3",
+    difficulty: "nang_cao",
+    prompt: "(Phần II – Bài 3) Cho số có hai chữ số ab và ba thỏa mãn ba − ab = 9 và biết a + b = 17. Tìm số ab.",
+    expression: "ba − ab = 9 và a + b = 17 ⇒ Tìm số ab",
+    steps: [
+      {
+        label: "Hiệu b − a bằng:",
+        placeholder: "Nhập số",
+        displayAnswer: "1",
+        acceptedAnswers: iqIntAccepted(1),
+      },
+      {
+        label: "Số có hai chữ số ab cần tìm là:",
+        placeholder: "Nhập số ab",
+        displayAnswer: "89",
+        acceptedAnswers: iqIntAccepted(89),
+      },
+    ],
+    hints: {
+      step1: "Phân tích theo cấu tạo số: ba − ab = (10 × b + a) − (10 × a + b) = 9 × (b − a).",
+      step2: "Từ 9 × (b − a) = 9 suy ra b − a = 1. Kết hợp với a + b = 17 để giải bài toán Tổng – Hiệu.",
+      step3: "b = (17 + 1) : 2 = 9; a = 9 − 1 = 8. Vậy số ab là 89 (thử lại: 98 − 89 = 9, 8 + 9 = 17).",
+    },
+    rubricGuide: "ba − ab = 9 × (b − a) = 9 ⇒ b − a = 1. Với a + b = 17 ⇒ b = 9, a = 8 ⇒ ab = 89.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b04",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 4",
+    difficulty: "co_ban",
+    prompt: "(Phần II – Bài 4) Tính giá trị biểu thức:",
+    expression: "Bài 4: Tính giá trị biểu thức",
+    steps: [
+      {
+        label: "a) 234576 + 578957 + 47958 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "861 491",
+        acceptedAnswers: iqIntAccepted(861491),
+      },
+      {
+        label: "b) 41235 + 24756 − 37968 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "28 023",
+        acceptedAnswers: iqIntAccepted(28023),
+      },
+      {
+        label: "c) 324586 − 178395 + 24605 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "170 796",
+        acceptedAnswers: iqIntAccepted(170796),
+      },
+      {
+        label: "d) 254782 − 34569 − 45796 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "174 417",
+        acceptedAnswers: iqIntAccepted(174417),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 234576 + 578957 + 47958 = 861 491.\n• b) 41235 + 24756 − 37968 = 28 023.\n• c) 324586 − 178395 + 24605 = 170 796.\n• d) 254782 − 34569 − 45796 = 174 417.",
+    },
+    rubricGuide: "• a) 234576 + 578957 + 47958 = 861 491.\n• b) 41235 + 24756 − 37968 = 28 023.\n• c) 324586 − 178395 + 24605 = 170 796.\n• d) 254782 − 34569 − 45796 = 174 417.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b05",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 5",
+    difficulty: "co_ban",
+    prompt: "(Phần II – Bài 5) Tính giá trị biểu thức có dấu ngoặc:",
+    expression: "Bài 5: Tính giá trị biểu thức có dấu ngoặc",
+    steps: [
+      {
+        label: "a) 967364 + (20625 + 72438) =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "1 060 427",
+        acceptedAnswers: iqIntAccepted(1060427),
+      },
+      {
+        label: "b) 420785 + (420625 − 72438) =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "768 972",
+        acceptedAnswers: iqIntAccepted(768972),
+      },
+      {
+        label: "c) (47028 + 36720) + 43256 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "127 004",
+        acceptedAnswers: iqIntAccepted(127004),
+      },
+      {
+        label: "d) (35290 + 47658) − 57302 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "25 646",
+        acceptedAnswers: iqIntAccepted(25646),
+      },
+      {
+        label: "e) (72058 − 45359) + 26705 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "53 404",
+        acceptedAnswers: iqIntAccepted(53404),
+      },
+      {
+        label: "f) (60320 − 32578) − 17020 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "10 722",
+        acceptedAnswers: iqIntAccepted(10722),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 967364 + (20625 + 72438) = 1 060 427.\n• b) 420785 + (420625 − 72438) = 768 972.\n• c) (47028 + 36720) + 43256 = 127 004.\n• d) (35290 + 47658) − 57302 = 25 646.\n• e) (72058 − 45359) + 26705 = 53 404.\n• f) (60320 − 32578) − 17020 = 10 722.",
+    },
+    rubricGuide: "• a) 967364 + (20625 + 72438) = 1 060 427.\n• b) 420785 + (420625 − 72438) = 768 972.\n• c) (47028 + 36720) + 43256 = 127 004.\n• d) (35290 + 47658) − 57302 = 25 646.\n• e) (72058 − 45359) + 26705 = 53 404.\n• f) (60320 − 32578) − 17020 = 10 722.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b06",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 6",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 6) Tính giá trị biểu thức:",
+    expression: "Bài 6: Tính giá trị biểu thức",
+    steps: [
+      {
+        label: "a) 25178 + 2357 × 36 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "110 030",
+        acceptedAnswers: iqIntAccepted(110030),
+      },
+      {
+        label: "b) 42567 + 12288 : 24 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "43 079",
+        acceptedAnswers: iqIntAccepted(43079),
+      },
+      {
+        label: "c) 100532 − 374 × 38 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "86 320",
+        acceptedAnswers: iqIntAccepted(86320),
+      },
+      {
+        label: "d) 2345 × 27 + 45679 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "108 994",
+        acceptedAnswers: iqIntAccepted(108994),
+      },
+      {
+        label: "e) 12348 : 36 + 2435 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "2778",
+        acceptedAnswers: iqIntAccepted(2778),
+      },
+      {
+        label: "f) 134415 − 134415 : 45 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "131 428",
+        acceptedAnswers: iqIntAccepted(131428),
+      },
+      {
+        label: "g) 235 × 148 − 148 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "34 632",
+        acceptedAnswers: iqIntAccepted(34632),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 25178 + 2357 × 36 = 110 030.\n• b) 42567 + 12288 : 24 = 43 079.\n• c) 100532 − 374 × 38 = 86 320.\n• d) 2345 × 27 + 45679 = 108 994.\n• e) 12348 : 36 + 2435 = 2778.\n• f) 134415 − 134415 : 45 = 131 428.\n• g) 235 × 148 − 148 = 34 632.",
+    },
+    rubricGuide: "• a) 25178 + 2357 × 36 = 110 030.\n• b) 42567 + 12288 : 24 = 43 079.\n• c) 100532 − 374 × 38 = 86 320.\n• d) 2345 × 27 + 45679 = 108 994.\n• e) 12348 : 36 + 2435 = 2778.\n• f) 134415 − 134415 : 45 = 131 428.\n• g) 235 × 148 − 148 = 34 632.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b07",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 7",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 7) Tính giá trị biểu thức:",
+    expression: "Bài 7: Tính giá trị biểu thức",
+    steps: [
+      {
+        label: "a) 324 × 49 : 98 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "162",
+        acceptedAnswers: iqIntAccepted(162),
+      },
+      {
+        label: "b) 4674 : 82 × 19 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "1083",
+        acceptedAnswers: iqIntAccepted(1083),
+      },
+      {
+        label: "c) 156 + 6794 : 79 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "242",
+        acceptedAnswers: iqIntAccepted(242),
+      },
+      {
+        label: "d) 7055 : 83 + 124 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "209",
+        acceptedAnswers: iqIntAccepted(209),
+      },
+      {
+        label: "e) 784 × 23 : 46 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "392",
+        acceptedAnswers: iqIntAccepted(392),
+      },
+      {
+        label: "f) 1005 − 38892 : 42 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "79",
+        acceptedAnswers: iqIntAccepted(79),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 324 × 49 : 98 = 162.\n• b) 4674 : 82 × 19 = 1083.\n• c) 156 + 6794 : 79 = 242.\n• d) 7055 : 83 + 124 = 209.\n• e) 784 × 23 : 46 = 392.\n• f) 1005 − 38892 : 42 = 79.",
+    },
+    rubricGuide: "• a) 324 × 49 : 98 = 162.\n• b) 4674 : 82 × 19 = 1083.\n• c) 156 + 6794 : 79 = 242.\n• d) 7055 : 83 + 124 = 209.\n• e) 784 × 23 : 46 = 392.\n• f) 1005 − 38892 : 42 = 79.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b08",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 8",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 8) Tính giá trị biểu thức:",
+    expression: "Bài 8: Tính giá trị biểu thức",
+    steps: [
+      {
+        label: "a) 427 × 234 − 325 × 168 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "45 318",
+        acceptedAnswers: iqIntAccepted(45318),
+      },
+      {
+        label: "b) 16616 : 67 × 8815 : 43 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "50 840",
+        acceptedAnswers: iqIntAccepted(50840),
+      },
+      {
+        label: "c) 67032 : 72 + 258 × 37 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "10 477",
+        acceptedAnswers: iqIntAccepted(10477),
+      },
+      {
+        label: "d) 324 × 127 : 36 + 873 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "2016",
+        acceptedAnswers: iqIntAccepted(2016),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 427 × 234 − 325 × 168 = 45 318.\n• b) 16616 : 67 × 8815 : 43 = 50 840.\n• c) 67032 : 72 + 258 × 37 = 10 477.\n• d) 324 × 127 : 36 + 873 = 2016.",
+    },
+    rubricGuide: "• a) 427 × 234 − 325 × 168 = 45 318.\n• b) 16616 : 67 × 8815 : 43 = 50 840.\n• c) 67032 : 72 + 258 × 37 = 10 477.\n• d) 324 × 127 : 36 + 873 = 2016.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b09",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 9",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 9) Tính giá trị biểu thức:",
+    expression: "Bài 9: Tính giá trị biểu thức",
+    steps: [
+      {
+        label: "a) 213933 − 213933 : 87 × 68 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "46 721",
+        acceptedAnswers: iqIntAccepted(46721),
+      },
+      {
+        label: "b) 15275 : 47 × 204 − 204 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "66 096",
+        acceptedAnswers: iqIntAccepted(66096),
+      },
+      {
+        label: "c) 13623 − 13623 : 57 − 57 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "13 327",
+        acceptedAnswers: iqIntAccepted(13327),
+      },
+      {
+        label: "d) 93784 : 76 − 76 × 14 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "170",
+        acceptedAnswers: iqIntAccepted(170),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 213933 − 213933 : 87 × 68 = 46 721.\n• b) 15275 : 47 × 204 − 204 = 66 096.\n• c) 13623 − 13623 : 57 − 57 = 13 327.\n• d) 93784 : 76 − 76 × 14 = 170.",
+    },
+    rubricGuide: "• a) 213933 − 213933 : 87 × 68 = 46 721.\n• b) 15275 : 47 × 204 − 204 = 66 096.\n• c) 13623 − 13623 : 57 − 57 = 13 327.\n• d) 93784 : 76 − 76 × 14 = 170.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b10",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 10",
+    difficulty: "nang_cao",
+    prompt: "(Phần II – Bài 10) Tính giá trị biểu thức:",
+    expression: "Bài 10: Tính giá trị biểu thức",
+    steps: [
+      {
+        label: "a) 48048 − 48048 : 24 − 24 × 57 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "44 678",
+        acceptedAnswers: iqIntAccepted(44678),
+      },
+      {
+        label: "b) 10000 − (93120 : 24 − 24 × 57) =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "7488",
+        acceptedAnswers: iqIntAccepted(7488),
+      },
+      {
+        label: "c) 100798 − 9894 : 34 × 23 − 23 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "94 082",
+        acceptedAnswers: iqIntAccepted(94082),
+      },
+      {
+        label: "d) 425 × 103 − (1274 : 14 − 14) =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "43 698",
+        acceptedAnswers: iqIntAccepted(43698),
+      },
+      {
+        label: "e) (31850 − 730 × 25) : 68 − 68 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "132",
+        acceptedAnswers: iqIntAccepted(132),
+      },
+      {
+        label: "f) 936 × 750 − 750 : 15 − 15 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "701 935",
+        acceptedAnswers: iqIntAccepted(701935),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 48048 − 48048 : 24 − 24 × 57 = 44 678.\n• b) 10000 − (93120 : 24 − 24 × 57) = 7488.\n• c) 100798 − 9894 : 34 × 23 − 23 = 94 082.\n• d) 425 × 103 − (1274 : 14 − 14) = 43 698.\n• e) (31850 − 730 × 25) : 68 − 68 = 132.\n• f) 936 × 750 − 750 : 15 − 15 = 701 935.",
+    },
+    rubricGuide: "• a) 48048 − 48048 : 24 − 24 × 57 = 44 678.\n• b) 10000 − (93120 : 24 − 24 × 57) = 7488.\n• c) 100798 − 9894 : 34 × 23 − 23 = 94 082.\n• d) 425 × 103 − (1274 : 14 − 14) = 43 698.\n• e) (31850 − 730 × 25) : 68 − 68 = 132.\n• f) 936 × 750 − 750 : 15 − 15 = 701 935.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b11",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 11",
+    difficulty: "nang_cao",
+    prompt: "(Phần II – Bài 11) Tính giá trị biểu thức:",
+    expression: "Bài 11: Tính giá trị biểu thức",
+    steps: [
+      {
+        label: "a) 17464 − 17464 : 74 − 74 × 158 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "5536",
+        acceptedAnswers: iqIntAccepted(5536),
+      },
+      {
+        label: "b) 32047 − 17835 : 87 × 98 − 98 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "11 859",
+        acceptedAnswers: iqIntAccepted(11859),
+      },
+      {
+        label: "c) (34044 − 324 × 67) : 48 − 48 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "209",
+        acceptedAnswers: iqIntAccepted(209),
+      },
+      {
+        label: "d) 167960 − (167960 : 68 − 68 × 34) =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "167 802",
+        acceptedAnswers: iqIntAccepted(167802),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 17464 − 17464 : 74 − 74 × 158 = 5536.\n• b) 32047 − 17835 : 87 × 98 − 98 = 11 859.\n• c) (34044 − 324 × 67) : 48 − 48 = 209.\n• d) 167960 − (167960 : 68 − 68 × 34) = 167 802.",
+    },
+    rubricGuide: "• a) 17464 − 17464 : 74 − 74 × 158 = 5536.\n• b) 32047 − 17835 : 87 × 98 − 98 = 11 859.\n• c) (34044 − 324 × 67) : 48 − 48 = 209.\n• d) 167960 − (167960 : 68 − 68 × 34) = 167 802.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b12",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 12",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 12) Cho biểu thức P = m + 527 × n. Tính giá trị của P khi m = 473 và n = 138.",
+    expression: "P = m + 527 × n với m = 473; n = 138",
+    steps: [
+      { label: "Giá trị của P là:", placeholder: "Nhập kết quả", displayAnswer: "73 199", acceptedAnswers: iqIntAccepted(73199) },
+    ],
+    hints: {
+      step1: "Thay m = 473 và n = 138 vào biểu thức P = m + 527 × n.",
+      step2: "Tính phép nhân 527 × 138 = 72 726 trước rồi cộng với 473.",
+      step3: "P = 473 + 527 × 138 = 473 + 72 726 = 73 199.",
+    },
+    rubricGuide: "Khi m = 473, n = 138 thì P = 473 + 527 × 138 = 473 + 72 726 = 73 199.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b13",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 13",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 13) Cho biểu thức P = 4752 : (x − 28). Thực hiện hai yêu cầu sau:",
+    expression: "P = 4752 : (x − 28)",
+    steps: [
+      { label: "a) Tính P khi x = 52:", placeholder: "Nhập giá trị P", displayAnswer: "198", acceptedAnswers: iqIntAccepted(198) },
+      { label: "b) Tìm x để P = 48:", placeholder: "Nhập giá trị x", displayAnswer: "127", acceptedAnswers: iqIntAccepted(127) },
+    ],
+    hints: {
+      step1: "a) Thay x = 52 vào biểu thức: P = 4752 : (52 − 28) = 4752 : 24.",
+      step2: "b) Với P = 48: 4752 : (x − 28) = 48 ⇒ x − 28 = 4752 : 48 = 99 ⇒ x = 99 + 28.",
+      step3: "a) P = 4752 : 24 = 198.\nb) x − 28 = 4752 : 48 = 99 ⇒ x = 99 + 28 = 127.",
+    },
+    rubricGuide: "a) Khi x = 52 thì P = 4752 : (52 − 28) = 198.\nb) P = 48 ⇒ x − 28 = 99 ⇒ x = 127.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b14",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 14",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 14) Cho biểu thức P = 1496 : (213 − x) + 237. Thực hiện hai yêu cầu sau:",
+    expression: "P = 1496 : (213 − x) + 237",
+    steps: [
+      { label: "a) Tính P khi x = 145:", placeholder: "Nhập giá trị P", displayAnswer: "259", acceptedAnswers: iqIntAccepted(259) },
+      { label: "b) Tìm x để P = 373:", placeholder: "Nhập giá trị x", displayAnswer: "202", acceptedAnswers: iqIntAccepted(202) },
+    ],
+    hints: {
+      step1: "a) Thay x = 145: P = 1496 : (213 − 145) + 237 = 1496 : 68 + 237.",
+      step2: "b) 1496 : (213 − x) = 373 − 237 = 136 ⇒ 213 − x = 1496 : 136 = 11.",
+      step3: "a) P = 22 + 237 = 259.\nb) 213 − x = 11 ⇒ x = 213 − 11 = 202.",
+    },
+    rubricGuide: "a) P = 1496 : 68 + 237 = 259.\nb) 1496 : (213 − x) = 136 ⇒ 213 − x = 11 ⇒ x = 202.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b15",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 15",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 15) Cho biểu thức B = 97 × (x + 396) + 206. Thực hiện hai yêu cầu sau:",
+    expression: "B = 97 × (x + 396) + 206",
+    steps: [
+      { label: "a) Tính B khi x = 57:", placeholder: "Nhập giá trị B", displayAnswer: "44 147", acceptedAnswers: iqIntAccepted(44147) },
+      { label: "b) Tìm x để B = 40 849:", placeholder: "Nhập giá trị x", displayAnswer: "23", acceptedAnswers: iqIntAccepted(23) },
+    ],
+    hints: {
+      step1: "a) Thay x = 57: B = 97 × (57 + 396) + 206 = 97 × 453 + 206.",
+      step2: "b) 97 × (x + 396) = 40849 − 206 = 40643 ⇒ x + 396 = 40643 : 97 = 419.",
+      step3: "a) B = 43941 + 206 = 44 147.\nb) x + 396 = 419 ⇒ x = 419 − 396 = 23.",
+    },
+    rubricGuide: "a) B = 97 × 453 + 206 = 44 147.\nb) x + 396 = 40 643 : 97 = 419 ⇒ x = 23.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b16",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 16",
+    difficulty: "nang_cao",
+    prompt: "(Phần II – Bài 16) Phân tích theo cấu tạo số để so sánh A và B trong từng trường hợp sau (điền dấu >, < hoặc = vào chỗ trống A … B):",
+    expression: "So sánh A và B bằng phương pháp phân tích cấu tạo số",
+    steps: [
+      { label: "a) A = 1a26 + 4b4 + 57c và B = ab9 + 199c. Điền dấu (A … B):", placeholder: ">, < hoặc =", displayAnswer: ">", acceptedAnswers: [">", "A > B"] },
+      { label: "b) A = a45 + 3b5 và B = abc + 570 − 15c. Điền dấu (A … B):", placeholder: ">, < hoặc =", displayAnswer: "<", acceptedAnswers: ["<", "A < B"] },
+      { label: "c) A = abc + pq + 452 và B = 4bc + 5q + ap3. Điền dấu (A … B):", placeholder: ">, < hoặc =", displayAnswer: "<", acceptedAnswers: ["<", "A < B"] },
+    ],
+    hints: {
+      step1: "Tách mỗi số có chữ thành tổng phần chứa chữ (như abc, ab0, pq) và phần số tự nhiên không đổi.",
+      step2: "So sánh phần số tự nhiên còn lại sau khi phần chứa chữ ở hai biểu thức A và B giống hệt nhau.",
+      step3: "• a) A = (1026 + 404 + 570) + abc = 2000 + abc; B = (9 + 1990) + abc = 1999 + abc ⇒ A > B.\n• b) A = ab0 + 45 + 305 = ab0 + 350; B = ab0 + c + 570 − 150 − c = ab0 + 420 ⇒ A < B.\n• c) A = abc + pq + 452; B = (400 + bc) + (50 + q) + (100 × a + 10 × p + 3) = abc + pq + 453 ⇒ A < B.",
+    },
+    rubricGuide: "• a) A = 2000 + abc > B = 1999 + abc ⇒ A > B.\n• b) A = ab0 + 350 < B = ab0 + 420 ⇒ A < B.\n• c) A = abc + pq + 452 < B = abc + pq + 453 ⇒ A < B.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b17",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 17",
+    difficulty: "nang_cao",
+    prompt: "(Phần II – Bài 17) Viết mỗi biểu thức sau thành tích các thừa số (theo hướng dẫn đặt thừa số chung):",
+    expression: "Đặt thừa số chung (6, 11, 101) để viết tổng thành tích",
+    steps: [
+      { label: "a) 12 + 18 + 24 + 30 + 36 + 42 = 6 × … (điền thừa số còn lại)", placeholder: "Nhập số", displayAnswer: "27", acceptedAnswers: [...iqIntAccepted(27), "6 × 27", "6 x 27"] },
+      { label: "b) mm + pp + zz + yy = … × (m + p + z + y) (điền thừa số chung)", placeholder: "Nhập số", displayAnswer: "11", acceptedAnswers: [...iqIntAccepted(11), "11 × (m + p + z + y)", "11 x (m + p + z + y)"] },
+      { label: "c) 1212 + 2121 + 4242 + 2424 = 101 × … (điền thừa số còn lại)", placeholder: "Nhập số", displayAnswer: "99", acceptedAnswers: [...iqIntAccepted(99), "101 × 99", "101 x 99"] },
+    ],
+    hints: {
+      step1: "a) Các số hạng đều chia hết cho 6. b) Mỗi số có hai chữ số giống nhau như mm = 11 × m. c) Số dạng abab = 101 × ab.",
+      step2: "Đặt thừa số chung ra ngoài rồi cộng các thừa số còn lại trong ngoặc.",
+      step3: "• a) 6 × (2 + 3 + 4 + 5 + 6 + 7) = 6 × 27 (= 162).\n• b) 11 × m + 11 × p + 11 × z + 11 × y = 11 × (m + p + z + y).\n• c) 101 × (12 + 21 + 42 + 24) = 101 × 99 (= 9999).",
+    },
+    rubricGuide: "• a) 6 × 27.\n• b) 11 × (m + p + z + y).\n• c) 101 × 99.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b18",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 18",
+    difficulty: "nang_cao",
+    prompt: "(Phần II – Bài 18) Cho biểu thức A = 3 × 15 + 18 : 6 + 3. Hãy đặt dấu ngoặc vào vị trí thích hợp để biểu thức A nhận các giá trị sau:",
+    expression: "A = 3 × 15 + 18 : 6 + 3",
+    steps: [
+      {
+        label: "a) Đặt dấu ngoặc để A = 47 (nhập biểu thức đã đặt ngoặc):",
+        placeholder: "Ví dụ: 3 × 15 + 18 : (6 + 3)",
+        displayAnswer: "3 × 15 + 18 : (6 + 3)",
+        acceptedAnswers: ["3 × 15 + 18 : (6 + 3)", "3 x 15 + 18 : (6 + 3)", "3*15 + 18:(6 + 3)", "(3 × 15) + 18 : (6 + 3)"],
+      },
+      {
+        label: "b) Giá trị bé nhất có thể của A là bao nhiêu?",
+        placeholder: "Nhập giá trị bé nhất",
+        displayAnswer: "7",
+        acceptedAnswers: iqIntAccepted(7),
+      },
+      {
+        label: "c) Giá trị lớn nhất có thể của A là bao nhiêu?",
+        placeholder: "Nhập giá trị lớn nhất",
+        displayAnswer: "63",
+        acceptedAnswers: iqIntAccepted(63),
+      },
+    ],
+    hints: {
+      step1: "a) Ta có 3 × 15 = 45, cần phần sau bằng 2 ⇒ 18 : (6 + 3) = 2.",
+      step2: "b) Để A bé nhất, chia tổng lớn cho số lớn: (3 × 15 + 18) : (6 + 3) = 63 : 9 = 7. c) Để A lớn nhất, nhân 3 với cả tổng còn lại: 3 × (15 + 18 : 6 + 3) = 3 × 21 = 63.",
+      step3: "• a) 3 × 15 + 18 : (6 + 3) = 45 + 18 : 9 = 47.\n• b) Bé nhất: (3 × 15 + 18) : (6 + 3) = 63 : 9 = 7.\n• c) Lớn nhất: 3 × (15 + 18 : 6 + 3) = 3 × 21 = 63.",
+    },
+    rubricGuide: "• a) 3 × 15 + 18 : (6 + 3) = 47.\n• b) Bé nhất bằng 7: (3 × 15 + 18) : (6 + 3) = 7.\n• c) Lớn nhất bằng 63: 3 × (15 + 18 : 6 + 3) = 63.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b19",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 19",
+    difficulty: "nang_cao",
+    prompt: "(Phần II – Bài 19) Cho dãy năm chữ số 3: 3  3  3  3  3. Hãy điền dấu phép tính (+, −, ×, :) và dấu ngoặc vào các vị trí thích hợp để được kết quả bằng 1; 2; 3; 4 (gợi ý: xem cách làm mẫu ở mỗi ý):",
+    expression: "Điền dấu phép tính và dấu ngoặc cho năm chữ số 3 để được 1, 2, 3, 4",
+    steps: [
+      {
+        label: "a) Điền dấu thích hợp vào (3 + 3 + 3) … (3 × 3) = 1:",
+        placeholder: "Nhập dấu phép tính",
+        displayAnswer: ":",
+        acceptedAnswers: [":", "/", "(3 + 3 + 3) : (3 × 3)"],
+      },
+      {
+        label: "b) Điền dấu thích hợp vào 3 × 3 : 3 … 3 : 3 = 2:",
+        placeholder: "Nhập dấu phép tính",
+        displayAnswer: "−",
+        acceptedAnswers: ["−", "-", "3 × 3 : 3 − 3 : 3"],
+      },
+      {
+        label: "c) Điền dấu thích hợp vào 3 × 3 : 3 + 3 … 3 = 3:",
+        placeholder: "Nhập dấu phép tính",
+        displayAnswer: "−",
+        acceptedAnswers: ["−", "-", "3 × 3 : 3 + 3 − 3"],
+      },
+      {
+        label: "d) Điền dấu thích hợp vào 3 − 3 + 3 : 3 … 3 = 4:",
+        placeholder: "Nhập dấu phép tính",
+        displayAnswer: "+",
+        acceptedAnswers: ["+", "3 − 3 + 3 : 3 + 3"],
+      },
+    ],
+    hints: {
+      step1: "Tính giá trị từng vế hai bên dấu chấm để xác định phép tính còn thiếu.",
+      step2: "a) 9 : 9 = 1; b) 3 − 1 = 2; c) 3 + 3 − 3 = 3; d) 0 + 1 + 3 = 4.",
+      step3: "• a) (3 + 3 + 3) : (3 × 3) = 9 : 9 = 1.\n• b) 3 × 3 : 3 − 3 : 3 = 3 − 1 = 2.\n• c) 3 × 3 : 3 + 3 − 3 = 3 + 3 − 3 = 3.\n• d) 3 − 3 + 3 : 3 + 3 = 0 + 1 + 3 = 4.",
+    },
+    rubricGuide: "• a) (3 + 3 + 3) : (3 × 3) = 1.\n• b) 3 × 3 : 3 − 3 : 3 = 2.\n• c) 3 × 3 : 3 + 3 − 3 = 3.\n• d) 3 − 3 + 3 : 3 + 3 = 4.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b20a",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 20 (a → e)",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 20 (a → e)) Tính nhanh:",
+    expression: "Bài 20 (a → e): Tính nhanh",
+    steps: [
+      {
+        label: "a) 237 + 357 + 763 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "1357",
+        acceptedAnswers: iqIntAccepted(1357),
+      },
+      {
+        label: "b) 2345 + 4257 − 345 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "6257",
+        acceptedAnswers: iqIntAccepted(6257),
+      },
+      {
+        label: "c) 5238 − 476 + 3476 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "8238",
+        acceptedAnswers: iqIntAccepted(8238),
+      },
+      {
+        label: "d) 1987 − 538 − 462 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "987",
+        acceptedAnswers: iqIntAccepted(987),
+      },
+      {
+        label: "e) 4276 + 2357 + 5724 + 7643 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "20 000",
+        acceptedAnswers: iqIntAccepted(20000),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 237 + 357 + 763 = 1357 ((237 + 763) + 357 = 1000 + 357).\n• b) 2345 + 4257 − 345 = 6257 ((2345 − 345) + 4257 = 2000 + 4257).\n• c) 5238 − 476 + 3476 = 8238 (5238 + (3476 − 476) = 5238 + 3000).\n• d) 1987 − 538 − 462 = 987 (1987 − (538 + 462) = 1987 − 1000).\n• e) 4276 + 2357 + 5724 + 7643 = 20 000 ((4276 + 5724) + (2357 + 7643) = 10000 + 10000).",
+    },
+    rubricGuide: "• a) 237 + 357 + 763 = 1357 ((237 + 763) + 357 = 1000 + 357).\n• b) 2345 + 4257 − 345 = 6257 ((2345 − 345) + 4257 = 2000 + 4257).\n• c) 5238 − 476 + 3476 = 8238 (5238 + (3476 − 476) = 5238 + 3000).\n• d) 1987 − 538 − 462 = 987 (1987 − (538 + 462) = 1987 − 1000).\n• e) 4276 + 2357 + 5724 + 7643 = 20 000 ((4276 + 5724) + (2357 + 7643) = 10000 + 10000).",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b20b",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 20 (f → j)",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 20 (f → j)) Tính nhanh:",
+    expression: "Bài 20 (f → j): Tính nhanh",
+    steps: [
+      {
+        label: "f) 3145 + 2496 + 5347 + 7504 + 4653 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "23 145",
+        acceptedAnswers: iqIntAccepted(23145),
+      },
+      {
+        label: "g) 2376 + 3425 − 376 − 425 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "5000",
+        acceptedAnswers: iqIntAccepted(5000),
+      },
+      {
+        label: "h) 3145 − 246 + 2347 − 145 + 4246 − 347 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "9000",
+        acceptedAnswers: iqIntAccepted(9000),
+      },
+      {
+        label: "i) 4638 − 2437 + 5362 − 7563 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "0",
+        acceptedAnswers: iqIntAccepted(0),
+      },
+      {
+        label: "j) 3576 − 4037 − 5963 + 6424 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "0",
+        acceptedAnswers: iqIntAccepted(0),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• f) 3145 + 2496 + 5347 + 7504 + 4653 = 23 145 (3145 + (2496 + 7504) + (5347 + 4653)).\n• g) 2376 + 3425 − 376 − 425 = 5000 ((2376 − 376) + (3425 − 425) = 2000 + 3000).\n• h) 3145 − 246 + 2347 − 145 + 4246 − 347 = 9000 ((3145 − 145) + (2347 − 347) + (4246 − 246)).\n• i) 4638 − 2437 + 5362 − 7563 = 0 ((4638 + 5362) − (2437 + 7563) = 10000 − 10000).\n• j) 3576 − 4037 − 5963 + 6424 = 0 ((3576 + 6424) − (4037 + 5963) = 10000 − 10000).",
+    },
+    rubricGuide: "• f) 3145 + 2496 + 5347 + 7504 + 4653 = 23 145 (3145 + (2496 + 7504) + (5347 + 4653)).\n• g) 2376 + 3425 − 376 − 425 = 5000 ((2376 − 376) + (3425 − 425) = 2000 + 3000).\n• h) 3145 − 246 + 2347 − 145 + 4246 − 347 = 9000 ((3145 − 145) + (2347 − 347) + (4246 − 246)).\n• i) 4638 − 2437 + 5362 − 7563 = 0 ((4638 + 5362) − (2437 + 7563) = 10000 − 10000).\n• j) 3576 − 4037 − 5963 + 6424 = 0 ((3576 + 6424) − (4037 + 5963) = 10000 − 10000).",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b21",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 21",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 21) Tính nhanh:",
+    expression: "Bài 21: Tính nhanh",
+    steps: [
+      {
+        label: "a) 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "50",
+        acceptedAnswers: iqIntAccepted(50),
+      },
+      {
+        label: "b) 25 + 25 + 25 + 25 + 25 + 25 + 25 + 25 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "200",
+        acceptedAnswers: iqIntAccepted(200),
+      },
+      {
+        label: "c) 45 + 45 + 45 + 45 + 15 + 15 + 15 + 15 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "240",
+        acceptedAnswers: iqIntAccepted(240),
+      },
+      {
+        label: "d) 2 + 4 + 6 + 8 + 10 + 12 + 14 + 16 + 18 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "90",
+        acceptedAnswers: iqIntAccepted(90),
+      },
+      {
+        label: "e) 125 + 125 + 125 + 125 − 25 − 25 − 25 − 25 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "400",
+        acceptedAnswers: iqIntAccepted(400),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 = 50 (5 × 10 = 50).\n• b) 25 + 25 + 25 + 25 + 25 + 25 + 25 + 25 = 200 (25 × 8 = 200).\n• c) 45 + 45 + 45 + 45 + 15 + 15 + 15 + 15 = 240 (4 × (45 + 15) = 4 × 60 = 240).\n• d) 2 + 4 + 6 + 8 + 10 + 12 + 14 + 16 + 18 = 90 ((2 + 18) + (4 + 16) + (6 + 14) + (8 + 12) + 10 = 90).\n• e) 125 + 125 + 125 + 125 − 25 − 25 − 25 − 25 = 400 ((125 − 25) × 4 = 100 × 4 = 400).",
+    },
+    rubricGuide: "• a) 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 = 50 (5 × 10 = 50).\n• b) 25 + 25 + 25 + 25 + 25 + 25 + 25 + 25 = 200 (25 × 8 = 200).\n• c) 45 + 45 + 45 + 45 + 15 + 15 + 15 + 15 = 240 (4 × (45 + 15) = 4 × 60 = 240).\n• d) 2 + 4 + 6 + 8 + 10 + 12 + 14 + 16 + 18 = 90 ((2 + 18) + (4 + 16) + (6 + 14) + (8 + 12) + 10 = 90).\n• e) 125 + 125 + 125 + 125 − 25 − 25 − 25 − 25 = 400 ((125 − 25) × 4 = 100 × 4 = 400).",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b22a",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 22 (a → d)",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 22 (a → d)) Tính nhanh bằng tính chất phân phối:",
+    expression: "Bài 22 (a → d): Tính nhanh bằng tính chất phân phối",
+    steps: [
+      {
+        label: "a) 425 × 3475 + 425 × 6525 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "4 250 000",
+        acceptedAnswers: iqIntAccepted(4250000),
+      },
+      {
+        label: "b) 234 × 1257 − 234 × 257 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "234 000",
+        acceptedAnswers: iqIntAccepted(234000),
+      },
+      {
+        label: "c) 3876 × 375 + 375 × 6124 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "3 750 000",
+        acceptedAnswers: iqIntAccepted(3750000),
+      },
+      {
+        label: "d) 1327 × 524 − 524 × 327 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "524 000",
+        acceptedAnswers: iqIntAccepted(524000),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 425 × 3475 + 425 × 6525 = 4 250 000 (425 × (3475 + 6525) = 425 × 10 000).\n• b) 234 × 1257 − 234 × 257 = 234 000 (234 × (1257 − 257) = 234 × 1000).\n• c) 3876 × 375 + 375 × 6124 = 3 750 000 (375 × (3876 + 6124) = 375 × 10 000).\n• d) 1327 × 524 − 524 × 327 = 524 000 (524 × (1327 − 327) = 524 × 1000).",
+    },
+    rubricGuide: "• a) 425 × 3475 + 425 × 6525 = 4 250 000 (425 × (3475 + 6525) = 425 × 10 000).\n• b) 234 × 1257 − 234 × 257 = 234 000 (234 × (1257 − 257) = 234 × 1000).\n• c) 3876 × 375 + 375 × 6124 = 3 750 000 (375 × (3876 + 6124) = 375 × 10 000).\n• d) 1327 × 524 − 524 × 327 = 524 000 (524 × (1327 − 327) = 524 × 1000).",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b22b",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 22 (e → h)",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 22 (e → h)) Tính nhanh bằng tính chất phân phối:",
+    expression: "Bài 22 (e → h): Tính nhanh bằng tính chất phân phối",
+    steps: [
+      {
+        label: "e) 257 × 432 + 257 × 354 + 257 × 214 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "257 000",
+        acceptedAnswers: iqIntAccepted(257000),
+      },
+      {
+        label: "f) 325 × 1574 − 325 × 325 − 325 × 249 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "325 000",
+        acceptedAnswers: iqIntAccepted(325000),
+      },
+      {
+        label: "g) 312 × 425 + 312 × 574 + 312 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "312 000",
+        acceptedAnswers: iqIntAccepted(312000),
+      },
+      {
+        label: "h) 175 × 1274 − 175 × 273 − 175 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "175 000",
+        acceptedAnswers: iqIntAccepted(175000),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• e) 257 × 432 + 257 × 354 + 257 × 214 = 257 000 (257 × (432 + 354 + 214) = 257 × 1000).\n• f) 325 × 1574 − 325 × 325 − 325 × 249 = 325 000 (325 × (1574 − 325 − 249) = 325 × 1000).\n• g) 312 × 425 + 312 × 574 + 312 = 312 000 (312 × (425 + 574 + 1) = 312 × 1000).\n• h) 175 × 1274 − 175 × 273 − 175 = 175 000 (175 × (1274 − 273 − 1) = 175 × 1000).",
+    },
+    rubricGuide: "• e) 257 × 432 + 257 × 354 + 257 × 214 = 257 000 (257 × (432 + 354 + 214) = 257 × 1000).\n• f) 325 × 1574 − 325 × 325 − 325 × 249 = 325 000 (325 × (1574 − 325 − 249) = 325 × 1000).\n• g) 312 × 425 + 312 × 574 + 312 = 312 000 (312 × (425 + 574 + 1) = 312 × 1000).\n• h) 175 × 1274 − 175 × 273 − 175 = 175 000 (175 × (1274 − 273 − 1) = 175 × 1000).",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b23",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 23",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 23) Tính nhanh tích các thừa số:",
+    expression: "Bài 23: Tính nhanh tích các thừa số",
+    steps: [
+      {
+        label: "a) 4 × 125 × 25 × 8 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "100 000",
+        acceptedAnswers: iqIntAccepted(100000),
+      },
+      {
+        label: "b) 2 × 8 × 50 × 25 × 125 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "2 500 000",
+        acceptedAnswers: iqIntAccepted(2500000),
+      },
+      {
+        label: "c) 2 × 3 × 4 × 5 × 50 × 25 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "150 000",
+        acceptedAnswers: iqIntAccepted(150000),
+      },
+      {
+        label: "d) 25 × 20 × 125 × 8 − 8 × 20 × 5 × 125 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "400 000",
+        acceptedAnswers: iqIntAccepted(400000),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 4 × 125 × 25 × 8 = 100 000 ((4 × 25) × (125 × 8) = 100 × 1000).\n• b) 2 × 8 × 50 × 25 × 125 = 2 500 000 ((2 × 50) × 25 × (8 × 125) = 100 × 25 × 1000).\n• c) 2 × 3 × 4 × 5 × 50 × 25 = 150 000 ((2 × 50) × (4 × 25) × (3 × 5) = 100 × 100 × 15).\n• d) 25 × 20 × 125 × 8 − 8 × 20 × 5 × 125 = 400 000 ((125 × 8) × 20 × (25 − 5) = 1000 × 20 × 20).",
+    },
+    rubricGuide: "• a) 4 × 125 × 25 × 8 = 100 000 ((4 × 25) × (125 × 8) = 100 × 1000).\n• b) 2 × 8 × 50 × 25 × 125 = 2 500 000 ((2 × 50) × 25 × (8 × 125) = 100 × 25 × 1000).\n• c) 2 × 3 × 4 × 5 × 50 × 25 = 150 000 ((2 × 50) × (4 × 25) × (3 × 5) = 100 × 100 × 15).\n• d) 25 × 20 × 125 × 8 − 8 × 20 × 5 × 125 = 400 000 ((125 × 8) × 20 × (25 − 5) = 1000 × 20 × 20).",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b24",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 24",
+    difficulty: "nang_cao",
+    prompt: "(Phần II – Bài 24) Tính nhanh nâng cao:",
+    expression: "Bài 24: Tính nhanh nâng cao",
+    steps: [
+      {
+        label: "a) 8 × 427 × 3 + 6 × 573 × 4 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "24 000",
+        acceptedAnswers: iqIntAccepted(24000),
+      },
+      {
+        label: "b) 6 × 1235 × 20 − 5 × 235 × 24 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "120 000",
+        acceptedAnswers: iqIntAccepted(120000),
+      },
+      {
+        label: "c) (145 × 99 + 145) − (143 × 102 − 143) =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "57",
+        acceptedAnswers: iqIntAccepted(57),
+      },
+      {
+        label: "d) 54 × 47 − 47 × 53 − 20 − 27 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "0",
+        acceptedAnswers: iqIntAccepted(0),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 8 × 427 × 3 + 6 × 573 × 4 = 24 000 (24 × (427 + 573) = 24 × 1000).\n• b) 6 × 1235 × 20 − 5 × 235 × 24 = 120 000 (120 × (1235 − 235) = 120 × 1000).\n• c) (145 × 99 + 145) − (143 × 102 − 143) = 57 (145 × 100 − 143 × 101 = 14500 − 14443).\n• d) 54 × 47 − 47 × 53 − 20 − 27 = 0 (47 × (54 − 53 − 1) = 47 × 0).",
+    },
+    rubricGuide: "• a) 8 × 427 × 3 + 6 × 573 × 4 = 24 000 (24 × (427 + 573) = 24 × 1000).\n• b) 6 × 1235 × 20 − 5 × 235 × 24 = 120 000 (120 × (1235 − 235) = 120 × 1000).\n• c) (145 × 99 + 145) − (143 × 102 − 143) = 57 (145 × 100 − 143 × 101 = 14500 − 14443).\n• d) 54 × 47 − 47 × 53 − 20 − 27 = 0 (47 × (54 − 53 − 1) = 47 × 0).",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b25",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 25",
+    difficulty: "nang_cao",
+    prompt: "(Phần II – Bài 25) Tính nhanh nâng cao:",
+    expression: "Bài 25: Tính nhanh nâng cao",
+    steps: [
+      {
+        label: "a) 10000 − 47 × 72 − 47 × 28 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "5300",
+        acceptedAnswers: iqIntAccepted(5300),
+      },
+      {
+        label: "b) 3457 − 27 × 48 − 48 × 73 + 6543 =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "5200",
+        acceptedAnswers: iqIntAccepted(5200),
+      }
+    ],
+    hints: {
+      step1: "Xác định thứ tự thực hiện phép tính (trong ngoặc trước, nhân chia trước, cộng trừ sau) hoặc tìm cách nhóm số tròn trăm, tròn nghìn.",
+      step2: "Với các phép nhân, chia có thừa số chung hoặc số chia giống nhau, hãy rút gọn trước rồi tính.",
+      step3: "• a) 10000 − 47 × 72 − 47 × 28 = 5300 (10 000 − 47 × (72 + 28) = 10 000 − 4700).\n• b) 3457 − 27 × 48 − 48 × 73 + 6543 = 5200 ((3457 + 6543) − 48 × (27 + 73) = 10 000 − 4800).",
+    },
+    rubricGuide: "• a) 10000 − 47 × 72 − 47 × 28 = 5300 (10 000 − 47 × (72 + 28) = 10 000 − 4700).\n• b) 3457 − 27 × 48 − 48 × 73 + 6543 = 5200 ((3457 + 6543) − 48 × (27 + 73) = 10 000 − 4800).",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b26",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 26",
+    difficulty: "nang_cao",
+    prompt: "(Phần II – Bài 26) Tính nhanh các biểu thức nâng cao sau:",
+    expression: "Tách số để tạo thừa số chung và nhận biết vế bằng 0",
+    steps: [
+      { label: "a) 326 × 728 + 327 × 272 =", placeholder: "Nhập kết quả", displayAnswer: "326 272", acceptedAnswers: iqIntAccepted(326272) },
+      { label: "b) 2008 × 867 + 2009 × 133 =", placeholder: "Nhập kết quả", displayAnswer: "2 008 133", acceptedAnswers: iqIntAccepted(2008133) },
+      { label: "c) 1235 × 6789 × (630 − 315 × 2) =", placeholder: "Nhập kết quả", displayAnswer: "0", acceptedAnswers: iqIntAccepted(0) },
+      { label: "d) (m : 1 − m × 1) : (m × 2008 + m + 2008) =", placeholder: "Nhập kết quả", displayAnswer: "0", acceptedAnswers: iqIntAccepted(0) },
+    ],
+    hints: {
+      step1: "a) Tách 327 = 326 + 1; b) Tách 2009 = 2008 + 1 để tạo thừa số chung.",
+      step2: "c) 630 − 315 × 2 = 630 − 630 = 0; d) m : 1 − m × 1 = m − m = 0.",
+      step3: "• a) 326 × 728 + (326 + 1) × 272 = 326 × (728 + 272) + 272 = 326 000 + 272 = 326 272.\n• b) 2008 × 867 + (2008 + 1) × 133 = 2008 × (867 + 133) + 133 = 2 008 000 + 133 = 2 008 133.\n• c) 1235 × 6789 × 0 = 0.\n• d) 0 : (m × 2008 + m + 2008) = 0.",
+    },
+    rubricGuide: "• a) 326 272.\n• b) 2 008 133.\n• c) 0.\n• d) 0.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b27",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 27",
+    difficulty: "nang_cao",
+    prompt: "(Phần II – Bài 27) Tính nhanh giá trị của hai phân số sau:",
+    expression: "a) (399 × 45 + 55 × 399)/(1995 × 1996 − 1991 × 1995)   và   b) (1996 × 1995 − 996)/(1000 + 1996 × 1994)",
+    steps: [
+      {
+        label: "a) (399 × 45 + 55 × 399)/(1995 × 1996 − 1991 × 1995) =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "4",
+        acceptedAnswers: iqIntAccepted(4),
+      },
+      {
+        label: "b) (1996 × 1995 − 996)/(1000 + 1996 × 1994) =",
+        placeholder: "Nhập kết quả",
+        displayAnswer: "1",
+        acceptedAnswers: iqIntAccepted(1),
+      },
+    ],
+    hints: {
+      step1: "a) Đặt thừa số chung 399 ở tử số và 1995 ở mẫu số; chú ý 1995 = 399 × 5.",
+      step2: "b) Ở tử số, tách −996 = −1996 + 1000 (hoặc tách 1995 = 1994 + 1) để biến tử số giống hệt mẫu số.",
+      step3: "• a) (399 × (45 + 55))/(1995 × (1996 − 1991)) = (399 × 100)/(1995 × 5) = (399 × 100)/(399 × 5 × 5) = 100/25 = 4.\n• b) (1996 × 1995 − 1996 + 1000)/(1000 + 1996 × 1994) = (1996 × 1994 + 1000)/(1000 + 1996 × 1994) = 1.",
+    },
+    rubricGuide: "• a) Rút gọn được 100/25 = 4.\n• b) Biến đổi tử số thành 1996 × 1994 + 1000 bằng đúng mẫu số nên giá trị bằng 1.",
+  }),
+  iqFill({
+    id: "toan_iq_cd2_p2_b28",
+    lessonId: "toan_iq_cd2_p2",
+    sourceRef: "Chuyên đề 2, Phần II – Bài 28",
+    difficulty: "van_dung",
+    prompt: "(Phần II – Bài 28) Cho A = 2009 × 425 và B = 575 × 2009. Không tính riêng A và B, em hãy tính nhanh kết quả của A + B.",
+    expression: "A + B = 2009 × 425 + 575 × 2009",
+    steps: [
+      { label: "Giá trị của A + B là:", placeholder: "Nhập kết quả", displayAnswer: "2 009 000", acceptedAnswers: iqIntAccepted(2009000) },
+    ],
+    hints: {
+      step1: "Nhận thấy cả A và B đều có thừa số chung là 2009.",
+      step2: "Đặt 2009 làm thừa số chung: A + B = 2009 × (425 + 575).",
+      step3: "A + B = 2009 × (425 + 575) = 2009 × 1000 = 2 009 000.",
+    },
+    rubricGuide: "A + B = 2009 × (425 + 575) = 2009 × 1000 = 2 009 000.",
+  })
+];

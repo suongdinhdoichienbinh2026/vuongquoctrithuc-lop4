@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 812 432" width="812" height="432">
+  <rect x="0" y="0" width="812" height="432" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="16" y="10" width="780" height="28" rx="8" fill="#0EA5E9"/>
+  <text x="406" y="29" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Bảng 2 – Chọn các giá trị theo thứ tự tăng dần (20 ô)</text>
+  <rect x="16" y="46" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="185" y="50" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="196" y="61.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">1</text>
+  <text x="109.5" y="89.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">1972</text>
+  <rect x="211" y="46" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="380" y="50" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="391" y="61.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">2</text>
+  <text x="304.5" y="89.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">7531</text>
+  <rect x="406" y="46" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="575" y="50" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="586" y="61.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">3</text>
+  <text x="499.5" y="89.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">1968</text>
+  <rect x="601" y="46" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="770" y="50" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="781" y="61.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">4</text>
+  <text x="694.5" y="89.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">4728</text>
+  <rect x="16" y="120" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="185" y="124" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="196" y="135.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">5</text>
+  <text x="109.5" y="163.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">28000 + 32 × 9</text>
+  <rect x="211" y="120" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="380" y="124" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="391" y="135.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">6</text>
+  <text x="304.5" y="163.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">13000 + 988</text>
+  <rect x="406" y="120" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="575" y="124" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="586" y="135.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">7</text>
+  <text x="499.5" y="163.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">17000 + 1983</text>
+  <rect x="601" y="120" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="770" y="124" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="781" y="135.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">8</text>
+  <text x="694.5" y="163.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">2104</text>
+  <rect x="16" y="194" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="185" y="198" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="196" y="209.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">9</text>
+  <text x="109.5" y="237.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">15000 + 1000</text>
+  <rect x="211" y="194" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="380" y="198" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="391" y="209.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">10</text>
+  <text x="304.5" y="237.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">7125</text>
+  <rect x="406" y="194" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="575" y="198" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="586" y="209.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">11</text>
+  <text x="499.5" y="237.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">9876 × 9</text>
+  <rect x="601" y="194" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="770" y="198" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="781" y="209.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">12</text>
+  <text x="694.5" y="237.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">50000 + 52338 : 6</text>
+  <rect x="16" y="268" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="185" y="272" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="196" y="283.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">13</text>
+  <text x="109.5" y="311.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">(8704 + 908) × 6</text>
+  <rect x="211" y="268" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="380" y="272" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="391" y="283.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">14</text>
+  <text x="304.5" y="311.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">12869 × 4</text>
+  <rect x="406" y="268" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="575" y="272" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="586" y="283.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">15</text>
+  <text x="499.5" y="311.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">14255 × 4</text>
+  <rect x="601" y="268" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="770" y="272" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="781" y="283.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">16</text>
+  <text x="694.5" y="311.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">11000 + 890</text>
+  <rect x="16" y="342" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="185" y="346" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="196" y="357.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">17</text>
+  <text x="109.5" y="385.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">5886</text>
+  <rect x="211" y="342" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="380" y="346" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="391" y="357.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">18</text>
+  <text x="304.5" y="385.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">1393</text>
+  <rect x="406" y="342" width="195" height="74" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="575" y="346" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="586" y="357.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">19</text>
+  <text x="499.5" y="385.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">4000 × 3</text>
+  <rect x="601" y="342" width="195" height="74" fill="#F0F9FF" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="770" y="346" width="22" height="16" rx="4" fill="#E0F2FE"/>
+  <text x="781" y="357.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">20</text>
+  <text x="694.5" y="385.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#0F172A">50000 + 325 × 3</text>
+</svg>

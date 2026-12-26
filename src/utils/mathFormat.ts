@@ -195,8 +195,10 @@ const MASTER_FRAC_RE = new RegExp(
     `(?<![\\d/\\p{L}])(?<n8>${NUM_ATOM})\\/(?<d8>${NUM_ATOM})(?![\\d/\\p{L}])`,
     // 6b. Spaced numeric fraction: 8 / 18 (only when digits on both sides, checked against dates/prose)
     `(?<![\\d/\\p{L}])(?<n9>${NUM_ATOM})\\s+\\/\\s+(?<d9>${NUM_ATOM})(?![\\d/\\p{L}])`,
-    // 7. Variable fraction: a/b, b/a, n/1, 1/n (single Latin letters only — skips Đ/S!)
-    `(?<![\\p{L}\\d/])(?<v1>[a-z])\\/(?<v2>[a-z]|\\d+)(?![\\p{L}\\d/])`,
+    // 7. Variable fraction: a/b, b/a, n/1, X/4, y/20 (single Latin letters — skips Đ/S, T/F!)
+    `(?<![\\p{L}\\d/])(?<v1>[a-zXY])\\/(?<v2>[a-zXY]|\\d+)(?![\\p{L}\\d/])`,
+    // 8. Number over single variable: 1/n, 3/x, 5/X, 2/y
+    `(?<![\\p{L}\\d/])(?<v3>\\d+)\\/(?<v4>[a-zXY])(?![\\p{L}\\d/])`,
   ].join('|'),
   'gu'
 );
@@ -349,6 +351,14 @@ export function tokenizeMathText(rawText: string): MathToken[] {
           type: 'fraction',
           numerator: g.v1,
           denominator: g.v2,
+        };
+      }
+    } else if (g.v3 && g.v4) {
+      if (!isKeyboardHintContext(text, start, match[0])) {
+        fracToken = {
+          type: 'fraction',
+          numerator: g.v3,
+          denominator: g.v4,
         };
       }
     }
