@@ -57,6 +57,15 @@ import { TOAN_IQ_CD6_PART2_QUESTIONS } from './toanIqCd6Part2';
 import { TOAN_IQ_CD6_PART3_QUESTIONS } from './toanIqCd6Part3';
 import { TOAN_IQ_CD7_PART1_QUESTIONS } from './toanIqCd7Part1';
 import { TOAN_IQ_CD7_PART2_QUESTIONS } from './toanIqCd7Part2';
+import { TOAN_IQ_CD8_PART1_QUESTIONS } from './toanIqCd8Part1';
+import { TOAN_IQ_CD8_PART2_QUESTIONS } from './toanIqCd8Part2';
+import { TOAN_IQ_CD8_PART3_QUESTIONS } from './toanIqCd8Part3';
+import { TOAN_IQ_CD8_PART4_QUESTIONS } from './toanIqCd8Part4';
+import { TOAN_IQ_CD8_PART5_QUESTIONS } from './toanIqCd8Part5';
+import { TOAN_IQ_CD9_PART1_QUESTIONS } from './toanIqCd9Part1';
+import { TOAN_IQ_CD9_PART2_QUESTIONS } from './toanIqCd9Part2';
+import { TOAN_IQ_CD9_PART3_QUESTIONS } from './toanIqCd9Part3';
+import { TOAN_IQ_CD10_QUESTIONS } from './toanIqCd10';
 import { unbundleIqQuestions } from './toanIqUnbundle';
 import { TIENG_VIET_HK2_INTENSIVE_QUESTIONS } from './tiengVietHk2Intensive';
 import { TIENG_VIET_TUAN19_PHIEU_QUESTIONS } from './tiengVietTuan19Phieu';
@@ -156,6 +165,15 @@ export const ALL_QUESTIONS: Question[] = [
     ...TOAN_IQ_CD7_PART1_QUESTIONS,
     ...TOAN_IQ_CD7_PART2_QUESTIONS,
   ]),
+  ...TOAN_IQ_CD8_PART1_QUESTIONS,
+  ...TOAN_IQ_CD8_PART2_QUESTIONS,
+  ...TOAN_IQ_CD8_PART3_QUESTIONS,
+  ...TOAN_IQ_CD8_PART4_QUESTIONS,
+  ...TOAN_IQ_CD8_PART5_QUESTIONS,
+  ...TOAN_IQ_CD9_PART1_QUESTIONS,
+  ...TOAN_IQ_CD9_PART2_QUESTIONS,
+  ...TOAN_IQ_CD9_PART3_QUESTIONS,
+  ...TOAN_IQ_CD10_QUESTIONS,
   ...TIENG_VIET_TUAN19_PHIEU_QUESTIONS,
   ...TIENG_VIET_TUAN20_PHIEU_QUESTIONS,
   ...TIENG_VIET_TUAN21_PHIEU_QUESTIONS,

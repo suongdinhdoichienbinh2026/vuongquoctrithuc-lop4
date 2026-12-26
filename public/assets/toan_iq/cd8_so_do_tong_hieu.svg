@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" width="760" height="250" role="img" aria-label="Sơ đồ đoạn thẳng minh họa dạng toán Tìm hai số khi biết tổng và hiệu">
+  <rect width="760" height="250" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="380" y="28" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15.5" font-weight="700" fill="#0f172a">Sơ đồ đoạn thẳng: Tìm hai số khi biết Tổng và Hiệu (Tổng = 98, Hiệu = 18)</text>
+
+  <g font-family="system-ui, -apple-system, sans-serif">
+    <!-- Số lớn -->
+    <text x="34" y="84" font-size="14" font-weight="700" fill="#1e40af">Số lớn:</text>
+    <line x1="120" y1="79" x2="430" y2="79" stroke="#2563eb" stroke-width="4"/>
+    <line x1="430" y1="79" x2="540" y2="79" stroke="#d97706" stroke-width="4"/>
+    <line x1="120" y1="70" x2="120" y2="88" stroke="#1e40af" stroke-width="2.5"/>
+    <line x1="430" y1="70" x2="430" y2="88" stroke="#1e40af" stroke-width="2" stroke-dasharray="4 3"/>
+    <line x1="540" y1="70" x2="540" y2="88" stroke="#b45309" stroke-width="2.5"/>
+    <text x="485" y="65" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">Hiệu = 18</text>
+
+    <!-- Số bé -->
+    <text x="34" y="138" font-size="14" font-weight="700" fill="#047857">Số bé:</text>
+    <line x1="120" y1="133" x2="430" y2="133" stroke="#0d9488" stroke-width="4"/>
+    <line x1="120" y1="124" x2="120" y2="142" stroke="#047857" stroke-width="2.5"/>
+    <line x1="430" y1="124" x2="430" y2="142" stroke="#047857" stroke-width="2.5"/>
+    <line x1="430" y1="88" x2="430" y2="124" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+    <!-- Bracket Tổng -->
+    <path d="M 556 75 Q 574 75 574 106 Q 574 137 556 137" fill="none" stroke="#334155" stroke-width="2"/>
+    <text x="590" y="111" font-size="14" font-weight="700" fill="#0f172a">Tổng = 98</text>
+
+    <!-- Formula box -->
+    <rect x="34" y="168" width="692" height="62" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+    <text x="380" y="193" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">Công thức:  Số lớn = (Tổng + Hiệu) : 2   |   Số bé = (Tổng − Hiệu) : 2</text>
+    <text x="380" y="216" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">Áp dụng:  Số lớn = (98 + 18) : 2 = 58   ;   Số bé = (98 − 18) : 2 = 40</text>
+  </g>
+</svg>

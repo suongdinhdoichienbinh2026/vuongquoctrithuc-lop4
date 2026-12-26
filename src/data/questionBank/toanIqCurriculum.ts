@@ -7,6 +7,9 @@ export const TOAN_IQ_CD4_TOPIC_ID = 'toan_hk2_cd_iq04';
 export const TOAN_IQ_CD5_TOPIC_ID = 'toan_hk2_cd_iq05';
 export const TOAN_IQ_CD6_TOPIC_ID = 'toan_hk2_cd_iq06';
 export const TOAN_IQ_CD7_TOPIC_ID = 'toan_hk2_cd_iq07';
+export const TOAN_IQ_CD8_TOPIC_ID = 'toan_hk2_cd_iq08';
+export const TOAN_IQ_CD9_TOPIC_ID = 'toan_hk2_cd_iq09';
+export const TOAN_IQ_CD10_TOPIC_ID = 'toan_hk2_cd_iq10';
 
 export const TOAN_IQ_TOPICS: TopicMeta[] = [
   {
@@ -76,6 +79,36 @@ export const TOAN_IQ_TOPICS: TopicMeta[] = [
     title: 'Chuyên đề 7: Các bài toán liên quan đến Rút về đơn vị (Bồi dưỡng Toán 4)',
     description:
       'Trọn bộ Chuyên đề 7 (Tuyển tập 24 chuyên đề bồi dưỡng Toán lớp 4 – Cô Trang, ToánIQ.com): phương pháp phân biệt 2 kiểu rút về đơn vị (chia – nhân và chia – chia), 4 ví dụ mẫu và trọn bộ 43 bài tập thực hành.',
+    semester: 'hk2',
+    topicCategory: 'skill',
+  },
+  {
+    id: TOAN_IQ_CD8_TOPIC_ID,
+    subjectId: 'toan',
+    order: 21,
+    title: 'Chuyên đề 8: Tìm hai số khi biết tổng và hiệu (Bồi dưỡng Toán 4)',
+    description:
+      'Trọn bộ Chuyên đề 8 (Tuyển tập 24 chuyên đề bồi dưỡng Toán lớp 4 – Cô Trang, ToánIQ.com): 5 bài toán mẫu, 3 ví dụ, 34 bài tự luyện theo 5 dạng ẩn tổng – ẩn hiệu và đầy đủ 216 bài tập tổng hợp.',
+    semester: 'hk2',
+    topicCategory: 'skill',
+  },
+  {
+    id: TOAN_IQ_CD9_TOPIC_ID,
+    subjectId: 'toan',
+    order: 22,
+    title: 'Chuyên đề 9: Dãy số tự nhiên, dãy số theo quy luật (Bồi dưỡng Toán 4)',
+    description:
+      'Trọn bộ Chuyên đề 9 (Tuyển tập 24 chuyên đề bồi dưỡng Toán lớp 4 – Cô Trang, ToánIQ.com): 5 dạng quy luật dãy số (22 bài minh họa + 17 bài tự luyện) và trọn bộ 68 bài tập tổng hợp nâng cao.',
+    semester: 'hk2',
+    topicCategory: 'skill',
+  },
+  {
+    id: TOAN_IQ_CD10_TOPIC_ID,
+    subjectId: 'toan',
+    order: 23,
+    title: 'Chuyên đề 10: Dạng toán tính ngược từ cuối (Bồi dưỡng Toán 4)',
+    description:
+      'Trọn bộ Chuyên đề 10 (Tuyển tập 24 chuyên đề bồi dưỡng Toán lớp 4 – Cô Trang, ToánIQ.com): phương pháp đảo ngược phép tính kèm sơ đồ minh họa, bài toán mẫu và trọn bộ 28 bài tập tính ngược từ cuối.',
     semester: 'hk2',
     topicCategory: 'skill',
   },
@@ -362,6 +395,102 @@ export const TOAN_IQ_LESSONS: LessonMeta[] = [
     order: 2,
     title: 'Phần 2: Bài 22 → Bài 43 (Rút về đơn vị nâng cao)',
     summary: '22 bài vận dụng và nâng cao về thêm – bớt, thay đổi định mức, chia đều và so sánh hiệu suất.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+
+  // ── Chuyên đề 8 ──────────────────────────────────────────────────────────
+  {
+    id: 'toan_iq_cd8_lt_d1_5',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD8_TOPIC_ID,
+    order: 1,
+    title: 'Phần A: Lý thuyết (5 Bài toán, 3 Ví dụ) & BTTL Dạng 1 → Dạng 5 (42 bài)',
+    summary: 'Phương pháp sơ đồ đoạn thẳng, 5 bài toán mẫu, 3 ví dụ và trọn bộ 34 bài tự luyện chia theo 5 dạng ẩn tổng – ẩn hiệu.',
+    estimatedMinutes: 50,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd8_th1',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD8_TOPIC_ID,
+    order: 2,
+    title: 'Phần B – Tổng hợp 1: Bài 1 → Bài 50 (Cơ bản, hình học, tuổi & chuyển số)',
+    summary: '50 bài tập tổng hợp đầu tiên rèn thành thạo tìm hai số biết tổng – hiệu, nửa chu vi hình chữ nhật, trung bình cộng và bài toán tuổi.',
+    estimatedMinutes: 55,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd8_th2',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD8_TOPIC_ID,
+    order: 3,
+    title: 'Phần B – Tổng hợp 2: Bài 51 → Bài 100 (Vận dụng tuổi, kho hàng & dãy số)',
+    summary: '50 bài tập tổng hợp tiếp theo về hai số chẵn/lẻ liên tiếp, thêm – bớt, chuyển đổi và bài toán tuổi nhiều thời điểm.',
+    estimatedMinutes: 55,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd8_th3',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD8_TOPIC_ID,
+    order: 4,
+    title: 'Phần B – Tổng hợp 3: Bài 101 → Bài 160 (Số chẵn, số lẻ & ẩn tổng – ẩn hiệu)',
+    summary: '60 bài tập vận dụng cao về khoảng cách giữa các số chẵn/lẻ, trung bình cộng ba số, và bài toán thực tế nhiều dữ kiện.',
+    estimatedMinutes: 60,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd8_th4',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD8_TOPIC_ID,
+    order: 5,
+    title: 'Phần B – Tổng hợp 4: Bài 161 → Bài 216 (Nâng cao, phân số & HSG)',
+    summary: '56 bài tập tổng hợp nâng cao cuối cùng gồm bài toán ba đại lượng, số tự nhiên cách đều, phân số và suy luận tổng – hiệu.',
+    estimatedMinutes: 60,
+    semester: 'hk2',
+  },
+
+  // ── Chuyên đề 9 ──────────────────────────────────────────────────────────
+  {
+    id: 'toan_iq_cd9_d1_5',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD9_TOPIC_ID,
+    order: 1,
+    title: 'Phần A: 5 Dạng dãy số theo quy luật (22 Bài minh họa & 17 BTTL)',
+    summary: 'Trọn bộ 5 dạng trọng tâm: tìm quy luật viết tiếp, xác định số thuộc dãy, đếm số hạng, tính tổng dãy cách đều và dãy chữ – tô màu chu kỳ.',
+    estimatedMinutes: 50,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd9_th1',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD9_TOPIC_ID,
+    order: 2,
+    title: 'Phần B – Tổng hợp 1: Bài 1 → Bài 34 (Quy luật, tìm số hạng & phân số)',
+    summary: '34 bài tập tổng hợp về quy luật cộng/nhân, dãy số chẵn – lẻ, tìm số hạng thứ n và dãy phân số.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd9_th2',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD9_TOPIC_ID,
+    order: 3,
+    title: 'Phần B – Tổng hợp 2: Bài 35 → Bài 68 (Đếm chữ số, tính tổng & chu kỳ chữ)',
+    summary: '34 bài tập tổng hợp nâng cao về đếm chữ số, tính tổng dãy cách đều, tìm số đầu/cuối và bài toán dãy chữ TOÁN TUỔI THƠ, CHĂM HỌC CHĂM LÀM.',
+    estimatedMinutes: 50,
+    semester: 'hk2',
+  },
+
+  // ── Chuyên đề 10 ─────────────────────────────────────────────────────────
+  {
+    id: 'toan_iq_cd10_all',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD10_TOPIC_ID,
+    order: 1,
+    title: 'Phương pháp tính ngược từ cuối: Bài toán mẫu & Bài 1 → Bài 28',
+    summary: 'Sơ đồ đảo ngược phép tính, 1 bài toán mẫu và trọn bộ 28 bài tập tính ngược từ cuối (gồm các bài có phân số và nhiều bước bán hàng).',
     estimatedMinutes: 45,
     semester: 'hk2',
   },

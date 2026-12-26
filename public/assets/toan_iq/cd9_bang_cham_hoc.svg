@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 198" width="760" height="198" role="img" aria-label="Bảng chu kỳ 14 chữ cái CHĂM HỌC CHĂM LÀM tìm chữ cái thứ 1000">
+  <rect width="760" height="198" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="380" y="28" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15.5" font-weight="700" fill="#0f172a">Bảng chu kỳ 14 chữ cái: "CHĂM HỌC CHĂM LÀM"</text>
+
+  <g font-family="system-ui, -apple-system, sans-serif" text-anchor="middle">
+    <!-- Row 1: số thứ tự -->
+    <rect x="23" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="48.5" y="67" font-size="12" font-weight="700" fill="#334155">1</text>
+    <rect x="74" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="99.5" y="67" font-size="12" font-weight="700" fill="#334155">2</text>
+    <rect x="125" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="150.5" y="67" font-size="12" font-weight="700" fill="#334155">3</text>
+    <rect x="176" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="201.5" y="67" font-size="12" font-weight="700" fill="#334155">4</text>
+    <rect x="227" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="252.5" y="67" font-size="12" font-weight="700" fill="#334155">5</text>
+    <rect x="278" y="46" width="51" height="32" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="303.5" y="67" font-size="12.5" font-weight="800" fill="#1d4ed8">6</text>
+    <rect x="329" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="354.5" y="67" font-size="12" font-weight="700" fill="#334155">7</text>
+    <rect x="380" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="405.5" y="67" font-size="12" font-weight="700" fill="#334155">8</text>
+    <rect x="431" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="456.5" y="67" font-size="12" font-weight="700" fill="#334155">9</text>
+    <rect x="482" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="507.5" y="67" font-size="12" font-weight="700" fill="#334155">10</text>
+    <rect x="533" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="558.5" y="67" font-size="12" font-weight="700" fill="#334155">11</text>
+    <rect x="584" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="609.5" y="67" font-size="12" font-weight="700" fill="#334155">12</text>
+    <rect x="635" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="660.5" y="67" font-size="12" font-weight="700" fill="#334155">13</text>
+    <rect x="686" y="46" width="51" height="32" fill="#e2e8f0" stroke="#94a3b8"/><text x="711.5" y="67" font-size="12" font-weight="700" fill="#334155">14</text>
+
+    <!-- Row 2: chữ cái -->
+    <rect x="23" y="78" width="51" height="40" fill="#ffffff" stroke="#94a3b8"/><text x="48.5" y="104" font-size="15.5" font-weight="700" fill="#0f172a">C</text>
+    <rect x="74" y="78" width="51" height="40" fill="#ffffff" stroke="#94a3b8"/><text x="99.5" y="104" font-size="15.5" font-weight="700" fill="#0f172a">H</text>
+    <rect x="125" y="78" width="51" height="40" fill="#ffffff" stroke="#94a3b8"/><text x="150.5" y="104" font-size="15.5" font-weight="700" fill="#0f172a">Ă</text>
+    <rect x="176" y="78" width="51" height="40" fill="#ffffff" stroke="#94a3b8"/><text x="201.5" y="104" font-size="15.5" font-weight="700" fill="#0f172a">M</text>
+    <rect x="227" y="78" width="51" height="40" fill="#fef3c7" stroke="#94a3b8"/><text x="252.5" y="104" font-size="15.5" font-weight="700" fill="#92400e">H</text>
+    <rect x="278" y="78" width="51" height="40" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="303.5" y="104" font-size="16" font-weight="800" fill="#1d4ed8">Ọ</text>
+    <rect x="329" y="78" width="51" height="40" fill="#fef3c7" stroke="#94a3b8"/><text x="354.5" y="104" font-size="15.5" font-weight="700" fill="#92400e">C</text>
+    <rect x="380" y="78" width="51" height="40" fill="#ffffff" stroke="#94a3b8"/><text x="405.5" y="104" font-size="15.5" font-weight="700" fill="#0f172a">C</text>
+    <rect x="431" y="78" width="51" height="40" fill="#ffffff" stroke="#94a3b8"/><text x="456.5" y="104" font-size="15.5" font-weight="700" fill="#0f172a">H</text>
+    <rect x="482" y="78" width="51" height="40" fill="#ffffff" stroke="#94a3b8"/><text x="507.5" y="104" font-size="15.5" font-weight="700" fill="#0f172a">Ă</text>
+    <rect x="533" y="78" width="51" height="40" fill="#ffffff" stroke="#94a3b8"/><text x="558.5" y="104" font-size="15.5" font-weight="700" fill="#0f172a">M</text>
+    <rect x="584" y="78" width="51" height="40" fill="#dcfce7" stroke="#94a3b8"/><text x="609.5" y="104" font-size="15.5" font-weight="700" fill="#15803d">L</text>
+    <rect x="635" y="78" width="51" height="40" fill="#dcfce7" stroke="#94a3b8"/><text x="660.5" y="104" font-size="15.5" font-weight="700" fill="#15803d">À</text>
+    <rect x="686" y="78" width="51" height="40" fill="#dcfce7" stroke="#94a3b8"/><text x="711.5" y="104" font-size="15.5" font-weight="700" fill="#15803d">M</text>
+
+    <!-- Bottom summary -->
+    <rect x="23" y="134" width="714" height="46" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+    <text x="380" y="162" font-size="13.5" font-weight="700" fill="#1e3a8a">1000 : 14 = 71 (dư 6)  ⇒  Chữ cái thứ 1000 ứng với vị trí số 6 là chữ O (Ọ)</text>
+  </g>
+</svg>

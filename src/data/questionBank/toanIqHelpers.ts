@@ -16,6 +16,9 @@ import {
   TOAN_IQ_CD5_TOPIC_ID,
   TOAN_IQ_CD6_TOPIC_ID,
   TOAN_IQ_CD7_TOPIC_ID,
+  TOAN_IQ_CD8_TOPIC_ID,
+  TOAN_IQ_CD9_TOPIC_ID,
+  TOAN_IQ_CD10_TOPIC_ID,
 } from './toanIqCurriculum';
 
 export const IQ_IMG_BASE = '/assets/toan_iq/';
@@ -30,6 +33,10 @@ export function resolveIqTopicId(lessonId: string): string {
   if (lessonId.startsWith('toan_iq_cd4_')) return TOAN_IQ_CD4_TOPIC_ID;
   if (lessonId.startsWith('toan_iq_cd5_')) return TOAN_IQ_CD5_TOPIC_ID;
   if (lessonId.startsWith('toan_iq_cd6_')) return TOAN_IQ_CD6_TOPIC_ID;
+  if (lessonId.startsWith('toan_iq_cd7_')) return TOAN_IQ_CD7_TOPIC_ID;
+  if (lessonId.startsWith('toan_iq_cd8_')) return TOAN_IQ_CD8_TOPIC_ID;
+  if (lessonId.startsWith('toan_iq_cd9_')) return TOAN_IQ_CD9_TOPIC_ID;
+  if (lessonId.startsWith('toan_iq_cd10_')) return TOAN_IQ_CD10_TOPIC_ID;
   return TOAN_IQ_CD7_TOPIC_ID;
 }
 

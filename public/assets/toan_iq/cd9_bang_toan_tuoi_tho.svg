@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" width="760" height="220" role="img" aria-label="Bảng chu kỳ 11 chữ cái TOÁN TUỔI THƠ và chu kỳ 3 màu Xanh, Đỏ, Vàng">
+  <rect width="760" height="220" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="380" y="28" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15.5" font-weight="700" fill="#0f172a">Bảng chu kỳ 11 chữ cái "TOÁN TUỔI THƠ" và 3 màu (Xanh – Đỏ – Vàng)</text>
+
+  <g font-family="system-ui, -apple-system, sans-serif" text-anchor="middle">
+    <!-- Header row: Thứ tự -->
+    <rect x="24" y="46" width="110" height="36" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+    <text x="79" y="69" font-size="12.5" font-weight="700" fill="#1e293b">Số dư chia 11</text>
+
+    <rect x="24" y="82" width="110" height="40" fill="#eff6ff" stroke="#94a3b8" stroke-width="1"/>
+    <text x="79" y="107" font-size="12.5" font-weight="700" fill="#1e40af">Chữ cái</text>
+
+    <!-- 11 columns: x starts at 134, width 55 each -->
+    <!-- 1: T -->
+    <rect x="134" y="46" width="55" height="36" fill="#f1f5f9" stroke="#94a3b8"/><text x="161.5" y="69" font-size="12.5" font-weight="600" fill="#334155">1</text>
+    <rect x="134" y="82" width="55" height="40" fill="#dcfce7" stroke="#94a3b8"/><text x="161.5" y="108" font-size="16" font-weight="700" fill="#15803d">T</text>
+    <!-- 2: O -->
+    <rect x="189" y="46" width="55" height="36" fill="#f1f5f9" stroke="#94a3b8"/><text x="216.5" y="69" font-size="12.5" font-weight="600" fill="#334155">2</text>
+    <rect x="189" y="82" width="55" height="40" fill="#fee2e2" stroke="#94a3b8"/><text x="216.5" y="108" font-size="16" font-weight="700" fill="#b91c1c">O</text>
+    <!-- 3: Á -->
+    <rect x="244" y="46" width="55" height="36" fill="#f1f5f9" stroke="#94a3b8"/><text x="271.5" y="69" font-size="12.5" font-weight="600" fill="#334155">3</text>
+    <rect x="244" y="82" width="55" height="40" fill="#fef3c7" stroke="#94a3b8"/><text x="271.5" y="108" font-size="16" font-weight="700" fill="#b45309">Á</text>
+    <!-- 4: N -->
+    <rect x="299" y="46" width="55" height="36" fill="#f1f5f9" stroke="#94a3b8"/><text x="326.5" y="69" font-size="12.5" font-weight="600" fill="#334155">4</text>
+    <rect x="299" y="82" width="55" height="40" fill="#dcfce7" stroke="#94a3b8"/><text x="326.5" y="108" font-size="16" font-weight="700" fill="#15803d">N</text>
+    <!-- 5: T -->
+    <rect x="354" y="46" width="55" height="36" fill="#f1f5f9" stroke="#94a3b8"/><text x="381.5" y="69" font-size="12.5" font-weight="600" fill="#334155">5</text>
+    <rect x="354" y="82" width="55" height="40" fill="#fee2e2" stroke="#94a3b8"/><text x="381.5" y="108" font-size="16" font-weight="700" fill="#b91c1c">T</text>
+    <!-- 6: U -->
+    <rect x="409" y="46" width="55" height="36" fill="#f1f5f9" stroke="#94a3b8"/><text x="436.5" y="69" font-size="12.5" font-weight="600" fill="#334155">6</text>
+    <rect x="409" y="82" width="55" height="40" fill="#fef3c7" stroke="#94a3b8"/><text x="436.5" y="108" font-size="16" font-weight="700" fill="#b45309">U</text>
+    <!-- 7: Ổ -->
+    <rect x="464" y="46" width="55" height="36" fill="#f1f5f9" stroke="#94a3b8"/><text x="491.5" y="69" font-size="12.5" font-weight="600" fill="#334155">7</text>
+    <rect x="464" y="82" width="55" height="40" fill="#dcfce7" stroke="#94a3b8"/><text x="491.5" y="108" font-size="16" font-weight="700" fill="#15803d">Ổ</text>
+    <!-- 8: I -->
+    <rect x="519" y="46" width="55" height="36" fill="#f1f5f9" stroke="#94a3b8"/><text x="546.5" y="69" font-size="12.5" font-weight="600" fill="#334155">8</text>
+    <rect x="519" y="82" width="55" height="40" fill="#fee2e2" stroke="#94a3b8"/><text x="546.5" y="108" font-size="16" font-weight="700" fill="#b91c1c">I</text>
+    <!-- 9: T (highlight) -->
+    <rect x="574" y="46" width="55" height="36" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="601.5" y="69" font-size="13" font-weight="700" fill="#1d4ed8">9</text>
+    <rect x="574" y="82" width="55" height="40" fill="#fef3c7" stroke="#2563eb" stroke-width="2"/><text x="601.5" y="108" font-size="16" font-weight="800" fill="#1d4ed8">T</text>
+    <!-- 10: H -->
+    <rect x="629" y="46" width="55" height="36" fill="#f1f5f9" stroke="#94a3b8"/><text x="656.5" y="69" font-size="12.5" font-weight="600" fill="#334155">10</text>
+    <rect x="629" y="82" width="55" height="40" fill="#dcfce7" stroke="#94a3b8"/><text x="656.5" y="108" font-size="16" font-weight="700" fill="#15803d">H</text>
+    <!-- 0 (11): Ơ -->
+    <rect x="684" y="46" width="55" height="36" fill="#f1f5f9" stroke="#94a3b8"/><text x="711.5" y="69" font-size="12.5" font-weight="600" fill="#334155">0</text>
+    <rect x="684" y="82" width="55" height="40" fill="#fee2e2" stroke="#94a3b8"/><text x="711.5" y="108" font-size="16" font-weight="700" fill="#b91c1c">Ơ</text>
+
+    <!-- Bottom summary box -->
+    <rect x="24" y="140" width="715" height="62" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+    <text x="381" y="164" font-size="13" font-weight="700" fill="#1e3a8a">Tìm chữ cái thứ 2000:  2000 : 11 = 181 (dư 9)  ⇒  chữ thứ 9 trong nhóm là chữ T</text>
+    <text x="381" y="187" font-size="13" font-weight="700" fill="#b91c1c">Tìm màu chữ thứ 2000:  2000 : 3 = 666 (dư 2)  ⇒  màu thứ 2 (Xanh – Đỏ – Vàng) là màu Đỏ</text>
+  </g>
+</svg>

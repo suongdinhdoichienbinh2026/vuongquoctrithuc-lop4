@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" width="760" height="220" role="img" aria-label="Sơ đồ phương pháp tính ngược từ cuối cho bài toán mẫu Chuyên đề 10">
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+  </defs>
+  <rect width="760" height="220" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="380" y="28" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15.5" font-weight="700" fill="#0f172a">Sơ đồ phương pháp tính ngược từ cuối (Đảo dấu phép tính)</text>
+
+  <g font-family="system-ui, -apple-system, sans-serif" text-anchor="middle">
+    <!-- Top forward path -->
+    <text x="86" y="74" font-size="12.5" font-weight="700" fill="#1e40af">Chiều xuôi:</text>
+    <rect x="150" y="52" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <text x="205" y="77" font-size="15" font-weight="700" fill="#1e3a8a">Số cần tìm</text>
+
+    <line x1="264" y1="72" x2="346" y2="72" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+    <text x="305" y="64" font-size="13.5" font-weight="700" fill="#1d4ed8">: 7</text>
+
+    <rect x="352" y="52" width="106" height="40" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+    <text x="405" y="77" font-size="15" font-weight="700" fill="#334155">Thương</text>
+
+    <line x1="462" y1="72" x2="544" y2="72" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+    <text x="503" y="64" font-size="13.5" font-weight="700" fill="#1d4ed8">+ 20</text>
+
+    <rect x="550" y="52" width="106" height="40" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <text x="603" y="77" font-size="16" font-weight="800" fill="#92400e">90</text>
+
+    <!-- Bottom reverse path -->
+    <text x="86" y="150" font-size="12.5" font-weight="700" fill="#047857">Tính ngược:</text>
+    <rect x="150" y="128" width="110" height="40" rx="8" fill="#dcfce7" stroke="#059669" stroke-width="2.5"/>
+    <text x="205" y="153" font-size="16" font-weight="800" fill="#065f46">490</text>
+
+    <line x1="348" y1="148" x2="266" y2="148" stroke="#059669" stroke-width="2.5" marker-end="url(#arrowGreen)"/>
+    <text x="307" y="139" font-size="13.5" font-weight="700" fill="#047857">× 7</text>
+
+    <rect x="352" y="128" width="106" height="40" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+    <text x="405" y="153" font-size="16" font-weight="700" fill="#065f46">70</text>
+
+    <line x1="546" y1="148" x2="464" y2="148" stroke="#059669" stroke-width="2.5" marker-end="url(#arrowGreen)"/>
+    <text x="505" y="139" font-size="13.5" font-weight="700" fill="#047857">− 20</text>
+
+    <rect x="550" y="128" width="106" height="40" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <text x="603" y="153" font-size="16" font-weight="800" fill="#92400e">90</text>
+
+    <!-- Rule reminder -->
+    <text x="380" y="198" font-size="13" font-weight="600" fill="#475569">Quy tắc đảo dấu:  (+) ↔ (−)   |   (×) ↔ (:)</text>
+  </g>
+</svg>
