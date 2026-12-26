@@ -2617,7 +2617,7 @@ test('Chuyên đề Toán chọn lọc – nâng cao (216 bài): 100% coverage B
   expectFill('toan_cl_b216', ['926']);
 });
 
-test('Tuyển tập 10 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% coverage Chuyên đề 1–10, nguồn trích dẫn, 28 SVG và chấm điểm chuẩn', () => {
+test('Tuyển tập 14 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% coverage Chuyên đề 1–14, nguồn trích dẫn, 38 SVG và chấm điểm chuẩn', () => {
   const expectedTopicIds = [
     'toan_hk2_cd_iq01',
     'toan_hk2_cd_iq02',
@@ -2629,6 +2629,10 @@ test('Tuyển tập 10 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% 
     'toan_hk2_cd_iq08',
     'toan_hk2_cd_iq09',
     'toan_hk2_cd_iq10',
+    'toan_hk2_cd_iq11',
+    'toan_hk2_cd_iq12',
+    'toan_hk2_cd_iq13',
+    'toan_hk2_cd_iq14',
   ];
   for (const tid of expectedTopicIds) {
     const topic = TOPICS.find((t) => t.id === tid);
@@ -2639,11 +2643,11 @@ test('Tuyển tập 10 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% 
   }
 
   const iqLessons = LESSONS.filter((l) => expectedTopicIds.includes(l.topicId));
-  assert.equal(iqLessons.length, 36, `Expected 36 ToánIQ lessons across 10 Chuyên đề, found ${iqLessons.length}`);
+  assert.equal(iqLessons.length, 51, `Expected 51 ToánIQ lessons across 14 Chuyên đề, found ${iqLessons.length}`);
   const lessonIds = new Set(iqLessons.map((l) => l.id));
 
   const iqQuestions = ALL_QUESTIONS.filter((q) => q.id.startsWith('toan_iq_'));
-  assert.equal(iqQuestions.length, 1487, `Expected 1487 standalone toan_iq_* questions across CD1–10, found ${iqQuestions.length}`);
+  assert.equal(iqQuestions.length, 2063, `Expected 2063 standalone toan_iq_* questions across CD1–14, found ${iqQuestions.length}`);
 
   const expectedByTopic: Record<string, number> = {
     toan_hk2_cd_iq01: 115,
@@ -2656,6 +2660,10 @@ test('Tuyển tập 10 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% 
     toan_hk2_cd_iq08: 258,
     toan_hk2_cd_iq09: 107,
     toan_hk2_cd_iq10: 29,
+    toan_hk2_cd_iq11: 128,
+    toan_hk2_cd_iq12: 102,
+    toan_hk2_cd_iq13: 240,
+    toan_hk2_cd_iq14: 106,
   };
   for (const [tid, expectedCount] of Object.entries(expectedByTopic)) {
     const actualCount = iqQuestions.filter((q) => q.topicId === tid).length;
@@ -2741,7 +2749,7 @@ test('Tuyển tập 10 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% 
     assert.ok(count >= 12, `Expected at least 12 standalone questions in ToánIQ lesson ${lesson.id}, found ${count}`);
   }
 
-  // Verify contiguous 1-to-1 numbering for CD8 (Bài 1–216), CD9 (Bài 1–68), CD10 (Bài 1–28)
+  // Verify contiguous 1-to-1 numbering for CD8–CD14
   for (let i = 1; i <= 216; i++) {
     assert.ok(seenIds.has(`toan_iq_cd8_b${i}`), `Missing Chuyên đề 8 Bài ${i}`);
   }
@@ -2750,6 +2758,27 @@ test('Tuyển tập 10 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% 
   }
   for (let i = 1; i <= 28; i++) {
     assert.ok(seenIds.has(`toan_iq_cd10_b${i}`), `Missing Chuyên đề 10 Bài ${i}`);
+  }
+  for (let i = 1; i <= 97; i++) {
+    assert.ok(seenIds.has(`toan_iq_cd11_b${i}`), `Missing Chuyên đề 11 Bài ${i}`);
+  }
+  for (let i = 1; i <= 73; i++) {
+    assert.ok(seenIds.has(`toan_iq_cd12_b${i}`), `Missing Chuyên đề 12 Bài ${i}`);
+  }
+  for (let i = 1; i <= 200; i++) {
+    assert.ok(seenIds.has(`toan_iq_cd13_p1_b${i}`), `Missing Chuyên đề 13 Phần I Bài ${i}`);
+  }
+  for (let i = 1; i <= 38; i++) {
+    assert.ok(seenIds.has(`toan_iq_cd13_p2_b${i}`), `Missing Chuyên đề 13 Phần II Bài ${i}`);
+  }
+  for (let i = 1; i <= 43; i++) {
+    assert.ok(seenIds.has(`toan_iq_cd14_d1_b${i}`), `Missing Chuyên đề 14 Dạng 1 Bài ${i}`);
+  }
+  for (let i = 1; i <= 44; i++) {
+    assert.ok(seenIds.has(`toan_iq_cd14_d2_b${i}`), `Missing Chuyên đề 14 Dạng 2 Bài ${i}`);
+  }
+  for (let i = 1; i <= 8; i++) {
+    assert.ok(seenIds.has(`toan_iq_cd14_d5_b${i}`), `Missing Chuyên đề 14 Dạng 5 Bài ${i}`);
   }
 
   // Spot-check verified answers (including corrected PDF source typos)
@@ -2797,10 +2826,25 @@ test('Tuyển tập 10 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% 
   expectIqFill('toan_iq_cd10_b20', ['118', '50']);
   expectIqFill('toan_iq_cd10_b27', ['9']);
 
-  // Verify all 28 SVGs in public/assets/toan_iq are referenced
+  // Chuyên đề 11–14 spot checks (including corrected PDF source errata)
+  expectIqFill('toan_iq_cd11_b46', ['124425']);
+  expectIqFill('toan_iq_cd11_b56', ['2494']);
+  expectIqFill('toan_iq_cd12_b57', ['5361']);
+  expectIqFill('toan_iq_cd12_b62', ['149862']);
+  expectIqFill('toan_iq_cd13_p1_b54', ['1464']);
+  expectIqFill('toan_iq_cd13_p1_b64', ['371']);
+  expectIqFill('toan_iq_cd13_p1_b128', ['90 300']);
+  expectIqFill('toan_iq_cd13_p1_b151', ['60 006']);
+  expectIqFill('toan_iq_cd13_p2_b2', ['16']);
+  expectIqFill('toan_iq_cd14_d1_b29', ['3546']);
+  expectIqFill('toan_iq_cd14_d2_b18', ['500']);
+  expectIqFill('toan_iq_cd14_d2_b21', ['50']);
+  expectIqFill('toan_iq_cd14_d5_b3', ['189']);
+
+  // Verify all 38 SVGs in public/assets/toan_iq are referenced
   const iqSvgDir = path.resolve(process.cwd(), 'public/assets/toan_iq');
   const allIqSvgs = fs.readdirSync(iqSvgDir).filter((f) => f.endsWith('.svg'));
-  assert.equal(allIqSvgs.length, 28, `Expected 28 SVGs in public/assets/toan_iq, found ${allIqSvgs.length}`);
+  assert.equal(allIqSvgs.length, 38, `Expected 38 SVGs in public/assets/toan_iq, found ${allIqSvgs.length}`);
   for (const svg of allIqSvgs) {
     assert.ok(referencedSvgs.has(svg), `Unreferenced SVG in public/assets/toan_iq: ${svg}`);
   }

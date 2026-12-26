@@ -10,6 +10,10 @@ export const TOAN_IQ_CD7_TOPIC_ID = 'toan_hk2_cd_iq07';
 export const TOAN_IQ_CD8_TOPIC_ID = 'toan_hk2_cd_iq08';
 export const TOAN_IQ_CD9_TOPIC_ID = 'toan_hk2_cd_iq09';
 export const TOAN_IQ_CD10_TOPIC_ID = 'toan_hk2_cd_iq10';
+export const TOAN_IQ_CD11_TOPIC_ID = 'toan_hk2_cd_iq11';
+export const TOAN_IQ_CD12_TOPIC_ID = 'toan_hk2_cd_iq12';
+export const TOAN_IQ_CD13_TOPIC_ID = 'toan_hk2_cd_iq13';
+export const TOAN_IQ_CD14_TOPIC_ID = 'toan_hk2_cd_iq14';
 
 export const TOAN_IQ_TOPICS: TopicMeta[] = [
   {
@@ -109,6 +113,46 @@ export const TOAN_IQ_TOPICS: TopicMeta[] = [
     title: 'Chuyên đề 10: Dạng toán tính ngược từ cuối',
     description:
       'Phương pháp đảo ngược phép tính kèm sơ đồ minh họa, bài toán mẫu và 28 bài tập tính ngược từ cuối.',
+    semester: 'hk2',
+    topicCategory: 'skill',
+  },
+  {
+    id: TOAN_IQ_CD11_TOPIC_ID,
+    subjectId: 'toan',
+    order: 24,
+    title: 'Chuyên đề 11: Dạng tăng, giảm, ít hơn, nhiều hơn',
+    description:
+      'Tính chất cộng – trừ – nhân, 15 dạng thường gặp (viết nhầm, đặt tích riêng thẳng cột) và trọn bộ 97 bài tập.',
+    semester: 'hk2',
+    topicCategory: 'skill',
+  },
+  {
+    id: TOAN_IQ_CD12_TOPIC_ID,
+    subjectId: 'toan',
+    order: 25,
+    title: 'Chuyên đề 12: Phép chia – Số dư',
+    description:
+      '26 bài tập minh họa về quan hệ phép chia, số dư lớn nhất, thêm – bớt số bị chia và trọn bộ 73 bài tập thực hành.',
+    semester: 'hk2',
+    topicCategory: 'skill',
+  },
+  {
+    id: TOAN_IQ_CD13_TOPIC_ID,
+    subjectId: 'toan',
+    order: 26,
+    title: 'Chuyên đề 13: Các bài toán về đại lượng và đo đại lượng',
+    description:
+      '4 bảng đơn vị đo (khối lượng, độ dài, diện tích, thời gian), trọn bộ 200 bài Phần I (gồm 6 bảng Violympic) và 38 bài tự luyện Phần II.',
+    semester: 'hk2',
+    topicCategory: 'skill',
+  },
+  {
+    id: TOAN_IQ_CD14_TOPIC_ID,
+    subjectId: 'toan',
+    order: 27,
+    title: 'Chuyên đề 14: Giải bài toán bằng cách vận dụng dấu hiệu chia hết',
+    description:
+      'Đủ 5 dạng toán dấu hiệu chia hết cho 2, 3, 5, 9: 6 ví dụ mẫu và 100 bài tập tự luyện (tìm chữ số, tìm số, chứng minh, dãy chữ, lời văn).',
     semester: 'hk2',
     topicCategory: 'skill',
   },
@@ -492,6 +536,164 @@ export const TOAN_IQ_LESSONS: LessonMeta[] = [
     title: 'Phương pháp tính ngược từ cuối: Bài toán mẫu & Bài 1 → Bài 28',
     summary: 'Sơ đồ đảo ngược phép tính, 1 bài toán mẫu và trọn bộ 28 bài tập tính ngược từ cuối (gồm các bài có phân số và nhiều bước bán hàng).',
     estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+
+  // ── Chuyên đề 11 ─────────────────────────────────────────────────────────
+  {
+    id: 'toan_iq_cd11_lt',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD11_TOPIC_ID,
+    order: 1,
+    title: 'Phần A: Lý thuyết, Bài tập minh họa & 15 Dạng thường gặp',
+    summary: 'Đầy đủ tính chất phép cộng – trừ – nhân, 16 bài tập minh họa và 15 dạng toán điển hình tăng – giảm, viết nhầm và đặt tích riêng thẳng cột.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd11_b1_33',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD11_TOPIC_ID,
+    order: 2,
+    title: 'Phần B – Tập 1: Bài 1 → Bài 33 (Quan hệ tổng, hiệu, tích, thương)',
+    summary: '33 bài tập đầu rèn tăng giảm thành phần phép tính, diện tích hình vuông – hình chữ nhật và tìm thừa số khi viết nhầm.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd11_b34_66',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD11_TOPIC_ID,
+    order: 3,
+    title: 'Phần B – Tập 2: Bài 34 → Bài 66 (Vận dụng tăng – giảm & tích riêng thẳng cột)',
+    summary: '33 bài tập vận dụng tìm hai số khi thay đổi thừa số, đặt tích riêng thẳng cột và tổng – hiệu mới.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd11_b67_97',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD11_TOPIC_ID,
+    order: 4,
+    title: 'Phần B – Tập 3: Bài 67 → Bài 97 (Nâng cao & tổng hợp hiệu – tích)',
+    summary: '31 bài tập nâng cao: thay đổi tổng – hiệu – thương, viết nhầm hàng, đặt lệch tích riêng và tìm hiệu ban đầu.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+
+  // ── Chuyên đề 12 ─────────────────────────────────────────────────────────
+  {
+    id: 'toan_iq_cd12_lt',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD12_TOPIC_ID,
+    order: 1,
+    title: 'Phần A: Lý thuyết & Bài tập minh họa (BTMH 1 → BTMH 26)',
+    summary: 'Trọn bộ 26 bài tập minh họa về phép chia hết, phép chia có dư, số dư lớn nhất, thêm – bớt số bị chia và bài toán thực tế.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd12_b1_36',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD12_TOPIC_ID,
+    order: 2,
+    title: 'Phần B – Tập 1: Bài 1 → Bài 36 (Phép chia thực tế & tìm số bị chia, số chia)',
+    summary: '36 bài tập đầu về chở khách/đóng hàng có dư, tìm số bị chia – số chia với số dư lớn nhất và chia cùng số bị chia.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd12_b37_73',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD12_TOPIC_ID,
+    order: 3,
+    title: 'Phần B – Tập 2: Bài 37 → Bài 73 (Sơ đồ, phép chia ẩn & thêm – bớt nâng cao)',
+    summary: '37 bài tập nâng cao gồm sơ đồ tổng số bị chia – số chia, phép chia ẩn chữ số (Bài 57) và thêm – bớt đơn vị để chia hết.',
+    estimatedMinutes: 50,
+    semester: 'hk2',
+  },
+
+  // ── Chuyên đề 13 ─────────────────────────────────────────────────────────
+  {
+    id: 'toan_iq_cd13_p1_1',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD13_TOPIC_ID,
+    order: 1,
+    title: 'Phần I – Tập 1: Lý thuyết, BTMH & Bài 1 → Bài 65 (Khối lượng, thời gian, độ dài, diện tích)',
+    summary: 'Bảng tổng hợp 4 hệ đơn vị đo, bài tập minh họa và 65 bài tập đổi – tính – giải toán đại lượng đầu tiên.',
+    estimatedMinutes: 50,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd13_p1_2',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD13_TOPIC_ID,
+    order: 2,
+    title: 'Phần I – Tập 2: Bài 66 → Bài 130 (Gồm 6 bảng sắp xếp & nối cặp Violympic)',
+    summary: '65 bài tiếp theo gồm 4 bảng 20 ô sắp xếp tăng dần (Bài 78–81), 2 bảng nối 10 cặp bằng nhau (Bài 87–88) và toán đơn vị đo.',
+    estimatedMinutes: 55,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd13_p1_3',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD13_TOPIC_ID,
+    order: 3,
+    title: 'Phần I – Tập 3: Bài 131 → Bài 200 (Tổng hợp đổi đơn vị đo)',
+    summary: '70 bài tập tổng hợp rèn đổi chính xác đơn vị khối lượng, độ dài, diện tích (cm², dm², m², km²) và thời gian (thế kỉ, năm, giờ, phút, giây).',
+    estimatedMinutes: 50,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd13_p2_1',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD13_TOPIC_ID,
+    order: 4,
+    title: 'Phần II – Tự luyện 1: Bài 1 → Bài 21 (Đổi đơn vị, cân đĩa & cắt dây không thước)',
+    summary: '21 bài tập tự luyện chọn lọc gồm so sánh – tính biểu thức đại lượng, cân đĩa 2 lần cân và gấp dây cắt đoạn.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd13_p2_2',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD13_TOPIC_ID,
+    order: 5,
+    title: 'Phần II – Tự luyện 2: Bài 22 → Bài 38 (Đổi đơn vị tổng hợp & bài toán tư duy)',
+    summary: '17 bài tự luyện nâng cao về chuyển đổi nhiều đơn vị, tính chu vi – diện tích, vận tốc/thời gian và tư duy đo lường.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+
+  // ── Chuyên đề 14 ─────────────────────────────────────────────────────────
+  {
+    id: 'toan_iq_cd14_d1',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD14_TOPIC_ID,
+    order: 1,
+    title: 'Dạng 1: Tìm chữ số chưa biết theo dấu hiệu chia hết (3 Ví dụ & 43 BTTL)',
+    summary: 'Vận dụng dấu hiệu chia hết cho 2, 3, 5, 9 và 4, 6, 15, 45 để tìm chữ số a, b, x, y, * trong số tự nhiên.',
+    estimatedMinutes: 50,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd14_d2',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD14_TOPIC_ID,
+    order: 2,
+    title: 'Dạng 2: Tìm số tự nhiên theo dấu hiệu chia hết (1 Ví dụ & 44 BTTL)',
+    summary: '1 ví dụ mẫu và trọn bộ 44 bài tập tự luyện tìm số lớn nhất, bé nhất, đếm số và tìm số thỏa mãn đồng thời nhiều điều kiện chia hết.',
+    estimatedMinutes: 50,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd14_d3_5',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD14_TOPIC_ID,
+    order: 3,
+    title: 'Dạng 3, 4 & 5: Chứng tỏ chia hết, bài toán chữ & toán lời văn (2 Ví dụ & 13 BTTL)',
+    summary: 'Chứng tỏ biểu thức chia hết/không chia hết (Dạng 3), bài toán chữ HALONG – VIETNAM – HANOI (Dạng 4) và 8 bài toán lời văn chia hết (Dạng 5).',
+    estimatedMinutes: 40,
     semester: 'hk2',
   },
 ];

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330" width="800" height="330" role="img" aria-label="Bảng tổng hợp 4 hệ đơn vị đo Toán lớp 4: khối lượng, độ dài, diện tích và thời gian">
+  <rect width="800" height="330" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="16" y="12" width="768" height="30" rx="8" fill="#0ea5e9"/>
+  <text x="400" y="32" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="700" fill="#ffffff">Bảng tổng hợp các đơn vị đo đại lượng Toán lớp 4 (Chuyên đề 13)</text>
+
+  <g font-family="system-ui, -apple-system, sans-serif">
+    <!-- 1. Mass -->
+    <rect x="18" y="54" width="764" height="58" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.4"/>
+    <text x="32" y="75" font-size="12.5" font-weight="700" fill="#1d4ed8">1. Bảng đơn vị đo khối lượng (hai đơn vị liền kề gấp/kém nhau 10 lần):</text>
+    <text x="400" y="99" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">tấn  →  tạ  →  yến  →  kg  →  hg  →  dag  →  g</text>
+
+    <!-- 2. Length -->
+    <rect x="18" y="122" width="764" height="58" rx="10" fill="#ffffff" stroke="#86efac" stroke-width="1.4"/>
+    <text x="32" y="143" font-size="12.5" font-weight="700" fill="#047857">2. Bảng đơn vị đo độ dài (hai đơn vị liền kề gấp/kém nhau 10 lần):</text>
+    <text x="400" y="167" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">km  →  hm  →  dam  →  m  →  dm  →  cm  →  mm</text>
+
+    <!-- 3. Area -->
+    <rect x="18" y="190" width="764" height="58" rx="10" fill="#ffffff" stroke="#fcd34d" stroke-width="1.4"/>
+    <text x="32" y="211" font-size="12.5" font-weight="700" fill="#b45309">3. Bảng đơn vị đo diện tích (hai đơn vị liền kề gấp/kém nhau 100 lần):</text>
+    <text x="400" y="235" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">km²  →  hm²  →  dam²  →  m²  →  dm²  →  cm²  →  mm²</text>
+
+    <!-- 4. Time -->
+    <rect x="18" y="258" width="764" height="58" rx="10" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.4"/>
+    <text x="32" y="279" font-size="12.5" font-weight="700" fill="#6d28d9">4. Đơn vị đo thời gian:</text>
+    <text x="400" y="303" text-anchor="middle" font-size="12.8" font-weight="600" fill="#0f172a">1 thế kỉ = 100 năm  |  1 năm = 12 tháng (365 ngày; năm nhuận 366 ngày)  |  1 ngày = 24 giờ  |  1 giờ = 60 phút  |  1 phút = 60 giây</text>
+  </g>
+</svg>

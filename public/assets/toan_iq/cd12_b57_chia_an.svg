@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 290" width="660" height="290" role="img" aria-label="Phép chia ẩn chữ số tìm số bị chia trong Bài 57 Chuyên đề 12">
+  <rect width="660" height="290" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="16" y="12" width="628" height="28" rx="8" fill="#0ea5e9"/>
+  <text x="330" y="31" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#ffffff">Bài 57 – Tìm số bị chia của phép chia ẩn chữ số</text>
+
+  <!-- Left: Long division diagram -->
+  <rect x="30" y="54" width="308" height="220" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" font-weight="700">
+    <!-- Dividend and Divisor -->
+    <text x="86" y="88" fill="#b45309">* * * *</text>
+    <line x1="210" y1="64" x2="210" y2="262" stroke="#0f172a" stroke-width="2.2"/>
+    <line x1="210" y1="98" x2="318" y2="98" stroke="#0f172a" stroke-width="2.2"/>
+    <text x="236" y="88" fill="#b45309">* *</text>
+    <text x="234" y="124" fill="#0284c7">3 1 5</text>
+
+    <!-- Step 1 -->
+    <text x="64" y="114" fill="#475569" font-size="18">−</text>
+    <text x="86" y="116" fill="#b45309">* *</text>
+    <line x1="78" y1="124" x2="152" y2="124" stroke="#0f172a" stroke-width="1.8"/>
+
+    <!-- Step 2 -->
+    <text x="108" y="148" fill="#b45309">* *</text>
+    <text x="86" y="172" fill="#475569" font-size="18">−</text>
+    <text x="108" y="174" fill="#b45309">* *</text>
+    <line x1="100" y1="182" x2="174" y2="182" stroke="#0f172a" stroke-width="1.8"/>
+
+    <!-- Step 3 -->
+    <text x="130" y="206" fill="#b45309">* *</text>
+    <text x="108" y="230" fill="#475569" font-size="18">−</text>
+    <text x="130" y="232" fill="#0f172a">8 5</text>
+    <line x1="122" y1="240" x2="196" y2="240" stroke="#0f172a" stroke-width="1.8"/>
+    <text x="130" y="264" fill="#dc2626">0 6</text>
+  </g>
+
+  <!-- Right: Step-by-step hints -->
+  <rect x="356" y="54" width="274" height="220" rx="12" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.5"/>
+  <text x="493" y="82" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#0369a1">Dữ kiện quan trọng trên sơ đồ</text>
+  <g font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#1e293b">
+    <text x="372" y="112">• Thương của phép chia là <tspan font-weight="700" fill="#0284c7">315</tspan>.</text>
+    <text x="372" y="140">• Số dư cuối cùng là <tspan font-weight="700" fill="#dc2626">6</tspan> (ghi 06).</text>
+    <text x="372" y="168">• Tích riêng cuối cùng của chữ số <tspan font-weight="700">5</tspan></text>
+    <text x="382" y="188">ở thương với số chia là <tspan font-weight="700">85</tspan>.</text>
+    <text x="372" y="218" font-weight="700" fill="#0369a1">⇒ Tìm được Số chia = 85 : 5</text>
+    <text x="372" y="244" font-weight="700" fill="#047857">⇒ Số bị chia = 315 × Số chia + 6</text>
+  </g>
+</svg>

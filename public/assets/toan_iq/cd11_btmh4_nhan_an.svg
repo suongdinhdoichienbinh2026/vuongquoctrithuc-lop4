@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" width="640" height="230" role="img" aria-label="Phép nhân ẩn chữ số 6* nhân * bằng *9 trong Chuyên đề 11">
+  <rect width="640" height="230" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="16" y="12" width="608" height="30" rx="8" fill="#0ea5e9"/>
+  <text x="320" y="32" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#ffffff">Đặt tính phép nhân tìm chữ số thích hợp thay cho dấu *</text>
+
+  <!-- Left panel: puzzle -->
+  <rect x="34" y="58" width="250" height="152" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="159" y="80" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#0369a1">Đề bài</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" font-weight="700" text-anchor="middle">
+    <text x="148" y="118" fill="#0f172a">6</text>
+    <rect x="168" y="93" width="32" height="32" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+    <text x="184" y="118" fill="#b45309">*</text>
+
+    <text x="114" y="152" fill="#0284c7" font-size="24">×</text>
+    <rect x="168" y="131" width="32" height="32" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+    <text x="184" y="156" fill="#b45309">*</text>
+
+    <line x1="104" y1="168" x2="210" y2="168" stroke="#0f172a" stroke-width="2.5"/>
+
+    <rect x="132" y="174" width="32" height="30" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+    <text x="148" y="198" fill="#b45309">*</text>
+    <text x="184" y="198" fill="#0f172a">9</text>
+  </g>
+
+  <!-- Right panel: reasoning cues -->
+  <rect x="312" y="58" width="294" height="152" rx="12" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.5"/>
+  <text x="459" y="82" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#0369a1">Gợi ý phân tích</text>
+  <g font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#1e293b">
+    <text x="328" y="108">• Tích là số có 2 chữ số (tận cùng là 9).</text>
+    <text x="328" y="132">• Nếu thừa số thứ hai = 0 thì tích = 0 (loại).</text>
+    <text x="328" y="156">• Nếu thừa số thứ hai ≥ 2 thì 6* × 2 ≥ 120</text>
+    <text x="338" y="176">(có 3 chữ số, lớn hơn *9 → loại).</text>
+    <text x="328" y="199" font-weight="700" fill="#0369a1">⇒ Suy ra thừa số thứ hai chỉ có thể là 1!</text>
+  </g>
+</svg>

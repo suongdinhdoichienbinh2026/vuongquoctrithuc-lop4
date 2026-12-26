@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 220" width="740" height="220" role="img" aria-label="Sơ đồ đoạn thẳng phép chia có dư khi biết tổng số bị chia và số chia">
+  <rect width="740" height="220" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="16" y="12" width="708" height="28" rx="8" fill="#0ea5e9"/>
+  <text x="370" y="31" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#ffffff">Sơ đồ đoạn thẳng: Phép chia có dư khi biết tổng Số bị chia + Số chia</text>
+
+  <g font-family="system-ui, -apple-system, sans-serif">
+    <!-- Divisor -->
+    <text x="30" y="88" font-size="14" font-weight="700" fill="#1e3a8a">Số chia:</text>
+    <rect x="132" y="68" width="140" height="30" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+    <text x="202" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">1 phần</text>
+
+    <!-- Dividend -->
+    <text x="30" y="146" font-size="14" font-weight="700" fill="#065f46">Số bị chia:</text>
+    <rect x="132" y="126" width="140" height="30" rx="6" fill="#dcfce7" stroke="#059669" stroke-width="1.8"/>
+    <text x="202" y="146" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">1 phần</text>
+    <rect x="272" y="126" width="140" height="30" rx="6" fill="#dcfce7" stroke="#059669" stroke-width="1.8"/>
+    <text x="342" y="146" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">1 phần</text>
+    <rect x="412" y="126" width="84" height="30" rx="6" fill="#dcfce7" stroke="#059669" stroke-width="1.8" stroke-dasharray="4 3"/>
+    <text x="454" y="146" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">... (q phần)</text>
+    <rect x="496" y="126" width="84" height="30" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+    <text x="538" y="146" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">Số dư r</text>
+
+    <!-- Right bracket for total -->
+    <path d="M 596 68 Q 612 68 612 84 L 612 100 Q 612 112 624 112 Q 612 112 612 124 L 612 140 Q 612 156 596 156" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+    <text x="634" y="108" font-size="13.5" font-weight="700" fill="#dc2626">Tổng</text>
+    <text x="634" y="126" font-size="12.5" font-weight="600" fill="#991b1b">(SBC + SC)</text>
+
+    <!-- Formula footer -->
+    <text x="370" y="194" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">Số chia = (Tổng − Số dư) : (Thương + 1)   |   Số bị chia = Số chia × Thương + Số dư</text>
+  </g>
+</svg>
