@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 180" width="410" height="180" font-family="Inter, Arial, sans-serif">
+  <rect width="410" height="180" fill="#ffffff" rx="10"/>
+
+  <rect x="26" y="20" width="146" height="140" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.6"/>
+  <rect x="82" y="34" width="66" height="86" fill="#93c5fd" stroke="#1e3a8a" stroke-width="2"/>
+  <text x="54" y="82" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">9 cm</text>
+  <text x="115" y="144" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">x cm</text>
+  <g fill="#93c5fd" stroke="#1e3a8a" stroke-width="2">
+    <rect x="230" y="20" width="66" height="70"/><rect x="296" y="20" width="66" height="70"/>
+    <rect x="230" y="90" width="66" height="70"/><rect x="296" y="90" width="66" height="70"/>
+  </g>
+
+</svg>

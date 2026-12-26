@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 230" width="350" height="230" font-family="Inter, Arial, sans-serif">
+  <rect width="350" height="230" fill="#ffffff" rx="10"/>
+
+    <rect x="85" y="25" width="180" height="180" fill="#f8fafc"/>
+    <g stroke="#1e3a8a" stroke-width="2"><line x1="85" y1="25" x2="265" y2="25"/><line x1="85" y1="25" x2="85" y2="205"/><line x1="85" y1="85" x2="265" y2="85"/><line x1="145" y1="25" x2="145" y2="205"/><line x1="85" y1="145" x2="265" y2="145"/><line x1="205" y1="25" x2="205" y2="205"/><line x1="85" y1="205" x2="265" y2="205"/><line x1="265" y1="25" x2="265" y2="205"/><line x1="85" y1="85" x2="145" y2="25"/><line x1="145" y1="25" x2="205" y2="85"/><line x1="205" y1="85" x2="265" y2="25"/><line x1="85" y1="85" x2="145" y2="145"/><line x1="145" y1="145" x2="205" y2="85"/><line x1="205" y1="85" x2="265" y2="145"/><line x1="85" y1="205" x2="145" y2="145"/><line x1="145" y1="145" x2="205" y2="205"/><line x1="205" y1="205" x2="265" y2="145"/></g>
+    <circle cx="205" cy="85" r="5.5" fill="#dc2626"/>
+    <text x="217" y="77" font-size="16" font-weight="800" fill="#dc2626">A</text>
+  
+</svg>

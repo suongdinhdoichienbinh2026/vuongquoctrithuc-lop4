@@ -10,6 +10,7 @@ import { CONG_NGHE_PDF_QUESTIONS } from './imported/congNghePdfBank';
 import { CONG_NGHE_BANK_108_QUESTIONS } from './imported/congNgheBank108Bank';
 import { TOAN_VIOLYMPIC_QUESTIONS } from './imported/toanViolympicBank';
 import { TOAN_VIOLYMPIC_V7_QUESTIONS } from './imported/toanViolympicV7Bank';
+import { TOAN_VIOLYMPIC_V8_QUESTIONS } from './imported/toanViolympicV8Bank';
 import { TIENG_ANH_HK1_QUESTIONS } from './imported/tiengAnhHk1Bank';
 import { TIENG_ANH_HK2_MOCK_EXAM_QUESTIONS } from './imported/tiengAnhHk2MockExams';
 import { TIENG_ANH_GLOBAL_SUCCESS_QUESTIONS } from './imported/tiengAnhGlobalSuccess';
@@ -134,6 +135,7 @@ export const ALL_QUESTIONS: Question[] = [
   ...CONG_NGHE_BANK_108_QUESTIONS,
   ...TOAN_VIOLYMPIC_QUESTIONS,
   ...TOAN_VIOLYMPIC_V7_QUESTIONS,
+  ...TOAN_VIOLYMPIC_V8_QUESTIONS,
   ...GRADE4_HK2_QUESTIONS,
   ...TOAN_HK2_INTENSIVE_QUESTIONS,
   ...TOAN_PTNL_TAP2_PART1_QUESTIONS,

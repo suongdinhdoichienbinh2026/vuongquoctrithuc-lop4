@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 295" width="450" height="295" font-family="Inter, Arial, sans-serif">
+  <rect width="450" height="295" fill="#ffffff" rx="10"/>
+
+  <g stroke="#312e81" stroke-width="2.2" fill="none" stroke-linejoin="round">
+    <polygon points="105,22 105,60 83,41"/><polygon points="182,22 182,60 204,41"/>
+    <polygon points="295,22 317,41 295,60 273,41"/><line x1="295" y1="22" x2="295" y2="60"/>
+    <rect x="76" y="84" width="38" height="38"/><line x1="95" y1="84" x2="95" y2="122"/>
+    <rect x="174" y="84" width="38" height="38"/><line x1="174" y1="103" x2="212" y2="103"/>
+    <rect x="276" y="84" width="38" height="38"/><line x1="295" y1="84" x2="295" y2="122"/><line x1="276" y1="103" x2="314" y2="103"/>
+    <polyline points="76,146 76,184 114,184 114,165 95,165 95,184"/>
+    <polyline points="174,165 193,165 193,184 174,184 174,165"/>
+    <polyline points="174,184 212,184 212,146"/>
+  </g>
+  <g fill="#0f172a" font-size="22" font-weight="700" text-anchor="middle">
+    <text x="145" y="48">+</text><text x="244" y="48">=</text>
+    <text x="145" y="110">+</text><text x="244" y="110">=</text>
+    <text x="145" y="172">+</text><text x="244" y="172">=</text>
+    <text x="295" y="175" fill="#1d4ed8" font-size="28">?</text>
+  </g>
+  <line x1="25" y1="205" x2="425" y2="205" stroke="#e2e8f0" stroke-width="1.5"/>
+  <g stroke="#312e81" stroke-width="2" fill="none">
+    <polyline points="56,225 56,263 94,263 94,225"/><line x1="56" y1="244" x2="94" y2="244"/>
+    <polyline points="164,225 164,263 202,263 202,225"/><line x1="164" y1="244" x2="202" y2="244"/><line x1="183" y1="244" x2="183" y2="263"/>
+    <rect x="272" y="244" width="38" height="19"/><line x1="291" y1="244" x2="291" y2="263"/>
+    <polyline points="376,225 376,263 414,263 414,225"/><line x1="395" y1="244" x2="395" y2="263"/>
+  </g>
+  <g fill="#0f172a" font-size="14" font-weight="700">
+    <text x="34" y="263">A.</text><text x="142" y="263">B.</text><text x="250" y="263">C.</text><text x="354" y="263">D.</text>
+  </g>
+
+</svg>

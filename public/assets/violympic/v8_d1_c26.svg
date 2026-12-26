@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 245" width="390" height="245" font-family="Inter, Arial, sans-serif">
+  <rect width="390" height="245" fill="#ffffff" rx="10"/>
+
+    <g stroke="#cbd5e1" stroke-width="1.2"><line x1="75" y1="20" x2="75" y2="224"/><line x1="109" y1="20" x2="109" y2="224"/><line x1="143" y1="20" x2="143" y2="224"/><line x1="177" y1="20" x2="177" y2="224"/><line x1="211" y1="20" x2="211" y2="224"/><line x1="245" y1="20" x2="245" y2="224"/><line x1="279" y1="20" x2="279" y2="224"/><line x1="313" y1="20" x2="313" y2="224"/><line x1="75" y1="20" x2="313" y2="20"/><line x1="75" y1="54" x2="313" y2="54"/><line x1="75" y1="88" x2="313" y2="88"/><line x1="75" y1="122" x2="313" y2="122"/><line x1="75" y1="156" x2="313" y2="156"/><line x1="75" y1="190" x2="313" y2="190"/><line x1="75" y1="224" x2="313" y2="224"/></g>
+    <polygon points="109,54 211,54 279,190 109,190" fill="#dbeafe" fill-opacity="0.55" stroke="#0f172a" stroke-width="2.6" stroke-linejoin="round"/>
+  
+</svg>

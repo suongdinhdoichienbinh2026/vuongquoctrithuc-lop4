@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 345 240" width="345" height="240" font-family="Inter, Arial, sans-serif">
+  <rect width="345" height="240" fill="#ffffff" rx="10"/>
+
+    <g stroke="#94a3b8" stroke-width="1.2"><line x1="75" y1="22" x2="75" y2="214"/><line x1="75" y1="22" x2="267" y2="22"/><line x1="107" y1="22" x2="107" y2="214"/><line x1="75" y1="54" x2="267" y2="54"/><line x1="139" y1="22" x2="139" y2="214"/><line x1="75" y1="86" x2="267" y2="86"/><line x1="171" y1="22" x2="171" y2="214"/><line x1="75" y1="118" x2="267" y2="118"/><line x1="203" y1="22" x2="203" y2="214"/><line x1="75" y1="150" x2="267" y2="150"/><line x1="235" y1="22" x2="235" y2="214"/><line x1="75" y1="182" x2="267" y2="182"/><line x1="267" y1="22" x2="267" y2="214"/><line x1="75" y1="214" x2="267" y2="214"/></g>
+    <polygon points="171,54 235,118 171,182 107,118" fill="#dbeafe" fill-opacity="0.45" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>
+    <g fill="#0f172a" font-size="15" font-weight="700" text-anchor="middle">
+      <text x="179" y="48">M</text><text x="93" y="124">N</text>
+      <text x="171" y="200">P</text><text x="249" y="124">Q</text>
+    </g>
+  
+</svg>

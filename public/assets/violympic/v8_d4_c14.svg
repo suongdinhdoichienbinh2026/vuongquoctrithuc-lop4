@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 235" width="430" height="235" font-family="Inter, Arial, sans-serif">
+  <rect width="430" height="235" fill="#ffffff" rx="10"/>
+
+  <polygon points="88,24 180,104 78,104" fill="#fef3c7" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
+  <rect x="220" y="24" width="90" height="90" fill="#dbeafe" stroke="#1e293b" stroke-width="2.2"/>
+  <text x="215" y="128" text-anchor="middle" font-size="12" font-weight="600" fill="#64748b">Xếp chồng và cắt bỏ phần tam giác:</text>
+  <polygon points="170,138 260,138 260,224 179,150 170,224" fill="#dbeafe" stroke="#1e293b" stroke-width="2.3" stroke-linejoin="round"/>
+  <line x1="170" y1="224" x2="260" y2="224" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,3"/>
+
+</svg>

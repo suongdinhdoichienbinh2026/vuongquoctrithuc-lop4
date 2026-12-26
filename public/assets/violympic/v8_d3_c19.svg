@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 185" width="300" height="185" font-family="Inter, Arial, sans-serif">
+  <rect width="300" height="185" fill="#ffffff" rx="10"/>
+
+  <ellipse cx="150" cy="158" rx="95" ry="10" fill="#e2e8f0"/>
+  <g stroke="#451a03" stroke-width="2" stroke-linejoin="round">
+    <path d="M104,104 L98,154 L108,154 L114,106 Z" fill="#92400e"/><path d="M122,106 L124,152 L133,152 L132,106 Z" fill="#78350f"/>
+    <path d="M174,104 L170,154 L180,154 L184,106 Z" fill="#92400e"/><path d="M190,104 L198,152 L207,152 L199,102 Z" fill="#78350f"/>
+    <path d="M96,82 C76,92 72,118 82,134 C86,120 92,106 100,96 Z" fill="#451a03"/>
+    <path d="M96,86 C96,68 128,66 176,68 C196,69 208,82 204,98 C200,110 165,112 128,110 C104,109 96,98 96,86 Z" fill="#b45309"/>
+    <path d="M180,72 L204,34 C210,28 218,30 222,38 L236,56 C238,61 232,68 224,66 L212,58 L202,88 Z" fill="#b45309"/>
+    <path d="M182,66 C188,52 196,38 206,30 C200,44 194,56 190,70 Z" fill="#451a03"/>
+    <polygon points="205,33 212,20 216,32" fill="#92400e"/>
+  </g>
+  <circle cx="218" cy="44" r="2.6" fill="#0f172a"/>
+  <text x="150" y="177" text-anchor="middle" font-size="13" font-weight="600" fill="#475569">Ngựa trưởng thành</text>
+
+</svg>

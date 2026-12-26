@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 295" width="440" height="295" font-family="Inter, Arial, sans-serif">
+  <rect width="440" height="295" fill="#ffffff" rx="10"/>
+
+  <g stroke="#1e293b" stroke-width="2" fill="#f8fafc" stroke-linejoin="round">
+    <polygon points="88,28 162,76 144,128 60,128 70,76"/>
+    <polygon points="315,18 358,74 315,130 272,74" fill="#eff6ff"/>
+    <polygon points="84,180 140,180 170,255 54,255"/>
+    <polygon points="274,182 350,182 350,245 274,256"/>
+  </g>
+  <g fill="#0f172a" font-size="14" font-weight="700" text-anchor="middle">
+    <text x="110" y="150">Hình 1</text><text x="315" y="150">Hình 2</text>
+    <text x="112" y="278">Hình 3</text><text x="312" y="278">Hình 4</text>
+  </g>
+
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" width="360" height="180" font-family="Inter, Arial, sans-serif">
+  <rect width="360" height="180" fill="#ffffff" rx="10"/>
+
+  <polygon points="122,42 268,42 216,144 70,144" fill="#eff6ff" stroke="#1e3a8a" stroke-width="2.4" stroke-linejoin="round"/>
+  <g fill="#0f172a" font-size="15" font-weight="700" text-anchor="middle">
+    <text x="114" y="32">A</text><text x="276" y="32">B</text><text x="222" y="164">C</text><text x="62" y="164">D</text>
+    <text x="195" y="32" fill="#1d4ed8">10 cm</text><text x="275" y="102" fill="#1d4ed8">10 cm</text>
+  </g>
+
+</svg>

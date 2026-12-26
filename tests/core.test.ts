@@ -2850,6 +2850,119 @@ test('Tuyển tập 14 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% 
   }
 });
 
+test('Violympic Toán lớp 4 Vòng 8 Cấp xã (8 đề × 30 câu = 240 câu): completeness, lessons, SVGs, citations, errata & canonical grading', () => {
+  const v8ExamIds = Array.from({ length: 8 }, (_, idx) => `vio_v8_de0${idx + 1}`);
+  const examIdSet = new Set(EXAMS.map((e) => e.id));
+  const vioTopicIds = new Set(TOPICS.filter((t) => t.subjectId === 'toan_violympic').map((t) => t.id));
+  const vioLessonIds = new Set(LESSONS.filter((l) => l.subjectId === 'toan_violympic').map((l) => l.id));
+
+  for (const examId of v8ExamIds) {
+    assert.ok(examIdSet.has(examId), `Missing Violympic Vòng 8 exam metadata: ${examId}`);
+  }
+  for (const newLessonId of ['vio_b9', 'vio_b10', 'vio_b11']) {
+    assert.ok(vioLessonIds.has(newLessonId), `Missing Violympic thematic lesson: ${newLessonId}`);
+  }
+
+  const v8Questions = ALL_QUESTIONS.filter((q) => q.id.startsWith('vio_v8_'));
+  assert.equal(v8Questions.length, 240, `Expected 240 Violympic Vòng 8 questions, found ${v8Questions.length}`);
+
+  const referencedV8Svgs = new Set<string>();
+  const lessonUsage = new Set<string>();
+
+  for (let de = 1; de <= 8; de++) {
+    const examId = `vio_v8_de0${de}`;
+    const examQs = ALL_QUESTIONS.filter((q) => q.examIds.includes(examId));
+    assert.equal(examQs.length, 30, `Exam ${examId} must have exactly 30 questions, found ${examQs.length}`);
+
+    for (let cau = 1; cau <= 30; cau++) {
+      const qId = `vio_v8_d${de}_c${cau}`;
+      const q = QUESTION_MAP[qId];
+      assert.ok(q, `Missing Violympic Vòng 8 question ${qId}`);
+      assert.equal(q.subjectId, 'toan_violympic');
+      assert.ok(vioTopicIds.has(q.topicId), `${qId} has invalid topicId ${q.topicId}`);
+      assert.ok(vioLessonIds.has(q.lessonId), `${qId} has invalid lessonId ${q.lessonId}`);
+      lessonUsage.add(q.lessonId);
+      assert.ok(q.examIds.includes(examId), `${qId} must include ${examId} in examIds`);
+
+      const expectedCite = `Đề số ${de}, Câu ${cau}.`;
+      assert.ok(
+        q.rubricGuide.includes('Cô Trang (ToánIQ.com)') && q.rubricGuide.includes(expectedCite),
+        `${qId} missing mandatory source citation in rubricGuide`,
+      );
+      assert.ok(
+        q.hints.step3.includes('Cô Trang (ToánIQ.com)') && q.hints.step3.includes(expectedCite),
+        `${qId} missing mandatory source citation in hints.step3`,
+      );
+      if (q.type === 'multiple_choice') {
+        assert.ok(
+          q.explanation.includes('Cô Trang (ToánIQ.com)') && q.explanation.includes(expectedCite),
+          `${qId} missing mandatory source citation in explanation`,
+        );
+      }
+
+      if (q.imageUrl) {
+        const assetPath = path.resolve(process.cwd(), 'public', q.imageUrl.replace(/^\//, ''));
+        assert.ok(fs.existsSync(assetPath), `${qId} references missing image ${q.imageUrl}`);
+        const baseName = path.basename(q.imageUrl);
+        if (baseName.startsWith('v8_')) {
+          referencedV8Svgs.add(baseName);
+        }
+      }
+
+      // Verify canonical grading achieves full marks
+      if (q.type === 'multiple_choice') {
+        const res = gradeQuestion(q, { kind: 'multiple_choice', selectedOptionId: q.correctOptionId });
+        assert.equal(res.status, 'correct', `${qId} canonical MC grading failed`);
+        assert.equal(res.earnedPoints, q.points);
+      } else if (q.type === 'convenient_calc') {
+        const stepValues = Object.fromEntries(q.steps.map((s) => [s.id, s.displayAnswer]));
+        const res = gradeQuestion(q, { kind: 'convenient_calc', stepValues });
+        assert.equal(res.status, 'correct', `${qId} canonical fill grading failed`);
+        assert.equal(res.earnedPoints, q.points);
+      } else if (q.type === 'multi_part_choice') {
+        const selections = Object.fromEntries(q.statements.map((st) => [st.id, st.isTrue]));
+        const res = gradeQuestion(q, { kind: 'multi_part_choice', selections });
+        assert.equal(res.status, 'correct', `${qId} canonical multi-select grading failed`);
+        assert.equal(res.earnedPoints, q.points);
+      }
+    }
+  }
+
+  // All 3 new Round 8 thematic lessons must be actively populated
+  for (const lid of ['vio_b9', 'vio_b10', 'vio_b11']) {
+    assert.ok(lessonUsage.has(lid), `Lesson ${lid} has no Vòng 8 questions mapped`);
+  }
+
+  // Verify all 40 v8_*.svg diagrams in public/assets/violympic are actively referenced
+  const vioDir = path.resolve(process.cwd(), 'public/assets/violympic');
+  const allV8Svgs = fs.readdirSync(vioDir).filter((f) => f.startsWith('v8_') && f.endsWith('.svg'));
+  assert.equal(allV8Svgs.length, 40, `Expected 40 v8_*.svg files, found ${allV8Svgs.length}`);
+  for (const svg of allV8Svgs) {
+    assert.ok(referencedV8Svgs.has(svg), `Unreferenced Vòng 8 SVG: ${svg}`);
+  }
+
+  // Spot-check corrected PDF source errata & multi-select questions
+  const expectV8Fill = (id: string, expected: string[]) => {
+    const q = QUESTION_MAP[id];
+    assert.ok(q && q.type === 'convenient_calc', `Expected convenient_calc for ${id}`);
+    assert.deepEqual(q.steps.map((s) => s.displayAnswer), expected, `${id} answer mismatch`);
+  };
+  expectV8Fill('vio_v8_d1_c4', ['28']);
+  expectV8Fill('vio_v8_d1_c14', ['1 014', '1 012']);
+  expectV8Fill('vio_v8_d1_c28', ['2 011']);
+  expectV8Fill('vio_v8_d3_c3', ['6']);
+  expectV8Fill('vio_v8_d3_c5', ['5 321']);
+  expectV8Fill('vio_v8_d8_c9', ['25']);
+  expectV8Fill('vio_v8_d8_c15', ['16 368']);
+  expectV8Fill('vio_v8_d8_c29', ['30']);
+
+  for (const multiId of ['vio_v8_d1_c10', 'vio_v8_d1_c29', 'vio_v8_d3_c29', 'vio_v8_d8_c16', 'vio_v8_d8_c27']) {
+    const q = QUESTION_MAP[multiId];
+    assert.ok(q && q.type === 'multi_part_choice', `${multiId} must be multi_part_choice`);
+    assert.ok(q.statements.filter((s) => s.isTrue).length >= 2, `${multiId} must have >= 2 true options`);
+  }
+});
+
 
 
 

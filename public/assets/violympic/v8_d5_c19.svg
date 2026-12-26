@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 225" width="380" height="225" font-family="Inter, Arial, sans-serif">
+  <rect width="380" height="225" fill="#ffffff" rx="10"/>
+
+  <polygon points="105,36 160,36 160,104 204,104 204,36 259,36 259,182 204,182 204,124 160,124 160,182 105,182" fill="#eff6ff" stroke="#1e293b" stroke-width="2.4" stroke-linejoin="round"/>
+  <line x1="105" y1="24" x2="160" y2="24" stroke="#dc2626" stroke-width="1.6"/><text x="132" y="18" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">5 cm</text>
+  <line x1="204" y1="24" x2="259" y2="24" stroke="#dc2626" stroke-width="1.6"/><text x="232" y="18" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">5 cm</text>
+  <line x1="150" y1="36" x2="150" y2="104" stroke="#dc2626" stroke-width="1.6"/><text x="130" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">7 cm</text>
+  <line x1="194" y1="104" x2="194" y2="124" stroke="#dc2626" stroke-width="1.6"/><text x="178" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#dc2626">2 cm</text>
+  <line x1="274" y1="36" x2="274" y2="182" stroke="#dc2626" stroke-width="1.6"/><text x="306" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">16 cm</text>
+  <line x1="105" y1="196" x2="259" y2="196" stroke="#dc2626" stroke-width="1.6"/><text x="182" y="214" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">14 cm</text>
+
+</svg>
