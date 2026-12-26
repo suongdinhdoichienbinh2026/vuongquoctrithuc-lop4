@@ -2640,7 +2640,21 @@ test('Tuyển tập 7 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% c
   const lessonIds = new Set(iqLessons.map((l) => l.id));
 
   const iqQuestions = ALL_QUESTIONS.filter((q) => q.id.startsWith('toan_iq_'));
-  assert.ok(iqQuestions.length >= 385, `Expected at least 385 toan_iq_* questions, found ${iqQuestions.length}`);
+  assert.ok(iqQuestions.length >= 1090, `Expected at least 1090 standalone toan_iq_* questions, found ${iqQuestions.length}`);
+
+  const expectedByTopic: Record<string, number> = {
+    toan_hk2_cd_iq01: 115,
+    toan_hk2_cd_iq02: 436,
+    toan_hk2_cd_iq03: 119,
+    toan_hk2_cd_iq04: 127,
+    toan_hk2_cd_iq05: 113,
+    toan_hk2_cd_iq06: 136,
+    toan_hk2_cd_iq07: 47,
+  };
+  for (const [tid, expectedCount] of Object.entries(expectedByTopic)) {
+    const actualCount = iqQuestions.filter((q) => q.topicId === tid).length;
+    assert.equal(actualCount, expectedCount, `Expected ${expectedCount} standalone questions in ${tid}, found ${actualCount}`);
+  }
 
   const seenIds = new Set<string>();
   const countByLesson = new Map<string, number>();
@@ -2718,7 +2732,7 @@ test('Tuyển tập 7 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% c
 
   for (const lesson of iqLessons) {
     const count = countByLesson.get(lesson.id) ?? 0;
-    assert.ok(count >= 4, `Expected at least 4 questions in ToánIQ lesson ${lesson.id}, found ${count}`);
+    assert.ok(count >= 12, `Expected at least 12 standalone questions in ToánIQ lesson ${lesson.id}, found ${count}`);
   }
 
   // Spot-check verified answers (including corrected PDF source typos)
@@ -2731,8 +2745,8 @@ test('Tuyển tập 7 chuyên đề bồi dưỡng Toán 4 (ToánIQ.com): 100% c
       `${id} displayAnswer mismatch`,
     );
   };
-  expectIqFill('toan_iq_cd5_b1_2_4_6', ['573 523', '432 581', '4320', '70 870', '1430']);
-  expectIqFill('toan_iq_cd5_b7_12', ['10 365', '4390', '5705', '7965', '600', '620']);
+  expectIqFill('toan_iq_cd5_b1_2_4_6_s3', ['4320']);
+  expectIqFill('toan_iq_cd5_b7_12_s2', ['4390']);
   const cd5b63 = ALL_QUESTIONS.find((item) => item.id === 'toan_iq_cd5_b63');
   assert.ok(cd5b63 && cd5b63.type === 'word_problem' && cd5b63.displayFinalAnswer === '221');
   expectIqFill('toan_iq_cd6_d1_b7', ['19']);
