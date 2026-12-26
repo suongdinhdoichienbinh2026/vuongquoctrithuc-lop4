@@ -434,6 +434,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   const isEnglishSubject = subject.id === 'tieng_anh';
   const isVietnameseSubject = subject.id === 'tieng_viet';
+  const hasSpecialistDeck = isVietnameseSubject || subject.id === 'toan';
 
   // For English, Step 4 showcases real Mock Exams & Review sets (hiding duplicate per-unit practice packs)
   // while keeping all unit_practice IDs in EXAMS so existing student drafts still resume cleanly.
@@ -1861,7 +1862,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               </option>
                             );
                           };
-                          if (isVietnameseSubject) {
+                          if (hasSpecialistDeck) {
                             const specialistOpts = topicDropdownOptions.filter(
                               (item) => item.topic.topicCategory === 'skill',
                             );
@@ -1871,12 +1872,24 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             if (specialistOpts.length > 0 && regularOpts.length > 0) {
                               return (
                                 <>
-                                  <optgroup label="Chuyên đề chuyên sâu">
+                                  <optgroup
+                                    label={
+                                      isVietnameseSubject
+                                        ? 'Chuyên đề chuyên sâu'
+                                        : 'Chuyên đề nâng cao'
+                                    }
+                                  >
                                     {specialistOpts.map(({ topic, count }) =>
                                       renderOpt(topic, count),
                                     )}
                                   </optgroup>
-                                  <optgroup label="Luyện tập theo Tuần SGK / Học kì">
+                                  <optgroup
+                                    label={
+                                      isVietnameseSubject
+                                        ? 'Luyện tập theo Tuần SGK / Học kì'
+                                        : 'Chương trình SGK theo Học kì'
+                                    }
+                                  >
                                     {regularOpts.map(({ topic, count }) => renderOpt(topic, count))}
                                   </optgroup>
                                 </>
@@ -2407,7 +2420,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       );
                     }
 
-                    if (isVietnameseSubject) {
+                    if (hasSpecialistDeck) {
                       const specialistTopics = filteredTopics.filter(
                         (t) => t.topicCategory === 'skill',
                       );
@@ -2424,7 +2437,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             <div className="space-y-2.5">
                               <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
                                 <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
-                                  Chuyên đề chuyên sâu Tiếng Việt 4
+                                  {isVietnameseSubject
+                                    ? 'Chuyên đề chuyên sâu Tiếng Việt 4'
+                                    : 'Chuyên đề nâng cao Toán 4'}
                                 </h3>
                                 <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
                                   {specialistTopics.length} chuyên đề
@@ -2439,10 +2454,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                 <div className="space-y-2.5">
                                   <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
                                     <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                                      Học kì 2 · Luyện tập theo Tuần SGK
+                                      {isVietnameseSubject
+                                        ? 'Học kì 2 · Luyện tập theo Tuần SGK'
+                                        : 'Học kì 2 · Chương trình SGK Toán 4'}
                                     </h3>
                                     <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                      {hk2Regular.length} tuần
+                                      {hk2Regular.length}{' '}
+                                      {isVietnameseSubject ? 'tuần' : 'chủ đề'}
                                     </span>
                                   </div>
                                   {hk2Regular.map((topic, idx) => renderTopicRow(topic, idx))}
@@ -2453,7 +2471,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                       Học kì 1
                                     </h3>
                                     <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                      {hk1Regular.length} chuyên đề
+                                      {hk1Regular.length}{' '}
+                                      {isVietnameseSubject ? 'chuyên đề' : 'chủ đề'}
                                     </span>
                                   </div>
                                   {hk1Regular.map((topic, idx) => renderTopicRow(topic, idx))}
@@ -2463,10 +2482,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               <div className="space-y-2.5">
                                 <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
                                   <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                                    Luyện tập theo Tuần SGK
+                                    {isVietnameseSubject
+                                      ? 'Luyện tập theo Tuần SGK'
+                                      : 'Chương trình SGK Toán 4'}
                                   </h3>
                                   <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                    {regularTopics.length} tuần
+                                    {regularTopics.length}{' '}
+                                    {isVietnameseSubject ? 'tuần' : 'chủ đề'}
                                   </span>
                                 </div>
                                 {regularTopics.map((topic, idx) => renderTopicRow(topic, idx))}
@@ -2899,14 +2921,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       );
                     };
 
-                    const specialistLessonGroups = isVietnameseSubject
+                    const specialistLessonGroups = hasSpecialistDeck
                       ? filteredLessonGroups.filter((g) => g.topic.topicCategory === 'skill')
                       : [];
-                    const regularLessonGroups = isVietnameseSubject
+                    const regularLessonGroups = hasSpecialistDeck
                       ? filteredLessonGroups.filter((g) => g.topic.topicCategory !== 'skill')
                       : filteredLessonGroups;
                     const showCompactSpecialistDeck =
-                      isVietnameseSubject &&
+                      hasSpecialistDeck &&
                       selectedTopicFilter === 'all' &&
                       specialistLessonGroups.length > 0 &&
                       regularLessonGroups.length > 0;
@@ -2916,16 +2938,19 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         (sum, g) => sum + g.lessons.length,
                         0,
                       );
+                      const specialistUnitLabel = isVietnameseSubject ? 'phiếu' : 'chủ đề';
                       return (
                         <div className="space-y-5">
                           <div className="space-y-2">
                             <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
                               <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
-                                Chuyên đề chuyên sâu Tiếng Việt 4
+                                {isVietnameseSubject
+                                  ? 'Chuyên đề chuyên sâu Tiếng Việt 4'
+                                  : 'Chuyên đề nâng cao Toán 4'}
                               </h3>
                               <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
                                 {specialistLessonGroups.length} chuyên đề · {specialistLessonTotal}{' '}
-                                phiếu
+                                {specialistUnitLabel}
                               </span>
                             </div>
 
@@ -2966,7 +2991,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                         {topic.title}
                                       </p>
                                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-medium text-slate-600 tabular-nums">
-                                        <span>{lessons.length} phiếu</span>
+                                        <span>
+                                          {lessons.length} {specialistUnitLabel}
+                                        </span>
                                         <span aria-hidden="true">·</span>
                                         <span>{topicQuestionCount} câu hỏi</span>
                                         {completedInTopic > 0 && (
@@ -2989,7 +3016,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     </div>
                                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 shrink-0 whitespace-nowrap">
                                       <span className="hidden sm:inline">
-                                        {isExpanded ? 'Thu gọn' : 'Xem phiếu'}
+                                        {isExpanded
+                                          ? 'Thu gọn'
+                                          : isVietnameseSubject
+                                            ? 'Xem phiếu'
+                                            : 'Xem chủ đề'}
                                       </span>
                                       <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 text-slate-700">
                                         {isExpanded ? (

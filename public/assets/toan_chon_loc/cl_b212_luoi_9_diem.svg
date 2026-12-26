@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 244" width="480" height="244" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="480" height="244" rx="16" fill="#FFFFFF"/>
+<text x="240" y="26" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">LƯỚI 9 ĐIỂM (3 HÀNG × 3 CỘT) CÁCH ĐỀU NHAU</text>
+  <circle cx="176" cy="62" r="7" fill="#0F172A"/>
+  <circle cx="240" cy="62" r="7" fill="#0F172A"/>
+  <circle cx="304" cy="62" r="7" fill="#0F172A"/>
+  <circle cx="176" cy="126" r="7" fill="#0F172A"/>
+  <circle cx="240" cy="126" r="7" fill="#0F172A"/>
+  <circle cx="304" cy="126" r="7" fill="#0F172A"/>
+  <circle cx="176" cy="190" r="7" fill="#0F172A"/>
+  <circle cx="240" cy="190" r="7" fill="#0F172A"/>
+  <circle cx="304" cy="190" r="7" fill="#0F172A"/>
+  <text x="240" y="226" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Có bao nhiêu hình vuông có 4 đỉnh nằm trong 9 điểm trên?</text>
+</svg>

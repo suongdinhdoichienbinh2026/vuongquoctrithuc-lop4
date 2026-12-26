@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 236" width="480" height="236" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="480" height="236" rx="16" fill="#FFFFFF"/>
+<text x="240" y="28" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">BẢNG LƯỚI Ô VUÔNG 2 × 4</text>
+  <rect x="110" y="56" width="65" height="65" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="2"/>
+  <rect x="175" y="56" width="65" height="65" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="2"/>
+  <rect x="240" y="56" width="65" height="65" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="2"/>
+  <rect x="305" y="56" width="65" height="65" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="2"/>
+  <rect x="110" y="121" width="65" height="65" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="2"/>
+  <rect x="175" y="121" width="65" height="65" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="2"/>
+  <rect x="240" y="121" width="65" height="65" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="2"/>
+  <rect x="305" y="121" width="65" height="65" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="2"/>
+  <text x="240" y="216" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Đếm tất cả các hình chữ nhật (kể cả hình vuông)</text>
+</svg>

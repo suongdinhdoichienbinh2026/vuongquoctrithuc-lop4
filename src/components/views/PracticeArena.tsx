@@ -1860,64 +1860,85 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               </div>
             </div>
 
-            {(currentGrade.status !== 'correct' || currentGrade.items.length > 1) && (
-              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
-                {showPoints ? (
-                  <p className="text-sm font-bold text-slate-900 leading-relaxed">
-                    Hướng dẫn chấm:{' '}
-                    <span className="font-medium text-slate-700">
-                      {isMathSubject(currentQuestion.subjectId) ? (
-                        <MathText text={currentQuestion.rubricGuide} />
-                      ) : (
-                        currentQuestion.rubricGuide
-                      )}
-                    </span>
-                  </p>
-                ) : (
-                  <p className="text-sm font-bold text-slate-900 leading-relaxed">
-                    Chi tiết đáp án từng ý:
-                  </p>
-                )}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {currentGrade.items.map((item) => {
-                    const isMath = isMathSubject(currentQuestion.subjectId);
-                    return (
-                      <div
-                        key={item.id}
-                        className={`rounded-xl px-3 py-2.5 border text-sm leading-relaxed ${
-                          item.isCorrect
-                            ? 'bg-emerald-50/75 border-emerald-300 text-emerald-950'
-                            : 'bg-rose-50/75 border-rose-300 text-rose-950'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="font-bold">
-                            {isMath ? <MathText text={item.label} /> : item.label}
-                          </span>
-                          <span className="font-mono font-bold tabular-nums shrink-0">
-                            {showPoints ? `${item.earned}/${item.max}đ` : item.isCorrect ? 'Đúng' : 'Chưa đúng'}
-                          </span>
-                        </div>
-                        <p className="text-slate-800 mt-0.5">
-                          Bài làm:{' '}
-                          <span className="font-semibold">
-                            {isMath ? <MathText text={item.userDisplay} /> : item.userDisplay}
-                          </span>
+            {(() => {
+              const isMath = isMathSubject(currentQuestion.subjectId);
+              const detailText = showPoints
+                ? currentQuestion.rubricGuide
+                : currentQuestion.type === 'multiple_choice'
+                  ? currentQuestion.explanation
+                  : currentQuestion.hints.step3;
+              const showBreakdown =
+                currentGrade.status !== 'correct' || currentGrade.items.length > 1;
+              if (!detailText && !showBreakdown) return null;
+              return (
+                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
+                  {detailText && (
+                    <p
+                      className={`text-sm sm:text-base font-bold text-slate-900 ${
+                        isMath && hasMathFraction(detailText) ? 'leading-[2]' : 'leading-relaxed'
+                      }`}
+                    >
+                      {showPoints ? 'Hướng dẫn chấm: ' : 'Giải thích đáp án: '}
+                      <span className="font-medium text-slate-800 whitespace-pre-line">
+                        {isMath ? <MathText text={detailText} /> : detailText}
+                      </span>
+                    </p>
+                  )}
+                  {showBreakdown && (
+                    <>
+                      {!showPoints && (
+                        <p className="text-sm font-bold text-slate-900 leading-relaxed pt-1 border-t border-slate-200/80">
+                          Chi tiết đáp án từng ý:
                         </p>
-                        {!item.isCorrect && (
-                          <p className="text-emerald-900 mt-0.5">
-                            Đáp án đúng:{' '}
-                            <span className="font-bold">
-                              {isMath ? <MathText text={item.expectedDisplay} /> : item.expectedDisplay}
-                            </span>
-                          </p>
-                        )}
+                      )}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {currentGrade.items.map((item) => (
+                          <div
+                            key={item.id}
+                            className={`rounded-xl px-3 py-2.5 border text-sm leading-relaxed ${
+                              item.isCorrect
+                                ? 'bg-emerald-50/75 border-emerald-300 text-emerald-950'
+                                : 'bg-rose-50/75 border-rose-300 text-rose-950'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="font-bold">
+                                {isMath ? <MathText text={item.label} /> : item.label}
+                              </span>
+                              <span className="font-mono font-bold tabular-nums shrink-0">
+                                {showPoints
+                                  ? `${item.earned}/${item.max}đ`
+                                  : item.isCorrect
+                                    ? 'Đúng'
+                                    : 'Chưa đúng'}
+                              </span>
+                            </div>
+                            <p className="text-slate-800 mt-0.5">
+                              Bài làm:{' '}
+                              <span className="font-semibold">
+                                {isMath ? <MathText text={item.userDisplay} /> : item.userDisplay}
+                              </span>
+                            </p>
+                            {!item.isCorrect && (
+                              <p className="text-emerald-900 mt-0.5">
+                                Đáp án đúng:{' '}
+                                <span className="font-bold">
+                                  {isMath ? (
+                                    <MathText text={item.expectedDisplay} />
+                                  ) : (
+                                    item.expectedDisplay
+                                  )}
+                                </span>
+                              </p>
+                            )}
+                          </div>
+                        ))}
                       </div>
-                    );
-                  })}
+                    </>
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         )}
 

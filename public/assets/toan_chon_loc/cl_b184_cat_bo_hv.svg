@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 200" width="480" height="200" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="480" height="200" rx="16" fill="#FFFFFF"/>
+<text x="240" y="26" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">CẮT BỎ MỘT HÌNH VUÔNG TỪ HÌNH CHỮ NHẬT (P = 30 cm)</text>
+  <rect x="110" y="56" width="92" height="92" fill="#FEE2E2" stroke="#DC2626" stroke-width="2.2" stroke-dasharray="5 4"/>
+  <rect x="202" y="56" width="168" height="92" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2.2"/>
+  <text x="156" y="107" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#B91C1C">Cắt bỏ (HV)</text>
+  <text x="286" y="107" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#1E40AF">Phần còn lại (P = 22 cm)</text>
+  <text x="240" y="178" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Tính diện tích hình chữ nhật ban đầu</text>
+</svg>

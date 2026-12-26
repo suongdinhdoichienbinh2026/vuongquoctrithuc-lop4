@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 258" width="480" height="258" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="480" height="258" rx="16" fill="#FFFFFF"/>
+<text x="240" y="26" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">BẢNG MA PHƯƠNG 3 × 3 (ĐIỀN CÁC SỐ TỪ 1 ĐẾN 9)</text>
+  <rect x="156" y="46" width="56" height="56" fill="#F8FAFC" stroke="#334155" stroke-width="1.8"/>
+  <rect x="212" y="46" width="56" height="56" fill="#F8FAFC" stroke="#334155" stroke-width="1.8"/>
+  <rect x="268" y="46" width="56" height="56" fill="#F8FAFC" stroke="#334155" stroke-width="1.8"/>
+  <rect x="156" y="102" width="56" height="56" fill="#F8FAFC" stroke="#334155" stroke-width="1.8"/>
+  <rect x="212" y="102" width="56" height="56" fill="#FEF3C7" stroke="#D97706" stroke-width="2.6"/>
+  <text x="240.0" y="138.0" text-anchor="middle" class="t" font-size="22" font-weight="800" fill="#B45309">?</text>
+  <rect x="268" y="102" width="56" height="56" fill="#F8FAFC" stroke="#334155" stroke-width="1.8"/>
+  <rect x="156" y="158" width="56" height="56" fill="#F8FAFC" stroke="#334155" stroke-width="1.8"/>
+  <rect x="212" y="158" width="56" height="56" fill="#F8FAFC" stroke="#334155" stroke-width="1.8"/>
+  <rect x="268" y="158" width="56" height="56" fill="#F8FAFC" stroke="#334155" stroke-width="1.8"/>
+  <text x="240" y="240" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Tổng mỗi hàng, mỗi cột và mỗi đường chéo đều bằng nhau</text>
+</svg>

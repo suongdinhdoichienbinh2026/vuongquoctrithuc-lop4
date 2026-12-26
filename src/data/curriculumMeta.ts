@@ -12,6 +12,10 @@ import {
   TOAN_PTNL_TAP2_EXAMS,
 } from './questionBank/toanHk2Curriculum';
 import {
+  TOAN_CHON_LOC_LESSONS,
+  TOAN_CHON_LOC_TOPICS,
+} from './questionBank/toanChonLocCurriculum';
+import {
   TIENG_VIET_HK2_INTENSIVE_EXAMS,
   TIENG_VIET_HK2_INTENSIVE_LESSONS,
   TIENG_VIET_HK2_INTENSIVE_TOPICS,
@@ -33,6 +37,7 @@ const HK2_TOPIC_IDS = new Set<string>([
   'toan_hk2_cd11',
   'toan_hk2_cd12',
   'toan_hk2_cd13',
+  'toan_hk2_cd_chon_loc',
   'tv_hk2_tuan19',
   'tv_hk2_tuan20',
   'tv_hk2_tuan21',
@@ -97,6 +102,7 @@ function resolveExamSemester(exam: ExamMeta): SemesterId {
 const RAW_TOPICS: TopicMeta[] = [
   ...IMPORTED_TOPICS,
   ...TOAN_HK2_SGK_TOPICS,
+  ...TOAN_CHON_LOC_TOPICS,
   ...TIENG_VIET_TUAN_TOPICS,
   ...TIENG_VIET_CHUYEN_DE_TOPICS,
   ...GRADE4_HK2_TOPICS,
@@ -119,6 +125,7 @@ const TOPIC_SEMESTER_BY_ID: Record<string, SemesterId> = TOPICS.reduce(
 export const LESSONS: LessonMeta[] = [
   ...IMPORTED_LESSONS,
   ...TOAN_HK2_SGK_LESSONS,
+  ...TOAN_CHON_LOC_LESSONS,
   ...GRADE4_HK2_LESSONS,
   ...TIENG_VIET_TUAN_LESSONS,
   ...TIENG_VIET_CHUYEN_DE_LESSONS,

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="480" height="240" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="480" height="240" rx="16" fill="#FFFFFF"/>
+<text x="240" y="28" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">GHÉP HAI HÌNH VUÔNG CẠNH 6 cm VÀ 4 cm</text>
+  <rect x="130" y="56" width="132" height="132" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2.4"/>
+  <rect x="262" y="100" width="88" height="88" fill="#FEF3C7" stroke="#D97706" stroke-width="2.4"/>
+  <line x1="262" y1="100" x2="262" y2="188" stroke="#64748B" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="196.0" y="128.0" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#1E40AF">6 cm</text>
+  <text x="306.0" y="150.0" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#B45309">4 cm</text>
+  <text x="108" y="127.0" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#334155">6 cm</text>
+  <text x="374" y="149.0" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#334155">4 cm</text>
+  <text x="240" y="220" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Đoạn ghép chung 4 cm nằm bên trong hình mới</text>
+</svg>

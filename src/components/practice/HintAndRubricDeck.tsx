@@ -378,11 +378,23 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
             )}
           </div>
 
-          {showPoints && (
-            <p className={`text-sm sm:text-base text-slate-800 mb-3 ${isMath && hasMathFraction(question.rubricGuide) ? 'leading-[2]' : 'leading-relaxed'}`}>
-              {renderMath(question.rubricGuide)}
-            </p>
-          )}
+          {(() => {
+            const detailText = showPoints
+              ? question.rubricGuide
+              : question.type === 'multiple_choice'
+                ? question.explanation
+                : question.hints.step3;
+            if (!detailText) return null;
+            return (
+              <p
+                className={`text-sm sm:text-base text-slate-800 mb-3 whitespace-pre-line ${
+                  isMath && hasMathFraction(detailText) ? 'leading-[2]' : 'leading-relaxed'
+                }`}
+              >
+                {renderMath(detailText)}
+              </p>
+            );
+          })()}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-2.5 border-t border-slate-200">
             {gradeResult.items.map((item) => (

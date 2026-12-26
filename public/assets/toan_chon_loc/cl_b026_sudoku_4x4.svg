@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 310" width="480" height="310" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="480" height="310" rx="16" fill="#FFFFFF"/>
+<text x="240" y="26" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">SUDOKU 4 × 4 (BÀI 26)</text>
+  <rect x="132" y="42" width="54" height="54" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="159.0" y="75.0" text-anchor="middle" class="t" font-size="14" font-weight="600" fill="#CBD5E1">?</text>
+  <rect x="186" y="42" width="54" height="54" fill="#E0F2FE" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="213.0" y="77.0" text-anchor="middle" class="m" font-size="22" font-weight="800" fill="#0369A1">2</text>
+  <rect x="240" y="42" width="54" height="54" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="267.0" y="75.0" text-anchor="middle" class="t" font-size="14" font-weight="600" fill="#CBD5E1">?</text>
+  <rect x="294" y="42" width="54" height="54" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="321.0" y="75.0" text-anchor="middle" class="t" font-size="14" font-weight="600" fill="#CBD5E1">?</text>
+  <rect x="132" y="96" width="54" height="54" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="159.0" y="129.0" text-anchor="middle" class="t" font-size="14" font-weight="600" fill="#CBD5E1">?</text>
+  <rect x="186" y="96" width="54" height="54" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="213.0" y="129.0" text-anchor="middle" class="t" font-size="14" font-weight="600" fill="#CBD5E1">?</text>
+  <rect x="240" y="96" width="54" height="54" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="267.0" y="129.0" text-anchor="middle" class="t" font-size="14" font-weight="600" fill="#CBD5E1">?</text>
+  <rect x="294" y="96" width="54" height="54" fill="#E0F2FE" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="321.0" y="131.0" text-anchor="middle" class="m" font-size="22" font-weight="800" fill="#0369A1">3</text>
+  <rect x="132" y="150" width="54" height="54" fill="#E0F2FE" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="159.0" y="185.0" text-anchor="middle" class="m" font-size="22" font-weight="800" fill="#0369A1">4</text>
+  <rect x="186" y="150" width="54" height="54" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="213.0" y="183.0" text-anchor="middle" class="t" font-size="14" font-weight="600" fill="#CBD5E1">?</text>
+  <rect x="240" y="150" width="54" height="54" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="267.0" y="183.0" text-anchor="middle" class="t" font-size="14" font-weight="600" fill="#CBD5E1">?</text>
+  <rect x="294" y="150" width="54" height="54" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="321.0" y="183.0" text-anchor="middle" class="t" font-size="14" font-weight="600" fill="#CBD5E1">?</text>
+  <rect x="132" y="204" width="54" height="54" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="159.0" y="237.0" text-anchor="middle" class="t" font-size="14" font-weight="600" fill="#CBD5E1">?</text>
+  <rect x="186" y="204" width="54" height="54" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="213.0" y="237.0" text-anchor="middle" class="t" font-size="14" font-weight="600" fill="#CBD5E1">?</text>
+  <rect x="240" y="204" width="54" height="54" fill="#E0F2FE" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="267.0" y="239.0" text-anchor="middle" class="m" font-size="22" font-weight="800" fill="#0369A1">1</text>
+  <rect x="294" y="204" width="54" height="54" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="321.0" y="237.0" text-anchor="middle" class="t" font-size="14" font-weight="600" fill="#CBD5E1">?</text>
+  <rect x="132" y="42" width="216" height="216" fill="none" stroke="#0F172A" stroke-width="3"/>
+  <line x1="240" y1="42" x2="240" y2="258" stroke="#0F172A" stroke-width="3"/>
+  <line x1="132" y1="150" x2="348" y2="150" stroke="#0F172A" stroke-width="3"/>
+  <text x="116" y="74.0" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#64748B">H1</text>
+  <text x="159.0" y="276" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#64748B">C1</text>
+  <text x="116" y="128.0" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#64748B">H2</text>
+  <text x="213.0" y="276" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#64748B">C2</text>
+  <text x="116" y="182.0" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#64748B">H3</text>
+  <text x="267.0" y="276" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#64748B">C3</text>
+  <text x="116" y="236.0" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#64748B">H4</text>
+  <text x="321.0" y="276" text-anchor="middle" class="t" font-size="12" font-weight="700" fill="#64748B">C4</text>
+  <text x="240" y="294" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Mỗi hàng, mỗi cột và mỗi vùng 2 × 2 chứa đủ các số 1, 2, 3, 4</text>
+</svg>

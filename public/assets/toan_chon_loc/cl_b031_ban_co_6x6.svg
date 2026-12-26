@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 286" width="480" height="286" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="480" height="286" rx="16" fill="#FFFFFF"/>
+<text x="240" y="26" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">BÀN CỜ 6 × 6 CẮT BỎ 2 Ô GÓC ĐỐI DIỆN</text>
+  <rect x="138" y="42" width="34" height="34" fill="#FEE2E2" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <line x1="146" y1="50" x2="164" y2="68" stroke="#DC2626" stroke-width="2.5"/>
+  <line x1="164" y1="50" x2="146" y2="68" stroke="#DC2626" stroke-width="2.5"/>
+  <rect x="172" y="42" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="206" y="42" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="240" y="42" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="274" y="42" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="308" y="42" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="138" y="76" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="172" y="76" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="206" y="76" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="240" y="76" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="274" y="76" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="308" y="76" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="138" y="110" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="172" y="110" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="206" y="110" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="240" y="110" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="274" y="110" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="308" y="110" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="138" y="144" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="172" y="144" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="206" y="144" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="240" y="144" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="274" y="144" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="308" y="144" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="138" y="178" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="172" y="178" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="206" y="178" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="240" y="178" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="274" y="178" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="308" y="178" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="138" y="212" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="172" y="212" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="206" y="212" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="240" y="212" width="34" height="34" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <rect x="274" y="212" width="34" height="34" fill="#CBD5E1" stroke="#334155" stroke-width="1.6"/>
+  <rect x="308" y="212" width="34" height="34" fill="#FEE2E2" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <line x1="316" y1="220" x2="334" y2="238" stroke="#DC2626" stroke-width="2.5"/>
+  <line x1="334" y1="220" x2="316" y2="238" stroke="#DC2626" stroke-width="2.5"/>
+  <text x="240" y="270" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Còn 34 ô: 16 ô trắng và 18 ô xám — mỗi quân 1 × 2 phủ 1 trắng, 1 xám</text>
+</svg>

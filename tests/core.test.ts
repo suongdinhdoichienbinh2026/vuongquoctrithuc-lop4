@@ -2088,8 +2088,13 @@ test('Math bank audit: all Math questions and SVG diagrams follow textbook mathe
 
   assert.deepEqual(issues, [], `Found Math typography issues:\n${issues.join('\n')}`);
 
-  // Verify all Math SVG diagrams under public/assets/toan_vbt_nc, toan_sgk_vbt, and toan_boi_duong use stacked SVG fractions (no slash fractions in <text>)
-  const svgDirs = ['public/assets/toan_vbt_nc', 'public/assets/toan_sgk_vbt', 'public/assets/toan_boi_duong'];
+  // Verify all Math SVG diagrams under public/assets/toan_vbt_nc, toan_sgk_vbt, toan_boi_duong, and toan_chon_loc use stacked SVG fractions (no slash fractions in <text>)
+  const svgDirs = [
+    'public/assets/toan_vbt_nc',
+    'public/assets/toan_sgk_vbt',
+    'public/assets/toan_boi_duong',
+    'public/assets/toan_chon_loc',
+  ];
   const svgSlashIssues: string[] = [];
   let totalMathSvgs = 0;
 
@@ -2110,7 +2115,7 @@ test('Math bank audit: all Math questions and SVG diagrams follow textbook mathe
       }
     }
   }
-  assert.ok(totalMathSvgs >= 64, `Expected at least 64 Math SVG diagrams total, found ${totalMathSvgs}`);
+  assert.ok(totalMathSvgs >= 86, `Expected at least 86 Math SVG diagrams total, found ${totalMathSvgs}`);
   assert.deepEqual(svgSlashIssues, [], `Found unstacked slash fractions in Math SVGs:\n${svgSlashIssues.join('\n')}`);
 });
 
@@ -2119,7 +2124,9 @@ test('SGK & VBT Toán 4 bank: curriculum alignment, SVG asset coverage, and cano
   assert.ok(sgkQuestions.length >= 100, `Expected at least 100 toan_sgkvbt_* questions, found ${sgkQuestions.length}`);
 
   const seenIds = new Set<string>();
-  const toanTopicIds = new Set(TOPICS.filter((t) => t.subjectId === 'toan').map((t) => t.id));
+  const toanTopicIds = new Set(
+    TOPICS.filter((t) => t.subjectId === 'toan' && t.topicCategory !== 'skill').map((t) => t.id),
+  );
   const lessonMap = new Map(LESSONS.map((l) => [l.id, l]));
   const coveredTopics = new Set<string>();
   const referencedSgkSvgs = new Set<string>();
@@ -2225,7 +2232,9 @@ test('MathFormat: renders parenthesized algebraic expressions as stacked fractio
 });
 
 test('Toán HK2: 100% of existing HK2 lessons (toan_hk2_b38..b73) have full coverage with zero unmapped questions', () => {
-  const hk2Topics = TOPICS.filter((t) => t.subjectId === 'toan' && t.semester === 'hk2');
+  const hk2Topics = TOPICS.filter(
+    (t) => t.subjectId === 'toan' && t.semester === 'hk2' && t.topicCategory !== 'skill',
+  );
   const hk2TopicIds = new Set(hk2Topics.map((t) => t.id));
   const hk2Lessons = LESSONS.filter((l) => l.subjectId === 'toan' && hk2TopicIds.has(l.topicId));
   assert.equal(hk2Topics.length, 6, 'Expected exactly 6 existing Toán HK2 topics');
@@ -2403,6 +2412,192 @@ test('Bồi dưỡng Toán 4 (Trần Diên Hiển) bank: 100% Tuần 1–26 cove
     assert.ok(referencedTdhSvgs.has(svg), `Unreferenced SVG diagram in public/assets/toan_boi_duong: ${svg}`);
   }
 });
+
+test('Chuyên đề Toán chọn lọc – nâng cao (216 bài): 100% coverage Bài 1–216, 14 Chủ đề, 22 SVG diagrams, and canonical grading', () => {
+  const clTopic = TOPICS.find((t) => t.id === 'toan_hk2_cd_chon_loc');
+  assert.ok(clTopic, 'Missing topic toan_hk2_cd_chon_loc');
+  assert.equal(clTopic.subjectId, 'toan');
+  assert.equal(clTopic.topicCategory, 'skill');
+
+  const clLessons = LESSONS.filter((l) => l.topicId === 'toan_hk2_cd_chon_loc').sort((a, b) => a.order - b.order);
+  assert.equal(clLessons.length, 14, `Expected 14 lessons in toan_hk2_cd_chon_loc, found ${clLessons.length}`);
+
+  const clQuestions = ALL_QUESTIONS.filter((q) => q.id.startsWith('toan_cl_b'));
+  assert.equal(clQuestions.length, 216, `Expected exactly 216 toan_cl_b* questions, found ${clQuestions.length}`);
+
+  const expectedPerLesson = [14, 14, 14, 14, 14, 14, 14, 18, 16, 16, 18, 18, 18, 14];
+  const countsByLesson = new Map<string, number>();
+  for (const l of clLessons) countsByLesson.set(l.id, 0);
+
+  const seenIds = new Set<string>();
+  const referencedSvgs = new Set<string>();
+
+  for (let i = 1; i <= 216; i++) {
+    const expectedId = `toan_cl_b${String(i).padStart(3, '0')}`;
+    const q = QUESTION_MAP[expectedId];
+    assert.ok(q, `Missing question ${expectedId}`);
+    assert.ok(!seenIds.has(q.id), `Duplicate ID: ${q.id}`);
+    seenIds.add(q.id);
+
+    assert.equal(q.subjectId, 'toan', `${q.id} must belong to 'toan'`);
+    assert.equal(q.topicId, 'toan_hk2_cd_chon_loc', `${q.id} must belong to 'toan_hk2_cd_chon_loc'`);
+    assert.ok(countsByLesson.has(q.lessonId), `${q.id} maps to unknown lesson ${q.lessonId}`);
+    countsByLesson.set(q.lessonId, (countsByLesson.get(q.lessonId) ?? 0) + 1);
+
+    assert.ok(q.prompt.trim().length > 0, `${q.id} has empty prompt`);
+    assert.ok(q.rubricGuide.trim().length > 0, `${q.id} has empty rubricGuide`);
+    assert.ok(
+      q.hints.step1.trim().length > 0 && q.hints.step2.trim().length > 0 && q.hints.step3.trim().length > 0,
+      `${q.id} must have 3 non-empty hints`,
+    );
+
+    // Every explanation / rubricGuide / step3 must cite the official source document & exact Bài number
+    const expectedCitationPrefix = 'Nguồn: 216 Bài toán chọn lọc – nâng cao Lớp 4 (Thầy Trần Hữu Hiếu – MATHX)';
+    const expectedBaiSuffix = `, Bài ${i}.`;
+    assert.ok(
+      q.hints.step3.includes(expectedCitationPrefix) && q.hints.step3.includes(expectedBaiSuffix),
+      `${q.id} hints.step3 missing source citation (${expectedBaiSuffix})`,
+    );
+    assert.ok(
+      q.rubricGuide.includes(expectedCitationPrefix) && q.rubricGuide.includes(expectedBaiSuffix),
+      `${q.id} rubricGuide missing source citation (${expectedBaiSuffix})`,
+    );
+    if (q.type === 'multiple_choice') {
+      assert.ok(
+        q.explanation.includes(expectedCitationPrefix) && q.explanation.includes(expectedBaiSuffix),
+        `${q.id} explanation missing source citation (${expectedBaiSuffix})`,
+      );
+    }
+
+    // Strict math typography check on visible fields
+    const visibleTexts = [q.prompt, q.hints.step1, q.hints.step2, q.hints.step3, q.rubricGuide];
+    for (const txt of visibleTexts) {
+      assert.ok(!/÷|\d\s\*\s\d|\d\s-\s\d/.test(txt), `${q.id} contains non-standard math operator in: ${txt}`);
+    }
+
+    if (q.imageUrl) {
+      const diskPath = path.resolve(process.cwd(), 'public', q.imageUrl.replace(/^\/+/, ''));
+      assert.ok(fs.existsSync(diskPath), `${q.id} imageUrl not found on disk: ${q.imageUrl}`);
+      if (q.imageUrl.startsWith('/assets/toan_chon_loc/')) {
+        referencedSvgs.add(path.basename(q.imageUrl));
+      }
+    }
+
+    if (q.type === 'multiple_choice') {
+      const texts = new Set(q.options.map((o) => o.text.trim()));
+      assert.equal(texts.size, q.options.length, `${q.id} has duplicate MC options`);
+      const res = gradeQuestion(q, { kind: 'multiple_choice', selectedOptionId: q.correctOptionId });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical MC grading`);
+    } else if (q.type === 'multi_part_choice') {
+      const selections: Record<string, boolean> = {};
+      for (const st of q.statements) selections[st.id] = st.isTrue;
+      const res = gradeQuestion(q, { kind: 'multi_part_choice', selections });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical multi_part_choice grading`);
+    } else if (q.type === 'matching_pairs') {
+      const matches: Record<string, string> = {};
+      for (const p of q.pairs) matches[p.id] = p.id;
+      const res = gradeQuestion(q, { kind: 'matching_pairs', matches });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical matching_pairs grading`);
+    } else if (q.type === 'convenient_calc') {
+      const stepValues: Record<string, string> = {};
+      for (const st of q.steps) stepValues[st.id] = st.displayAnswer;
+      const res = gradeQuestion(q, { kind: 'convenient_calc', stepValues });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical convenient_calc grading`);
+    } else if (q.type === 'word_problem') {
+      const steps: Record<string, { statementIndex: number; expressionText: string; resultText: string }> = {};
+      for (const st of q.steps) {
+        steps[st.id] = {
+          statementIndex: st.correctStatementIndex,
+          expressionText: st.displayExpression,
+          resultText: st.displayResult,
+        };
+      }
+      const res = gradeQuestion(q, { kind: 'word_problem', steps, finalAnswerText: q.displayFinalAnswer });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical word_problem grading`);
+    }
+  }
+
+  clLessons.forEach((l, idx) => {
+    assert.equal(
+      countsByLesson.get(l.id),
+      expectedPerLesson[idx],
+      `Lesson ${l.id} expected ${expectedPerLesson[idx]} questions, got ${countsByLesson.get(l.id)}`,
+    );
+  });
+
+  // Verify all 22 SVGs in public/assets/toan_chon_loc are referenced
+  const clSvgDir = path.resolve(process.cwd(), 'public/assets/toan_chon_loc');
+  const allClSvgs = fs.readdirSync(clSvgDir).filter((f) => f.endsWith('.svg'));
+  assert.equal(allClSvgs.length, 22, `Expected 22 SVGs in public/assets/toan_chon_loc, found ${allClSvgs.length}`);
+  for (const svg of allClSvgs) {
+    assert.ok(referencedSvgs.has(svg), `Unreferenced SVG in public/assets/toan_chon_loc: ${svg}`);
+  }
+
+  // Spot-check verbatim PDF answers across all 14 Chủ đề
+  const expectFill = (id: string, expected: string[]) => {
+    const q = QUESTION_MAP[id];
+    assert.ok(q && q.type === 'convenient_calc', `${id} expected convenient_calc`);
+    assert.deepEqual(
+      q.steps.map((s) => s.displayAnswer),
+      expected,
+      `${id} displayAnswer mismatch`,
+    );
+  };
+  expectFill('toan_cl_b003', ['19']);
+  expectFill('toan_cl_b008', ['2']);
+  expectFill('toan_cl_b012', ['7']);
+  expectFill('toan_cl_b013', ['0']);
+  expectFill('toan_cl_b014', ['3']);
+  expectFill('toan_cl_b021', ['1324', '4231', '3412', '2143']);
+  expectFill('toan_cl_b024', ['471']);
+  expectFill('toan_cl_b028', ['537']);
+  expectFill('toan_cl_b037', ['4']);
+  expectFill('toan_cl_b038', ['3']);
+  expectFill('toan_cl_b045', ['11']);
+  expectFill('toan_cl_b047', ['7']);
+  expectFill('toan_cl_b057', ['3']);
+  expectFill('toan_cl_b061', ['7']);
+  expectFill('toan_cl_b069', ['3']);
+  expectFill('toan_cl_b086', ['1 026 169']);
+  expectFill('toan_cl_b089', ['24']);
+  expectFill('toan_cl_b090', ['589']);
+  expectFill('toan_cl_b092', ['20']);
+  expectFill('toan_cl_b093', ['953210']);
+  expectFill('toan_cl_b094', ['22 412']);
+  expectFill('toan_cl_b096', ['6']);
+  expectFill('toan_cl_b097', ['17']);
+  expectFill('toan_cl_b098', ['81']);
+  expectFill('toan_cl_b099', ['45']);
+  expectFill('toan_cl_b102', ['103']);
+  expectFill('toan_cl_b104', ['8']);
+  expectFill('toan_cl_b112', ['198']);
+  expectFill('toan_cl_b113', ['969']);
+  expectFill('toan_cl_b114', ['117']);
+  expectFill('toan_cl_b118', ['180']);
+  expectFill('toan_cl_b122', ['36']);
+  expectFill('toan_cl_b135', ['401']);
+  expectFill('toan_cl_b138', ['5/6']);
+  expectFill('toan_cl_b140', ['1716']);
+  expectFill('toan_cl_b145', ['149']);
+  expectFill('toan_cl_b148', ['370']);
+  expectFill('toan_cl_b154', ['30']);
+  expectFill('toan_cl_b161', ['42', '12']);
+  expectFill('toan_cl_b162', ['36', '108']);
+  expectFill('toan_cl_b165', ['12', '4']);
+  expectFill('toan_cl_b174', ['8', '16']);
+  expectFill('toan_cl_b179', ['25']);
+  expectFill('toan_cl_b180', ['12', '10']);
+  expectFill('toan_cl_b194', ['8', '9114']);
+  expectFill('toan_cl_b198', ['9']);
+  expectFill('toan_cl_b200', ['12']);
+  expectFill('toan_cl_b201', ['4']);
+  expectFill('toan_cl_b203', ['16']);
+  expectFill('toan_cl_b209', ['11']);
+  expectFill('toan_cl_b213', ['24']);
+  expectFill('toan_cl_b215', ['67']);
+  expectFill('toan_cl_b216', ['926']);
+});
+
 
 
 

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 260" width="480" height="260" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="480" height="260" rx="16" fill="#FFFFFF"/>
+<text x="240" y="26" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">CẮT HÌNH VUÔNG THÀNH 2 HÌNH CHỮ NHẬT</text>
+  <rect x="156" y="46" width="72" height="168" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2.2"/>
+  <rect x="228" y="46" width="96" height="168" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2"/>
+  <line x1="228" y1="46" x2="228" y2="214" stroke="#DC2626" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="192.0" y="130.0" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#1E40AF">P₁ = 30 cm</text>
+  <text x="276.0" y="130.0" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#B45309">P₂ = 36 cm</text>
+  <text x="240" y="242" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Tổng chu vi 2 HCN bằng 6 lần cạnh hình vuông</text>
+</svg>

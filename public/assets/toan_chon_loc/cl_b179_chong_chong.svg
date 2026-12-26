@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 268" width="480" height="268" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="480" height="268" rx="16" fill="#FFFFFF"/>
+<text x="240" y="26" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">GHÉP 4 HÌNH CHỮ NHẬT 8 cm × 3 cm (BÀI 179)</text>
+  <rect x="152" y="46" width="48" height="128" fill="#E0F2FE" stroke="#1E3A8A" stroke-width="2.2"/>
+  <rect x="200" y="46" width="128" height="48" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="2.2"/>
+  <rect x="280" y="94" width="48" height="128" fill="#E0F2FE" stroke="#1E3A8A" stroke-width="2.2"/>
+  <rect x="152" y="174" width="128" height="48" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="2.2"/>
+  <rect x="200" y="94" width="80" height="80" fill="#FEF3C7" stroke="#D97706" stroke-width="2.4"/>
+  <text x="240.0" y="142.0" text-anchor="middle" class="t" font-size="24" font-weight="800" fill="#B45309">?</text>
+  <text x="264" y="75.0" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#1E40AF">8 × 3</text>
+  <text x="216" y="203.0" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#1E40AF">8 × 3</text>
+  <text x="176.0" y="115" text-anchor="middle" class="t" font-size="12" font-weight="800" fill="#1E40AF">3 × 8</text>
+  <text x="304.0" y="163" text-anchor="middle" class="t" font-size="12" font-weight="800" fill="#1E40AF">3 × 8</text>
+  <text x="240" y="250" text-anchor="middle" class="t" font-size="13" font-weight="700" fill="#475569">Tính diện tích phần lỗ trống (?) ở chính giữa</text>
+</svg>

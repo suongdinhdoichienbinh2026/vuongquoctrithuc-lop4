@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 178" width="480" height="178" role="img">
+  <defs>
+    <style>
+      .t { font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif; }
+      .m { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    </style>
+  </defs>
+  <rect width="480" height="178" rx="16" fill="#FFFFFF"/>
+<text x="240" y="26" text-anchor="middle" class="t" font-size="15" font-weight="800" fill="#0F172A">GHÉP 5 HÌNH VUÔNG CẠNH 1 cm (CHU VI LỚN NHẤT &amp; NHỎ NHẤT)</text>
+  <rect x="36" y="94" width="32" height="32" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"/>
+  <rect x="68" y="94" width="32" height="32" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"/>
+  <rect x="100" y="94" width="32" height="32" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"/>
+  <rect x="132" y="94" width="32" height="32" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"/>
+  <rect x="164" y="94" width="32" height="32" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="116" y="152" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#1E40AF">Xếp thẳng: 4 cặp tiếp xúc</text>
+  <rect x="310" y="62" width="32" height="32" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+  <rect x="342" y="62" width="32" height="32" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+  <rect x="310" y="94" width="32" height="32" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+  <rect x="342" y="94" width="32" height="32" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+  <rect x="374" y="94" width="32" height="32" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+  <text x="358" y="152" text-anchor="middle" class="t" font-size="13" font-weight="800" fill="#B45309">Xếp gọn: 5 cặp tiếp xúc</text>
+</svg>
