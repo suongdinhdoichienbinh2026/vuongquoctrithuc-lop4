@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 245" width="760" height="245" role="img" aria-label="Bảng phân biệt hai kiểu bài toán Rút về đơn vị">
+  <rect width="760" height="245" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="380" y="30" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0f172a">Cách phân biệt 2 kiểu bài toán Rút về đơn vị</text>
+
+  <g font-family="system-ui, -apple-system, sans-serif" font-size="13">
+    <!-- Header -->
+    <rect x="24" y="46" width="712" height="36" rx="6" fill="#1e40af"/>
+    <text x="108" y="69" text-anchor="middle" font-weight="700" fill="#ffffff">Kiểu bài</text>
+    <text x="278" y="69" text-anchor="middle" font-weight="700" fill="#ffffff">Bước 1 (Rút về đơn vị)</text>
+    <text x="476" y="69" text-anchor="middle" font-weight="700" fill="#ffffff">Bước 2 (Tìm kết quả)</text>
+    <text x="654" y="69" text-anchor="middle" font-weight="700" fill="#ffffff">Ví dụ minh họa</text>
+
+    <!-- Row 1: Kiểu 1 -->
+    <rect x="24" y="82" width="712" height="58" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="108" y="106" text-anchor="middle" font-weight="700" fill="#1d4ed8">Kiểu 1</text>
+    <text x="108" y="126" text-anchor="middle" font-size="12" fill="#475569">(Chia – Nhân)</text>
+    <text x="278" y="106" text-anchor="middle" fill="#1e293b">Tìm giá trị 1 phần</text>
+    <text x="278" y="126" text-anchor="middle" font-weight="600" fill="#0f766e">Phép chia (:)</text>
+    <text x="476" y="106" text-anchor="middle" fill="#1e293b">Đơn vị cần tìm CÙNG bước 1</text>
+    <text x="476" y="126" text-anchor="middle" font-weight="700" fill="#1d4ed8">Phép nhân (×)</text>
+    <text x="654" y="106" text-anchor="middle" fill="#1e293b">8 bao: 448 kg</text>
+    <text x="654" y="126" text-anchor="middle" font-weight="600" fill="#334155">5 bao: 448 : 8 × 5 = 280 kg</text>
+
+    <!-- Row 2: Kiểu 2 -->
+    <rect x="24" y="140" width="712" height="58" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="108" y="164" text-anchor="middle" font-weight="700" fill="#047857">Kiểu 2</text>
+    <text x="108" y="184" text-anchor="middle" font-size="12" fill="#475569">(Chia – Chia)</text>
+    <text x="278" y="164" text-anchor="middle" fill="#1e293b">Tìm giá trị 1 phần</text>
+    <text x="278" y="184" text-anchor="middle" font-weight="600" fill="#0f766e">Phép chia (:)</text>
+    <text x="476" y="164" text-anchor="middle" fill="#1e293b">Đơn vị cần tìm KHÁC bước 1</text>
+    <text x="476" y="184" text-anchor="middle" font-weight="700" fill="#047857">Phép chia (:)</text>
+    <text x="654" y="164" text-anchor="middle" fill="#1e293b">6 thùng: 54 lít</text>
+    <text x="654" y="184" text-anchor="middle" font-weight="600" fill="#334155">36 lít: 36 : (54 : 6) = 4 thùng</text>
+
+    <!-- Dividers -->
+    <line x1="190" y1="46" x2="190" y2="198" stroke="#cbd5e1"/>
+    <line x1="366" y1="46" x2="366" y2="198" stroke="#cbd5e1"/>
+    <line x1="572" y1="46" x2="572" y2="198" stroke="#cbd5e1"/>
+
+    <!-- Footer tip -->
+    <rect x="24" y="206" width="712" height="28" rx="6" fill="#fef3c7" stroke="#fcd34d"/>
+    <text x="380" y="225" text-anchor="middle" font-weight="700" fill="#92400e">Mẹo nhanh: Sau bước 1, nếu đơn vị cần tìm CÙNG đơn vị bước 1 thì NHÂN; KHÁC đơn vị bước 1 thì CHIA.</text>
+  </g>
+</svg>

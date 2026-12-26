@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 190" width="680" height="190" role="img" aria-label="Sơ đồ hai thùng mì chính lúc sau tổng 84 kg, thùng 1 gấp 3 lần thùng 2">
+  <rect width="680" height="190" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="340" y="28" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15.5" font-weight="700" fill="#0f172a">Sơ đồ hai thùng mì chính sau khi chuyển (Tổng không đổi: 84 kg)</text>
+
+  <!-- Thùng 1: 3 phần -->
+  <text x="32" y="80" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#1e293b">Thùng 1:</text>
+  <line x1="120" y1="75" x2="510" y2="75" stroke="#2563eb" stroke-width="3.5"/>
+  <g stroke="#1d4ed8" stroke-width="2.5">
+    <line x1="120" y1="67" x2="120" y2="83"/>
+    <line x1="250" y1="67" x2="250" y2="83"/>
+    <line x1="380" y1="67" x2="380" y2="83"/>
+    <line x1="510" y1="67" x2="510" y2="83"/>
+  </g>
+  <text x="315" y="61" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#1d4ed8">3 phần bằng nhau</text>
+
+  <!-- Thùng 2: 1 phần -->
+  <text x="32" y="138" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#1e293b">Thùng 2:</text>
+  <line x1="120" y1="133" x2="250" y2="133" stroke="#0d9488" stroke-width="3.5"/>
+  <g stroke="#0f766e" stroke-width="2.5">
+    <line x1="120" y1="125" x2="120" y2="141"/>
+    <line x1="250" y1="125" x2="250" y2="141"/>
+  </g>
+  <text x="185" y="159" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#0f766e">1 phần (lúc đầu: 27 kg)</text>
+
+  <!-- Right brace for 84 kg -->
+  <path d="M 530 68 Q 544 68 544 82 L 544 96 Q 544 104 556 104 Q 544 104 544 112 L 544 126 Q 544 140 530 140" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+  <text x="568" y="109" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#dc2626">84 kg</text>
+</svg>

@@ -4,6 +4,9 @@ export const TOAN_IQ_CD1_TOPIC_ID = 'toan_hk2_cd_iq01';
 export const TOAN_IQ_CD2_TOPIC_ID = 'toan_hk2_cd_iq02';
 export const TOAN_IQ_CD3_TOPIC_ID = 'toan_hk2_cd_iq03';
 export const TOAN_IQ_CD4_TOPIC_ID = 'toan_hk2_cd_iq04';
+export const TOAN_IQ_CD5_TOPIC_ID = 'toan_hk2_cd_iq05';
+export const TOAN_IQ_CD6_TOPIC_ID = 'toan_hk2_cd_iq06';
+export const TOAN_IQ_CD7_TOPIC_ID = 'toan_hk2_cd_iq07';
 
 export const TOAN_IQ_TOPICS: TopicMeta[] = [
   {
@@ -43,6 +46,36 @@ export const TOAN_IQ_TOPICS: TopicMeta[] = [
     title: 'Chuyên đề 4: Cấu tạo số (Bồi dưỡng Toán 4)',
     description:
       'Trọn bộ Chuyên đề 4 (Tuyển tập 24 chuyên đề bồi dưỡng Toán lớp 4 – Cô Trang, ToánIQ.com): đầy đủ 11 dạng bài cấu tạo số từ viết số, thêm/xóa chữ số, tổng – hiệu – tích chữ số đến tính tổng các số lập được.',
+    semester: 'hk2',
+    topicCategory: 'skill',
+  },
+  {
+    id: TOAN_IQ_CD5_TOPIC_ID,
+    subjectId: 'toan',
+    order: 18,
+    title: 'Chuyên đề 5: Kỹ thuật tính & Quan hệ thành phần phép tính (Bồi dưỡng Toán 4)',
+    description:
+      'Trọn bộ Chuyên đề 5 (Tuyển tập 24 chuyên đề bồi dưỡng Toán lớp 4 – Cô Trang, ToánIQ.com): 3 bài minh họa và đầy đủ 110 bài tập về kỹ thuật tính, toán thực tế nhiều bước và quan hệ giữa các thành phần phép tính.',
+    semester: 'hk2',
+    topicCategory: 'skill',
+  },
+  {
+    id: TOAN_IQ_CD6_TOPIC_ID,
+    subjectId: 'toan',
+    order: 19,
+    title: 'Chuyên đề 6: Các bài toán liên quan đến Trung bình cộng (Bồi dưỡng Toán 4)',
+    description:
+      'Trọn bộ Chuyên đề 6 (Tuyển tập 24 chuyên đề bồi dưỡng Toán lớp 4 – Cô Trang, ToánIQ.com): đầy đủ 7 dạng toán trung bình cộng từ cơ bản đến nâng cao (89 bài Dạng 1 và 40 bài Dạng 2 → 7 kèm bài mẫu sơ đồ đoạn thẳng).',
+    semester: 'hk2',
+    topicCategory: 'skill',
+  },
+  {
+    id: TOAN_IQ_CD7_TOPIC_ID,
+    subjectId: 'toan',
+    order: 20,
+    title: 'Chuyên đề 7: Các bài toán liên quan đến Rút về đơn vị (Bồi dưỡng Toán 4)',
+    description:
+      'Trọn bộ Chuyên đề 7 (Tuyển tập 24 chuyên đề bồi dưỡng Toán lớp 4 – Cô Trang, ToánIQ.com): phương pháp phân biệt 2 kiểu rút về đơn vị (chia – nhân và chia – chia), 4 ví dụ mẫu và trọn bộ 43 bài tập thực hành.',
     semester: 'hk2',
     topicCategory: 'skill',
   },
@@ -233,6 +266,102 @@ export const TOAN_IQ_LESSONS: LessonMeta[] = [
     order: 4,
     title: 'Loại 8 → 11: Tổng, hiệu, tích chữ số & Tính tổng các số lập được',
     summary: 'Đầy đủ Loại 8 (11 bài), Loại 9 (3 bài), Loại 10 (1 bài) và Loại 11 (3 bài mẫu + 3 bài tự luyện).',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+
+  // ── Chuyên đề 5 ──────────────────────────────────────────────────────────
+  {
+    id: 'toan_iq_cd5_p1',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD5_TOPIC_ID,
+    order: 1,
+    title: 'Phần 1: Bài minh họa & Bài 1 → Bài 36 (Kỹ thuật tính & toán thực tế)',
+    summary: '3 bài tập minh họa và 36 bài đầu rèn cộng, trừ, nhân, chia, đổi đơn vị và giải toán nhiều bước.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd5_p2',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD5_TOPIC_ID,
+    order: 2,
+    title: 'Phần 2: Bài 37 → Bài 74 (Vòi nước, chuyển động, sơ đồ & phân số)',
+    summary: '38 bài tập vận dụng về tuổi, vòi nước, chuyển động ngược chiều, chuyển đồ, sơ đồ đoạn thẳng và phân số.',
+    estimatedMinutes: 50,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd5_p3',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD5_TOPIC_ID,
+    order: 3,
+    title: 'Phần 3: Bài 75 → Bài 110 (Suy luận & quan hệ thành phần phép tính)',
+    summary: '36 bài tổng hợp nâng cao về khối lượng, tuổi, bài toán suy luận và quan hệ số lớn – số bé – thương.',
+    estimatedMinutes: 50,
+    semester: 'hk2',
+  },
+
+  // ── Chuyên đề 6 ──────────────────────────────────────────────────────────
+  {
+    id: 'toan_iq_cd6_d1a',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD6_TOPIC_ID,
+    order: 1,
+    title: 'Dạng 1 (Phần 1): Ví dụ mẫu & Bài 1 → Bài 43 (Toán lời văn TBC)',
+    summary: '2 ví dụ mẫu và 43 bài toán thực tế về tìm trung bình cộng và tìm số hạng khi biết trung bình cộng.',
+    estimatedMinutes: 50,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd6_d1b',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD6_TOPIC_ID,
+    order: 2,
+    title: 'Dạng 1 (Phần 2): Bài 44 → Bài 89 (Tính nhanh TBC & vận dụng)',
+    summary: '46 bài rèn tính nhanh trung bình cộng dãy số và các bài toán thực tế về tuổi, khối lượng, năng suất.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd6_d2_5',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD6_TOPIC_ID,
+    order: 3,
+    title: 'Dạng 2 → Dạng 5: Quan hệ TBC, dãy cách đều & số bằng TBC còn lại',
+    summary: 'Đầy đủ các ví dụ và 20 bài tập tự luyện thuộc Dạng 2 (4 bài), Dạng 3 (2 bài), Dạng 4 (10 bài) và Dạng 5 (4 bài).',
+    estimatedMinutes: 40,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd6_d6_7',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD6_TOPIC_ID,
+    order: 4,
+    title: 'Dạng 6 & Dạng 7: Hơn/kém TBC n đơn vị & tìm số lớn nhất, bé nhất',
+    summary: 'Sơ đồ đoạn thẳng 4 bài toán mẫu, 7 bài Dạng 6 và trọn bộ 13 bài Dạng 7 về dãy số cách đều.',
+    estimatedMinutes: 45,
+    semester: 'hk2',
+  },
+
+  // ── Chuyên đề 7 ──────────────────────────────────────────────────────────
+  {
+    id: 'toan_iq_cd7_p1',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD7_TOPIC_ID,
+    order: 1,
+    title: 'Phần 1: Phương pháp 2 kiểu bài & Bài 1 → Bài 21',
+    summary: 'Bảng phân biệt 2 kiểu rút về đơn vị (chia – nhân và chia – chia), 4 ví dụ mẫu và 21 bài đầu (kèm bài có phân số).',
+    estimatedMinutes: 40,
+    semester: 'hk2',
+  },
+  {
+    id: 'toan_iq_cd7_p2',
+    subjectId: 'toan',
+    topicId: TOAN_IQ_CD7_TOPIC_ID,
+    order: 2,
+    title: 'Phần 2: Bài 22 → Bài 43 (Rút về đơn vị nâng cao)',
+    summary: '22 bài vận dụng và nâng cao về thêm – bớt, thay đổi định mức, chia đều và so sánh hiệu suất.',
     estimatedMinutes: 45,
     semester: 'hk2',
   },

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 185" width="680" height="185" role="img" aria-label="Sơ đồ đoạn thẳng Tuấn có nhiều hơn Tú 12 hòn bi">
+  <rect width="680" height="185" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="340" y="28" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15.5" font-weight="700" fill="#0f172a">Sơ đồ đoạn thẳng: Tuấn nhiều hơn Tú 12 hòn bi</text>
+
+  <!-- Tuấn -->
+  <text x="40" y="76" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#1e293b">Tuấn:</text>
+  <line x1="110" y1="71" x2="360" y2="71" stroke="#2563eb" stroke-width="3.5"/>
+  <line x1="360" y1="71" x2="480" y2="71" stroke="#d97706" stroke-width="3.5"/>
+  <line x1="480" y1="71" x2="600" y2="71" stroke="#0d9488" stroke-width="3.5"/>
+  <g stroke="#334155" stroke-width="2">
+    <line x1="110" y1="63" x2="110" y2="79"/>
+    <line x1="360" y1="63" x2="360" y2="79"/>
+    <line x1="480" y1="63" x2="480" y2="79"/>
+    <line x1="600" y1="63" x2="600" y2="79"/>
+  </g>
+  <text x="420" y="58" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#b45309">Giữ lại</text>
+  <text x="540" y="58" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0f766e">Cho Tú</text>
+
+  <!-- Bracket for 12 bi -->
+  <path d="M 362 84 Q 362 94 374 94 L 468 94 Q 480 94 480 102 Q 480 94 492 94 L 588 94 Q 600 94 600 84" fill="none" stroke="#dc2626" stroke-width="2"/>
+  <text x="480" y="118" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#dc2626">12 hòn bi (chia làm 2 phần bằng nhau)</text>
+
+  <!-- Tú -->
+  <text x="40" y="152" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#1e293b">Tú:</text>
+  <line x1="110" y1="147" x2="360" y2="147" stroke="#2563eb" stroke-width="3.5"/>
+  <line x1="360" y1="147" x2="480" y2="147" stroke="#0d9488" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <g stroke="#334155" stroke-width="2">
+    <line x1="110" y1="139" x2="110" y2="155"/>
+    <line x1="360" y1="139" x2="360" y2="155"/>
+    <line x1="480" y1="139" x2="480" y2="155"/>
+  </g>
+  <line x1="360" y1="80" x2="360" y2="138" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="420" y="168" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#0f766e">Nhận thêm từ Tuấn</text>
+</svg>

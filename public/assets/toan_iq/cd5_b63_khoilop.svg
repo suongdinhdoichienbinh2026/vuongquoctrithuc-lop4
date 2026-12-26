@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 225" width="700" height="225" role="img" aria-label="Sơ đồ đoạn thẳng số học sinh ba khối lớp Ba, Bốn, Năm tổng 704 học sinh">
+  <rect width="700" height="225" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="350" y="28" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15.5" font-weight="700" fill="#0f172a">Sơ đồ đoạn thẳng: Số học sinh khối Ba, Bốn và Năm (Tổng: 704 học sinh)</text>
+
+  <!-- Khối 3 -->
+  <text x="28" y="78" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#1e293b">Khối Ba:</text>
+  <line x1="115" y1="73" x2="355" y2="73" stroke="#2563eb" stroke-width="3.5"/>
+  <line x1="355" y1="73" x2="430" y2="73" stroke="#d97706" stroke-width="3.5"/>
+  <line x1="430" y1="73" x2="535" y2="73" stroke="#dc2626" stroke-width="3.5"/>
+  <g stroke="#334155" stroke-width="2">
+    <line x1="115" y1="65" x2="115" y2="81"/>
+    <line x1="355" y1="65" x2="355" y2="81"/>
+    <line x1="430" y1="65" x2="430" y2="81"/>
+    <line x1="535" y1="65" x2="535" y2="81"/>
+  </g>
+  <text x="392" y="59" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#b45309">12 hs</text>
+  <text x="482" y="59" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#dc2626">17 hs</text>
+
+  <!-- Khối 4 -->
+  <text x="28" y="130" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#1e293b">Khối Bốn:</text>
+  <line x1="115" y1="125" x2="355" y2="125" stroke="#2563eb" stroke-width="3.5"/>
+  <line x1="355" y1="125" x2="430" y2="125" stroke="#d97706" stroke-width="3.5"/>
+  <g stroke="#334155" stroke-width="2">
+    <line x1="115" y1="117" x2="115" y2="133"/>
+    <line x1="355" y1="117" x2="355" y2="133"/>
+    <line x1="430" y1="117" x2="430" y2="133"/>
+  </g>
+  <text x="392" y="112" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#b45309">12 hs</text>
+
+  <!-- Khối 5 -->
+  <text x="28" y="182" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#1e293b">Khối Năm:</text>
+  <line x1="115" y1="177" x2="355" y2="177" stroke="#2563eb" stroke-width="3.5"/>
+  <g stroke="#334155" stroke-width="2">
+    <line x1="115" y1="169" x2="115" y2="185"/>
+    <line x1="355" y1="169" x2="355" y2="185"/>
+  </g>
+  <text x="235" y="203" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#1d4ed8">? học sinh</text>
+
+  <!-- Vertical alignment guides -->
+  <line x1="355" y1="82" x2="355" y2="168" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="430" y1="82" x2="430" y2="116" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+  <!-- Right brace for 704 hs -->
+  <path d="M 554 66 Q 568 66 568 80 L 568 117 Q 568 125 580 125 Q 568 125 568 133 L 568 170 Q 568 184 554 184" fill="none" stroke="#0f766e" stroke-width="2.2"/>
+  <text x="590" y="130" font-family="system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="700" fill="#0f766e">704 hs</text>
+</svg>

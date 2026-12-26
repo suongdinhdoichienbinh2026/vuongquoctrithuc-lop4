@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 278" width="760" height="278" role="img" aria-label="Sơ đồ đoạn thẳng minh họa 3 trường hợp Dạng 6 Trung bình cộng 4 lớp 4A, 4B, 4C, 4D">
+  <rect width="760" height="278" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="380" y="28" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15.5" font-weight="700" fill="#0f172a">Sơ đồ đoạn thẳng Dạng 6: Tổng 3 lớp 4A, 4B, 4C = 21 + 22 + 29 = 72 cây</text>
+
+  <!-- Case 1: 4D = TBC -->
+  <g font-family="system-ui, -apple-system, sans-serif">
+    <text x="24" y="64" font-size="13.5" font-weight="700" fill="#1e40af">1) Lớp 4D bằng TBC cả 4 lớp:</text>
+    <line x1="252" y1="60" x2="720" y2="60" stroke="#2563eb" stroke-width="3.5"/>
+    <g stroke="#1d4ed8" stroke-width="2">
+      <line x1="252" y1="52" x2="252" y2="68"/>
+      <line x1="369" y1="52" x2="369" y2="68"/>
+      <line x1="486" y1="52" x2="486" y2="68"/>
+      <line x1="603" y1="52" x2="603" y2="68"/>
+      <line x1="720" y1="52" x2="720" y2="68"/>
+    </g>
+    <text x="427" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">3 phần = 72 cây ⇒ TBC = 72 : 3 = 24</text>
+    <text x="310" y="82" text-anchor="middle" font-size="11.5" fill="#475569">TBC</text>
+    <text x="427" y="82" text-anchor="middle" font-size="11.5" fill="#475569">TBC</text>
+    <text x="544" y="82" text-anchor="middle" font-size="11.5" fill="#475569">TBC</text>
+    <text x="661" y="82" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">4D = 24</text>
+
+    <!-- Case 2: 4D hơn TBC 3 cây -->
+    <text x="24" y="146" font-size="13.5" font-weight="700" fill="#047857">2) Lớp 4D hơn TBC cả 4 lớp 3 cây:</text>
+    <line x1="252" y1="142" x2="573" y2="142" stroke="#0d9488" stroke-width="3.5"/>
+    <line x1="573" y1="142" x2="603" y2="142" stroke="#d97706" stroke-width="3.5"/>
+    <line x1="603" y1="142" x2="720" y2="142" stroke="#0d9488" stroke-width="3.5"/>
+    <g stroke="#0f766e" stroke-width="2">
+      <line x1="252" y1="134" x2="252" y2="150"/>
+      <line x1="369" y1="134" x2="369" y2="150"/>
+      <line x1="486" y1="134" x2="486" y2="150"/>
+      <line x1="573" y1="134" x2="573" y2="150"/>
+      <line x1="603" y1="134" x2="603" y2="150"/>
+      <line x1="720" y1="134" x2="720" y2="150"/>
+    </g>
+    <text x="412" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="#047857">72 cây (thiếu 3 cây để đủ 3 TBC)</text>
+    <text x="588" y="128" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b45309">+3</text>
+    <text x="486" y="166" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">TBC = (72 + 3) : 3 = 25 cây  ⇒  Lớp 4D = 25 + 3 = 28 cây</text>
+
+    <!-- Case 3: 4D kém TBC 3 cây -->
+    <text x="24" y="228" font-size="13.5" font-weight="700" fill="#b91c1c">3) Lớp 4D kém TBC cả 4 lớp 3 cây:</text>
+    <line x1="252" y1="224" x2="603" y2="224" stroke="#2563eb" stroke-width="3.5"/>
+    <line x1="603" y1="224" x2="633" y2="224" stroke="#dc2626" stroke-width="3.5"/>
+    <line x1="633" y1="224" x2="720" y2="224" stroke="#7c3aed" stroke-width="3.5"/>
+    <g stroke="#334155" stroke-width="2">
+      <line x1="252" y1="216" x2="252" y2="232"/>
+      <line x1="369" y1="216" x2="369" y2="232"/>
+      <line x1="486" y1="216" x2="486" y2="232"/>
+      <line x1="603" y1="216" x2="603" y2="232"/>
+      <line x1="633" y1="216" x2="633" y2="232"/>
+      <line x1="720" y1="216" x2="720" y2="232"/>
+    </g>
+    <text x="442" y="210" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">72 cây (dư 3 cây bù sang cho 4D)</text>
+    <text x="618" y="210" text-anchor="middle" font-size="11.5" font-weight="700" fill="#dc2626">3</text>
+    <text x="486" y="250" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">TBC = (72 − 3) : 3 = 23 cây  ⇒  Lớp 4D = 23 − 3 = 20 cây</text>
+  </g>
+</svg>
