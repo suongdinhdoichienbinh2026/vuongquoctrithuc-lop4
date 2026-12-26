@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
@@ -76,6 +76,23 @@ import { SubjectBannerCard } from './SubjectBannerCard';
 import { YouTubeVideoLessonViewer } from './YouTubeVideoLessonViewer';
 
 type CatalogTabMode = 'adventure' | PracticeMode;
+type MathTrack = 'sgk' | 'iq24' | 'chon_loc';
+type MathTrackFilter = 'all' | MathTrack;
+
+const getMathTrack = (topic: TopicMeta): MathTrack => {
+  if (topic.id.includes('_cd_iq')) return 'iq24';
+  if (topic.id === 'toan_hk2_cd_chon_loc') return 'chon_loc';
+  return 'sgk';
+};
+
+const getTopicIndexLabel = (topic: TopicMeta, idx: number): string => {
+  if (topic.id === 'toan_hk2_cd_chon_loc') return 'CL';
+  const cdMatch = topic.title.match(/^Chuyên đề\s+(\d+)/i);
+  if (cdMatch) return `CĐ ${cdMatch[1].padStart(2, '0')}`;
+  const topicMatch = topic.title.match(/^Chủ đề\s+(\d+)/i);
+  if (topicMatch) return topicMatch[1].padStart(2, '0');
+  return String(idx + 1).padStart(2, '0');
+};
 
 interface CatalogViewProps {
   selectedSubjectId: SubjectId;
@@ -168,6 +185,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   );
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTopicFilter, setSelectedTopicFilter] = useState<string>('all');
+  const [mathTrackFilter, setMathTrackFilter] = useState<MathTrackFilter>('all');
+  const preserveTopicFilterRef = useRef<boolean>(false);
   const [localSemester, setLocalSemester] = useState<'all' | SemesterId>(
     controlledSemester ?? 'all',
   );
@@ -345,7 +364,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   // Reset search, topic & semester filter when switching subject or picker category
   useEffect(() => {
     setSearchQuery('');
-    setSelectedTopicFilter('all');
+    if (preserveTopicFilterRef.current) {
+      preserveTopicFilterRef.current = false;
+    } else {
+      setSelectedTopicFilter('all');
+    }
     setExpandedUnitIds({});
   }, [selectedSubjectId, pickerMode]);
 
@@ -354,6 +377,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       setLocalSemester('all');
     }
     setEnglishLessonTab('units');
+    setMathTrackFilter('all');
     setExpandedSpecialistTopicIds({});
   }, [controlledSemester, selectedSubjectId]);
 
@@ -434,7 +458,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   const isEnglishSubject = subject.id === 'tieng_anh';
   const isVietnameseSubject = subject.id === 'tieng_viet';
-  const hasSpecialistDeck = isVietnameseSubject || subject.id === 'toan';
+  const isMathSubject = subject.id === 'toan';
 
   // For English, Step 4 showcases real Mock Exams & Review sets (hiding duplicate per-unit practice packs)
   // while keeping all unit_practice IDs in EXAMS so existing student drafts still resume cleanly.
@@ -605,20 +629,63 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     });
   }, [normalizedQuery, semesterExams]);
 
+  const mathTrackSummary = useMemo(() => {
+    if (!isMathSubject) return null;
+    const topicCounts: Record<MathTrack, number> = { sgk: 0, iq24: 0, chon_loc: 0 };
+    const lessonCounts: Record<MathTrack, number> = { sgk: 0, iq24: 0, chon_loc: 0 };
+    for (const topic of semesterTopics) {
+      const track = getMathTrack(topic);
+      topicCounts[track] += 1;
+      const lessonsInSem = getLessonsByTopic(topic.id).filter((lesson) =>
+        matchesSemester(lesson.semester ?? topic.semester),
+      ).length;
+      lessonCounts[track] += lessonsInSem;
+    }
+    const activeTracks = (['sgk', 'iq24', 'chon_loc'] as const).filter(
+      (track) => topicCounts[track] > 0,
+    );
+    return {
+      hasMultipleTracks: activeTracks.length > 1,
+      topicCounts,
+      lessonCounts,
+      totalTopics: semesterTopics.length,
+      totalLessons: lessonCounts.sgk + lessonCounts.iq24 + lessonCounts.chon_loc,
+    };
+  }, [getLessonsByTopic, isMathSubject, selectedSemester, semesterTopics]);
+
+  const effectiveMathTrackFilter: MathTrackFilter =
+    isMathSubject && mathTrackSummary?.hasMultipleTracks ? mathTrackFilter : 'all';
+
+  const openTopicLessons = (topicId: string) => {
+    audioManager.play('click');
+    preserveTopicFilterRef.current = true;
+    setMathTrackFilter('all');
+    setSelectedTopicFilter(topicId);
+    setExpandedSpecialistTopicIds((prev) => ({ ...prev, [topicId]: true }));
+    setPickerMode('lesson');
+  };
+
   const filteredTopics = useMemo(() => {
     return semesterTopics.filter((topic) => {
+      if (effectiveMathTrackFilter !== 'all' && getMathTrack(topic) !== effectiveMathTrackFilter) {
+        return false;
+      }
       if (!normalizedQuery) return true;
       return (
         topic.title.toLowerCase().includes(normalizedQuery) ||
         topic.description.toLowerCase().includes(normalizedQuery)
       );
     });
-  }, [normalizedQuery, semesterTopics]);
+  }, [effectiveMathTrackFilter, normalizedQuery, semesterTopics]);
 
   // Independent of searchQuery so the Option A topic dropdown never disappears while typing
   const topicDropdownOptions = useMemo(() => {
     if (isEnglishSubject) return [];
     return semesterTopics
+      .filter(
+        (topic) =>
+          effectiveMathTrackFilter === 'all' || getMathTrack(topic) === effectiveMathTrackFilter,
+      )
       .map((topic) => {
         const count = getLessonsByTopic(topic.id).filter((lesson) =>
           matchesSemester(lesson.semester ?? topic.semester),
@@ -626,7 +693,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         return { topic, count };
       })
       .filter((item) => item.count > 0);
-  }, [getLessonsByTopic, isEnglishSubject, selectedSemester, semesterTopics]);
+  }, [
+    effectiveMathTrackFilter,
+    getLessonsByTopic,
+    isEnglishSubject,
+    selectedSemester,
+    semesterTopics,
+  ]);
 
   const filteredLessonGroups = useMemo(() => {
     const targetTopics = isEnglishSubject
@@ -634,7 +707,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           englishLessonTab === 'units' ? t.topicCategory === 'unit' : t.topicCategory !== 'unit',
         )
       : selectedTopicFilter === 'all'
-        ? semesterTopics
+        ? semesterTopics.filter(
+            (t) =>
+              effectiveMathTrackFilter === 'all' || getMathTrack(t) === effectiveMathTrackFilter,
+          )
         : semesterTopics.filter((t) => t.id === selectedTopicFilter);
 
     return targetTopics
@@ -652,6 +728,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       })
       .filter((group) => group.lessons.length > 0);
   }, [
+    effectiveMathTrackFilter,
     englishLessonTab,
     getLessonsByTopic,
     isEnglishSubject,
@@ -664,6 +741,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const totalFilteredLessons = useMemo(
     () => filteredLessonGroups.reduce((sum, g) => sum + g.lessons.length, 0),
     [filteredLessonGroups],
+  );
+
+  const scopedDropdownLessonsTotal = useMemo(
+    () => topicDropdownOptions.reduce((sum, item) => sum + item.count, 0),
+    [topicDropdownOptions],
   );
 
   const scopedLessonsTotalInModal = useMemo(() => {
@@ -1089,6 +1171,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           : scopedLessonsTotalInModal;
     const hasNarrowFilter =
       Boolean(normalizedQuery) ||
+      (effectiveMathTrackFilter !== 'all' && (pickerMode === 'topic' || pickerMode === 'lesson')) ||
       (!isEnglishSubject && pickerMode === 'lesson' && selectedTopicFilter !== 'all');
     if (hasNarrowFilter) {
       return `Hiển thị ${visibleCount}/${scopedTotal} ${unit} · ${activeSemesterLabel}`;
@@ -1104,15 +1187,32 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const showTopicDropdown =
     !isEnglishSubject && pickerMode === 'lesson' && topicDropdownOptions.length > 1;
 
-  const renderDraftMeta = (draft: SavedSession) => {
+  const showMathTrackFilter =
+    isMathSubject &&
+    Boolean(mathTrackSummary?.hasMultipleTracks) &&
+    (pickerMode === 'topic' || pickerMode === 'lesson');
+
+  const renderDraftMeta = (draft: SavedSession, currentQuestionCount?: number) => {
     const total = Math.max(1, draft.questionIds.length);
     const step = Math.min(draft.currentIndex + 1, total);
+    const isOutdated =
+      typeof currentQuestionCount === 'number' &&
+      currentQuestionCount > 0 &&
+      draft.questionIds.length !== currentQuestionCount;
     return (
       <>
         <span aria-hidden="true">·</span>
-        <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+        <span
+          className="inline-flex items-center gap-1 text-amber-700 font-bold"
+          title={
+            isOutdated
+              ? `Bản làm dở lưu từ bộ câu hỏi cũ (${total} câu). Hiện đã cập nhật thành ${currentQuestionCount} câu — bấm "Làm mới" để làm bộ đầy đủ mới nhất.`
+              : undefined
+          }
+        >
           <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-          Đang làm dở (Câu {step}/{total})
+          Đang làm dở (Câu {step}/{total}
+          {isOutdated ? ' · bản cũ' : ''})
         </span>
       </>
     );
@@ -1157,6 +1257,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               audioManager.play('click');
               setSelectedSemester('all');
               setSelectedTopicFilter('all');
+              setMathTrackFilter('all');
             }}
             className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold cursor-pointer transition-colors"
           >
@@ -1169,11 +1270,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             audioManager.play('click');
             setSearchQuery('');
             setSelectedTopicFilter('all');
+            setMathTrackFilter('all');
             setSelectedSemester('all');
           }}
           className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer transition-colors"
         >
-          {selectedSemester !== 'all' ? 'Xóa bộ lọc' : `Xem tất cả ${itemLabel}`}
+          {selectedSemester !== 'all' || effectiveMathTrackFilter !== 'all'
+            ? 'Xóa bộ lọc'
+            : `Xem tất cả ${itemLabel}`}
         </button>
       </div>
     </div>
@@ -1691,7 +1795,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         audioManager.play('click');
                         onChangeStudyMode('practice');
                       }}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                         !isMockMode
                           ? 'bg-sky-600 text-white shadow-xs'
                           : 'text-slate-600 hover:text-slate-950'
@@ -1712,7 +1816,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           }
                           onChangeStudyMode('mock_exam');
                         }}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                           mockExamAccess === 'locked_member_only'
                             ? 'text-amber-700 hover:bg-amber-50'
                             : isMockMode
@@ -1734,7 +1838,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     type="button"
                     onClick={() => setPickerMode(null)}
                     aria-label="Đóng danh sách"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-950 shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-950 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -1781,7 +1885,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             }
                             setPickerMode(tab.id);
                           }}
-                          className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer tabular-nums ${
+                          className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                             pickerMode === tab.id
                               ? 'bg-white text-slate-950 shadow-xs'
                               : isLocked
@@ -1817,8 +1921,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           audioManager.play('click');
                           setSelectedSemester(sem.id);
                           setSelectedTopicFilter('all');
+                          setMathTrackFilter('all');
                         }}
-                        className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+                        className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                           selectedSemester === sem.id
                             ? 'bg-sky-600 text-white shadow-xs'
                             : 'text-slate-700 hover:text-slate-950'
@@ -1831,8 +1936,65 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 )}
               </div>
 
-              {/* Tier 2B: Option A Topic/Week Dropdown (or English View Switch) + Search */}
-              {(showTopicDropdown || (isEnglishSubject && pickerMode === 'lesson') || showSearchInput) && (
+              {/* Tier 2B (Math Lessons): Compact Curriculum Track Switcher */}
+              {showMathTrackFilter && pickerMode === 'lesson' && mathTrackSummary && (
+                <div
+                  role="group"
+                  aria-label="Lọc theo chương trình Toán 4"
+                  className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 overflow-x-auto max-w-full"
+                >
+                  {(
+                    [
+                      {
+                        id: 'all' as const,
+                        label: `Tất cả (${mathTrackSummary.totalLessons})`,
+                        show: true,
+                      },
+                      {
+                        id: 'sgk' as const,
+                        label: `SGK Kết nối tri thức (${mathTrackSummary.lessonCounts.sgk})`,
+                        show: mathTrackSummary.lessonCounts.sgk > 0,
+                      },
+                      {
+                        id: 'iq24' as const,
+                        label: `Bồi dưỡng Toán 4 · CĐ 1–24 (${mathTrackSummary.lessonCounts.iq24})`,
+                        show: mathTrackSummary.lessonCounts.iq24 > 0,
+                      },
+                      {
+                        id: 'chon_loc' as const,
+                        label: `Toán chọn lọc (${mathTrackSummary.lessonCounts.chon_loc})`,
+                        show: mathTrackSummary.lessonCounts.chon_loc > 0,
+                      },
+                    ] as const
+                  )
+                    .filter((item) => item.show)
+                    .map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={effectiveMathTrackFilter === item.id}
+                        onClick={() => {
+                          audioManager.play('click');
+                          setMathTrackFilter(item.id);
+                          setSelectedTopicFilter('all');
+                        }}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
+                          effectiveMathTrackFilter === item.id
+                            ? 'bg-white text-slate-950 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-950'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                </div>
+              )}
+
+              {/* Tier 2B: Option A Topic/Week Dropdown (or English View Switch / Math Topic Track Filter) + Search */}
+              {(showTopicDropdown ||
+                (isEnglishSubject && pickerMode === 'lesson') ||
+                (showMathTrackFilter && pickerMode === 'topic') ||
+                showSearchInput) && (
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   {showTopicDropdown && (
                     <div className="relative flex-1 min-w-0">
@@ -1847,7 +2009,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         className="w-full appearance-none pl-9 pr-9 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-white focus:bg-white focus:border-sky-500 focus:outline-none text-sm font-bold text-slate-800 cursor-pointer truncate"
                       >
                         <option value="all">
-                          Tất cả chủ đề / tuần ({scopedLessonsTotalInModal} bài)
+                          {isMathSubject
+                            ? `Tất cả chủ đề / chuyên đề (${scopedDropdownLessonsTotal} bài)`
+                            : `Tất cả chủ đề / tuần (${scopedLessonsTotalInModal} bài)`}
                         </option>
                         {(() => {
                           const renderOpt = (topic: TopicMeta, count: number) => {
@@ -1855,14 +2019,53 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               selectedSemester === 'all' && subjectHasMultipleSemesters
                                 ? `[${(topic.semester ?? 'hk1') === 'hk1' ? 'HK1' : 'HK2'}] `
                                 : '';
+                            const unitText =
+                              topic.id === 'toan_hk2_cd_chon_loc' ? 'chủ đề' : 'bài';
                             return (
                               <option key={topic.id} value={topic.id}>
                                 {semPrefix}
-                                {topic.title} ({count} bài)
+                                {topic.title} ({count} {unitText})
                               </option>
                             );
                           };
-                          if (hasSpecialistDeck) {
+                          if (isMathSubject) {
+                            const sgkOpts = topicDropdownOptions.filter(
+                              (item) => getMathTrack(item.topic) === 'sgk',
+                            );
+                            const iqOpts = topicDropdownOptions.filter(
+                              (item) => getMathTrack(item.topic) === 'iq24',
+                            );
+                            const chonLocOpts = topicDropdownOptions.filter(
+                              (item) => getMathTrack(item.topic) === 'chon_loc',
+                            );
+                            const activeGroups = [sgkOpts, iqOpts, chonLocOpts].filter(
+                              (g) => g.length > 0,
+                            ).length;
+                            if (activeGroups > 1) {
+                              return (
+                                <>
+                                  {sgkOpts.length > 0 && (
+                                    <optgroup label="SGK Toán 4 – Kết nối tri thức">
+                                      {sgkOpts.map(({ topic, count }) => renderOpt(topic, count))}
+                                    </optgroup>
+                                  )}
+                                  {iqOpts.length > 0 && (
+                                    <optgroup label="Tuyển tập Bồi dưỡng Toán 4 (Chuyên đề 1–24)">
+                                      {iqOpts.map(({ topic, count }) => renderOpt(topic, count))}
+                                    </optgroup>
+                                  )}
+                                  {chonLocOpts.length > 0 && (
+                                    <optgroup label="Toán chọn lọc – nâng cao (216 bài)">
+                                      {chonLocOpts.map(({ topic, count }) =>
+                                        renderOpt(topic, count),
+                                      )}
+                                    </optgroup>
+                                  )}
+                                </>
+                              );
+                            }
+                          }
+                          if (isVietnameseSubject) {
                             const specialistOpts = topicDropdownOptions.filter(
                               (item) => item.topic.topicCategory === 'skill',
                             );
@@ -1872,24 +2075,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             if (specialistOpts.length > 0 && regularOpts.length > 0) {
                               return (
                                 <>
-                                  <optgroup
-                                    label={
-                                      isVietnameseSubject
-                                        ? 'Chuyên đề chuyên sâu'
-                                        : 'Chuyên đề nâng cao'
-                                    }
-                                  >
+                                  <optgroup label="Chuyên đề chuyên sâu">
                                     {specialistOpts.map(({ topic, count }) =>
                                       renderOpt(topic, count),
                                     )}
                                   </optgroup>
-                                  <optgroup
-                                    label={
-                                      isVietnameseSubject
-                                        ? 'Luyện tập theo Tuần SGK / Học kì'
-                                        : 'Chương trình SGK theo Học kì'
-                                    }
-                                  >
+                                  <optgroup label="Luyện tập theo Tuần SGK / Học kì">
                                     {regularOpts.map(({ topic, count }) => renderOpt(topic, count))}
                                   </optgroup>
                                 </>
@@ -1902,6 +2093,58 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         })()}
                       </select>
                       <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+                  )}
+
+                  {showMathTrackFilter && pickerMode === 'topic' && mathTrackSummary && (
+                    <div
+                      role="group"
+                      aria-label="Lọc theo nhóm chuyên đề Toán 4"
+                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 overflow-x-auto max-w-full flex-1 min-w-0"
+                    >
+                      {(
+                        [
+                          {
+                            id: 'all' as const,
+                            label: `Tất cả (${mathTrackSummary.totalTopics})`,
+                            show: true,
+                          },
+                          {
+                            id: 'sgk' as const,
+                            label: `SGK (${mathTrackSummary.topicCounts.sgk})`,
+                            show: mathTrackSummary.topicCounts.sgk > 0,
+                          },
+                          {
+                            id: 'iq24' as const,
+                            label: `Bồi dưỡng 1–24 (${mathTrackSummary.topicCounts.iq24})`,
+                            show: mathTrackSummary.topicCounts.iq24 > 0,
+                          },
+                          {
+                            id: 'chon_loc' as const,
+                            label: `Chọn lọc (${mathTrackSummary.topicCounts.chon_loc})`,
+                            show: mathTrackSummary.topicCounts.chon_loc > 0,
+                          },
+                        ] as const
+                      )
+                        .filter((item) => item.show)
+                        .map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            aria-pressed={effectiveMathTrackFilter === item.id}
+                            onClick={() => {
+                              audioManager.play('click');
+                              setMathTrackFilter(item.id);
+                            }}
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
+                              effectiveMathTrackFilter === item.id
+                                ? 'bg-white text-slate-950 shadow-xs'
+                                : 'text-slate-600 hover:text-slate-950'
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
                     </div>
                   )}
 
@@ -1918,7 +2161,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           audioManager.play('click');
                           setEnglishLessonTab('units');
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                           englishLessonTab === 'units'
                             ? 'bg-white text-slate-950 shadow-xs'
                             : 'text-slate-600 hover:text-slate-950'
@@ -1933,7 +2176,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           audioManager.play('click');
                           setEnglishLessonTab('skills');
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                           englishLessonTab === 'skills'
                             ? 'bg-white text-slate-950 shadow-xs'
                             : 'text-slate-600 hover:text-slate-950'
@@ -1947,8 +2190,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   {showSearchInput && (
                     <div
                       className={`relative ${
-                        showTopicDropdown || (isEnglishSubject && pickerMode === 'lesson')
-                          ? 'sm:w-64 shrink-0'
+                        showTopicDropdown ||
+                        (isEnglishSubject && pickerMode === 'lesson') ||
+                        (showMathTrackFilter && pickerMode === 'topic')
+                          ? 'sm:w-56 shrink-0'
                           : 'flex-1 max-w-sm'
                       }`}
                     >
@@ -1977,8 +2222,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               )}
             </div>
 
-            {/* Modal Scrollable List Body */}
-            <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-2.5 bg-slate-50/60">
+            {/* Modal Scrollable List Body with Subtle Scroll-Bottom Fade */}
+            <div className="relative flex-1 min-h-0 flex flex-col">
+              <div className="flex-1 overflow-y-auto px-5 sm:px-6 pt-4 pb-7 space-y-2.5 bg-slate-50/60">
               {/* List 1: Bộ đề */}
               {pickerMode === 'exam' &&
                 (displayExams.length === 0 ? (
@@ -2100,7 +2346,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     </span>
                                   </>
                                 )}
-                                {draft && renderDraftMeta(draft)}
+                                {draft && renderDraftMeta(draft, qs.length)}
                                 {!draft && best && renderBestMeta(best)}
                               </div>
                             </div>
@@ -2130,28 +2376,36 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     Luyện tập
                                   </button>
                                 )}
-                                {draft && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      launchItem({
-                                        mode: 'exam',
-                                        durationMinutes: effectiveDuration,
-                                        targetId: exam.id,
-                                        targetTitle: exam.title,
-                                        questionIds: qs.map((q) => q.id),
-                                        draft,
-                                        best,
-                                        forceFresh: true,
-                                        overrideStudyMode: rowStudyMode,
-                                      });
-                                    }}
-                                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
-                                  >
-                                    Làm mới
-                                  </button>
-                                )}
+                                {draft && (() => {
+                                  const isDraftOutdated =
+                                    qs.length > 0 && draft.questionIds.length !== qs.length;
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        launchItem({
+                                          mode: 'exam',
+                                          durationMinutes: effectiveDuration,
+                                          targetId: exam.id,
+                                          targetTitle: exam.title,
+                                          questionIds: qs.map((q) => q.id),
+                                          draft,
+                                          best,
+                                          forceFresh: true,
+                                          overrideStudyMode: rowStudyMode,
+                                        });
+                                      }}
+                                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                                        isDraftOutdated
+                                          ? 'border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800'
+                                          : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700'
+                                      }`}
+                                    >
+                                      {isDraftOutdated ? `Làm mới (${qs.length} câu)` : 'Làm mới'}
+                                    </button>
+                                  );
+                                })()}
                                 <span
                                   className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
                                     draft || rowIsMock ? 'text-amber-700' : 'text-sky-700'
@@ -2262,6 +2516,16 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       const topicMinutes =
                         adminDurationOverride ??
                         Math.max(15, Math.min(60, Math.round(qs.length * 1.5)));
+                      const indexLabel = getTopicIndexLabel(topic, idx);
+                      const isChonLoc = topic.id === 'toan_hk2_cd_chon_loc';
+                      const childUnitLabel = isChonLoc
+                        ? 'chủ đề'
+                        : isVietnameseSubject && topic.topicCategory === 'skill'
+                          ? 'phiếu'
+                          : 'bài học';
+                      const isDraftOutdated = Boolean(
+                        draft && qs.length > 0 && draft.questionIds.length !== qs.length,
+                      );
 
                       return (
                         <div
@@ -2296,15 +2560,19 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               });
                             }
                           }}
-                          className={`group w-full rounded-2xl bg-white border border-slate-200 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                          className={`group w-full rounded-2xl bg-white border border-slate-200 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                             hasQuestions
                               ? 'hover:border-sky-400 hover:bg-sky-50/50 cursor-pointer'
                               : 'opacity-65 cursor-not-allowed'
                           }`}
                         >
-                          <div className="flex items-start gap-3.5 min-w-0">
-                            <span className="font-mono text-sm font-bold text-slate-500 w-7 pt-0.5 shrink-0 tabular-nums">
-                              {String(idx + 1).padStart(2, '0')}
+                          <div className="flex items-start gap-3 min-w-0">
+                            <span
+                              className={`font-mono text-xs sm:text-sm font-bold text-slate-500 pt-0.5 shrink-0 tabular-nums whitespace-nowrap ${
+                                indexLabel.length > 2 ? 'w-11' : 'w-7'
+                              }`}
+                            >
+                              {indexLabel}
                             </span>
                             <div className="min-w-0 space-y-1">
                               <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
@@ -2322,7 +2590,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     <span aria-hidden="true">·</span>
                                   </>
                                 )}
-                                <span>{lessons.length} bài học</span>
+                                <span>
+                                  {lessons.length} {childUnitLabel}
+                                </span>
                                 <span aria-hidden="true">·</span>
                                 <span>{qs.length} câu hỏi</span>
                                 {hasQuestions && isMockMode && (
@@ -2334,7 +2604,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     </span>
                                   </>
                                 )}
-                                {draft && renderDraftMeta(draft)}
+                                {draft && renderDraftMeta(draft, qs.length)}
                                 {!draft && best && renderBestMeta(best)}
                               </div>
                             </div>
@@ -2343,6 +2613,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           <div className="flex items-center gap-2 shrink-0">
                             {hasQuestions ? (
                               <>
+                                {lessons.length > 1 && lessonsAccess === 'allowed' && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openTopicLessons(topic.id);
+                                    }}
+                                    className="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white hover:border-sky-300 text-xs font-bold text-slate-700 hover:text-sky-800 whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                                  >
+                                    {isChonLoc
+                                      ? 'Xem chủ đề'
+                                      : isVietnameseSubject && topic.topicCategory === 'skill'
+                                        ? 'Xem phiếu'
+                                        : 'Xem bài'}
+                                  </button>
+                                )}
                                 {draft && (
                                   <button
                                     type="button"
@@ -2359,9 +2645,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                         forceFresh: true,
                                       });
                                     }}
-                                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                                    className={`px-3 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                                      isDraftOutdated
+                                        ? 'border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800'
+                                        : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700'
+                                    }`}
                                   >
-                                    Làm mới
+                                    {isDraftOutdated ? `Làm mới (${qs.length} câu)` : 'Làm mới'}
                                   </button>
                                 )}
                                 <span
@@ -2420,7 +2710,95 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       );
                     }
 
-                    if (hasSpecialistDeck) {
+                    if (isMathSubject) {
+                      const sgkTopics = filteredTopics.filter((t) => getMathTrack(t) === 'sgk');
+                      const iqTopics = filteredTopics.filter((t) => getMathTrack(t) === 'iq24');
+                      const chonLocTopics = filteredTopics.filter(
+                        (t) => getMathTrack(t) === 'chon_loc',
+                      );
+                      const hk1Sgk = sgkTopics.filter((t) => (t.semester ?? 'hk1') === 'hk1');
+                      const hk2Sgk = sgkTopics.filter((t) => t.semester === 'hk2');
+                      const chonLocUnitCount = chonLocTopics.reduce(
+                        (sum, t) => sum + getLessonsByTopic(t.id).length,
+                        0,
+                      );
+
+                      return (
+                        <div className="space-y-5">
+                          {sgkTopics.length > 0 &&
+                            (selectedSemester === 'all' && hk1Sgk.length > 0 && hk2Sgk.length > 0 ? (
+                              <>
+                                <div className="space-y-2.5">
+                                  <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                    <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                      Học kì 1 · SGK Toán 4 – Kết nối tri thức
+                                    </h3>
+                                    <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                      {hk1Sgk.length} chủ đề
+                                    </span>
+                                  </div>
+                                  {hk1Sgk.map((topic, idx) => renderTopicRow(topic, idx))}
+                                </div>
+                                <div className="space-y-2.5">
+                                  <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                    <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                      Học kì 2 · SGK Toán 4 – Kết nối tri thức
+                                    </h3>
+                                    <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                      {hk2Sgk.length} chủ đề
+                                    </span>
+                                  </div>
+                                  {hk2Sgk.map((topic, idx) => renderTopicRow(topic, idx))}
+                                </div>
+                              </>
+                            ) : (
+                              <div className="space-y-2.5">
+                                <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                  <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                    Chương trình SGK Toán 4 – Kết nối tri thức
+                                  </h3>
+                                  <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                    {sgkTopics.length} chủ đề
+                                  </span>
+                                </div>
+                                {sgkTopics.map((topic, idx) => renderTopicRow(topic, idx))}
+                              </div>
+                            ))}
+
+                          {iqTopics.length > 0 && (
+                            <div className="space-y-2.5">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                  Tuyển tập Bồi dưỡng Toán 4 (Chuyên đề 1–24)
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {normalizedQuery
+                                    ? `${iqTopics.length} chuyên đề`
+                                    : `Đã có ${iqTopics.length}/24 chuyên đề`}
+                                </span>
+                              </div>
+                              {iqTopics.map((topic, idx) => renderTopicRow(topic, idx))}
+                            </div>
+                          )}
+
+                          {chonLocTopics.length > 0 && (
+                            <div className="space-y-2.5">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                  Toán chọn lọc – nâng cao (216 bài)
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {chonLocUnitCount} chủ đề tư duy
+                                </span>
+                              </div>
+                              {chonLocTopics.map((topic, idx) => renderTopicRow(topic, idx))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    if (isVietnameseSubject) {
                       const specialistTopics = filteredTopics.filter(
                         (t) => t.topicCategory === 'skill',
                       );
@@ -2437,9 +2815,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             <div className="space-y-2.5">
                               <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
                                 <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
-                                  {isVietnameseSubject
-                                    ? 'Chuyên đề chuyên sâu Tiếng Việt 4'
-                                    : 'Chuyên đề nâng cao Toán 4'}
+                                  Chuyên đề chuyên sâu Tiếng Việt 4
                                 </h3>
                                 <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
                                   {specialistTopics.length} chuyên đề
@@ -2454,13 +2830,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                 <div className="space-y-2.5">
                                   <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
                                     <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                                      {isVietnameseSubject
-                                        ? 'Học kì 2 · Luyện tập theo Tuần SGK'
-                                        : 'Học kì 2 · Chương trình SGK Toán 4'}
+                                      Học kì 2 · Luyện tập theo Tuần SGK
                                     </h3>
                                     <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                      {hk2Regular.length}{' '}
-                                      {isVietnameseSubject ? 'tuần' : 'chủ đề'}
+                                      {hk2Regular.length} tuần
                                     </span>
                                   </div>
                                   {hk2Regular.map((topic, idx) => renderTopicRow(topic, idx))}
@@ -2471,8 +2844,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                       Học kì 1
                                     </h3>
                                     <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                      {hk1Regular.length}{' '}
-                                      {isVietnameseSubject ? 'chuyên đề' : 'chủ đề'}
+                                      {hk1Regular.length} chuyên đề
                                     </span>
                                   </div>
                                   {hk1Regular.map((topic, idx) => renderTopicRow(topic, idx))}
@@ -2482,13 +2854,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               <div className="space-y-2.5">
                                 <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
                                   <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                                    {isVietnameseSubject
-                                      ? 'Luyện tập theo Tuần SGK'
-                                      : 'Chương trình SGK Toán 4'}
+                                    Luyện tập theo Tuần SGK
                                   </h3>
                                   <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                    {regularTopics.length}{' '}
-                                    {isVietnameseSubject ? 'tuần' : 'chủ đề'}
+                                    {regularTopics.length} tuần
                                   </span>
                                 </div>
                                 {regularTopics.map((topic, idx) => renderTopicRow(topic, idx))}
@@ -2684,7 +3053,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                         </p>
                                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-medium text-slate-600 mt-0.5 tabular-nums">
                                           <span>{qs.length} câu hỏi</span>
-                                          {draft && renderDraftMeta(draft)}
+                                          {draft && renderDraftMeta(draft, qs.length)}
                                           {!draft && best && renderBestMeta(best)}
                                         </div>
                                       </div>
@@ -2814,7 +3183,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     </span>
                                   </>
                                 )}
-                                {draft && renderDraftMeta(draft)}
+                                {draft && renderDraftMeta(draft, qs.length)}
                                 {!draft && best && renderBestMeta(best)}
                               </div>
                             </div>
@@ -2879,27 +3248,35 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             )}
                             {hasQuestions ? (
                               <>
-                                {draft && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      launchItem({
-                                        mode: 'lesson',
-                                        durationMinutes: lessonMinutes,
-                                        targetId: lesson.id,
-                                        targetTitle: lesson.title,
-                                        questionIds: qs.map((q) => q.id),
-                                        draft,
-                                        best,
-                                        forceFresh: true,
-                                      });
-                                    }}
-                                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
-                                  >
-                                    Làm mới
-                                  </button>
-                                )}
+                                {draft && (() => {
+                                  const isDraftOutdated =
+                                    qs.length > 0 && draft.questionIds.length !== qs.length;
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        launchItem({
+                                          mode: 'lesson',
+                                          durationMinutes: lessonMinutes,
+                                          targetId: lesson.id,
+                                          targetTitle: lesson.title,
+                                          questionIds: qs.map((q) => q.id),
+                                          draft,
+                                          best,
+                                          forceFresh: true,
+                                        });
+                                      }}
+                                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                                        isDraftOutdated
+                                          ? 'border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800'
+                                          : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700'
+                                      }`}
+                                    >
+                                      {isDraftOutdated ? `Làm mới (${qs.length} câu)` : 'Làm mới'}
+                                    </button>
+                                  );
+                                })()}
                                 <span
                                   className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
                                     draft || isMockMode ? 'text-amber-700' : 'text-sky-700'
@@ -2921,14 +3298,234 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       );
                     };
 
-                    const specialistLessonGroups = hasSpecialistDeck
+                    if (isMathSubject && selectedTopicFilter === 'all') {
+                      const sgkGroups = filteredLessonGroups.filter(
+                        (g) => getMathTrack(g.topic) === 'sgk',
+                      );
+                      const iqGroups = filteredLessonGroups.filter(
+                        (g) => getMathTrack(g.topic) === 'iq24',
+                      );
+                      const chonLocGroups = filteredLessonGroups.filter(
+                        (g) => getMathTrack(g.topic) === 'chon_loc',
+                      );
+                      const sgkLessonTotal = sgkGroups.reduce(
+                        (sum, g) => sum + g.lessons.length,
+                        0,
+                      );
+                      const iqLessonTotal = iqGroups.reduce((sum, g) => sum + g.lessons.length, 0);
+                      const chonLocLessonTotal = chonLocGroups.reduce(
+                        (sum, g) => sum + g.lessons.length,
+                        0,
+                      );
+                      const chonLocQuestionTotal = chonLocGroups.reduce(
+                        (sum, g) =>
+                          sum + g.lessons.reduce((ls, l) => ls + getQuestionsByLesson(l.id).length, 0),
+                        0,
+                      );
+
+                      const renderMathAccordionCard = (
+                        topic: TopicMeta,
+                        lessons: LessonMeta[],
+                        idx: number,
+                        unitLabel: 'bài học' | 'chủ đề',
+                        expandLabel: string,
+                      ) => {
+                        const isExpanded =
+                          Boolean(normalizedQuery) || expandedSpecialistTopicIds[topic.id] === true;
+                        const topicQuestionCount = lessons.reduce(
+                          (sum, l) => sum + getQuestionsByLesson(l.id).length,
+                          0,
+                        );
+                        const completedInTopic = lessons.filter((l) =>
+                          Boolean(findBestCompleted('lesson', l.id)),
+                        ).length;
+                        const draftLessonCount = lessons.filter((l) =>
+                          Boolean(findDraftForTarget('lesson', l.id)),
+                        ).length;
+                        const indexLabel = getTopicIndexLabel(topic, idx);
+
+                        return (
+                          <div
+                            key={topic.id}
+                            className="rounded-2xl bg-white border border-slate-200 overflow-hidden transition-colors"
+                          >
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              onClick={() => {
+                                audioManager.play('click');
+                                setExpandedSpecialistTopicIds((prev) => ({
+                                  ...prev,
+                                  [topic.id]: !isExpanded,
+                                }));
+                              }}
+                              className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-sky-50/40 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500"
+                            >
+                              <div className="flex items-start gap-3 min-w-0">
+                                <span
+                                  className={`font-mono text-xs sm:text-sm font-bold text-slate-500 pt-0.5 shrink-0 tabular-nums whitespace-nowrap ${
+                                    indexLabel.length > 2 ? 'w-11' : 'w-7'
+                                  }`}
+                                >
+                                  {indexLabel}
+                                </span>
+                                <div className="min-w-0 space-y-0.5">
+                                  <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug">
+                                    {topic.title}
+                                  </p>
+                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-medium text-slate-600 tabular-nums">
+                                    <span>
+                                      {lessons.length} {unitLabel}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{topicQuestionCount} câu hỏi</span>
+                                    {completedInTopic > 0 && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                          Đã xong {completedInTopic}/{lessons.length}
+                                        </span>
+                                      </>
+                                    )}
+                                    {draftLessonCount > 0 && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+                                          <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                                          Đang làm dở {draftLessonCount}{' '}
+                                          {unitLabel === 'chủ đề' ? 'chủ đề' : 'bài'}
+                                        </span>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 shrink-0 whitespace-nowrap">
+                                <span className="hidden sm:inline">
+                                  {isExpanded ? 'Thu gọn' : expandLabel}
+                                </span>
+                                <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 text-slate-700">
+                                  {isExpanded ? (
+                                    <ChevronDown className="w-4 h-4" />
+                                  ) : (
+                                    <ChevronRight className="w-4 h-4" />
+                                  )}
+                                </span>
+                              </span>
+                            </button>
+
+                            {isExpanded && (
+                              <div className="px-3 sm:px-4 pb-3.5 pt-2 border-t border-slate-100 bg-slate-50/70 space-y-2">
+                                {lessons.map((lesson, lessonIdx) =>
+                                  renderStandardLessonRow(lesson, lessonIdx),
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      };
+
+                      const showSgkBanner =
+                        sgkGroups.length > 0 && (iqGroups.length > 0 || chonLocGroups.length > 0);
+
+                      return (
+                        <div className="space-y-6">
+                          {sgkGroups.length > 0 && (
+                            <div className="space-y-4">
+                              {showSgkBanner && (
+                                <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                  <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                    Chương trình SGK Toán 4 – Kết nối tri thức
+                                  </h3>
+                                  <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                    {sgkGroups.length} chủ đề · {sgkLessonTotal} bài học
+                                  </span>
+                                </div>
+                              )}
+                              {sgkGroups.map(({ topic, lessons }) => (
+                                <div key={topic.id} className="space-y-2">
+                                  <div className="px-1 pt-0.5 pb-1 border-b border-slate-200/80 flex items-center justify-between gap-2">
+                                    <h4 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                      {selectedSemester === 'all' &&
+                                        subjectHasMultipleSemesters &&
+                                        topic.semester && (
+                                          <span className="text-sky-700 mr-1.5">
+                                            {topic.semester === 'hk1' ? 'HK1' : 'HK2'} ·
+                                          </span>
+                                        )}
+                                      {topic.title}
+                                    </h4>
+                                    <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                      {lessons.length} bài học
+                                    </span>
+                                  </div>
+                                  {lessons.map((lesson, lessonIdx) =>
+                                    renderStandardLessonRow(lesson, lessonIdx),
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {iqGroups.length > 0 && (
+                            <div className="space-y-2">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                  Tuyển tập Bồi dưỡng Toán 4 (Chuyên đề 1–24)
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {normalizedQuery
+                                    ? `${iqGroups.length} chuyên đề`
+                                    : `Đã có ${iqGroups.length}/24 chuyên đề`}{' '}
+                                  · {iqLessonTotal} bài học
+                                </span>
+                              </div>
+                              {iqGroups.map(({ topic, lessons }, idx) =>
+                                renderMathAccordionCard(
+                                  topic,
+                                  lessons,
+                                  idx,
+                                  'bài học',
+                                  'Xem bài học',
+                                ),
+                              )}
+                            </div>
+                          )}
+
+                          {chonLocGroups.length > 0 && (
+                            <div className="space-y-2">
+                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                  Toán chọn lọc – nâng cao (216 bài)
+                                </h3>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {chonLocLessonTotal} chủ đề · {chonLocQuestionTotal} câu hỏi
+                                </span>
+                              </div>
+                              {chonLocGroups.map(({ topic, lessons }, idx) =>
+                                renderMathAccordionCard(
+                                  topic,
+                                  lessons,
+                                  idx,
+                                  'chủ đề',
+                                  'Xem chủ đề',
+                                ),
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    const specialistLessonGroups = isVietnameseSubject
                       ? filteredLessonGroups.filter((g) => g.topic.topicCategory === 'skill')
                       : [];
-                    const regularLessonGroups = hasSpecialistDeck
+                    const regularLessonGroups = isVietnameseSubject
                       ? filteredLessonGroups.filter((g) => g.topic.topicCategory !== 'skill')
                       : filteredLessonGroups;
                     const showCompactSpecialistDeck =
-                      hasSpecialistDeck &&
+                      isVietnameseSubject &&
                       selectedTopicFilter === 'all' &&
                       specialistLessonGroups.length > 0 &&
                       regularLessonGroups.length > 0;
@@ -2938,19 +3535,16 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         (sum, g) => sum + g.lessons.length,
                         0,
                       );
-                      const specialistUnitLabel = isVietnameseSubject ? 'phiếu' : 'chủ đề';
                       return (
                         <div className="space-y-5">
                           <div className="space-y-2">
                             <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
                               <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
-                                {isVietnameseSubject
-                                  ? 'Chuyên đề chuyên sâu Tiếng Việt 4'
-                                  : 'Chuyên đề nâng cao Toán 4'}
+                                Chuyên đề chuyên sâu Tiếng Việt 4
                               </h3>
                               <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
                                 {specialistLessonGroups.length} chuyên đề · {specialistLessonTotal}{' '}
-                                {specialistUnitLabel}
+                                phiếu
                               </span>
                             </div>
 
@@ -2965,9 +3559,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               const completedInTopic = lessons.filter((l) =>
                                 Boolean(findBestCompleted('lesson', l.id)),
                               ).length;
-                              const hasDraftInTopic = lessons.some((l) =>
+                              const draftLessonCount = lessons.filter((l) =>
                                 Boolean(findDraftForTarget('lesson', l.id)),
-                              );
+                              ).length;
 
                               return (
                                 <div
@@ -2984,31 +3578,31 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                         [topic.id]: !isExpanded,
                                       }));
                                     }}
-                                    className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-sky-50/40 transition-colors cursor-pointer"
+                                    className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-sky-50/40 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500"
                                   >
                                     <div className="min-w-0 space-y-0.5">
                                       <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug">
                                         {topic.title}
                                       </p>
                                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-medium text-slate-600 tabular-nums">
-                                        <span>
-                                          {lessons.length} {specialistUnitLabel}
-                                        </span>
+                                        <span>{lessons.length} phiếu</span>
                                         <span aria-hidden="true">·</span>
                                         <span>{topicQuestionCount} câu hỏi</span>
                                         {completedInTopic > 0 && (
                                           <>
                                             <span aria-hidden="true">·</span>
-                                            <span className="text-emerald-700 font-bold">
+                                            <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                               Đã xong {completedInTopic}/{lessons.length}
                                             </span>
                                           </>
                                         )}
-                                        {hasDraftInTopic && (
+                                        {draftLessonCount > 0 && (
                                           <>
                                             <span aria-hidden="true">·</span>
-                                            <span className="text-amber-700 font-bold">
-                                              Đang làm dở
+                                            <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+                                              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                                              Đang làm dở {draftLessonCount} phiếu
                                             </span>
                                           </>
                                         )}
@@ -3016,11 +3610,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     </div>
                                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 shrink-0 whitespace-nowrap">
                                       <span className="hidden sm:inline">
-                                        {isExpanded
-                                          ? 'Thu gọn'
-                                          : isVietnameseSubject
-                                            ? 'Xem phiếu'
-                                            : 'Xem chủ đề'}
+                                        {isExpanded ? 'Thu gọn' : 'Xem phiếu'}
                                       </span>
                                       <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 text-slate-700">
                                         {isExpanded ? (
@@ -3074,23 +3664,36 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       <div className="space-y-5">
                         {filteredLessonGroups.map(({ topic, lessons }) => (
                           <div key={topic.id} className="space-y-2">
-                            {(selectedTopicFilter === 'all' || isEnglishSubject) && (
-                              <div className="px-1 pt-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
-                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                                  {selectedSemester === 'all' &&
-                                    subjectHasMultipleSemesters &&
-                                    topic.semester && (
-                                      <span className="text-sky-700 mr-1.5">
-                                        {topic.semester === 'hk1' ? 'HK1' : 'HK2'} ·
-                                      </span>
-                                    )}
-                                  {topic.title}
-                                </h3>
-                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                  {lessons.length} bài
+                            <div className="px-1 pt-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                              <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                {selectedSemester === 'all' &&
+                                  subjectHasMultipleSemesters &&
+                                  topic.semester && (
+                                    <span className="text-sky-700 mr-1.5">
+                                      {topic.semester === 'hk1' ? 'HK1' : 'HK2'} ·
+                                    </span>
+                                  )}
+                                {topic.title}
+                              </h3>
+                              <div className="flex items-center gap-2.5 shrink-0">
+                                <span className="text-xs font-bold text-slate-500 tabular-nums">
+                                  {lessons.length}{' '}
+                                  {topic.id === 'toan_hk2_cd_chon_loc' ? 'chủ đề' : 'bài học'}
                                 </span>
+                                {selectedTopicFilter !== 'all' && !isEnglishSubject && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      audioManager.play('click');
+                                      setSelectedTopicFilter('all');
+                                    }}
+                                    className="text-xs font-bold text-sky-700 hover:text-sky-900 whitespace-nowrap cursor-pointer"
+                                  >
+                                    Xem tất cả
+                                  </button>
+                                )}
                               </div>
-                            )}
+                            </div>
 
                             {lessons.map((lesson, lessonIdx) =>
                               renderStandardLessonRow(lesson, lessonIdx),
@@ -3101,6 +3704,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     );
                   })()
                 ))}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-white via-white/75 to-transparent"
+              />
             </div>
           </div>
           </div>,

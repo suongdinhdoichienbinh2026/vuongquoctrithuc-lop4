@@ -7,9 +7,9 @@ export const TOAN_CHON_LOC_TOPICS: TopicMeta[] = [
     id: TOAN_CHON_LOC_TOPIC_ID,
     subjectId: 'toan',
     order: 13,
-    title: 'Chuyên đề: Toán chọn lọc – nâng cao',
+    title: 'Toán chọn lọc – nâng cao (216 bài ôn thi học bổng)',
     description:
-      'Trọn bộ 216 bài toán chọn lọc – nâng cao lớp 4 ôn thi học bổng gồm 14 chủ đề tư duy: suy luận lô-gíc, chẵn lẻ, nguyên lí chuồng bồ câu, cân đong, trò chơi chiến thuật, cực trị, số học, tổ hợp, dãy số, hình học và các bài toán tổng hợp.',
+      '14 chủ đề tư duy: suy luận lô-gíc, chẵn lẻ, chuồng bồ câu, cân đong, trò chơi chiến thuật, cực trị, số học, tổ hợp và hình học.',
     semester: 'hk2',
     topicCategory: 'skill',
   },
