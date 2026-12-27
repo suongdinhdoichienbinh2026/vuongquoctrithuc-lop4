@@ -14,6 +14,13 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../../firebase/config';
+import {
+  deleteCachedEntriesByPrefix,
+  deleteCachedEntry,
+  fetchWithPersistentCache,
+  patchCachedValue,
+  setCachedEnvelopeSync,
+} from '../../firebase/persistentCache';
 import { trackFirestoreRead, trackFirestoreWrite } from '../../firebase/quotaMonitor';
 import { writeAdminLogDoc } from '../../firebase/sharedDbService';
 import {
@@ -44,36 +51,26 @@ function tsToIso(val: unknown): string {
 }
 
 const GAMIFICATION_CONFIG_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (invalidated on admin edits)
+const PLAYER_PROFILE_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes (write-through updated on sync)
+const GAMIFICATION_AUDIT_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
-function readGamificationCache<T>(key: string): T | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { fetchedAtMs: number; data: T };
-    if (
-      parsed &&
-      typeof parsed.fetchedAtMs === 'number' &&
-      Date.now() - parsed.fetchedAtMs < GAMIFICATION_CONFIG_TTL_MS
-    ) {
-      return parsed.data;
-    }
-  } catch {
-    // Ignore
-  }
-  return null;
-}
+const REWARD_SETTINGS_CACHE_KEY = 'vqtt_idb_reward_settings_v2';
+const LEVEL_DEFS_CACHE_KEY = 'vqtt_idb_level_defs_v2';
+const ACH_DEFS_CACHE_KEY = 'vqtt_idb_ach_defs_v2';
+const PLAYER_PROFILE_CACHE_PREFIX = 'vqtt_idb_player_profile_v1_';
+const MY_XP_TXS_CACHE_PREFIX = 'vqtt_idb_my_xp_txs_v2_';
+const GAMIFICATION_AUDIT_CACHE_KEY = 'vqtt_idb_gamification_audit_v1';
 
-function writeGamificationCache<T>(key: string, data: T): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(key, JSON.stringify({ fetchedAtMs: Date.now(), data }));
-  } catch {
-    // Ignore
-  }
+interface SentinelCacheValue<T> {
+  found: boolean;
+  data: T | null;
 }
 
 export function invalidateGamificationConfigCache(): void {
+  deleteCachedEntry(REWARD_SETTINGS_CACHE_KEY);
+  deleteCachedEntry(LEVEL_DEFS_CACHE_KEY);
+  deleteCachedEntry(ACH_DEFS_CACHE_KEY);
+  deleteCachedEntry(GAMIFICATION_AUDIT_CACHE_KEY);
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem('vqtt_cache_reward_settings_v1');
@@ -84,35 +81,31 @@ export function invalidateGamificationConfigCache(): void {
   }
 }
 
+export function invalidateGamificationUserCaches(): void {
+  deleteCachedEntriesByPrefix(PLAYER_PROFILE_CACHE_PREFIX);
+  deleteCachedEntriesByPrefix(MY_XP_TXS_CACHE_PREFIX);
+}
+
 /**
- * Quota-safe cached loader for published global RewardSettings (1 read per 30 min).
+ * Quota-safe persistent cached loader for published global RewardSettings.
+ * Uses sentinel wrapper so missing/draft docs also cache for 6 hours (0 reads on reload).
  */
 export function subscribePublishedRewardSettings(
   onUpdate: (settings: RewardSettingsRecord | null) => void,
 ): Unsubscribe {
   let cancelled = false;
-  const cached = readGamificationCache<RewardSettingsRecord | null>(
-    'vqtt_cache_reward_settings_v1',
-  );
-  if (cached !== null) {
-    onUpdate(cached);
-    return () => {
-      cancelled = true;
-    };
-  }
 
-  void getDoc(doc(db, GAMIFICATION_COLLECTIONS.rewardSettings, 'global'))
-    .then((snap) => {
-      if (cancelled) return;
+  void fetchWithPersistentCache<SentinelCacheValue<RewardSettingsRecord>>(
+    REWARD_SETTINGS_CACHE_KEY,
+    async () => {
+      const snap = await getDoc(doc(db, GAMIFICATION_COLLECTIONS.rewardSettings, 'global'));
       trackFirestoreRead('quests_games', 1);
       if (!snap.exists()) {
-        onUpdate(null);
-        return;
+        return { found: false, data: null };
       }
       const d = snap.data();
       if (d.status !== 'published') {
-        onUpdate(null);
-        return;
+        return { found: false, data: null };
       }
       const mapped: RewardSettingsRecord = {
         id: String(d.id ?? 'global'),
@@ -125,8 +118,13 @@ export function subscribePublishedRewardSettings(
         status: d.status,
         updatedAtIso: tsToIso(d.updatedAt),
       };
-      writeGamificationCache('vqtt_cache_reward_settings_v1', mapped);
-      onUpdate(mapped);
+      return { found: true, data: mapped };
+    },
+    { ttlMs: GAMIFICATION_CONFIG_TTL_MS },
+  )
+    .then((res) => {
+      if (cancelled) return;
+      onUpdate(res.found ? res.data : null);
     })
     .catch((err) => {
       if (cancelled) return;
@@ -143,30 +141,24 @@ export function subscribePublishedRewardSettings(
 }
 
 /**
- * Quota-safe cached loader for published level definitions.
+ * Quota-safe persistent cached loader for published level definitions (IndexedDB + single-flight).
  */
 export function subscribePublishedLevelDefinitions(
   onUpdate: (levels: LevelDefinitionRecord[]) => void,
 ): Unsubscribe {
   let cancelled = false;
-  const cached = readGamificationCache<LevelDefinitionRecord[]>('vqtt_cache_level_defs_v1');
-  if (cached) {
-    onUpdate(cached);
-    return () => {
-      cancelled = true;
-    };
-  }
 
-  const q = query(
-    collection(db, GAMIFICATION_COLLECTIONS.levelDefinitions),
-    where('status', '==', 'published'),
-    limit(30),
-  );
-  void getDocs(q)
-    .then((snap) => {
-      if (cancelled) return;
+  void fetchWithPersistentCache<LevelDefinitionRecord[]>(
+    LEVEL_DEFS_CACHE_KEY,
+    async () => {
+      const q = query(
+        collection(db, GAMIFICATION_COLLECTIONS.levelDefinitions),
+        where('status', '==', 'published'),
+        limit(30),
+      );
+      const snap = await getDocs(q);
       trackFirestoreRead('quests_games', Math.max(1, snap.size));
-      const list: LevelDefinitionRecord[] = snap.docs.map((d) => {
+      return snap.docs.map((d) => {
         const data = d.data();
         return {
           id: String(data.id ?? d.id),
@@ -183,8 +175,12 @@ export function subscribePublishedLevelDefinitions(
           updatedAtIso: tsToIso(data.updatedAt),
         };
       });
-      writeGamificationCache('vqtt_cache_level_defs_v1', list);
-      onUpdate(list);
+    },
+    { ttlMs: GAMIFICATION_CONFIG_TTL_MS },
+  )
+    .then((data) => {
+      if (cancelled) return;
+      onUpdate(data);
     })
     .catch((err) => {
       if (cancelled) return;
@@ -201,30 +197,22 @@ export function subscribePublishedLevelDefinitions(
 }
 
 /**
- * Quota-safe cached loader for published achievement definitions.
+ * Quota-safe persistent cached loader for published achievement definitions (IndexedDB + single-flight).
  */
 export function subscribePublishedAchievementDefinitions(
   onUpdate: (achievements: AchievementDefinitionRecord[]) => void,
 ): Unsubscribe {
   let cancelled = false;
-  const cached = readGamificationCache<AchievementDefinitionRecord[]>(
-    'vqtt_cache_ach_defs_v1',
-  );
-  if (cached) {
-    onUpdate(cached);
-    return () => {
-      cancelled = true;
-    };
-  }
 
-  const q = query(
-    collection(db, GAMIFICATION_COLLECTIONS.achievementDefinitions),
-    where('status', '==', 'published'),
-    limit(100),
-  );
-  void getDocs(q)
-    .then((snap) => {
-      if (cancelled) return;
+  void fetchWithPersistentCache<AchievementDefinitionRecord[]>(
+    ACH_DEFS_CACHE_KEY,
+    async () => {
+      const q = query(
+        collection(db, GAMIFICATION_COLLECTIONS.achievementDefinitions),
+        where('status', '==', 'published'),
+        limit(100),
+      );
+      const snap = await getDocs(q);
       trackFirestoreRead('quests_games', Math.max(1, snap.size));
       const list: AchievementDefinitionRecord[] = snap.docs.map((d) => {
         const data = d.data();
@@ -251,8 +239,13 @@ export function subscribePublishedAchievementDefinitions(
         };
       });
       list.sort((a, b) => a.order - b.order);
-      writeGamificationCache('vqtt_cache_ach_defs_v1', list);
-      onUpdate(list);
+      return list;
+    },
+    { ttlMs: GAMIFICATION_CONFIG_TTL_MS },
+  )
+    .then((data) => {
+      if (cancelled) return;
+      onUpdate(data);
     })
     .catch((err) => {
       if (cancelled) return;
@@ -390,56 +383,61 @@ export async function saveAchievementDefinitionToCloud(
 }
 
 function getMyXpTransactionsCacheKey(uid: string): string {
-  return `vqtt_cache_my_xp_txs_v1_${sanitizeRewardEventId(uid)}`;
+  return `${MY_XP_TXS_CACHE_PREFIX}${sanitizeRewardEventId(uid)}`;
+}
+
+function getPlayerProfileCacheKey(uid: string): string {
+  return `${PLAYER_PROFILE_CACHE_PREFIX}${sanitizeRewardEventId(uid)}`;
 }
 
 /**
- * Quota-safe cached loader for the signed-in student's milestone xpTransactions
+ * Quota-safe persistent cached loader for the signed-in student's milestone xpTransactions
  * (simulations, learning resources, mini-games, quests, completed sessions).
  * Restores completed simulations, learning resources & XP ledger on Device 2 with
- * 1 bounded query per 6 hours (0 reads on reloads).
+ * 1 bounded query per 6 hours (0 reads on reloads + single-flight deduplication).
  */
 export async function fetchMyCloudXpTransactions(
   uid: string,
+  forceRefresh = false,
 ): Promise<XpTransactionRecord[]> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified || user.uid !== uid) return [];
 
   const cacheKey = getMyXpTransactionsCacheKey(uid);
-  const cached = readGamificationCache<XpTransactionRecord[]>(cacheKey);
-  if (cached) return cached;
-
   try {
-    const q = query(
-      collection(db, GAMIFICATION_COLLECTIONS.xpTransactions),
-      where('userId', '==', uid),
-      limit(120),
+    return await fetchWithPersistentCache<XpTransactionRecord[]>(
+      cacheKey,
+      async () => {
+        const q = query(
+          collection(db, GAMIFICATION_COLLECTIONS.xpTransactions),
+          where('userId', '==', uid),
+          limit(120),
+        );
+        const snap = await getDocs(q);
+        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+
+        return snap.docs
+          .map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              eventId: String(data.eventId ?? d.id),
+              userId: String(data.userId ?? uid),
+              type: data.type ?? 'first_time_correct',
+              xpDelta: Number(data.xpDelta ?? 0),
+              starDelta: Number(data.starDelta ?? 0),
+              reason: String(data.reason ?? ''),
+              sourceId: typeof data.sourceId === 'string' ? data.sourceId : undefined,
+              subjectId: typeof data.subjectId === 'string' ? data.subjectId : undefined,
+              adminNote: typeof data.adminNote === 'string' ? data.adminNote : undefined,
+              actorEmail: typeof data.actorEmail === 'string' ? data.actorEmail : undefined,
+              createdAtIso: tsToIso(data.createdAt),
+            };
+          })
+          .sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso));
+      },
+      { ttlMs: GAMIFICATION_CONFIG_TTL_MS, forceRefresh },
     );
-    const snap = await getDocs(q);
-    trackFirestoreRead('quests_games', Math.max(1, snap.size));
-
-    const list: XpTransactionRecord[] = snap.docs
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          eventId: String(data.eventId ?? d.id),
-          userId: String(data.userId ?? uid),
-          type: data.type ?? 'first_time_correct',
-          xpDelta: Number(data.xpDelta ?? 0),
-          starDelta: Number(data.starDelta ?? 0),
-          reason: String(data.reason ?? ''),
-          sourceId: typeof data.sourceId === 'string' ? data.sourceId : undefined,
-          subjectId: typeof data.subjectId === 'string' ? data.subjectId : undefined,
-          adminNote: typeof data.adminNote === 'string' ? data.adminNote : undefined,
-          actorEmail: typeof data.actorEmail === 'string' ? data.actorEmail : undefined,
-          createdAtIso: tsToIso(data.createdAt),
-        };
-      })
-      .sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso));
-
-    writeGamificationCache(cacheKey, list);
-    return list;
   } catch (err) {
     console.warn('My xpTransactions cloud fetch skipped:', err);
     return [];
@@ -484,17 +482,15 @@ export async function syncGamificationTransactionToCloud(
       trackFirestoreWrite('quests_games', 1);
     }
 
-    // Update local per-UID xpTransactions cache in-place so reloads cost 0 reads
+    // Update persistent per-UID xpTransactions cache in-place so reloads cost 0 reads
     const cacheKey = getMyXpTransactionsCacheKey(user.uid);
-    const cachedTxs = readGamificationCache<XpTransactionRecord[]>(cacheKey);
-    if (cachedTxs) {
-      const normalizedEventId = sanitizeRewardEventId(tx.eventId);
-      const next = [
-        { ...tx, id: safeEventId, eventId: normalizedEventId, userId: user.uid },
-        ...cachedTxs.filter((item) => item.eventId !== normalizedEventId && item.eventId !== tx.eventId),
-      ].slice(0, 120);
-      writeGamificationCache(cacheKey, next);
-    }
+    const normalizedEventId = sanitizeRewardEventId(tx.eventId);
+    void patchCachedValue<XpTransactionRecord[]>(cacheKey, (cachedTxs) => [
+      { ...tx, id: safeEventId, eventId: normalizedEventId, userId: user.uid },
+      ...cachedTxs.filter(
+        (item) => item.eventId !== normalizedEventId && item.eventId !== tx.eventId,
+      ),
+    ].slice(0, 120));
 
     const existingEvt = await getDoc(evtRef);
     trackFirestoreRead('quests_games', 1);
@@ -648,6 +644,32 @@ export async function syncPlayerProfileToCloud(
       await setDoc(profRef, { ...profPayload, createdAt: serverTimestamp() });
     }
     trackFirestoreWrite('quests_games', 1);
+    setCachedEnvelopeSync<SentinelCacheValue<Partial<PlayerProfileRecord>>>(
+      getPlayerProfileCacheKey(user.uid),
+      {
+        found: true,
+        data: {
+          userId: user.uid,
+          displayName: safeDisplayName,
+          equippedOutfit: profPayload.equippedOutfit,
+          equippedAccessory: profPayload.equippedAccessory,
+          equippedPet: profPayload.equippedPet,
+          unlockedCosmeticIds: profPayload.unlockedCosmeticIds,
+          totalXp: profPayload.totalXp,
+          totalStarsEarned: profPayload.totalStarsEarned,
+          starsSpent: profPayload.starsSpent,
+          currentLevel: profPayload.currentLevel,
+          highestCelebratedLevel: profPayload.highestCelebratedLevel,
+          unlockedAchievementCount: profPayload.unlockedAchievementCount,
+          mathLabInteractions: profPayload.mathLabInteractions,
+          simulationInteractions: profPayload.simulationInteractions,
+          exploredKingdomIds: profPayload.exploredKingdomIds,
+          activeStudyDates: profPayload.activeStudyDates,
+          retriedWrongCount: profPayload.retriedWrongCount,
+          updatedAtIso: new Date().toISOString(),
+        },
+      },
+    );
     return true;
   } catch (err) {
     console.warn('PlayerProfile cloud sync skipped:', err);
@@ -656,70 +678,94 @@ export async function syncPlayerProfileToCloud(
 }
 
 /**
- * Single-read loader for the signed-in learner's Cloud profile (XP, Stars, Level, Cosmetics)
- * so Device 2 hydrates their real gamification progress automatically on login.
+ * Persistent cached single-read loader for the signed-in learner's Cloud profile (XP, Stars, Level, Cosmetics).
+ * Cached 30 minutes in IndexedDB + patched write-through on sync so reloads cost 0 reads.
  */
 export async function fetchCloudPlayerProfile(
   uid: string,
+  forceRefresh = false,
 ): Promise<Partial<PlayerProfileRecord> | null> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified || user.uid !== uid) return null;
-  const profRef = doc(db, GAMIFICATION_COLLECTIONS.playerProfiles, uid);
+
   try {
-    const snap = await getDoc(profRef);
-    trackFirestoreRead('quests_games', 1);
-    if (!snap.exists()) return null;
-    const d = snap.data();
-    return {
-      userId: uid,
-      displayName: typeof d.displayName === 'string' && d.displayName.trim() ? d.displayName : undefined,
-      equippedOutfit: d.equippedOutfit,
-      equippedAccessory: d.equippedAccessory,
-      equippedPet: d.equippedPet,
-      unlockedCosmeticIds: Array.isArray(d.unlockedCosmeticIds)
-        ? d.unlockedCosmeticIds.filter((x: unknown): x is string => typeof x === 'string')
-        : undefined,
-      totalXp: typeof d.totalXp === 'number' && Number.isFinite(d.totalXp) ? Math.max(0, d.totalXp) : undefined,
-      totalStarsEarned:
-        typeof d.totalStarsEarned === 'number' && Number.isFinite(d.totalStarsEarned)
-          ? Math.max(0, d.totalStarsEarned)
-          : undefined,
-      starsSpent:
-        typeof d.starsSpent === 'number' && Number.isFinite(d.starsSpent)
-          ? Math.max(0, d.starsSpent)
-          : undefined,
-      currentLevel:
-        typeof d.currentLevel === 'number' && Number.isFinite(d.currentLevel)
-          ? Math.max(1, d.currentLevel)
-          : undefined,
-      highestCelebratedLevel:
-        typeof d.highestCelebratedLevel === 'number' && Number.isFinite(d.highestCelebratedLevel)
-          ? Math.max(1, d.highestCelebratedLevel)
-          : undefined,
-      unlockedAchievementCount:
-        typeof d.unlockedAchievementCount === 'number' && Number.isFinite(d.unlockedAchievementCount)
-          ? Math.max(0, d.unlockedAchievementCount)
-          : undefined,
-      mathLabInteractions:
-        typeof d.mathLabInteractions === 'number' && Number.isFinite(d.mathLabInteractions)
-          ? Math.max(0, d.mathLabInteractions)
-          : undefined,
-      simulationInteractions:
-        typeof d.simulationInteractions === 'number' && Number.isFinite(d.simulationInteractions)
-          ? Math.max(0, d.simulationInteractions)
-          : undefined,
-      exploredKingdomIds: Array.isArray(d.exploredKingdomIds)
-        ? d.exploredKingdomIds.filter((x: unknown): x is string => typeof x === 'string')
-        : undefined,
-      activeStudyDates: Array.isArray(d.activeStudyDates)
-        ? d.activeStudyDates.filter((x: unknown): x is string => typeof x === 'string')
-        : undefined,
-      retriedWrongCount:
-        typeof d.retriedWrongCount === 'number' && Number.isFinite(d.retriedWrongCount)
-          ? Math.max(0, d.retriedWrongCount)
-          : undefined,
-      updatedAtIso: tsToIso(d.updatedAt),
-    };
+    const res = await fetchWithPersistentCache<
+      SentinelCacheValue<Partial<PlayerProfileRecord>>
+    >(
+      getPlayerProfileCacheKey(uid),
+      async () => {
+        const profRef = doc(db, GAMIFICATION_COLLECTIONS.playerProfiles, uid);
+        const snap = await getDoc(profRef);
+        trackFirestoreRead('quests_games', 1);
+        if (!snap.exists()) return { found: false, data: null };
+        const d = snap.data();
+        return {
+          found: true,
+          data: {
+            userId: uid,
+            displayName:
+              typeof d.displayName === 'string' && d.displayName.trim()
+                ? d.displayName
+                : undefined,
+            equippedOutfit: d.equippedOutfit,
+            equippedAccessory: d.equippedAccessory,
+            equippedPet: d.equippedPet,
+            unlockedCosmeticIds: Array.isArray(d.unlockedCosmeticIds)
+              ? d.unlockedCosmeticIds.filter((x: unknown): x is string => typeof x === 'string')
+              : undefined,
+            totalXp:
+              typeof d.totalXp === 'number' && Number.isFinite(d.totalXp)
+                ? Math.max(0, d.totalXp)
+                : undefined,
+            totalStarsEarned:
+              typeof d.totalStarsEarned === 'number' && Number.isFinite(d.totalStarsEarned)
+                ? Math.max(0, d.totalStarsEarned)
+                : undefined,
+            starsSpent:
+              typeof d.starsSpent === 'number' && Number.isFinite(d.starsSpent)
+                ? Math.max(0, d.starsSpent)
+                : undefined,
+            currentLevel:
+              typeof d.currentLevel === 'number' && Number.isFinite(d.currentLevel)
+                ? Math.max(1, d.currentLevel)
+                : undefined,
+            highestCelebratedLevel:
+              typeof d.highestCelebratedLevel === 'number' &&
+              Number.isFinite(d.highestCelebratedLevel)
+                ? Math.max(1, d.highestCelebratedLevel)
+                : undefined,
+            unlockedAchievementCount:
+              typeof d.unlockedAchievementCount === 'number' &&
+              Number.isFinite(d.unlockedAchievementCount)
+                ? Math.max(0, d.unlockedAchievementCount)
+                : undefined,
+            mathLabInteractions:
+              typeof d.mathLabInteractions === 'number' &&
+              Number.isFinite(d.mathLabInteractions)
+                ? Math.max(0, d.mathLabInteractions)
+                : undefined,
+            simulationInteractions:
+              typeof d.simulationInteractions === 'number' &&
+              Number.isFinite(d.simulationInteractions)
+                ? Math.max(0, d.simulationInteractions)
+                : undefined,
+            exploredKingdomIds: Array.isArray(d.exploredKingdomIds)
+              ? d.exploredKingdomIds.filter((x: unknown): x is string => typeof x === 'string')
+              : undefined,
+            activeStudyDates: Array.isArray(d.activeStudyDates)
+              ? d.activeStudyDates.filter((x: unknown): x is string => typeof x === 'string')
+              : undefined,
+            retriedWrongCount:
+              typeof d.retriedWrongCount === 'number' && Number.isFinite(d.retriedWrongCount)
+                ? Math.max(0, d.retriedWrongCount)
+                : undefined,
+            updatedAtIso: tsToIso(d.updatedAt),
+          },
+        };
+      },
+      { ttlMs: PLAYER_PROFILE_CACHE_TTL_MS, forceRefresh },
+    );
+    return res.found ? res.data : null;
   } catch (err) {
     console.warn('PlayerProfile cloud fetch skipped:', err);
     return null;
@@ -794,66 +840,80 @@ export async function writeAuditedAdminAdjustmentToCloud(params: {
 
 /**
  * Owner-only fetch recent cloud xpTransactions & rewardEvents for inspection.
+ * Cached in IndexedDB for 15 minutes (single-flight deduplicated) so switching tabs costs 0 reads.
  */
-export async function fetchCloudGamificationAuditLogs(): Promise<{
+export async function fetchCloudGamificationAuditLogs(forceRefresh = false): Promise<{
   transactions: XpTransactionRecord[];
   events: RewardEventRecord[];
 }> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return { transactions: [], events: [] };
   try {
-    const [txSnap, evtSnap] = await Promise.all([
-      getDocs(
-        query(
-          collection(db, GAMIFICATION_COLLECTIONS.xpTransactions),
-          orderBy('createdAt', 'desc'),
-          limit(100),
-        ),
-      ),
-      getDocs(
-        query(
-          collection(db, GAMIFICATION_COLLECTIONS.rewardEvents),
-          orderBy('createdAt', 'desc'),
-          limit(100),
-        ),
-      ),
-    ]);
+    return await fetchWithPersistentCache<{
+      transactions: XpTransactionRecord[];
+      events: RewardEventRecord[];
+    }>(
+      GAMIFICATION_AUDIT_CACHE_KEY,
+      async () => {
+        const [txSnap, evtSnap] = await Promise.all([
+          getDocs(
+            query(
+              collection(db, GAMIFICATION_COLLECTIONS.xpTransactions),
+              orderBy('createdAt', 'desc'),
+              limit(100),
+            ),
+          ),
+          getDocs(
+            query(
+              collection(db, GAMIFICATION_COLLECTIONS.rewardEvents),
+              orderBy('createdAt', 'desc'),
+              limit(100),
+            ),
+          ),
+        ]);
+        trackFirestoreRead(
+          'quests_games',
+          Math.max(1, txSnap.size) + Math.max(1, evtSnap.size),
+        );
 
-    const transactions: XpTransactionRecord[] = txSnap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        eventId: String(data.eventId ?? d.id),
-        userId: String(data.userId ?? ''),
-        type: data.type ?? 'first_time_correct',
-        xpDelta: Number(data.xpDelta ?? 0),
-        starDelta: Number(data.starDelta ?? 0),
-        reason: String(data.reason ?? ''),
-        sourceId: typeof data.sourceId === 'string' ? data.sourceId : undefined,
-        subjectId: typeof data.subjectId === 'string' ? data.subjectId : undefined,
-        adminNote: typeof data.adminNote === 'string' ? data.adminNote : undefined,
-        actorEmail: typeof data.actorEmail === 'string' ? data.actorEmail : undefined,
-        createdAtIso: tsToIso(data.createdAt),
-      };
-    });
+        const transactions: XpTransactionRecord[] = txSnap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            eventId: String(data.eventId ?? d.id),
+            userId: String(data.userId ?? ''),
+            type: data.type ?? 'first_time_correct',
+            xpDelta: Number(data.xpDelta ?? 0),
+            starDelta: Number(data.starDelta ?? 0),
+            reason: String(data.reason ?? ''),
+            sourceId: typeof data.sourceId === 'string' ? data.sourceId : undefined,
+            subjectId: typeof data.subjectId === 'string' ? data.subjectId : undefined,
+            adminNote: typeof data.adminNote === 'string' ? data.adminNote : undefined,
+            actorEmail: typeof data.actorEmail === 'string' ? data.actorEmail : undefined,
+            createdAtIso: tsToIso(data.createdAt),
+          };
+        });
 
-    const events: RewardEventRecord[] = evtSnap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        eventId: String(data.eventId ?? d.id),
-        userId: String(data.userId ?? ''),
-        type: data.type ?? 'first_time_correct',
-        status: data.status ?? 'granted',
-        xpDelta: Number(data.xpDelta ?? 0),
-        starDelta: Number(data.starDelta ?? 0),
-        duplicateAttempts: Number(data.duplicateAttempts ?? 0),
-        createdAtIso: tsToIso(data.createdAt),
-        lastAttemptAtIso: tsToIso(data.createdAt),
-      };
-    });
+        const events: RewardEventRecord[] = evtSnap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            eventId: String(data.eventId ?? d.id),
+            userId: String(data.userId ?? ''),
+            type: data.type ?? 'first_time_correct',
+            status: data.status ?? 'granted',
+            xpDelta: Number(data.xpDelta ?? 0),
+            starDelta: Number(data.starDelta ?? 0),
+            duplicateAttempts: Number(data.duplicateAttempts ?? 0),
+            createdAtIso: tsToIso(data.createdAt),
+            lastAttemptAtIso: tsToIso(data.createdAt),
+          };
+        });
 
-    return { transactions, events };
+        return { transactions, events };
+      },
+      { ttlMs: GAMIFICATION_AUDIT_TTL_MS, forceRefresh },
+    );
   } catch {
     return { transactions: [], events: [] };
   }

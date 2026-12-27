@@ -332,14 +332,14 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     semesterLookup,
   ]);
 
-  const refreshCloud = async () => {
+  const refreshCloud = async (forceRefresh = false) => {
     if (!user || !user.emailVerified) return;
     setIsRefreshingCloud(true);
     setLoadingEssays(true);
     try {
       const [list, essays] = await Promise.all([
-        fetchCloudSessions(),
-        fetchMyStudentAnswers(user.uid),
+        fetchCloudSessions(forceRefresh),
+        fetchMyStudentAnswers(user.uid, forceRefresh),
       ]);
       setCloudCount(list.length);
       setMyEssayAnswers(essays);
@@ -353,7 +353,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
   useEffect(() => {
     if (user && user.emailVerified) {
-      void refreshCloud();
+      void refreshCloud(false);
     } else {
       setCloudCount(null);
       setMyEssayAnswers([]);
@@ -650,7 +650,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 <button
                   type="button"
                   disabled={isRefreshingCloud}
-                  onClick={() => void refreshCloud()}
+                  onClick={() => void refreshCloud(true)}
                   className="inline-flex items-center gap-1.5 text-sm font-bold text-sky-800 hover:text-sky-950 cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw className={`w-4 h-4 ${isRefreshingCloud ? 'animate-spin' : ''}`} />
@@ -1176,7 +1176,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
               <button
                 type="button"
                 disabled={loadingEssays || !user}
-                onClick={() => void refreshCloud()}
+                onClick={() => void refreshCloud(true)}
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-sm font-bold text-slate-800 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-4 h-4 ${loadingEssays ? 'animate-spin' : ''}`} />

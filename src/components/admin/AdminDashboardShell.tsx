@@ -41,6 +41,7 @@ import { MockExamTimerConfig } from '../../firebase/progressService';
 import {
   AdminCloudCollections,
   getCachedAdminCollections,
+  getRequiredAdminGroupsForSection,
   gradeStudentEssayAnswerInCloud,
   invalidatePublishedCurriculumCache,
   patchAdminCollectionsCache,
@@ -209,17 +210,13 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
 
   const actorEmail = user?.email ?? 'suongdinh1502@gmail.com';
 
-  // Sections that manage their own dedicated Firestore collections and don't require the 15-collection CMS dump
-  const sectionNeedsCmsCloud =
-    activeSection !== 'students' &&
-    activeSection !== 'simulations' &&
-    activeSection !== 'learning_resources' &&
-    activeSection !== 'quests' &&
-    activeSection !== 'minigames' &&
-    activeSection !== 'gamification' &&
-    activeSection !== 'quota_monitor';
+  const requiredAdminGroups = useMemo(
+    () => getRequiredAdminGroupsForSection(activeSection),
+    [activeSection],
+  );
+  const requiredAdminGroupsKey = requiredAdminGroups.join(',');
 
-  // Quota-safe: 1-read pending student count on mount only (no redundant reads on every tab switch)
+  // Quota-safe: 1-read pending student count on mount only (cached 10 min in studentAccessService)
   useEffect(() => {
     if (!user || !user.emailVerified || !isOwner) return;
     let active = true;
@@ -233,9 +230,10 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
 
   const lastExplicitRefreshTickRef = useRef<number>(0);
 
-  // Quota-safe lazy one-time fetch of Admin CMS collections (cached 30 min, patched locally after writes!)
+  // Quota-safe lazy per-group fetch of ONLY the Admin collections needed by the active tab
+  // (persisted in IndexedDB 24h for curriculum/questions & patched locally after writes -> 0 reads on reload!)
   useEffect(() => {
-    if (!user || !user.emailVerified || !isOwner || !sectionNeedsCmsCloud) return;
+    if (!user || !user.emailVerified || !isOwner || requiredAdminGroups.length === 0) return;
     const forceNetwork =
       adminCloudRefreshTick > 0 &&
       adminCloudRefreshTick !== lastExplicitRefreshTickRef.current;
@@ -245,12 +243,13 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
       (partial) => {
         setAdminCloud((prev) => ({ ...prev, ...partial }));
       },
-      { forceRefresh: forceNetwork },
+      { forceRefresh: forceNetwork, groups: requiredAdminGroups },
     );
     return () => {
       unsubAdmin();
     };
-  }, [adminCloudRefreshTick, isOwner, sectionNeedsCmsCloud, user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adminCloudRefreshTick, isOwner, requiredAdminGroupsKey, user]);
 
   const { cms, data: effectiveData } = useMemo(
     () => buildEffectiveAdminDataFromCloud(adminCloud, appSettings),

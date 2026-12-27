@@ -27,6 +27,7 @@ function createCachedFirestore(): Firestore {
       {
         localCache: persistentLocalCache({
           tabManager: persistentMultipleTabManager(),
+          cacheSizeBytes: 100 * 1024 * 1024, // 100 MB persistent IndexedDB cache across browser tabs
         }),
       },
       FIRESTORE_DATABASE_ID,

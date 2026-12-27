@@ -13,11 +13,49 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
 import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
+import {
+  deleteCachedEntry,
+  fetchWithPersistentCache,
+  patchCachedValue,
+} from './persistentCache';
 import { SavedSession, SubjectId } from '../types/curriculum';
 
 const LOCAL_SESSIONS_KEY = 'vqtt_sessions_v1';
 const LOCAL_SOUND_KEY = 'vqtt_sound_enabled_v1';
 const LOCAL_MOCK_TIMER_KEY = 'vqtt_mock_exam_timers_v1';
+const CLOUD_SESSIONS_CACHE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours (patched write-through on every save/delete)
+
+const knownCloudSessionIdsByUid = new Map<string, Set<string>>();
+
+function getCloudSessionsCacheKey(uid: string): string {
+  return `vqtt_cloud_sessions_v1_${sanitizeId(uid)}`;
+}
+
+function markCloudSessionKnown(uid: string, sessionId: string): void {
+  let set = knownCloudSessionIdsByUid.get(uid);
+  if (!set) {
+    set = new Set<string>();
+    knownCloudSessionIdsByUid.set(uid, set);
+  }
+  set.add(sessionId);
+}
+
+function isCloudSessionKnown(uid: string, sessionId: string): boolean {
+  return knownCloudSessionIdsByUid.get(uid)?.has(sessionId) ?? false;
+}
+
+export function invalidateCloudSessionsCache(uid?: string): void {
+  if (uid) {
+    deleteCachedEntry(getCloudSessionsCacheKey(uid));
+    knownCloudSessionIdsByUid.delete(uid);
+  } else {
+    const currentUid = auth.currentUser?.uid;
+    if (currentUid) {
+      deleteCachedEntry(getCloudSessionsCacheKey(currentUid));
+      knownCloudSessionIdsByUid.delete(currentUid);
+    }
+  }
+}
 
 export type MockExamTimerConfig = Partial<Record<SubjectId, number>>;
 
@@ -250,11 +288,24 @@ export async function syncSessionToCloud(
     updatedAt: serverTimestamp(),
   };
 
+  const patchCachedSessionsAfterSync = () => {
+    markCloudSessionKnown(uid, sessionId);
+    void patchCachedValue<SavedSession[]>(getCloudSessionsCacheKey(uid), (prev) => {
+      const normalized: SavedSession = { ...session, sessionId };
+      return [normalized, ...prev.filter((s) => s.sessionId !== sessionId)]
+        .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso))
+        .slice(0, 60);
+    });
+  };
+
+  const treatAsExisting = isExistingCloudDoc || isCloudSessionKnown(uid, sessionId);
+
   try {
-    if (isExistingCloudDoc) {
+    if (treatAsExisting) {
       try {
         await updateDoc(docRef, updatePayload);
         trackFirestoreWrite('progress', 1);
+        patchCachedSessionsAfterSync();
         return true;
       } catch (updateErr) {
         const msg = updateErr instanceof Error ? updateErr.message : String(updateErr);
@@ -265,6 +316,7 @@ export async function syncSessionToCloud(
         if (code === 'not-found' || /no document to update|not-found/i.test(msg)) {
           await setDoc(docRef, createPayload);
           trackFirestoreWrite('progress', 1);
+          patchCachedSessionsAfterSync();
           return true;
         }
         throw updateErr;
@@ -278,15 +330,18 @@ export async function syncSessionToCloud(
       const existingStatus = existingSnap.data()?.status;
       if (existingStatus === 'completed') {
         // Terminal completed session is already persisted on Cloud
+        patchCachedSessionsAfterSync();
         return true;
       }
       await updateDoc(docRef, updatePayload);
       trackFirestoreWrite('progress', 1);
+      patchCachedSessionsAfterSync();
       return true;
     }
 
     await setDoc(docRef, createPayload);
     trackFirestoreWrite('progress', 1);
+    patchCachedSessionsAfterSync();
     return true;
   } catch (error) {
     if (isQuotaExceededError(error)) {
@@ -350,76 +405,91 @@ function parseFirestoreAnswersMap(
   return result;
 }
 
-export async function fetchCloudSessions(): Promise<SavedSession[]> {
+export async function fetchCloudSessions(
+  forceRefresh = false,
+): Promise<SavedSession[]> {
   const currentUser = auth.currentUser;
   if (!currentUser || !currentUser.emailVerified) return [];
 
   const uid = currentUser.uid;
+  const cacheKey = getCloudSessionsCacheKey(uid);
+
   try {
-    // Single-field where query (zero composite index required) — sorted client-side by updatedAtIso
-    const q = query(
-      collection(db, 'users', uid, 'progress'),
-      where('userId', '==', uid),
-      limit(60),
+    const sessions = await fetchWithPersistentCache<SavedSession[]>(
+      cacheKey,
+      async () => {
+        // Single-field where query (zero composite index required) — sorted client-side by updatedAtIso
+        const q = query(
+          collection(db, 'users', uid, 'progress'),
+          where('userId', '==', uid),
+          limit(60),
+        );
+        const snap = await getDocs(q);
+        trackFirestoreRead('progress', Math.max(1, snap.size));
+        return snap.docs
+          .map((d) => {
+            const data = d.data();
+            const answers = parseFirestoreAnswersMap(data.answersMap);
+            const wrongQuestionIds: string[] = Array.isArray(data.wrongQuestionIds)
+              ? data.wrongQuestionIds.filter((id: unknown): id is string => typeof id === 'string')
+              : [];
+            const questionIdSet = new Set<string>([
+              ...Object.keys(answers),
+              ...wrongQuestionIds,
+            ]);
+            const questionIds = Array.from(questionIdSet);
+            const status: SavedSession['status'] =
+              data.status === 'completed' ? 'completed' : 'in_progress';
+            const updatedAtIso =
+              data.updatedAt && typeof data.updatedAt.toDate === 'function'
+                ? data.updatedAt.toDate().toISOString()
+                : new Date().toISOString();
+            const createdAtIso =
+              data.createdAt && typeof data.createdAt.toDate === 'function'
+                ? data.createdAt.toDate().toISOString()
+                : updatedAtIso;
+            const checkedMap: Record<string, boolean> =
+              status === 'completed'
+                ? Object.fromEntries(questionIds.map((qid) => [qid, true]))
+                : {};
+
+            const mode: SavedSession['mode'] =
+              data.mode === 'exam' || data.mode === 'topic' || data.mode === 'lesson'
+                ? data.mode
+                : 'lesson';
+
+            return {
+              sessionId: String(data.sessionId || d.id),
+              mode,
+              subjectId: String(data.subjectId || 'toan') as SubjectId,
+              targetId: String(data.targetId || ''),
+              targetTitle: String(data.targetTitle || 'Bài luyện tập'),
+              questionIds,
+              status,
+              currentIndex: Number(data.currentIndex || 0),
+              answers,
+              checkedMap,
+              hintLevels: {},
+              shuffleOptions: true,
+              optionOrderMap: {},
+              score: Number(data.score || 0),
+              maxScore: Number(data.maxScore || 0),
+              accuracyPercent: Number(data.accuracyPercent || 0),
+              elapsedSeconds: Number(data.elapsedSeconds || 0),
+              wrongQuestionIds,
+              createdAtIso,
+              updatedAtIso,
+            };
+          })
+          .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+      },
+      { ttlMs: CLOUD_SESSIONS_CACHE_TTL_MS, forceRefresh },
     );
-    const snap = await getDocs(q);
-    trackFirestoreRead('progress', Math.max(1, snap.size));
-    return snap.docs
-      .map((d) => {
-        const data = d.data();
-        const answers = parseFirestoreAnswersMap(data.answersMap);
-        const wrongQuestionIds: string[] = Array.isArray(data.wrongQuestionIds)
-          ? data.wrongQuestionIds.filter((id: unknown): id is string => typeof id === 'string')
-          : [];
-        const questionIdSet = new Set<string>([
-          ...Object.keys(answers),
-          ...wrongQuestionIds,
-        ]);
-        const questionIds = Array.from(questionIdSet);
-        const status: SavedSession['status'] =
-          data.status === 'completed' ? 'completed' : 'in_progress';
-        const updatedAtIso =
-          data.updatedAt && typeof data.updatedAt.toDate === 'function'
-            ? data.updatedAt.toDate().toISOString()
-            : new Date().toISOString();
-        const createdAtIso =
-          data.createdAt && typeof data.createdAt.toDate === 'function'
-            ? data.createdAt.toDate().toISOString()
-            : updatedAtIso;
-        const checkedMap: Record<string, boolean> =
-          status === 'completed'
-            ? Object.fromEntries(questionIds.map((qid) => [qid, true]))
-            : {};
 
-        const mode: SavedSession['mode'] =
-          data.mode === 'exam' || data.mode === 'topic' || data.mode === 'lesson'
-            ? data.mode
-            : 'lesson';
-
-        return {
-          sessionId: String(data.sessionId || d.id),
-          mode,
-          subjectId: String(data.subjectId || 'toan') as SubjectId,
-          targetId: String(data.targetId || ''),
-          targetTitle: String(data.targetTitle || 'Bài luyện tập'),
-          questionIds,
-          status,
-          currentIndex: Number(data.currentIndex || 0),
-          answers,
-          checkedMap,
-          hintLevels: {},
-          shuffleOptions: true,
-          optionOrderMap: {},
-          score: Number(data.score || 0),
-          maxScore: Number(data.maxScore || 0),
-          accuracyPercent: Number(data.accuracyPercent || 0),
-          elapsedSeconds: Number(data.elapsedSeconds || 0),
-          wrongQuestionIds,
-          createdAtIso,
-          updatedAtIso,
-        };
-      })
-      .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+    for (const s of sessions) {
+      markCloudSessionKnown(uid, s.sessionId);
+    }
+    return sessions;
   } catch (error) {
     if (isQuotaExceededError(error)) {
       console.warn('Firestore daily quota reached; using local sessions.');
@@ -438,6 +508,11 @@ export async function deleteCloudDraftSession(sessionId: string): Promise<void> 
   const path = `users/${uid}/progress/${safeId}`;
   try {
     await deleteDoc(doc(db, 'users', uid, 'progress', safeId));
+    trackFirestoreWrite('progress', 1);
+    knownCloudSessionIdsByUid.get(uid)?.delete(safeId);
+    void patchCachedValue<SavedSession[]>(getCloudSessionsCacheKey(uid), (prev) =>
+      prev.filter((s) => s.sessionId !== safeId),
+    );
   } catch (error) {
     if (isQuotaExceededError(error)) {
       console.warn('Firestore daily quota reached; draft deleted locally.');

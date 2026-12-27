@@ -3042,11 +3042,152 @@ test('Toán Violympic groups by competition levels (Cấp trường, Cấp Phư�
   assert.equal(buildViolympicScopedTargetId('vio_b1', 'cap_phuong_xa'), 'vio_b1__cap_phuong_xa');
 });
 
+test('Firestore persistentCache: L1 hit, TTL expiry, versionKey invalidation, single-flight dedupe, write-through patch & prefix cleanup', async () => {
+  const {
+    clearAllPersistentCaches,
+    deleteCachedEntriesByPrefix,
+    fetchWithPersistentCache,
+    getCachedEnvelope,
+    getPersistentCacheStats,
+    patchCachedValue,
+    setCachedEnvelope,
+  } = await import('../src/firebase/persistentCache');
 
+  await clearAllPersistentCaches();
 
+  // 1. Single-flight deduplication: 4 concurrent callers invoke fetcher strictly ONCE
+  let fetchCalls = 0;
+  const results = await Promise.all([
+    fetchWithPersistentCache(
+      'test_single_flight',
+      async () => {
+        fetchCalls += 1;
+        await new Promise((r) => setTimeout(r, 15));
+        return { count: 42 };
+      },
+      { ttlMs: 60_000 },
+    ),
+    fetchWithPersistentCache(
+      'test_single_flight',
+      async () => {
+        fetchCalls += 1;
+        return { count: 99 };
+      },
+      { ttlMs: 60_000 },
+    ),
+    fetchWithPersistentCache(
+      'test_single_flight',
+      async () => {
+        fetchCalls += 1;
+        return { count: 100 };
+      },
+      { ttlMs: 60_000 },
+    ),
+    fetchWithPersistentCache(
+      'test_single_flight',
+      async () => {
+        fetchCalls += 1;
+        return { count: 101 };
+      },
+      { ttlMs: 60_000 },
+    ),
+  ]);
+  assert.equal(fetchCalls, 1, 'Concurrent calls for the same key must execute only 1 fetch');
+  for (const r of results) {
+    assert.deepEqual(r, { count: 42 });
+  }
 
+  // 2. Subsequent hit within TTL must return cached value with 0 extra fetches
+  const hit = await fetchWithPersistentCache(
+    'test_single_flight',
+    async () => {
+      fetchCalls += 1;
+      return { count: 999 };
+    },
+    { ttlMs: 60_000 },
+  );
+  assert.equal(fetchCalls, 1);
+  assert.deepEqual(hit, { count: 42 });
 
+  // 3. Write-through patch updates cached value in-place with 0 fetches
+  const patched = await patchCachedValue<{ count: number }>('test_single_flight', (prev) => ({
+    count: prev.count + 8,
+  }));
+  assert.deepEqual(patched, { count: 50 });
+  const afterPatch = await getCachedEnvelope<{ count: number }>('test_single_flight', {
+    ttlMs: 60_000,
+  });
+  assert.deepEqual(afterPatch?.data, { count: 50 });
 
+  // 4. VersionKey mismatch invalidates cache automatically
+  await setCachedEnvelope('test_versioned', ['a'], { versionKey: 'v1' });
+  assert.deepEqual(
+    (await getCachedEnvelope<string[]>('test_versioned', { ttlMs: 60_000, expectedVersion: 'v1' }))
+      ?.data,
+    ['a'],
+  );
+  assert.equal(
+    await getCachedEnvelope<string[]>('test_versioned', { ttlMs: 60_000, expectedVersion: 'v2' }),
+    null,
+    'Mismatched versionKey must invalidate stale cache entry',
+  );
 
+  // 5. TTL expiry invalidates stale cache unless allowStale is true
+  await setCachedEnvelope('test_expired', 'old', { fetchedAtMs: Date.now() - 120_000 });
+  assert.equal(await getCachedEnvelope<string>('test_expired', { ttlMs: 60_000 }), null);
+  assert.equal(
+    (await getCachedEnvelope<string>('test_expired', { ttlMs: 60_000, allowStale: true }))?.data,
+    'old',
+  );
 
+  // 6. Prefix deletion & stats
+  await setCachedEnvelope('pref_user_1', 1);
+  await setCachedEnvelope('pref_user_2', 2);
+  deleteCachedEntriesByPrefix('pref_user_');
+  assert.equal(await getCachedEnvelope<number>('pref_user_1', { ttlMs: 60_000 }), null);
+  assert.equal(await getCachedEnvelope<number>('pref_user_2', { ttlMs: 60_000 }), null);
 
+  const stats = await getPersistentCacheStats();
+  assert.ok(stats.l1EntryCount >= 1);
+  await clearAllPersistentCaches();
+  const emptyStats = await getPersistentCacheStats();
+  assert.equal(emptyStats.l1EntryCount, 0);
+});
+
+test('Admin lazy collection group mapping prevents 3,400-read questions dump on Overview & non-CMS tabs', async () => {
+  const { getRequiredAdminGroupsForSection } = await import('../src/firebase/sharedDbService');
+
+  // Overview must NOT eagerly pull the entire questions collection (3,000+ docs)
+  const overviewGroups = getRequiredAdminGroupsForSection('overview');
+  assert.ok(
+    !overviewGroups.includes('questions'),
+    'Admin overview must never trigger full questions collection scan',
+  );
+  assert.ok(overviewGroups.includes('curriculum_meta'));
+
+  // Non-CMS tabs must load ZERO shared admin CMS collection groups
+  for (const section of [
+    'students',
+    'simulations',
+    'learning_resources',
+    'quests',
+    'minigames',
+    'gamification',
+    'quota_monitor',
+    'settings',
+  ]) {
+    assert.deepEqual(
+      getRequiredAdminGroupsForSection(section),
+      [],
+      `Section ${section} must load 0 CMS collection groups`,
+    );
+  }
+
+  // Question-heavy tabs must request the questions group explicitly
+  assert.ok(getRequiredAdminGroupsForSection('questions').includes('questions'));
+  assert.ok(getRequiredAdminGroupsForSection('exams').includes('questions'));
+  assert.ok(getRequiredAdminGroupsForSection('quality_audit').includes('questions'));
+
+  // Backup/restore must request all 6 groups
+  assert.equal(getRequiredAdminGroupsForSection('backup_restore').length, 6);
+});

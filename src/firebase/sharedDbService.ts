@@ -33,6 +33,15 @@ import {
   trackFirestoreWrite,
   updateQuotaMonitorSettings,
 } from './quotaMonitor';
+import {
+  deleteCachedEntriesByPrefix,
+  deleteCachedEntry,
+  fetchWithPersistentCache,
+  getCachedEnvelope,
+  getCachedEnvelopeSync,
+  setCachedEnvelope,
+  setCachedEnvelopeSync,
+} from './persistentCache';
 import { normalizeQuestionForDisplay } from '../utils/questionDisplayNormalizer';
 import {
   AchievementRecord,
@@ -254,6 +263,7 @@ export interface PublishedCloudSnapshot {
 }
 
 const PUBLISHED_CACHE_STORAGE_KEY = 'vqtt_published_curriculum_cache_v2';
+const PUBLISHED_IDB_CACHE_KEY = 'vqtt_idb_published_curriculum_v3';
 const PUBLISHED_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days (version-checked via appSettings/global)
 const PUBLISHED_PROBE_THROTTLE_MS = 30 * 60 * 1000; // Probe appSettings/global at most once every 30 minutes
 
@@ -265,42 +275,71 @@ interface CachedPublishedCurriculum {
 }
 
 let inMemoryPublishedCache: CachedPublishedCurriculum | null = null;
+let inflightPublishedFetch: Promise<PublishedCloudSnapshot | null> | null = null;
 
-function readPublishedCurriculumCache(): CachedPublishedCurriculum | null {
+async function readPublishedCurriculumCacheAsync(): Promise<CachedPublishedCurriculum | null> {
   if (inMemoryPublishedCache) return inMemoryPublishedCache;
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(PUBLISHED_CACHE_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as CachedPublishedCurriculum;
-    if (
-      parsed &&
-      typeof parsed.versionKey === 'string' &&
-      typeof parsed.fetchedAtMs === 'number' &&
-      parsed.snapshot &&
-      typeof parsed.snapshot === 'object'
-    ) {
-      inMemoryPublishedCache = parsed;
-      return parsed;
+
+  // 1. Try IndexedDB persistent cache first (no 5MB localStorage overflow!)
+  const idbEnv = await getCachedEnvelope<CachedPublishedCurriculum>(PUBLISHED_IDB_CACHE_KEY, {
+    allowStale: true,
+  });
+  if (idbEnv?.data?.snapshot && typeof idbEnv.data.fetchedAtMs === 'number') {
+    inMemoryPublishedCache = idbEnv.data;
+    return idbEnv.data;
+  }
+
+  // 2. Migrate any legacy localStorage entry into IndexedDB once and clean up localStorage space
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(PUBLISHED_CACHE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as CachedPublishedCurriculum;
+        if (
+          parsed &&
+          typeof parsed.versionKey === 'string' &&
+          typeof parsed.fetchedAtMs === 'number' &&
+          parsed.snapshot &&
+          typeof parsed.snapshot === 'object'
+        ) {
+          inMemoryPublishedCache = parsed;
+          void setCachedEnvelope(PUBLISHED_IDB_CACHE_KEY, parsed, {
+            fetchedAtMs: parsed.fetchedAtMs,
+            lastProbedAtMs: parsed.lastProbedAtMs,
+            versionKey: parsed.versionKey,
+          });
+          window.localStorage.removeItem(PUBLISHED_CACHE_STORAGE_KEY);
+          return parsed;
+        }
+      }
+    } catch {
+      // Ignore corrupt localStorage entries
     }
-  } catch {
-    // Ignore corrupt localStorage entries
   }
   return null;
 }
 
 function writePublishedCurriculumCache(entry: CachedPublishedCurriculum): void {
   inMemoryPublishedCache = entry;
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(PUBLISHED_CACHE_STORAGE_KEY, JSON.stringify(entry));
-  } catch {
-    // Ignore localStorage quota exceeded; inMemoryPublishedCache still holds it
+  setCachedEnvelopeSync(PUBLISHED_IDB_CACHE_KEY, entry, {
+    fetchedAtMs: entry.fetchedAtMs,
+    lastProbedAtMs: entry.lastProbedAtMs,
+    versionKey: entry.versionKey,
+  });
+  if (typeof window !== 'undefined') {
+    try {
+      // Remove legacy bloated localStorage copy so localStorage never hits 5MB quota
+      window.localStorage.removeItem(PUBLISHED_CACHE_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
   }
 }
 
 export function invalidatePublishedCurriculumCache(): void {
   inMemoryPublishedCache = null;
+  inflightPublishedFetch = null;
+  deleteCachedEntry(PUBLISHED_IDB_CACHE_KEY);
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(PUBLISHED_CACHE_STORAGE_KEY);
@@ -311,13 +350,38 @@ export function invalidatePublishedCurriculumCache(): void {
 
 const PUBLIC_SETTINGS_CACHE_KEY = 'vqtt_public_app_settings_cache_v1';
 const PUBLIC_SETTINGS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+let inflightPublicSettingsFetch: Promise<AppSettingsRecord | null> | null = null;
+let cachedPublicAppSettingsMem: { fetchedAtMs: number; data: AppSettingsRecord } | null = null;
+
+function readFreshPublicAppSettings(): AppSettingsRecord | null {
+  if (
+    cachedPublicAppSettingsMem &&
+    Date.now() - cachedPublicAppSettingsMem.fetchedAtMs < PUBLIC_SETTINGS_CACHE_TTL_MS
+  ) {
+    return cachedPublicAppSettingsMem.data;
+  }
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(PUBLIC_SETTINGS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { fetchedAtMs: number; data: AppSettingsRecord };
+    if (parsed?.data && Date.now() - parsed.fetchedAtMs < PUBLIC_SETTINGS_CACHE_TTL_MS) {
+      cachedPublicAppSettingsMem = parsed;
+      return parsed.data;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return null;
+}
 
 function writePublicAppSettingsCache(settings: AppSettingsRecord): void {
+  cachedPublicAppSettingsMem = { fetchedAtMs: Date.now(), data: settings };
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(
       PUBLIC_SETTINGS_CACHE_KEY,
-      JSON.stringify({ fetchedAtMs: Date.now(), data: settings }),
+      JSON.stringify(cachedPublicAppSettingsMem),
     );
   } catch {
     // Ignore storage errors
@@ -360,47 +424,47 @@ function mapAppSettingsDoc(id: string, d: Record<string, unknown>): AppSettingsR
 }
 
 /**
- * Fetches published non-PII `/appSettings/global` before login (cached 10 min)
+ * Fetches published non-PII `/appSettings/global` before login (cached 10 min + single-flight)
  * so StudentAccessGate knows whether Guest Mode is enabled.
  */
 export async function fetchPublicAppSettings(
   forceRefresh = false,
 ): Promise<AppSettingsRecord | null> {
-  if (!forceRefresh && typeof window !== 'undefined') {
+  if (!forceRefresh) {
+    const cached = readFreshPublicAppSettings();
+    if (cached) return cached;
+    if (inflightPublicSettingsFetch) return inflightPublicSettingsFetch;
+  }
+
+  const req = (async () => {
     try {
-      const raw = window.localStorage.getItem(PUBLIC_SETTINGS_CACHE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          fetchedAtMs: number;
-          data: AppSettingsRecord;
-        };
-        if (parsed?.data && Date.now() - parsed.fetchedAtMs < PUBLIC_SETTINGS_CACHE_TTL_MS) {
-          return parsed.data;
-        }
-      }
-    } catch {
-      // Ignore storage errors
+      const snap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
+      trackFirestoreRead('curriculum', 1);
+      if (!snap.exists()) return null;
+      const mapped = mapAppSettingsDoc(snap.id, snap.data() as Record<string, unknown>);
+      if (mapped.status !== 'published') return null;
+      writePublicAppSettingsCache(mapped);
+      return mapped;
+    } catch (err) {
+      isQuotaExceededError(err);
+      return null;
     }
-  }
-  try {
-    const snap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
-    trackFirestoreRead('curriculum', 1);
-    if (!snap.exists()) return null;
-    const mapped = mapAppSettingsDoc(snap.id, snap.data() as Record<string, unknown>);
-    if (mapped.status !== 'published') return null;
-    writePublicAppSettingsCache(mapped);
-    return mapped;
-  } catch (err) {
-    isQuotaExceededError(err);
-    return null;
-  }
+  })().finally(() => {
+    if (inflightPublicSettingsFetch === req) {
+      inflightPublicSettingsFetch = null;
+    }
+  });
+
+  inflightPublicSettingsFetch = req;
+  return req;
 }
 
 /**
- * Quota-optimized published curriculum loader:
- * 1. Fetches ONLY `appSettings/global` (1 Firestore read) to check cache freshness.
- * 2. If the 6-hour local cache matches `appSettings.updatedAtIso`, returns immediately (0 extra reads!).
- * 3. Otherwise runs one-time `getDocs` across published collections and updates the local cache.
+ * Quota-optimized published curriculum loader (IndexedDB persistent cache + single-flight):
+ * 1. Serves immediately from IndexedDB if probed within 30 minutes (0 Firestore reads!).
+ * 2. Otherwise checks `appSettings/global` (reusing recent public fetch or 1 Firestore read).
+ * 3. If the 7-day IndexedDB cache matches `appSettings.updatedAtIso`, returns immediately (0 extra reads!).
+ * 4. Otherwise runs one-time `getDocs` across published collections and persists to IndexedDB.
  */
 export function subscribePublishedCurriculum(
   onUpdate: (partial: Partial<PublishedCloudSnapshot>) => void,
@@ -457,8 +521,8 @@ export function subscribePublishedCurriculum(
     }
   };
 
-  void (async () => {
-    const cached = readPublishedCurriculumCache();
+  const runSync = async (): Promise<PublishedCloudSnapshot | null> => {
+    const cached = await readPublishedCurriculumCacheAsync();
     const now = Date.now();
 
     // 0. Ultra-fast path: if probed within the last 30 minutes and within 7-day TTL -> 0 Firestore reads!
@@ -468,39 +532,42 @@ export function subscribePublishedCurriculum(
       now - cached.fetchedAtMs < PUBLISHED_CACHE_TTL_MS &&
       now - (cached.lastProbedAtMs ?? cached.fetchedAtMs) < PUBLISHED_PROBE_THROTTLE_MS
     ) {
-      onUpdate(cached.snapshot);
-      onLoaded?.();
-      return;
+      return cached.snapshot;
     }
 
     let appSettings: AppSettingsRecord | null = cached?.snapshot.appSettings ?? null;
     let versionKey = 'none';
     let settingsReadFailed = false;
 
-    // 1. Cheap 1-read freshness probe against appSettings/global (at most once per 30 min)
-    try {
-      const settingsSnap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
-      trackFirestoreRead('curriculum', 1);
-      if (settingsSnap.exists()) {
-        const mapped = mapAppSettingsDoc(
-          settingsSnap.id,
-          settingsSnap.data() as Record<string, unknown>,
-        );
-        if (mapped.status === 'published') {
-          appSettings = mapped;
-          versionKey = mapped.updatedAtIso || 'published';
+    // 1. Cheap 1-read freshness probe against appSettings/global (reuses recent public settings fetch if < 10 min old)
+    const recentPublicSettings = readFreshPublicAppSettings();
+    if (recentPublicSettings && recentPublicSettings.status === 'published') {
+      appSettings = recentPublicSettings;
+      versionKey = recentPublicSettings.updatedAtIso || 'published';
+    } else {
+      try {
+        const settingsSnap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
+        trackFirestoreRead('curriculum', 1);
+        if (settingsSnap.exists()) {
+          const mapped = mapAppSettingsDoc(
+            settingsSnap.id,
+            settingsSnap.data() as Record<string, unknown>,
+          );
+          if (mapped.status === 'published') {
+            appSettings = mapped;
+            versionKey = mapped.updatedAtIso || 'published';
+            writePublicAppSettingsCache(mapped);
+          }
         }
+      } catch (err) {
+        isQuotaExceededError(err);
+        settingsReadFailed = true;
+        console.warn(
+          'Published appSettings probe warning:',
+          err instanceof Error ? err.message : err,
+        );
       }
-    } catch (err) {
-      isQuotaExceededError(err);
-      settingsReadFailed = true;
-      console.warn(
-        'Published appSettings probe warning:',
-        err instanceof Error ? err.message : err,
-      );
     }
-
-    if (cancelled) return;
 
     // 2. Serve cached snapshot immediately if still valid (or if Firestore quota/network failed)
     const cacheFresh =
@@ -521,15 +588,12 @@ export function subscribePublishedCurriculum(
       if (!settingsReadFailed) {
         writePublishedCurriculumCache(refreshedEntry);
       }
-      onUpdate(refreshedEntry.snapshot);
-      onLoaded?.();
-      return;
+      return refreshedEntry.snapshot;
     }
 
     // If probe failed and there is no cache, finish cleanly so bundled fallback works immediately
     if (settingsReadFailed) {
-      onLoaded?.();
-      return;
+      return null;
     }
 
     // 3. Cold load: one-time parallel getDocs (skips redundant answerKeys & scoringRubrics since
@@ -664,8 +728,6 @@ export function subscribePublishedCurriculum(
     const answerKeys: AnswerKeyRecord[] = [];
     const scoringRubrics: ScoringRubricRecord[] = [];
 
-    if (cancelled) return;
-
     const fullSnapshot: PublishedCloudSnapshot = {
       subjects,
       chapters,
@@ -701,9 +763,20 @@ export function subscribePublishedCurriculum(
       snapshot: fullSnapshot,
     });
 
-    onUpdate(fullSnapshot);
+    return fullSnapshot;
+  };
+
+  if (!inflightPublishedFetch) {
+    inflightPublishedFetch = runSync().finally(() => {
+      inflightPublishedFetch = null;
+    });
+  }
+
+  void inflightPublishedFetch.then((snapshot) => {
+    if (cancelled) return;
+    if (snapshot) onUpdate(snapshot);
     onLoaded?.();
-  })();
+  });
 
   return () => {
     cancelled = true;
@@ -731,199 +804,332 @@ export interface AdminCloudCollections {
   studentAnswers: StudentAnswerRecord[];
 }
 
-const ADMIN_CLOUD_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes (patched locally after writes!)
-let adminCloudCache: { fetchedAtMs: number; data: AdminCloudCollections } | null = null;
-let inflightAdminFetch: Promise<AdminCloudCollections> | null = null;
+export type AdminCollectionGroup =
+  | 'curriculum_meta'
+  | 'questions'
+  | 'media'
+  | 'moderation'
+  | 'ops_logs'
+  | 'student_activity';
 
-export function invalidateAdminCollectionsCache(): void {
-  adminCloudCache = null;
+export const ALL_ADMIN_COLLECTION_GROUPS: AdminCollectionGroup[] = [
+  'curriculum_meta',
+  'questions',
+  'media',
+  'moderation',
+  'ops_logs',
+  'student_activity',
+];
+
+/**
+ * Maps each Admin Dashboard section to ONLY the Firestore collection groups it actually requires.
+ * Prevents the massive ~3,400-read 15-collection dump when opening Overview, Quota Monitor,
+ * Students, Learning Resources, Simulations, Access Control, Settings, or Essay Grading.
+ */
+export function getRequiredAdminGroupsForSection(section: string): AdminCollectionGroup[] {
+  switch (section) {
+    case 'students':
+    case 'simulations':
+    case 'learning_resources':
+    case 'quests':
+    case 'minigames':
+    case 'gamification':
+    case 'quota_monitor':
+    case 'settings':
+      return [];
+    case 'access_control':
+    case 'subjects':
+    case 'topics':
+    case 'lessons':
+    case 'knowledge_map':
+      return ['curriculum_meta'];
+    case 'overview':
+      return ['curriculum_meta', 'moderation', 'student_activity'];
+    case 'essay_grading':
+      return ['student_activity'];
+    case 'activity_logs':
+      return ['ops_logs'];
+    case 'exams':
+    case 'questions':
+    case 'answers_solutions':
+    case 'scoring':
+    case 'quality_audit':
+      return ['curriculum_meta', 'questions'];
+    case 'moderation':
+      return ['curriculum_meta', 'questions', 'moderation'];
+    case 'media':
+      return ['curriculum_meta', 'questions', 'media'];
+    case 'import_docs':
+      return ['curriculum_meta', 'questions', 'ops_logs'];
+    case 'backup_restore':
+      return [...ALL_ADMIN_COLLECTION_GROUPS];
+    default:
+      return ['curriculum_meta'];
+  }
+}
+
+const ADMIN_GROUP_CACHE_PREFIX = 'vqtt_admin_group_v1_';
+
+const ADMIN_GROUP_TTL_MS: Record<AdminCollectionGroup, number> = {
+  curriculum_meta: 24 * 60 * 60 * 1000, // 24 hours (patched locally on every Admin write)
+  questions: 24 * 60 * 60 * 1000, // 24 hours (huge collection; patched locally on every edit/import)
+  media: 12 * 60 * 60 * 1000, // 12 hours
+  moderation: 2 * 60 * 60 * 1000, // 2 hours
+  ops_logs: 30 * 60 * 1000, // 30 minutes
+  student_activity: 30 * 60 * 1000, // 30 minutes
+};
+
+const EMPTY_ADMIN_COLLECTIONS: AdminCloudCollections = {
+  allExamSets: [],
+  allQuestions: [],
+  allTopics: [],
+  allLessons: [],
+  allSubjects: [],
+  allChapters: [],
+  allKnowledgeUnits: [],
+  allMediaAssets: [],
+  reviewQueue: [],
+  importJobs: [],
+  sourceDocuments: [],
+  adminLogs: [],
+  backups: [],
+  studentAttempts: [],
+  studentAnswers: [],
+};
+
+function getAdminGroupCacheKey(group: AdminCollectionGroup): string {
+  return `${ADMIN_GROUP_CACHE_PREFIX}${group}`;
+}
+
+function extractGroupSlice(
+  data: AdminCloudCollections,
+  group: AdminCollectionGroup,
+): Partial<AdminCloudCollections> {
+  switch (group) {
+    case 'curriculum_meta':
+      return {
+        allSubjects: data.allSubjects,
+        allChapters: data.allChapters,
+        allTopics: data.allTopics,
+        allLessons: data.allLessons,
+        allKnowledgeUnits: data.allKnowledgeUnits,
+        allExamSets: data.allExamSets,
+      };
+    case 'questions':
+      return { allQuestions: data.allQuestions };
+    case 'media':
+      return { allMediaAssets: data.allMediaAssets };
+    case 'moderation':
+      return { reviewQueue: data.reviewQueue };
+    case 'ops_logs':
+      return {
+        importJobs: data.importJobs,
+        sourceDocuments: data.sourceDocuments,
+        adminLogs: data.adminLogs,
+        backups: data.backups,
+      };
+    case 'student_activity':
+      return {
+        studentAttempts: data.studentAttempts,
+        studentAnswers: data.studentAnswers,
+      };
+  }
+}
+
+let adminCloudCache: { fetchedAtMs: number; data: AdminCloudCollections } | null = null;
+const loadedAdminGroups = new Set<AdminCollectionGroup>();
+
+export function invalidateAdminCollectionsCache(groups?: AdminCollectionGroup[]): void {
+  if (!groups || groups.length === 0) {
+    adminCloudCache = null;
+    loadedAdminGroups.clear();
+    deleteCachedEntriesByPrefix(ADMIN_GROUP_CACHE_PREFIX);
+    return;
+  }
+  for (const g of groups) {
+    loadedAdminGroups.delete(g);
+    deleteCachedEntry(getAdminGroupCacheKey(g));
+  }
 }
 
 export function getCachedAdminCollections(): AdminCloudCollections | null {
-  return adminCloudCache?.data ?? null;
+  if (adminCloudCache) return adminCloudCache.data;
+  let merged: AdminCloudCollections | null = null;
+  for (const group of ALL_ADMIN_COLLECTION_GROUPS) {
+    const env = getCachedEnvelopeSync<Partial<AdminCloudCollections>>(
+      getAdminGroupCacheKey(group),
+      { ttlMs: ADMIN_GROUP_TTL_MS[group] },
+    );
+    if (env?.data) {
+      merged = { ...(merged ?? EMPTY_ADMIN_COLLECTIONS), ...env.data };
+    }
+  }
+  return merged;
 }
 
 /**
- * Updates the in-memory Admin cache directly after local writes/imports so Admin UI
- * stays 100% in sync with 0 Firestore re-reads.
+ * Updates both the in-memory Admin cache AND persistent IndexedDB group caches directly
+ * after local writes/imports so Admin UI survives reloads with 0 Firestore re-reads.
  */
 export function patchAdminCollectionsCache(
   updater: (prev: AdminCloudCollections) => AdminCloudCollections,
 ): AdminCloudCollections | null {
-  if (!adminCloudCache) return null;
-  const next = updater(adminCloudCache.data);
-  adminCloudCache = { fetchedAtMs: Date.now(), data: next };
+  const base = adminCloudCache?.data ?? getCachedAdminCollections();
+  if (!base) return null;
+  const next = updater(base);
+  const now = Date.now();
+  adminCloudCache = { fetchedAtMs: now, data: next };
+
+  for (const group of loadedAdminGroups) {
+    const slice = extractGroupSlice(next, group);
+    setCachedEnvelopeSync(getAdminGroupCacheKey(group), slice, { fetchedAtMs: now });
+  }
   return next;
 }
 
-/**
- * Quota-optimized Admin CMS loader:
- * Uses one-time bounded `getDocs` with a 30-minute in-memory cache + inflight deduplication.
- * After Admin writes, the cache is patched in memory (0 extra Firestore reads).
- */
-export function subscribeAdminCollections(
-  onUpdate: (partial: Partial<AdminCloudCollections>) => void,
-  options?: { forceRefresh?: boolean },
-): Unsubscribe {
-  const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) {
-    return () => {};
-  }
+async function fetchAdminCollectionDocs<T>(
+  colName: string,
+  maxDocs: number,
+  mapper: (id: string, data: Record<string, unknown>) => T,
+  options?: { pageSize?: number },
+): Promise<T[]> {
+  try {
+    const pageSize = Math.min(options?.pageSize ?? maxDocs, maxDocs);
+    const collected: T[] = [];
+    let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
 
-  if (
-    !options?.forceRefresh &&
-    adminCloudCache &&
-    Date.now() - adminCloudCache.fetchedAtMs < ADMIN_CLOUD_CACHE_TTL_MS
-  ) {
-    onUpdate(adminCloudCache.data);
-    return () => {};
-  }
-
-  let cancelled = false;
-
-  const parseAdminSemester = (val: unknown): 'hk1' | 'hk2' | undefined =>
-    val === 'hk1' || val === 'hk2' ? val : undefined;
-
-  const fetchAll = async <T>(
-    colName: string,
-    maxDocs: number,
-    mapper: (id: string, data: Record<string, unknown>) => T,
-    options?: { pageSize?: number },
-  ): Promise<T[]> => {
-    try {
-      const pageSize = Math.min(options?.pageSize ?? maxDocs, maxDocs);
-      const collected: T[] = [];
-      let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
-
-      while (collected.length < maxDocs) {
-        const remaining = maxDocs - collected.length;
-        const batchLimit = Math.min(pageSize, remaining);
-        const q: Query<DocumentData> = cursor
-          ? query(collection(db, colName), startAfter(cursor), limit(batchLimit))
-          : query(collection(db, colName), limit(batchLimit));
-        const snap: QuerySnapshot<DocumentData> = await getDocs(q);
-        trackFirestoreRead('admin', Math.max(1, snap.size));
-        for (const d of snap.docs) {
-          collected.push(mapper(d.id, d.data() as Record<string, unknown>));
-        }
-        if (snap.docs.length < batchLimit) break;
-        cursor = snap.docs[snap.docs.length - 1];
+    while (collected.length < maxDocs) {
+      const remaining = maxDocs - collected.length;
+      const batchLimit = Math.min(pageSize, remaining);
+      const q: Query<DocumentData> = cursor
+        ? query(collection(db, colName), startAfter(cursor), limit(batchLimit))
+        : query(collection(db, colName), limit(batchLimit));
+      const snap: QuerySnapshot<DocumentData> = await getDocs(q);
+      trackFirestoreRead('admin', Math.max(1, snap.size));
+      for (const d of snap.docs) {
+        collected.push(mapper(d.id, d.data() as Record<string, unknown>));
       }
-
-      return collected;
-    } catch (err) {
-      isQuotaExceededError(err);
-      console.warn(
-        `Admin fetch warning (${colName}):`,
-        err instanceof Error ? err.message : err,
-      );
-      return [];
+      if (snap.docs.length < batchLimit) break;
+      cursor = snap.docs[snap.docs.length - 1];
     }
-  };
 
-  if (inflightAdminFetch && !options?.forceRefresh) {
-    void inflightAdminFetch.then((data) => {
-      if (!cancelled) onUpdate(data);
-    });
-    return () => {
-      cancelled = true;
-    };
+    return collected;
+  } catch (err) {
+    isQuotaExceededError(err);
+    console.warn(`Admin fetch warning (${colName}):`, err instanceof Error ? err.message : err);
+    return [];
   }
+}
 
-  const fetchPromise = (async (): Promise<AdminCloudCollections> => {
-    const [
-      allSubjects,
-      allChapters,
-      allTopics,
-      allLessons,
-      allKnowledgeUnits,
-      allExamSets,
-      allQuestions,
-      allMediaAssets,
-      reviewQueue,
-      importJobsRaw,
-      sourceDocumentsRaw,
-      adminLogsRaw,
-      backupsRaw,
-      studentAttemptsRaw,
-      studentAnswersRaw,
-    ] = await Promise.all([
-      fetchAll<SubjectRecord>(SHARED_COLLECTIONS.subjects, 30, (id, d) => ({
-        id: (d.id || id) as SubjectId,
-        name: String(d.name || ''),
-        islandName: String(d.islandName || ''),
-        tagline: typeof d.tagline === 'string' ? d.tagline : undefined,
-        description: typeof d.description === 'string' ? d.description : undefined,
-        imageUrl: typeof d.imageUrl === 'string' ? d.imageUrl : undefined,
-        order: Number(d.order ?? 0),
-        status: (d.status as ContentStatus) || 'published',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<ChapterRecord>(SHARED_COLLECTIONS.chapters, 100, (id, d) => ({
-        id: String(d.id || id),
-        subjectId: d.subjectId as SubjectId,
-        title: String(d.title || ''),
-        description: typeof d.description === 'string' ? d.description : undefined,
-        order: Number(d.order ?? 0),
-        status: (d.status as ContentStatus) || 'published',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<TopicRecord>(SHARED_COLLECTIONS.topics, 200, (id, d) => ({
-        id: String(d.id || id),
-        subjectId: d.subjectId as SubjectId,
-        chapterId: typeof d.chapterId === 'string' ? d.chapterId : undefined,
-        title: String(d.title || ''),
-        description: typeof d.description === 'string' ? d.description : '',
-        order: Number(d.order ?? 0),
-        semester: parseAdminSemester(d.semester),
-        status: (d.status as ContentStatus) || 'published',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<LessonRecord>(SHARED_COLLECTIONS.lessons, 400, (id, d) => ({
-        id: String(d.id || id),
-        subjectId: d.subjectId as SubjectId,
-        topicId: String(d.topicId || ''),
-        chapterId: typeof d.chapterId === 'string' ? d.chapterId : undefined,
-        title: String(d.title || ''),
-        summary: typeof d.summary === 'string' ? d.summary : '',
-        estimatedMinutes: Number(d.estimatedMinutes ?? 15),
-        order: Number(d.order ?? 0),
-        semester: parseAdminSemester(d.semester),
-        status: (d.status as ContentStatus) || 'published',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<KnowledgeUnitRecord>(SHARED_COLLECTIONS.knowledgeUnits, 300, (id, d) => ({
-        id: String(d.id || id),
-        subjectId: d.subjectId as SubjectId,
-        topicId: String(d.topicId || ''),
-        lessonId: String(d.lessonId || ''),
-        title: String(d.title || ''),
-        description: typeof d.description === 'string' ? d.description : undefined,
-        order: Number(d.order ?? 0),
-        status: (d.status as ContentStatus) || 'published',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<ExamSetRecord>(SHARED_COLLECTIONS.examSets, 300, (id, d) => ({
-        id: String(d.id || id),
-        subjectId: d.subjectId as SubjectId,
-        code: String(d.code || id),
-        title: String(d.title || ''),
-        description: typeof d.description === 'string' ? d.description : '',
-        durationMinutes: Number(d.durationMinutes ?? 40),
-        difficulty: (d.difficulty as 'co_ban' | 'nang_cao') || 'co_ban',
-        questionIds: Array.isArray(d.questionIds) ? (d.questionIds as string[]) : undefined,
-        order: typeof d.order === 'number' ? d.order : undefined,
-        semester: parseAdminSemester(d.semester),
-        status: (d.status as ContentStatus) || 'published',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<QuestionRecord>(
+function parseAdminSemester(val: unknown): 'hk1' | 'hk2' | undefined {
+  return val === 'hk1' || val === 'hk2' ? val : undefined;
+}
+
+async function fetchAdminGroupFromFirestore(
+  group: AdminCollectionGroup,
+): Promise<Partial<AdminCloudCollections>> {
+  switch (group) {
+    case 'curriculum_meta': {
+      const [
+        allSubjects,
+        allChapters,
+        allTopics,
+        allLessons,
+        allKnowledgeUnits,
+        allExamSets,
+      ] = await Promise.all([
+        fetchAdminCollectionDocs<SubjectRecord>(SHARED_COLLECTIONS.subjects, 30, (id, d) => ({
+          id: (d.id || id) as SubjectId,
+          name: String(d.name || ''),
+          islandName: String(d.islandName || ''),
+          tagline: typeof d.tagline === 'string' ? d.tagline : undefined,
+          description: typeof d.description === 'string' ? d.description : undefined,
+          imageUrl: typeof d.imageUrl === 'string' ? d.imageUrl : undefined,
+          order: Number(d.order ?? 0),
+          status: (d.status as ContentStatus) || 'published',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        })),
+        fetchAdminCollectionDocs<ChapterRecord>(SHARED_COLLECTIONS.chapters, 100, (id, d) => ({
+          id: String(d.id || id),
+          subjectId: d.subjectId as SubjectId,
+          title: String(d.title || ''),
+          description: typeof d.description === 'string' ? d.description : undefined,
+          order: Number(d.order ?? 0),
+          status: (d.status as ContentStatus) || 'published',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        })),
+        fetchAdminCollectionDocs<TopicRecord>(SHARED_COLLECTIONS.topics, 200, (id, d) => ({
+          id: String(d.id || id),
+          subjectId: d.subjectId as SubjectId,
+          chapterId: typeof d.chapterId === 'string' ? d.chapterId : undefined,
+          title: String(d.title || ''),
+          description: typeof d.description === 'string' ? d.description : '',
+          order: Number(d.order ?? 0),
+          semester: parseAdminSemester(d.semester),
+          status: (d.status as ContentStatus) || 'published',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        })),
+        fetchAdminCollectionDocs<LessonRecord>(SHARED_COLLECTIONS.lessons, 400, (id, d) => ({
+          id: String(d.id || id),
+          subjectId: d.subjectId as SubjectId,
+          topicId: String(d.topicId || ''),
+          chapterId: typeof d.chapterId === 'string' ? d.chapterId : undefined,
+          title: String(d.title || ''),
+          summary: typeof d.summary === 'string' ? d.summary : '',
+          estimatedMinutes: Number(d.estimatedMinutes ?? 15),
+          order: Number(d.order ?? 0),
+          semester: parseAdminSemester(d.semester),
+          status: (d.status as ContentStatus) || 'published',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        })),
+        fetchAdminCollectionDocs<KnowledgeUnitRecord>(
+          SHARED_COLLECTIONS.knowledgeUnits,
+          300,
+          (id, d) => ({
+            id: String(d.id || id),
+            subjectId: d.subjectId as SubjectId,
+            topicId: String(d.topicId || ''),
+            lessonId: String(d.lessonId || ''),
+            title: String(d.title || ''),
+            description: typeof d.description === 'string' ? d.description : undefined,
+            order: Number(d.order ?? 0),
+            status: (d.status as ContentStatus) || 'published',
+            createdAtIso: timestampToIso(d.createdAt),
+            updatedAtIso: timestampToIso(d.updatedAt),
+          }),
+        ),
+        fetchAdminCollectionDocs<ExamSetRecord>(SHARED_COLLECTIONS.examSets, 300, (id, d) => ({
+          id: String(d.id || id),
+          subjectId: d.subjectId as SubjectId,
+          code: String(d.code || id),
+          title: String(d.title || ''),
+          description: typeof d.description === 'string' ? d.description : '',
+          durationMinutes: Number(d.durationMinutes ?? 40),
+          difficulty: (d.difficulty as 'co_ban' | 'nang_cao') || 'co_ban',
+          questionIds: Array.isArray(d.questionIds) ? (d.questionIds as string[]) : undefined,
+          order: typeof d.order === 'number' ? d.order : undefined,
+          semester: parseAdminSemester(d.semester),
+          status: (d.status as ContentStatus) || 'published',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        })),
+      ]);
+      return {
+        allSubjects,
+        allChapters,
+        allTopics,
+        allLessons,
+        allKnowledgeUnits,
+        allExamSets,
+      };
+    }
+
+    case 'questions': {
+      const allQuestions = await fetchAdminCollectionDocs<QuestionRecord>(
         SHARED_COLLECTIONS.questions,
         6000,
         (id, d) => ({
@@ -946,165 +1152,258 @@ export function subscribeAdminCollections(
           updatedAtIso: timestampToIso(d.updatedAt),
         }),
         { pageSize: 1200 },
-      ),
-      fetchAll<MediaAssetRecord>(SHARED_COLLECTIONS.mediaAssets, 200, (id, d) => ({
-        id: String(d.id || id),
-        subjectId: d.subjectId as SubjectId,
-        questionId: typeof d.questionId === 'string' ? d.questionId : undefined,
-        title: String(d.title || ''),
-        altText: typeof d.altText === 'string' ? d.altText : undefined,
-        url: String(d.url || ''),
-        storagePath: typeof d.storagePath === 'string' ? d.storagePath : undefined,
-        mimeType: typeof d.mimeType === 'string' ? d.mimeType : undefined,
-        status: (d.status as ContentStatus) || 'published',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<ReviewQueueRecord>(SHARED_COLLECTIONS.reviewQueue, 200, (id, d) => ({
-        id: String(d.id || id),
-        questionId: String(d.questionId || id),
-        subjectId: d.subjectId as SubjectId,
-        status: (d.status as ReviewQueueRecord['status']) || 'pending',
-        note: typeof d.note === 'string' ? d.note : undefined,
-        reviewerEmail: typeof d.reviewerEmail === 'string' ? d.reviewerEmail : undefined,
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<ImportJobRecord>(SHARED_COLLECTIONS.importJobs, 60, (id, d) => ({
-        id: String(d.id || id),
-        subjectId: d.subjectId as SubjectId,
-        sourceDocumentId:
-          typeof d.sourceDocumentId === 'string' ? d.sourceDocumentId : undefined,
-        targetExamSetId:
-          typeof d.targetExamSetId === 'string' ? d.targetExamSetId : undefined,
-        createdBy: String(d.createdBy || ''),
-        importedCount: Number(d.importedCount ?? 0),
-        createdQuestionIds: Array.isArray(d.createdQuestionIds)
-          ? (d.createdQuestionIds as string[])
-          : [],
-        summary: typeof d.summary === 'string' ? d.summary : undefined,
-        status: (d.status as ImportJobRecord['status']) || 'completed',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<SourceDocumentRecord>(SHARED_COLLECTIONS.sourceDocuments, 60, (id, d) => ({
-        id: String(d.id || id),
-        subjectId: d.subjectId as SubjectId,
-        fileName: String(d.fileName || ''),
-        mimeType: typeof d.mimeType === 'string' ? d.mimeType : undefined,
-        fileSizeBytes: typeof d.fileSizeBytes === 'number' ? d.fileSizeBytes : undefined,
-        storagePath: typeof d.storagePath === 'string' ? d.storagePath : undefined,
-        downloadUrl: typeof d.downloadUrl === 'string' ? d.downloadUrl : undefined,
-        uploadedBy: String(d.uploadedBy || ''),
-        status: (d.status as SourceDocumentRecord['status']) || 'processed',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<AdminLogRecord>(SHARED_COLLECTIONS.adminLogs, 100, (id, d) => ({
-        id: String(d.id || id),
-        actorUid: String(d.actorUid || ''),
-        actorEmail: String(d.actorEmail || ''),
-        section: String(d.section || ''),
-        action: String(d.action || ''),
-        targetCollection:
-          typeof d.targetCollection === 'string' ? d.targetCollection : undefined,
-        targetId: typeof d.targetId === 'string' ? d.targetId : undefined,
-        detail: String(d.detail || ''),
-        status: (d.status as AdminLogRecord['status']) || 'recorded',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<BackupRecord>(SHARED_COLLECTIONS.backups, 40, (id, d) => ({
-        id: String(d.id || id),
-        createdBy: String(d.createdBy || ''),
-        label: String(d.label || ''),
-        totalQuestions: Number(d.totalQuestions ?? 0),
-        totalExamSets: Number(d.totalExamSets ?? 0),
-        totalTopics: Number(d.totalTopics ?? 0),
-        totalLessons: Number(d.totalLessons ?? 0),
-        status: (d.status as BackupRecord['status']) || 'completed',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<StudentAttemptRecord>(SHARED_COLLECTIONS.studentAttempts, 100, (id, d) => ({
-        id: String(d.id || id),
-        userId: String(d.userId || ''),
-        studentName: typeof d.studentName === 'string' ? d.studentName : undefined,
-        mode: (d.mode as StudentAttemptRecord['mode']) || 'exam',
-        studyMode: (d.studyMode as StudentAttemptRecord['studyMode']) || 'practice',
-        subjectId: d.subjectId as SubjectId,
-        targetId: String(d.targetId || ''),
-        targetTitle: String(d.targetTitle || ''),
-        questionIds: Array.isArray(d.questionIds) ? (d.questionIds as string[]) : [],
-        wrongQuestionIds: Array.isArray(d.wrongQuestionIds)
-          ? (d.wrongQuestionIds as string[])
-          : [],
-        score: Number(d.score ?? 0),
-        maxScore: Number(d.maxScore ?? 0),
-        accuracyPercent: Number(d.accuracyPercent ?? 0),
-        elapsedSeconds: Number(d.elapsedSeconds ?? 0),
-        status: (d.status as StudentAttemptRecord['status']) || 'completed',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchAll<StudentAnswerRecord>(SHARED_COLLECTIONS.studentAnswers, 150, (id, d) => ({
-        id: String(d.id || id),
-        attemptId: String(d.attemptId || ''),
-        userId: String(d.userId || ''),
-        questionId: String(d.questionId || ''),
-        subjectId: d.subjectId as SubjectId,
-        answerPayload: (d.answerPayload as Record<string, unknown>) || {},
-        autoScore: Number(d.autoScore ?? 0),
-        maxPoints: Number(d.maxPoints ?? 0),
-        teacherEarnedPoints:
-          typeof d.teacherEarnedPoints === 'number' ? d.teacherEarnedPoints : undefined,
-        teacherFeedback:
-          typeof d.teacherFeedback === 'string' ? d.teacherFeedback : undefined,
-        gradedBy: typeof d.gradedBy === 'string' ? d.gradedBy : undefined,
-        status: (d.status as StudentAnswerRecord['status']) || 'submitted',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-    ]);
+      );
+      return { allQuestions };
+    }
 
-    const fullData: AdminCloudCollections = {
-      allSubjects,
-      allChapters,
-      allTopics,
-      allLessons,
-      allKnowledgeUnits,
-      allExamSets,
-      allQuestions,
-      allMediaAssets,
-      reviewQueue,
-      importJobs: importJobsRaw.sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
-      sourceDocuments: sourceDocumentsRaw.sort((a, b) =>
-        b.createdAtIso.localeCompare(a.createdAtIso),
-      ),
-      adminLogs: adminLogsRaw.sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
-      backups: backupsRaw.sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
-      studentAttempts: studentAttemptsRaw.sort((a, b) =>
-        b.updatedAtIso.localeCompare(a.updatedAtIso),
-      ),
-      studentAnswers: studentAnswersRaw.sort((a, b) =>
-        b.updatedAtIso.localeCompare(a.updatedAtIso),
-      ),
-    };
+    case 'media': {
+      const allMediaAssets = await fetchAdminCollectionDocs<MediaAssetRecord>(
+        SHARED_COLLECTIONS.mediaAssets,
+        200,
+        (id, d) => ({
+          id: String(d.id || id),
+          subjectId: d.subjectId as SubjectId,
+          questionId: typeof d.questionId === 'string' ? d.questionId : undefined,
+          title: String(d.title || ''),
+          altText: typeof d.altText === 'string' ? d.altText : undefined,
+          url: String(d.url || ''),
+          storagePath: typeof d.storagePath === 'string' ? d.storagePath : undefined,
+          mimeType: typeof d.mimeType === 'string' ? d.mimeType : undefined,
+          status: (d.status as ContentStatus) || 'published',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        }),
+      );
+      return { allMediaAssets };
+    }
 
-    adminCloudCache = { fetchedAtMs: Date.now(), data: fullData };
-    return fullData;
-  })();
+    case 'moderation': {
+      const reviewQueue = await fetchAdminCollectionDocs<ReviewQueueRecord>(
+        SHARED_COLLECTIONS.reviewQueue,
+        200,
+        (id, d) => ({
+          id: String(d.id || id),
+          questionId: String(d.questionId || id),
+          subjectId: d.subjectId as SubjectId,
+          status: (d.status as ReviewQueueRecord['status']) || 'pending',
+          note: typeof d.note === 'string' ? d.note : undefined,
+          reviewerEmail: typeof d.reviewerEmail === 'string' ? d.reviewerEmail : undefined,
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        }),
+      );
+      return { reviewQueue };
+    }
 
-  inflightAdminFetch = fetchPromise;
-  void fetchPromise
-    .then((fullData) => {
-      if (!cancelled) onUpdate(fullData);
-    })
-    .finally(() => {
-      if (inflightAdminFetch === fetchPromise) {
-        inflightAdminFetch = null;
+    case 'ops_logs': {
+      const [importJobsRaw, sourceDocumentsRaw, adminLogsRaw, backupsRaw] = await Promise.all([
+        fetchAdminCollectionDocs<ImportJobRecord>(SHARED_COLLECTIONS.importJobs, 60, (id, d) => ({
+          id: String(d.id || id),
+          subjectId: d.subjectId as SubjectId,
+          sourceDocumentId:
+            typeof d.sourceDocumentId === 'string' ? d.sourceDocumentId : undefined,
+          targetExamSetId: typeof d.targetExamSetId === 'string' ? d.targetExamSetId : undefined,
+          createdBy: String(d.createdBy || ''),
+          importedCount: Number(d.importedCount ?? 0),
+          createdQuestionIds: Array.isArray(d.createdQuestionIds)
+            ? (d.createdQuestionIds as string[])
+            : [],
+          summary: typeof d.summary === 'string' ? d.summary : undefined,
+          status: (d.status as ImportJobRecord['status']) || 'completed',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        })),
+        fetchAdminCollectionDocs<SourceDocumentRecord>(
+          SHARED_COLLECTIONS.sourceDocuments,
+          60,
+          (id, d) => ({
+            id: String(d.id || id),
+            subjectId: d.subjectId as SubjectId,
+            fileName: String(d.fileName || ''),
+            mimeType: typeof d.mimeType === 'string' ? d.mimeType : undefined,
+            fileSizeBytes: typeof d.fileSizeBytes === 'number' ? d.fileSizeBytes : undefined,
+            storagePath: typeof d.storagePath === 'string' ? d.storagePath : undefined,
+            downloadUrl: typeof d.downloadUrl === 'string' ? d.downloadUrl : undefined,
+            uploadedBy: String(d.uploadedBy || ''),
+            status: (d.status as SourceDocumentRecord['status']) || 'processed',
+            createdAtIso: timestampToIso(d.createdAt),
+            updatedAtIso: timestampToIso(d.updatedAt),
+          }),
+        ),
+        fetchAdminCollectionDocs<AdminLogRecord>(SHARED_COLLECTIONS.adminLogs, 100, (id, d) => ({
+          id: String(d.id || id),
+          actorUid: String(d.actorUid || ''),
+          actorEmail: String(d.actorEmail || ''),
+          section: String(d.section || ''),
+          action: String(d.action || ''),
+          targetCollection:
+            typeof d.targetCollection === 'string' ? d.targetCollection : undefined,
+          targetId: typeof d.targetId === 'string' ? d.targetId : undefined,
+          detail: String(d.detail || ''),
+          status: (d.status as AdminLogRecord['status']) || 'recorded',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        })),
+        fetchAdminCollectionDocs<BackupRecord>(SHARED_COLLECTIONS.backups, 40, (id, d) => ({
+          id: String(d.id || id),
+          createdBy: String(d.createdBy || ''),
+          label: String(d.label || ''),
+          totalQuestions: Number(d.totalQuestions ?? 0),
+          totalExamSets: Number(d.totalExamSets ?? 0),
+          totalTopics: Number(d.totalTopics ?? 0),
+          totalLessons: Number(d.totalLessons ?? 0),
+          status: (d.status as BackupRecord['status']) || 'completed',
+          createdAtIso: timestampToIso(d.createdAt),
+          updatedAtIso: timestampToIso(d.updatedAt),
+        })),
+      ]);
+      return {
+        importJobs: importJobsRaw.sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
+        sourceDocuments: sourceDocumentsRaw.sort((a, b) =>
+          b.createdAtIso.localeCompare(a.createdAtIso),
+        ),
+        adminLogs: adminLogsRaw.sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
+        backups: backupsRaw.sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso)),
+      };
+    }
+
+    case 'student_activity': {
+      const [studentAttemptsRaw, studentAnswersRaw] = await Promise.all([
+        fetchAdminCollectionDocs<StudentAttemptRecord>(
+          SHARED_COLLECTIONS.studentAttempts,
+          100,
+          (id, d) => ({
+            id: String(d.id || id),
+            userId: String(d.userId || ''),
+            studentName: typeof d.studentName === 'string' ? d.studentName : undefined,
+            mode: (d.mode as StudentAttemptRecord['mode']) || 'exam',
+            studyMode: (d.studyMode as StudentAttemptRecord['studyMode']) || 'practice',
+            subjectId: d.subjectId as SubjectId,
+            targetId: String(d.targetId || ''),
+            targetTitle: String(d.targetTitle || ''),
+            questionIds: Array.isArray(d.questionIds) ? (d.questionIds as string[]) : [],
+            wrongQuestionIds: Array.isArray(d.wrongQuestionIds)
+              ? (d.wrongQuestionIds as string[])
+              : [],
+            score: Number(d.score ?? 0),
+            maxScore: Number(d.maxScore ?? 0),
+            accuracyPercent: Number(d.accuracyPercent ?? 0),
+            elapsedSeconds: Number(d.elapsedSeconds ?? 0),
+            status: (d.status as StudentAttemptRecord['status']) || 'completed',
+            createdAtIso: timestampToIso(d.createdAt),
+            updatedAtIso: timestampToIso(d.updatedAt),
+          }),
+        ),
+        fetchAdminCollectionDocs<StudentAnswerRecord>(
+          SHARED_COLLECTIONS.studentAnswers,
+          150,
+          (id, d) => ({
+            id: String(d.id || id),
+            attemptId: String(d.attemptId || ''),
+            userId: String(d.userId || ''),
+            questionId: String(d.questionId || ''),
+            subjectId: d.subjectId as SubjectId,
+            answerPayload: (d.answerPayload as Record<string, unknown>) || {},
+            autoScore: Number(d.autoScore ?? 0),
+            maxPoints: Number(d.maxPoints ?? 0),
+            teacherEarnedPoints:
+              typeof d.teacherEarnedPoints === 'number' ? d.teacherEarnedPoints : undefined,
+            teacherFeedback:
+              typeof d.teacherFeedback === 'string' ? d.teacherFeedback : undefined,
+            gradedBy: typeof d.gradedBy === 'string' ? d.gradedBy : undefined,
+            status: (d.status as StudentAnswerRecord['status']) || 'submitted',
+            createdAtIso: timestampToIso(d.createdAt),
+            updatedAtIso: timestampToIso(d.updatedAt),
+          }),
+        ),
+      ]);
+      return {
+        studentAttempts: studentAttemptsRaw.sort((a, b) =>
+          b.updatedAtIso.localeCompare(a.updatedAtIso),
+        ),
+        studentAnswers: studentAnswersRaw.sort((a, b) =>
+          b.updatedAtIso.localeCompare(a.updatedAtIso),
+        ),
+      };
+    }
+  }
+}
+
+/**
+ * Quota-optimized Lazy Admin CMS Loader:
+ * - Only fetches the specific `groups` requested by the active Admin tab (never dumps all 15 collections!).
+ * - Persists every group in IndexedDB (24h for curriculum_meta & questions, 12h for media, 30m-2h for logs/activity)
+ *   so F5 reloads and tab switches cost 0 Firestore reads!
+ * - Deduplicates concurrent requests via single-flight cache.
+ */
+export function subscribeAdminCollections(
+  onUpdate: (partial: Partial<AdminCloudCollections>) => void,
+  options?: { forceRefresh?: boolean; groups?: AdminCollectionGroup[] },
+): Unsubscribe {
+  const currentUser = auth.currentUser;
+  if (!currentUser || !currentUser.emailVerified) {
+    return () => {};
+  }
+
+  let cancelled = false;
+  const targetGroups =
+    options?.groups && options.groups.length > 0 ? options.groups : ALL_ADMIN_COLLECTION_GROUPS;
+  const forceRefresh = Boolean(options?.forceRefresh);
+
+  void (async () => {
+    // 1. Hydrate any already-cached groups from IndexedDB first (0 Firestore reads!)
+    const hydratedPartial: Partial<AdminCloudCollections> = {};
+    let hasHydrated = false;
+    for (const group of ALL_ADMIN_COLLECTION_GROUPS) {
+      if (forceRefresh && targetGroups.includes(group)) continue;
+      const env = await getCachedEnvelope<Partial<AdminCloudCollections>>(
+        getAdminGroupCacheKey(group),
+        { ttlMs: ADMIN_GROUP_TTL_MS[group] },
+      );
+      if (env?.data) {
+        Object.assign(hydratedPartial, env.data);
+        loadedAdminGroups.add(group);
+        hasHydrated = true;
       }
-    });
+    }
+
+    if (hasHydrated) {
+      const merged: AdminCloudCollections = {
+        ...(adminCloudCache?.data ?? EMPTY_ADMIN_COLLECTIONS),
+        ...hydratedPartial,
+      };
+      adminCloudCache = { fetchedAtMs: Date.now(), data: merged };
+      if (!cancelled) onUpdate(merged);
+    }
+
+    // 2. Fetch ONLY the requested groups that are not freshly cached (or explicitly force-refreshed)
+    const slices = await Promise.all(
+      targetGroups.map((group) =>
+        fetchWithPersistentCache<Partial<AdminCloudCollections>>(
+          getAdminGroupCacheKey(group),
+          () => fetchAdminGroupFromFirestore(group),
+          {
+            ttlMs: ADMIN_GROUP_TTL_MS[group],
+            forceRefresh,
+          },
+        ).then((slice) => {
+          loadedAdminGroups.add(group);
+          return slice;
+        }),
+      ),
+    );
+
+    if (cancelled) return;
+
+    const merged: AdminCloudCollections = {
+      ...(adminCloudCache?.data ?? EMPTY_ADMIN_COLLECTIONS),
+    };
+    for (const slice of slices) {
+      Object.assign(merged, slice);
+    }
+    adminCloudCache = { fetchedAtMs: Date.now(), data: merged };
+    onUpdate(merged);
+  })();
 
   return () => {
     cancelled = true;
@@ -2095,7 +2394,7 @@ export async function saveAppSettingsToCloud(params: {
   };
 
   writePublicAppSettingsCache(savedRecord);
-  const cachedPub = readPublishedCurriculumCache();
+  const cachedPub = await readPublishedCurriculumCacheAsync();
   if (cachedPub) {
     writePublishedCurriculumCache({
       ...cachedPub,
@@ -2696,104 +2995,142 @@ export async function syncStudentAttemptAndAnswersToCloud(
   }
 }
 
-export async function fetchStudentAchievements(): Promise<AchievementRecord[]> {
+const STUDENT_ACHIEVEMENTS_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const STUDENT_PROGRESS_DOCS_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+const MY_STUDENT_ANSWERS_TTL_MS = 30 * 60 * 1000; // 30 minutes (forceRefresh on manual refresh button)
+
+export function invalidateMyStudentAnswersCache(uid: string): void {
+  if (!uid) return;
+  deleteCachedEntry(`vqtt_my_student_answers_v1_${sanitizeDocId(uid)}`);
+}
+
+export async function fetchStudentAchievements(
+  forceRefresh = false,
+): Promise<AchievementRecord[]> {
   const user = auth.currentUser;
   if (!user) return [];
   const path = SHARED_COLLECTIONS.achievements;
+  const cacheKey = `vqtt_student_achievements_v1_${sanitizeDocId(user.uid)}`;
   try {
-    const q = query(
-      collection(db, path),
-      where('userId', '==', user.uid),
-      limit(50),
+    return await fetchWithPersistentCache<AchievementRecord[]>(
+      cacheKey,
+      async () => {
+        const q = query(
+          collection(db, path),
+          where('userId', '==', user.uid),
+          limit(50),
+        );
+        const snap = await getDocs(q);
+        trackFirestoreRead('progress', Math.max(1, snap.size));
+        return snap.docs.map((d) => {
+          const data = d.data() as Record<string, unknown>;
+          return {
+            id: String(data.id || d.id),
+            userId: String(data.userId || user.uid),
+            subjectId:
+              typeof data.subjectId === 'string' ? (data.subjectId as SubjectId) : undefined,
+            code: String(data.code || ''),
+            title: String(data.title || ''),
+            description: typeof data.description === 'string' ? data.description : undefined,
+            status: (data.status as AchievementRecord['status']) || 'unlocked',
+            createdAtIso: timestampToIso(data.createdAt),
+            updatedAtIso: timestampToIso(data.updatedAt),
+          };
+        });
+      },
+      { ttlMs: STUDENT_ACHIEVEMENTS_TTL_MS, forceRefresh },
     );
-    const { getDocs } = await import('firebase/firestore');
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const data = d.data() as Record<string, unknown>;
-      return {
-        id: String(data.id || d.id),
-        userId: String(data.userId || user.uid),
-        subjectId: typeof data.subjectId === 'string' ? (data.subjectId as SubjectId) : undefined,
-        code: String(data.code || ''),
-        title: String(data.title || ''),
-        description: typeof data.description === 'string' ? data.description : undefined,
-        status: (data.status as AchievementRecord['status']) || 'unlocked',
-        createdAtIso: timestampToIso(data.createdAt),
-        updatedAtIso: timestampToIso(data.updatedAt),
-      };
-    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
 
-export async function fetchStudentProgressDocs(): Promise<StudentProgressRecord[]> {
+export async function fetchStudentProgressDocs(
+  forceRefresh = false,
+): Promise<StudentProgressRecord[]> {
   const user = auth.currentUser;
   if (!user) return [];
   const path = SHARED_COLLECTIONS.studentProgress;
+  const cacheKey = `vqtt_student_progress_docs_v1_${sanitizeDocId(user.uid)}`;
   try {
-    const q = query(
-      collection(db, path),
-      where('userId', '==', user.uid),
-      limit(20),
+    return await fetchWithPersistentCache<StudentProgressRecord[]>(
+      cacheKey,
+      async () => {
+        const q = query(
+          collection(db, path),
+          where('userId', '==', user.uid),
+          limit(20),
+        );
+        const snap = await getDocs(q);
+        trackFirestoreRead('progress', Math.max(1, snap.size));
+        return snap.docs.map((d) => {
+          const data = d.data() as Record<string, unknown>;
+          return {
+            id: String(data.id || d.id),
+            userId: String(data.userId || user.uid),
+            subjectId: data.subjectId as SubjectId,
+            completedTargetIds: Array.isArray(data.completedTargetIds)
+              ? (data.completedTargetIds as string[])
+              : [],
+            bestPercent: Number(data.bestPercent ?? 0),
+            totalAttempts: Number(data.totalAttempts ?? 0),
+            status: (data.status as StudentProgressRecord['status']) || 'active',
+            createdAtIso: timestampToIso(data.createdAt),
+            updatedAtIso: timestampToIso(data.updatedAt),
+          };
+        });
+      },
+      { ttlMs: STUDENT_PROGRESS_DOCS_TTL_MS, forceRefresh },
     );
-    const { getDocs } = await import('firebase/firestore');
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const data = d.data() as Record<string, unknown>;
-      return {
-        id: String(data.id || d.id),
-        userId: String(data.userId || user.uid),
-        subjectId: data.subjectId as SubjectId,
-        completedTargetIds: Array.isArray(data.completedTargetIds)
-          ? (data.completedTargetIds as string[])
-          : [],
-        bestPercent: Number(data.bestPercent ?? 0),
-        totalAttempts: Number(data.totalAttempts ?? 0),
-        status: (data.status as StudentProgressRecord['status']) || 'active',
-        createdAtIso: timestampToIso(data.createdAt),
-        updatedAtIso: timestampToIso(data.updatedAt),
-      };
-    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
 
-export async function fetchMyStudentAnswers(uid: string): Promise<StudentAnswerRecord[]> {
+export async function fetchMyStudentAnswers(
+  uid: string,
+  forceRefresh = false,
+): Promise<StudentAnswerRecord[]> {
   if (!uid) return [];
   const path = SHARED_COLLECTIONS.studentAnswers;
+  const cacheKey = `vqtt_my_student_answers_v1_${sanitizeDocId(uid)}`;
   try {
-    const q = query(
-      collection(db, path),
-      where('userId', '==', uid),
-      limit(40),
+    return await fetchWithPersistentCache<StudentAnswerRecord[]>(
+      cacheKey,
+      async () => {
+        const q = query(
+          collection(db, path),
+          where('userId', '==', uid),
+          limit(40),
+        );
+        const snap = await getDocs(q);
+        trackFirestoreRead('progress', Math.max(1, snap.size));
+        return snap.docs
+          .map((d) => {
+            const data = d.data() as Record<string, unknown>;
+            return {
+              id: String(data.id || d.id),
+              attemptId: String(data.attemptId || ''),
+              userId: String(data.userId || uid),
+              questionId: String(data.questionId || ''),
+              subjectId: data.subjectId as SubjectId,
+              answerPayload: (data.answerPayload as Record<string, unknown>) || {},
+              autoScore: Number(data.autoScore ?? 0),
+              maxPoints: Number(data.maxPoints ?? 0),
+              teacherEarnedPoints:
+                typeof data.teacherEarnedPoints === 'number' ? data.teacherEarnedPoints : undefined,
+              teacherFeedback:
+                typeof data.teacherFeedback === 'string' ? data.teacherFeedback : undefined,
+              gradedBy: typeof data.gradedBy === 'string' ? data.gradedBy : undefined,
+              status: (data.status as StudentAnswerRecord['status']) || 'submitted',
+              createdAtIso: timestampToIso(data.createdAt),
+              updatedAtIso: timestampToIso(data.updatedAt),
+            };
+          })
+          .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+      },
+      { ttlMs: MY_STUDENT_ANSWERS_TTL_MS, forceRefresh },
     );
-    const snap = await getDocs(q);
-    trackFirestoreRead('progress', Math.max(1, snap.size));
-    return snap.docs
-      .map((d) => {
-        const data = d.data() as Record<string, unknown>;
-        return {
-          id: String(data.id || d.id),
-          attemptId: String(data.attemptId || ''),
-          userId: String(data.userId || uid),
-          questionId: String(data.questionId || ''),
-          subjectId: data.subjectId as SubjectId,
-          answerPayload: (data.answerPayload as Record<string, unknown>) || {},
-          autoScore: Number(data.autoScore ?? 0),
-          maxPoints: Number(data.maxPoints ?? 0),
-          teacherEarnedPoints:
-            typeof data.teacherEarnedPoints === 'number' ? data.teacherEarnedPoints : undefined,
-          teacherFeedback:
-            typeof data.teacherFeedback === 'string' ? data.teacherFeedback : undefined,
-          gradedBy: typeof data.gradedBy === 'string' ? data.gradedBy : undefined,
-          status: (data.status as StudentAnswerRecord['status']) || 'submitted',
-          createdAtIso: timestampToIso(data.createdAt),
-          updatedAtIso: timestampToIso(data.updatedAt),
-        };
-      })
-      .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
   } catch (error) {
     if (isQuotaExceededError(error)) {
       console.warn('Firestore daily quota reached; skipping studentAnswers fetch.');

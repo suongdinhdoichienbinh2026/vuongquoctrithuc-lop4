@@ -13,6 +13,12 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
 import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
+import {
+  deleteCachedEntry,
+  getCachedEnvelope,
+  getCachedEnvelopeSync,
+  setCachedEnvelopeSync,
+} from './persistentCache';
 import { LessonMeta, SubjectId } from '../types/curriculum';
 import {
   MAX_SIMULATION_HTML_BYTES,
@@ -231,8 +237,11 @@ function mergeWithBuiltInSamples(
 
 const LEGACY_PUBLISHED_SIMS_CACHE_KEY = 'vqtt_cache_published_simulations_v1';
 const PUBLISHED_SIMS_CACHE_KEY = 'vqtt_cache_published_simulations_v2';
-const PUBLISHED_SIMS_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
-const ADMIN_SIMS_TTL_MS = 10 * 60 * 1000; // 10 minutes (patched in-place on every Admin edit)
+const PUBLISHED_SIMS_IDB_KEY = 'vqtt_idb_published_simulations_v3';
+const ADMIN_SIMS_IDB_KEY = 'vqtt_idb_admin_simulations_v3';
+const SIM_BODY_IDB_PREFIX = 'vqtt_idb_sim_body_v1_';
+const SIMS_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (patched write-through on every Admin edit)
+const SIM_BODY_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (version-checked by sim.updatedAtIso)
 
 let publishedSimsMemCache: { fetchedAtMs: number; items: MathSimulationMeta[] } | null = null;
 let inflightPublishedSimsFetch: Promise<MathSimulationMeta[]> | null = null;
@@ -252,57 +261,91 @@ function notifyAdminSimsListeners(items: MathSimulationMeta[]): void {
   }
 }
 
-function readPublishedSimsCache(): MathSimulationMeta[] | null {
+function readPublishedSimsSync(): MathSimulationMeta[] | null {
   if (
     publishedSimsMemCache &&
     publishedSimsMemCache.items.length > 0 &&
-    Date.now() - publishedSimsMemCache.fetchedAtMs < PUBLISHED_SIMS_TTL_MS
+    Date.now() - publishedSimsMemCache.fetchedAtMs < SIMS_CACHE_TTL_MS
   ) {
     return publishedSimsMemCache.items;
   }
-  if (typeof window === 'undefined') return null;
-  try {
-    window.localStorage.removeItem(LEGACY_PUBLISHED_SIMS_CACHE_KEY);
-    const raw = window.localStorage.getItem(PUBLISHED_SIMS_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { fetchedAtMs: number; items: MathSimulationMeta[] };
-    if (
-      parsed &&
-      Array.isArray(parsed.items) &&
-      parsed.items.length > 0 &&
-      Date.now() - parsed.fetchedAtMs < PUBLISHED_SIMS_TTL_MS
-    ) {
-      publishedSimsMemCache = parsed;
-      return parsed.items;
+  if (adminSimsCache && Date.now() - adminSimsCache.fetchedAtMs < SIMS_CACHE_TTL_MS) {
+    return adminSimsCache.items.filter((s) => s.status === 'published');
+  }
+  const env = getCachedEnvelopeSync<MathSimulationMeta[]>(PUBLISHED_SIMS_IDB_KEY, {
+    ttlMs: SIMS_CACHE_TTL_MS,
+  });
+  if (env?.data && env.data.length > 0) {
+    publishedSimsMemCache = { fetchedAtMs: env.fetchedAtMs, items: env.data };
+    return env.data;
+  }
+  return null;
+}
+
+async function readPublishedSimsAsync(): Promise<MathSimulationMeta[] | null> {
+  const syncHit = readPublishedSimsSync();
+  if (syncHit) return syncHit;
+
+  const pubEnv = await getCachedEnvelope<MathSimulationMeta[]>(PUBLISHED_SIMS_IDB_KEY, {
+    ttlMs: SIMS_CACHE_TTL_MS,
+  });
+  if (pubEnv?.data && pubEnv.data.length > 0) {
+    publishedSimsMemCache = { fetchedAtMs: pubEnv.fetchedAtMs, items: pubEnv.data };
+    return pubEnv.data;
+  }
+
+  const adminEnv = await getCachedEnvelope<MathSimulationMeta[]>(ADMIN_SIMS_IDB_KEY, {
+    ttlMs: SIMS_CACHE_TTL_MS,
+  });
+  if (adminEnv?.data && adminEnv.data.length > 0) {
+    adminSimsCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: adminEnv.data };
+    const pub = adminEnv.data.filter((s) => s.status === 'published');
+    if (pub.length > 0) {
+      publishedSimsMemCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: pub };
+      return pub;
     }
-  } catch {
-    // Ignore
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(LEGACY_PUBLISHED_SIMS_CACHE_KEY);
+      window.localStorage.removeItem(PUBLISHED_SIMS_CACHE_KEY);
+    } catch {
+      // Ignore
+    }
   }
   return null;
 }
 
 function writePublishedSimsCache(items: MathSimulationMeta[]): void {
   if (items.length === 0) {
-    // Never poison the 2-hour cache with an empty array (e.g. transient offline/cache miss)
     publishedSimsMemCache = null;
     return;
   }
-  const entry = { fetchedAtMs: Date.now(), items };
-  publishedSimsMemCache = entry;
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(PUBLISHED_SIMS_CACHE_KEY, JSON.stringify(entry));
-  } catch {
-    // Ignore
+  const now = Date.now();
+  publishedSimsMemCache = { fetchedAtMs: now, items };
+  setCachedEnvelopeSync(PUBLISHED_SIMS_IDB_KEY, items, { fetchedAtMs: now });
+}
+
+function writeAdminSimsCache(items: MathSimulationMeta[]): void {
+  const now = Date.now();
+  const sorted = sortSimulations(items);
+  adminSimsCache = { fetchedAtMs: now, items: sorted };
+  setCachedEnvelopeSync(ADMIN_SIMS_IDB_KEY, sorted, { fetchedAtMs: now });
+  const pub = sorted.filter((s) => s.status === 'published');
+  if (pub.length > 0) {
+    writePublishedSimsCache(pub);
   }
 }
 
 export function invalidatePublishedSimulationsCache(): void {
   publishedSimsMemCache = null;
   inflightPublishedSimsFetch = null;
+  deleteCachedEntry(PUBLISHED_SIMS_IDB_KEY);
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(PUBLISHED_SIMS_CACHE_KEY);
+    window.localStorage.removeItem(LEGACY_PUBLISHED_SIMS_CACHE_KEY);
   } catch {
     // Ignore
   }
@@ -314,11 +357,12 @@ function upsertSimulationInCaches(item: MathSimulationMeta): void {
       ...adminSimsCache.items.filter((s) => s.id !== item.id),
       item,
     ]);
-    adminSimsCache = { fetchedAtMs: Date.now(), items: nextAdmin };
+    writeAdminSimsCache(nextAdmin);
     notifyAdminSimsListeners(nextAdmin);
+    return;
   }
 
-  const cachedPub = readPublishedSimsCache();
+  const cachedPub = readPublishedSimsSync();
   if (cachedPub) {
     const without = cachedPub.filter((s) => s.id !== item.id);
     const nextPub = item.status === 'published' ? sortSimulations([...without, item]) : without;
@@ -340,11 +384,12 @@ function patchSimulationStatusInCaches(simId: string, status: SimulationPublishS
       }
       return s;
     });
-    adminSimsCache = { fetchedAtMs: Date.now(), items: nextAdmin };
+    writeAdminSimsCache(nextAdmin);
     notifyAdminSimsListeners(nextAdmin);
+    return;
   }
 
-  const cachedPub = readPublishedSimsCache();
+  const cachedPub = readPublishedSimsSync();
   if (cachedPub) {
     const without = cachedPub.filter((s) => s.id !== simId);
     const nextPub =
@@ -356,20 +401,23 @@ function patchSimulationStatusInCaches(simId: string, status: SimulationPublishS
 }
 
 function removeSimulationFromCaches(simId: string): void {
+  simulationBodyCache.delete(simId);
+  deleteCachedEntry(`${SIM_BODY_IDB_PREFIX}${simId}`);
   if (adminSimsCache) {
     const nextAdmin = adminSimsCache.items.filter((s) => s.id !== simId);
-    adminSimsCache = { fetchedAtMs: Date.now(), items: nextAdmin };
+    writeAdminSimsCache(nextAdmin);
     notifyAdminSimsListeners(nextAdmin);
+    return;
   }
 
-  const cachedPub = readPublishedSimsCache();
+  const cachedPub = readPublishedSimsSync();
   if (cachedPub) {
     writePublishedSimsCache(cachedPub.filter((s) => s.id !== simId));
   }
 }
 
 async function fetchAllPublishedSimulationsOnce(): Promise<MathSimulationMeta[]> {
-  const cached = readPublishedSimsCache();
+  const cached = await readPublishedSimsAsync();
   if (cached) return cached;
   if (inflightPublishedSimsFetch) return inflightPublishedSimsFetch;
 
@@ -404,7 +452,7 @@ async function fetchAllPublishedSimulationsOnce(): Promise<MathSimulationMeta[]>
 }
 
 /**
- * Quota-safe cached loader for published simulations across all subjects (2-hour TTL + in-flight deduplication).
+ * Quota-safe IndexedDB-cached loader for published simulations across all subjects (6-hour TTL + deduplication).
  * Merges bundled starter samples seamlessly if Cloud doesn't already override them.
  */
 export function subscribePublishedSimulations(
@@ -412,9 +460,9 @@ export function subscribePublishedSimulations(
   onData: (items: MathSimulationMeta[]) => void,
 ): () => void {
   let cancelled = false;
-  const cached = readPublishedSimsCache();
-  if (cached) {
-    onData(mergeWithBuiltInSamples(cached, subjectId, true));
+  const cachedSync = readPublishedSimsSync();
+  if (cachedSync) {
+    onData(mergeWithBuiltInSamples(cachedSync, subjectId, true));
     return () => {
       cancelled = true;
     };
@@ -439,15 +487,20 @@ export function subscribePublishedSimulations(
 }
 
 async function fetchAllAdminSimulationsOnce(forceRefresh = false): Promise<MathSimulationMeta[]> {
-  if (
-    !forceRefresh &&
-    adminSimsCache &&
-    Date.now() - adminSimsCache.fetchedAtMs < ADMIN_SIMS_TTL_MS
-  ) {
-    return adminSimsCache.items;
-  }
-  if (!forceRefresh && inflightAdminSimsFetch) {
-    return inflightAdminSimsFetch;
+  if (!forceRefresh) {
+    if (adminSimsCache && Date.now() - adminSimsCache.fetchedAtMs < SIMS_CACHE_TTL_MS) {
+      return adminSimsCache.items;
+    }
+    const idbEnv = await getCachedEnvelope<MathSimulationMeta[]>(ADMIN_SIMS_IDB_KEY, {
+      ttlMs: SIMS_CACHE_TTL_MS,
+    });
+    if (idbEnv?.data) {
+      adminSimsCache = { fetchedAtMs: idbEnv.fetchedAtMs, items: idbEnv.data };
+      return idbEnv.data;
+    }
+    if (inflightAdminSimsFetch) {
+      return inflightAdminSimsFetch;
+    }
   }
 
   const q = query(collection(db, 'mathSimulations'), limit(300));
@@ -457,7 +510,7 @@ async function fetchAllAdminSimulationsOnce(forceRefresh = false): Promise<MathS
       const sorted = sortSimulations(
         snapshot.docs.map((d) => mapSimulationDoc(d.id, d.data() as Record<string, unknown>)),
       );
-      adminSimsCache = { fetchedAtMs: Date.now(), items: sorted };
+      writeAdminSimsCache(sorted);
       notifyAdminSimsListeners(sorted);
       return sorted;
     })
@@ -476,8 +529,8 @@ export function refreshAllSimulationsForAdmin(): Promise<MathSimulationMeta[]> {
 }
 
 /**
- * Quota-safe cached subscription to all cloud simulations (draft + published + archived) for Admin management.
- * Avoids re-reading the full collection on every tab switch or single-item edit.
+ * Quota-safe IndexedDB-persisted subscription to all cloud simulations (draft + published + archived) for Admin management.
+ * Avoids re-reading the full collection on reload, tab switch, or single-item edit.
  */
 export function subscribeAllSimulationsForAdmin(
   onData: (items: MathSimulationMeta[]) => void,
@@ -486,7 +539,7 @@ export function subscribeAllSimulationsForAdmin(
   let cancelled = false;
   adminSimsListeners.add(onData);
 
-  if (adminSimsCache && Date.now() - adminSimsCache.fetchedAtMs < ADMIN_SIMS_TTL_MS) {
+  if (adminSimsCache && Date.now() - adminSimsCache.fetchedAtMs < SIMS_CACHE_TTL_MS) {
     onData(adminSimsCache.items);
     return () => {
       cancelled = true;
@@ -514,11 +567,21 @@ export function subscribeAllSimulationsForAdmin(
 }
 
 /**
- * Fetches the HTML source of a specific simulation on-demand (with in-memory cache).
+ * Fetches the HTML source of a specific simulation on-demand (L1 memory + 24h IndexedDB persistent cache).
  */
 export async function fetchSimulationHtmlBody(sim: MathSimulationMeta): Promise<string> {
   const cached = simulationBodyCache.get(sim.id);
   if (cached) return cached;
+
+  const bodyCacheKey = `${SIM_BODY_IDB_PREFIX}${sim.id}`;
+  const idbBody = await getCachedEnvelope<string>(bodyCacheKey, {
+    ttlMs: SIM_BODY_TTL_MS,
+    expectedVersion: sim.updatedAtIso,
+  });
+  if (idbBody?.data) {
+    simulationBodyCache.set(sim.id, idbBody.data);
+    return idbBody.data;
+  }
 
   if (sim.isBuiltInSample && sim.staticAssetUrl) {
     const res = await fetch(sim.staticAssetUrl);
@@ -538,6 +601,10 @@ export async function fetchSimulationHtmlBody(sim: MathSimulationMeta): Promise<
     }
     const data = snap.data() as Record<string, unknown>;
     const html = typeof data.htmlContent === 'string' ? data.htmlContent : '';
+    if (html) {
+      simulationBodyCache.set(sim.id, html);
+      setCachedEnvelopeSync(bodyCacheKey, html, { versionKey: sim.updatedAtIso });
+    }
     if (!html) {
       throw new Error('Nội dung bài mô phỏng đang trống.');
     }

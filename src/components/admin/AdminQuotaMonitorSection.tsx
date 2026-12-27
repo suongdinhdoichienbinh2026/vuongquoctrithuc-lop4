@@ -13,9 +13,15 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Trash2,
   Users,
 } from 'lucide-react';
 import { getFirebaseProjectInfo } from '../../firebase/config';
+import {
+  clearAllPersistentCaches,
+  getPersistentCacheStats,
+  PersistentCacheStats,
+} from '../../firebase/persistentCache';
 import {
   clearQuotaExceededFlag,
   getNextQuotaResetInfo,
@@ -27,7 +33,26 @@ import {
   updateQuotaMonitorSettings,
   useQuotaMonitor,
 } from '../../firebase/quotaMonitor';
-import { fetchApprovedStudentCount } from '../../firebase/studentAccessService';
+import {
+  invalidateAdminLearningResourcesCache,
+  invalidatePublishedLearningResourcesCache,
+} from '../../firebase/learningResourceService';
+import { invalidateCloudSessionsCache } from '../../firebase/progressService';
+import {
+  invalidateAdminCollectionsCache,
+  invalidatePublishedCurriculumCache,
+} from '../../firebase/sharedDbService';
+import { invalidatePublishedSimulationsCache } from '../../firebase/simulationService';
+import {
+  fetchApprovedStudentCount,
+  invalidateStudentCountCaches,
+} from '../../firebase/studentAccessService';
+import {
+  invalidateGamificationConfigCache,
+  invalidateGamificationUserCaches,
+} from '../../game/gamification/gamificationFirebaseService';
+import { invalidateMiniGameConfigCache } from '../../game/minigames/miniGameFirebaseService';
+import { invalidateQuestDefinitionCache } from '../../game/quests/questFirebaseService';
 
 const ORDERED_CATEGORIES: QuotaCategory[] = [
   'curriculum',
@@ -42,28 +67,28 @@ const ORDERED_CATEGORIES: QuotaCategory[] = [
 
 const SAFEGUARD_ITEMS = [
   {
-    title: 'Bộ nhớ đệm ngoại tuyến IndexedDB đa tab',
-    desc: 'Lưu bản sao dữ liệu ngay trên trình duyệt học sinh, giảm tái tải dữ liệu không cần thiết.',
+    title: 'Bộ nhớ đệm IndexedDB 100 MB đa tab toàn hệ thống',
+    desc: 'Lưu đệm bền vững trên IndexedDB (không bị tràn 5 MB như localStorage) kết hợp chống gọi trùng đồng thời (single-flight).',
   },
   {
-    title: 'Lưu đệm ngân hàng câu hỏi 7 ngày + kiểm tra 30 phút/lần',
-    desc: 'Học sinh tải lại trang trong 30 phút tốn 0 lượt đọc; chỉ tải lại khi giáo viên xuất bản chỉnh sửa mới.',
+    title: 'Tải lười theo nhóm tab Quản trị (chặn tải ồ ạt 3.400 lượt đọc)',
+    desc: 'Tab Tổng quan và các mục độc lập không còn tải trước kho câu hỏi; mỗi nhóm dữ liệu lưu đệm IndexedDB 30 phút – 24 giờ và vá tại chỗ.',
   },
   {
-    title: 'Chỉ gửi bài tự luận lên kho chấm bài Cloud',
-    desc: 'Không ghi lẻ từng câu trắc nghiệm vào studentAnswers, cắt giảm 90–95% lượt đọc/ghi mỗi bài làm.',
+    title: 'Lưu đệm Tiến độ & Bài làm 2 giờ + cập nhật tại chỗ',
+    desc: 'Lịch sử phiên học, bài tự luận và hồ sơ XP tự lưu đệm IndexedDB theo tài khoản; chuyển tab hoặc tải lại trang tốn 0 lượt đọc.',
   },
   {
-    title: 'Gộp đồng bộ điểm XP theo phiên hoàn thành',
-    desc: 'Bỏ ghi Cloud sau từng lần bấm Kiểm tra câu lẻ; chỉ cập nhật hồ sơ XP 1 lần khi hoàn thành bài/nhiệm vụ.',
+    title: 'Dùng chung bộ đệm Admin ↔ Học sinh cho Học liệu, Mô phỏng, Mini Game',
+    desc: 'Học liệu, mô phỏng HTML, nhiệm vụ và Mini Game lưu đệm 6–24 giờ và chia sẻ chéo giữa Admin và trang học (loại bỏ đọc kép 138 lượt).',
   },
   {
-    title: 'Ghi gọn 1 lượt/câu hỏi bằng writeBatch & bỏ bảng dư thừa',
-    desc: 'Ngừng ghi trùng lặp answerKeys, scoringRubrics, questionVersions và reviewQueue đã duyệt; giảm 75–80% lượt ghi khi nhập/sửa câu hỏi.',
+    title: 'Ngân hàng câu hỏi lưu đệm 7 ngày + kiểm tra phiên bản 30 phút/lần',
+    desc: 'Học sinh tải lại trang trong 30 phút tốn 0 lượt đọc; chỉ đồng bộ lại khi giáo viên xuất bản chỉnh sửa mới.',
   },
   {
-    title: 'Cập nhật đệm Admin 30 phút tại chỗ (0 lượt đọc sau khi sửa)',
-    desc: 'Mọi thao tác sửa/ẩn/xóa/nhập câu hỏi tự vá ngay vào bộ nhớ đệm Admin và không tái tải 15 bảng khi chuyển tab.',
+    title: 'Ghi gọn theo phiên & writeBatch (giảm 75–95% lượt ghi)',
+    desc: 'Chỉ gửi bài tự luận lên kho chấm bài Cloud, gộp đồng bộ XP theo phiên hoàn thành và dùng writeBatch cho thao tác câu hỏi.',
   },
 ];
 
@@ -73,8 +98,12 @@ export const AdminQuotaMonitorSection: React.FC = () => {
   const [resetInfo, setResetInfo] = useState(() => getNextQuotaResetInfo());
   const [syncingStudents, setSyncingStudents] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
+  const [cacheStats, setCacheStats] = useState<PersistentCacheStats | null>(null);
+  const [clearingCache, setClearingCache] = useState(false);
+  const [cacheFeedback, setCacheFeedback] = useState<string | null>(null);
 
   useEffect(() => {
+    void getPersistentCacheStats().then(setCacheStats);
     const id = window.setInterval(() => {
       setResetInfo(getNextQuotaResetInfo());
     }, 60_000);
@@ -89,7 +118,7 @@ export const AdminQuotaMonitorSection: React.FC = () => {
     setSyncingStudents(true);
     setSyncFeedback(null);
     try {
-      const count = await fetchApprovedStudentCount();
+      const count = await fetchApprovedStudentCount(true);
       if (count === null) {
         setSyncFeedback(
           'Không thể đếm từ Cloud lúc này (có thể Firestore đang tạm hết hạn mức). Bạn có thể nhập sĩ số thủ công bên dưới.',
@@ -101,6 +130,32 @@ export const AdminQuotaMonitorSection: React.FC = () => {
       }
     } finally {
       setSyncingStudents(false);
+    }
+  };
+
+  const handleClearPersistentCaches = async () => {
+    setClearingCache(true);
+    setCacheFeedback(null);
+    try {
+      await clearAllPersistentCaches();
+      invalidatePublishedCurriculumCache();
+      invalidateAdminCollectionsCache();
+      invalidatePublishedLearningResourcesCache();
+      invalidateAdminLearningResourcesCache();
+      invalidatePublishedSimulationsCache();
+      invalidateCloudSessionsCache();
+      invalidateStudentCountCaches();
+      invalidateGamificationConfigCache();
+      invalidateGamificationUserCaches();
+      invalidateQuestDefinitionCache();
+      invalidateMiniGameConfigCache();
+      const nextStats = await getPersistentCacheStats();
+      setCacheStats(nextStats);
+      setCacheFeedback(
+        'Đã làm sạch toàn bộ bộ nhớ đệm cục bộ trên trình duyệt này. Lần mở tiếp theo sẽ tải dữ liệu mới nhất từ Cloud.',
+      );
+    } finally {
+      setClearingCache(false);
     }
   };
 
@@ -611,20 +666,45 @@ export const AdminQuotaMonitorSection: React.FC = () => {
 
       {/* 4. Active Anti-Quota-Leak Safeguards Checklist */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-base font-bold text-slate-950">
-              6 lớp bảo vệ chống chạm hạn mức đang bật
+              6 lớp bảo vệ & Caching Firestore đang bật toàn hệ thống
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Giúp hệ thống vận hành ổn định trên gói Spark miễn phí mà không làm giảm trải nghiệm học sinh.
+              Giúp hệ thống vận hành ổn định trên gói Spark miễn phí, triệt tiêu lượt đọc lặp khi chuyển tab hoặc tải lại trang.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Đã kích hoạt đầy đủ (6/6)</span>
-          </span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {cacheStats && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-mono">
+                <Database className="w-3.5 h-3.5 text-sky-600" />
+                <span>
+                  IndexedDB: {cacheStats.idbEntryCount} mục · RAM: {cacheStats.l1EntryCount}
+                </span>
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={clearingCache}
+              onClick={() => void handleClearPersistentCaches()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{clearingCache ? 'Đang xóa đệm...' : 'Xóa bộ nhớ đệm cục bộ'}</span>
+            </button>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Đã kích hoạt (6/6)</span>
+            </span>
+          </div>
         </div>
+
+        {cacheFeedback && (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
+            {cacheFeedback}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {SAFEGUARD_ITEMS.map((item) => (

@@ -11,6 +11,12 @@ import {
 import { auth, db } from './config';
 import { trackFirestoreRead } from './quotaMonitor';
 import {
+  deleteCachedEntriesByPrefix,
+  deleteCachedEntry,
+  getCachedEnvelope,
+  setCachedEnvelopeSync,
+} from './persistentCache';
+import {
   LiveMiniGameTemplateId,
   MiniGameRunRecord,
 } from '../game/minigames/miniGameTypes';
@@ -85,8 +91,6 @@ export interface AdminStudentProgressSnapshot {
   answers: AdminStudentAnswerItem[];
   miniGameRuns: MiniGameRunRecord[];
 }
-
-const PROGRESS_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes per student
 
 interface CachedSnapshotEntry {
   fetchedAtMs: number;
@@ -180,11 +184,16 @@ export function resolveAnswerQuestionType(rawPayload: unknown, fallbackType?: un
   return 'essay';
 }
 
+const ADMIN_STUDENT_PROGRESS_IDB_PREFIX = 'vqtt_admin_student_progress_v1_';
+const PERSISTENT_PROGRESS_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes across reloads
+
 export function clearAdminStudentProgressCache(uid?: string): void {
   if (uid) {
     studentProgressCache.delete(uid);
+    deleteCachedEntry(`${ADMIN_STUDENT_PROGRESS_IDB_PREFIX}${uid}`);
   } else {
     studentProgressCache.clear();
+    deleteCachedEntriesByPrefix(ADMIN_STUDENT_PROGRESS_IDB_PREFIX);
   }
 }
 
@@ -195,7 +204,7 @@ export function clearAdminStudentProgressCache(uid?: string): void {
  *   studentAnswers, miniGameRuns) AND private learner records (users/{uid}, users/{uid}/progress,
  *   users/{uid}/mastery) via Promise.allSettled so in-progress drafts and legacy/fallback records
  *   are ALWAYS visible and deduplicated cleanly.
- * - Cached in memory for 5 minutes per student UID (reopening within 5 min = 0 reads).
+ * - Cached in L1 memory + IndexedDB for 15 minutes per student UID (reopening or reloading within 15 min = 0 reads).
  */
 export async function fetchStudentProgressSnapshotForAdmin(
   uid: string,
@@ -211,10 +220,22 @@ export async function fetchStudentProgressSnapshotForAdmin(
     throw new Error('Không tìm thấy mã định danh học sinh (UID).');
   }
 
+  const idbKey = `${ADMIN_STUDENT_PROGRESS_IDB_PREFIX}${trimmedUid}`;
+
   if (!forceRefresh) {
     const cached = studentProgressCache.get(trimmedUid);
-    if (cached && Date.now() - cached.fetchedAtMs < PROGRESS_CACHE_TTL_MS) {
+    if (cached && Date.now() - cached.fetchedAtMs < PERSISTENT_PROGRESS_CACHE_TTL_MS) {
       return { ...cached.data, fromCache: true };
+    }
+    const persisted = await getCachedEnvelope<AdminStudentProgressSnapshot>(idbKey, {
+      ttlMs: PERSISTENT_PROGRESS_CACHE_TTL_MS,
+    });
+    if (persisted?.data) {
+      studentProgressCache.set(trimmedUid, {
+        fetchedAtMs: persisted.fetchedAtMs,
+        data: persisted.data,
+      });
+      return { ...persisted.data, fromCache: true };
     }
     const pending = inFlightByUid.get(trimmedUid);
     if (pending) return pending;
@@ -602,10 +623,12 @@ export async function fetchStudentProgressSnapshotForAdmin(
       miniGameRuns,
     };
 
+    const now = Date.now();
     studentProgressCache.set(trimmedUid, {
-      fetchedAtMs: Date.now(),
+      fetchedAtMs: now,
       data: snapshot,
     });
+    setCachedEnvelopeSync(idbKey, snapshot, { fetchedAtMs: now });
     return snapshot;
   })();
 

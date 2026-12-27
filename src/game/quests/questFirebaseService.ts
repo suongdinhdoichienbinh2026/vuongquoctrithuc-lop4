@@ -15,6 +15,13 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../../firebase/config';
+import {
+  deleteCachedEntry,
+  fetchWithPersistentCache,
+  getCachedEnvelope,
+  patchCachedValue,
+  setCachedEnvelopeSync,
+} from '../../firebase/persistentCache';
 import { trackFirestoreRead, trackFirestoreWrite } from '../../firebase/quotaMonitor';
 import { writeAdminLogDoc } from '../../firebase/sharedDbService';
 import { sanitizeRewardEventId } from '../gamification/gamificationEngine';
@@ -67,81 +74,73 @@ function mapDocToQuestDefinition(
   };
 }
 
-const QUEST_CACHE_KEY = 'vqtt_cache_published_quests_v1';
+const LEGACY_QUEST_CACHE_KEY = 'vqtt_cache_published_quests_v1';
+const PUBLISHED_QUESTS_IDB_KEY = 'vqtt_idb_published_quests_v2';
+const ADMIN_QUESTS_IDB_KEY = 'vqtt_idb_admin_quests_v2';
+const ADMIN_QUEST_CLAIMS_IDB_KEY = 'vqtt_idb_admin_quest_claims_v1';
+const MY_QUEST_CLAIMS_IDB_PREFIX = 'vqtt_idb_my_quest_claims_v2_';
+
 const QUEST_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (invalidated on admin edits)
 const MY_QUEST_CLAIMS_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
-let adminQuestsMemCache: { fetchedAtMs: number; data: QuestDefinitionRecord[] } | null = null;
+const ADMIN_QUEST_CLAIMS_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 export function invalidateQuestDefinitionCache(): void {
-  adminQuestsMemCache = null;
+  deleteCachedEntry(PUBLISHED_QUESTS_IDB_KEY);
+  deleteCachedEntry(ADMIN_QUESTS_IDB_KEY);
+  deleteCachedEntry(ADMIN_QUEST_CLAIMS_IDB_KEY);
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.removeItem(QUEST_CACHE_KEY);
+    window.localStorage.removeItem(LEGACY_QUEST_CACHE_KEY);
   } catch {
     // Ignore
   }
 }
 
 /**
- * Quota-safe cached loader for published quest definitions.
+ * Quota-safe persistent cached loader for published quest definitions (IndexedDB + single-flight + admin cross-reuse).
  */
 export function subscribePublishedQuestDefinitions(
   onUpdate: (quests: QuestDefinitionRecord[]) => void,
 ): Unsubscribe {
   let cancelled = false;
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = window.localStorage.getItem(QUEST_CACHE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { fetchedAtMs: number; data: QuestDefinitionRecord[] };
-        if (
-          parsed &&
-          Array.isArray(parsed.data) &&
-          Date.now() - parsed.fetchedAtMs < QUEST_CACHE_TTL_MS
-        ) {
-          onUpdate(parsed.data);
-          return () => {
-            cancelled = true;
-          };
-        }
-      }
-    } catch {
-      // Ignore
-    }
-  }
 
-  const q = query(
-    collection(db, QUEST_COLLECTIONS.questDefinitions),
-    where('status', '==', 'published'),
-    limit(150),
-  );
-  void getDocs(q)
-    .then((snap) => {
-      if (cancelled) return;
-      trackFirestoreRead('quests_games', Math.max(1, snap.size));
-      const list = snap.docs
-        .map((d) => mapDocToQuestDefinition(d.id, d.data() as Record<string, unknown>))
-        .sort((a, b) => a.order - b.order);
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem(
-            QUEST_CACHE_KEY,
-            JSON.stringify({ fetchedAtMs: Date.now(), data: list }),
-          );
-        } catch {
-          // Ignore
-        }
+  void (async () => {
+    try {
+      const warmAdmin = await getCachedEnvelope<QuestDefinitionRecord[]>(ADMIN_QUESTS_IDB_KEY, {
+        ttlMs: QUEST_CACHE_TTL_MS,
+      });
+      if (warmAdmin?.data) {
+        const pub = warmAdmin.data.filter((q) => q.status === 'published');
+        if (!cancelled) onUpdate(pub);
+        return;
       }
-      onUpdate(list);
-    })
-    .catch((err) => {
+
+      const data = await fetchWithPersistentCache<QuestDefinitionRecord[]>(
+        PUBLISHED_QUESTS_IDB_KEY,
+        async () => {
+          const q = query(
+            collection(db, QUEST_COLLECTIONS.questDefinitions),
+            where('status', '==', 'published'),
+            limit(150),
+          );
+          const snap = await getDocs(q);
+          trackFirestoreRead('quests_games', Math.max(1, snap.size));
+          return snap.docs
+            .map((d) => mapDocToQuestDefinition(d.id, d.data() as Record<string, unknown>))
+            .sort((a, b) => a.order - b.order);
+        },
+        { ttlMs: QUEST_CACHE_TTL_MS },
+      );
+      if (!cancelled) onUpdate(data);
+    } catch (err) {
       if (cancelled) return;
       console.warn(
         'QuestDefinitions fetch fallback to defaults:',
         err instanceof Error ? err.message : err,
       );
       onUpdate([]);
-    });
+    }
+  })();
 
   return () => {
     cancelled = true;
@@ -149,32 +148,34 @@ export function subscribePublishedQuestDefinitions(
 }
 
 /**
- * Quota-safe cached loader for Owner-visible quest definitions (published, draft, archived).
+ * Quota-safe persistent cached loader for Owner-visible quest definitions (IndexedDB + single-flight).
+ * Cross-populates published quest cache simultaneously so switching between Admin and Learner costs 0 reads.
  */
 export function subscribeAdminQuestDefinitions(
   onUpdate: (quests: QuestDefinitionRecord[]) => void,
 ): Unsubscribe {
   let cancelled = false;
-  if (
-    adminQuestsMemCache &&
-    Date.now() - adminQuestsMemCache.fetchedAtMs < QUEST_CACHE_TTL_MS
-  ) {
-    onUpdate(adminQuestsMemCache.data);
-    return () => {
-      cancelled = true;
-    };
-  }
 
-  const q = query(collection(db, QUEST_COLLECTIONS.questDefinitions), limit(250));
-  void getDocs(q)
-    .then((snap) => {
-      if (cancelled) return;
+  void fetchWithPersistentCache<QuestDefinitionRecord[]>(
+    ADMIN_QUESTS_IDB_KEY,
+    async () => {
+      const q = query(collection(db, QUEST_COLLECTIONS.questDefinitions), limit(250));
+      const snap = await getDocs(q);
       trackFirestoreRead('quests_games', Math.max(1, snap.size));
       const list = snap.docs
         .map((d) => mapDocToQuestDefinition(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
-      adminQuestsMemCache = { fetchedAtMs: Date.now(), data: list };
-      onUpdate(list);
+      // Cross-populate published cache simultaneously
+      setCachedEnvelopeSync(
+        PUBLISHED_QUESTS_IDB_KEY,
+        list.filter((item) => item.status === 'published'),
+      );
+      return list;
+    },
+    { ttlMs: QUEST_CACHE_TTL_MS },
+  )
+    .then((data) => {
+      if (!cancelled) onUpdate(data);
     })
     .catch((err) => {
       if (cancelled) return;
@@ -308,72 +309,36 @@ export async function syncPlayerQuestClaimToCloud(
       });
       trackFirestoreWrite('quests_games', 1);
     }
-    // Keep cached claim map up to date so page reloads need 0 reads
-    if (typeof window !== 'undefined') {
-      try {
-        const cacheKey = `vqtt_cache_my_quest_claims_v1_${user.uid}`;
-        const raw = window.localStorage.getItem(cacheKey);
-        const existingMap: Record<string, PlayerQuestClaimRecord> = raw
-          ? ((JSON.parse(raw) as { data?: Record<string, PlayerQuestClaimRecord> })?.data ?? {})
-          : {};
-        existingMap[claim.rewardEventId] = claim;
-        window.localStorage.setItem(
-          cacheKey,
-          JSON.stringify({ fetchedAtMs: Date.now(), data: existingMap }),
-        );
-      } catch {
-        // Ignore storage errors
-      }
-    }
+    // Keep persistent cached claim map up to date so page reloads need 0 reads
+    const cacheKey = `${MY_QUEST_CLAIMS_IDB_PREFIX}${user.uid}`;
+    void patchCachedValue<Record<string, PlayerQuestClaimRecord>>(cacheKey, (existing) => ({
+      ...(existing ?? {}),
+      [claim.rewardEventId]: claim,
+    }));
   } catch (err) {
     console.warn('PlayerQuestClaim cloud sync skipped:', err);
   }
 }
 
 /**
- * Quota-safe cached one-time loader for the signed-in student's own quest claims.
- * Replaces permanent onSnapshot listener to avoid re-reading up to 200 docs per reload.
+ * Quota-safe persistent cached loader for the signed-in student's own quest claims (IndexedDB + single-flight).
  */
 export function subscribeMyQuestClaims(
   uid: string,
   onUpdate: (claims: Record<string, PlayerQuestClaimRecord>) => void,
 ): Unsubscribe {
   let cancelled = false;
-  const cacheKey = `vqtt_cache_my_quest_claims_v1_${uid}`;
+  const cacheKey = `${MY_QUEST_CLAIMS_IDB_PREFIX}${uid}`;
 
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = window.localStorage.getItem(cacheKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          fetchedAtMs: number;
-          data: Record<string, PlayerQuestClaimRecord>;
-        };
-        if (
-          parsed &&
-          parsed.data &&
-          typeof parsed.data === 'object' &&
-          Date.now() - parsed.fetchedAtMs < MY_QUEST_CLAIMS_TTL_MS
-        ) {
-          onUpdate(parsed.data);
-          return () => {
-            cancelled = true;
-          };
-        }
-      }
-    } catch {
-      // Ignore
-    }
-  }
-
-  const q = query(
-    collection(db, QUEST_COLLECTIONS.playerQuestClaims),
-    where('userId', '==', uid),
-    limit(150),
-  );
-  void getDocs(q)
-    .then((snap) => {
-      if (cancelled) return;
+  void fetchWithPersistentCache<Record<string, PlayerQuestClaimRecord>>(
+    cacheKey,
+    async () => {
+      const q = query(
+        collection(db, QUEST_COLLECTIONS.playerQuestClaims),
+        where('userId', '==', uid),
+        limit(150),
+      );
+      const snap = await getDocs(q);
       trackFirestoreRead('quests_games', Math.max(1, snap.size));
       const map: Record<string, PlayerQuestClaimRecord> = {};
       for (const d of snap.docs) {
@@ -390,17 +355,12 @@ export function subscribeMyQuestClaims(
           claimedAtIso: tsToIso(data.createdAt),
         };
       }
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem(
-            cacheKey,
-            JSON.stringify({ fetchedAtMs: Date.now(), data: map }),
-          );
-        } catch {
-          // Ignore
-        }
-      }
-      onUpdate(map);
+      return map;
+    },
+    { ttlMs: MY_QUEST_CLAIMS_TTL_MS },
+  )
+    .then((data) => {
+      if (!cancelled) onUpdate(data);
     })
     .catch((err) => {
       if (cancelled) return;
@@ -417,33 +377,41 @@ export function subscribeMyQuestClaims(
 
 /**
  * Owner-only fetch recent playerQuestClaims for Admin Quest completion statistics.
+ * Cached in IndexedDB for 15 minutes (single-flight deduplicated).
  */
-export async function fetchAllCloudQuestClaimsForAdmin(): Promise<
-  PlayerQuestClaimRecord[]
-> {
+export async function fetchAllCloudQuestClaimsForAdmin(
+  forceRefresh = false,
+): Promise<PlayerQuestClaimRecord[]> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return [];
   try {
-    const snap = await getDocs(
-      query(
-        collection(db, QUEST_COLLECTIONS.playerQuestClaims),
-        orderBy('createdAt', 'desc'),
-        limit(300),
-      ),
+    return await fetchWithPersistentCache<PlayerQuestClaimRecord[]>(
+      ADMIN_QUEST_CLAIMS_IDB_KEY,
+      async () => {
+        const snap = await getDocs(
+          query(
+            collection(db, QUEST_COLLECTIONS.playerQuestClaims),
+            orderBy('createdAt', 'desc'),
+            limit(300),
+          ),
+        );
+        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+        return snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            userId: String(data.userId ?? ''),
+            missionId: String(data.missionId ?? ''),
+            periodKey: String(data.periodKey ?? 'lifetime'),
+            rewardEventId: String(data.rewardEventId ?? d.id),
+            xpAwarded: Number(data.xpAwarded ?? 0),
+            starsAwarded: Number(data.starsAwarded ?? 0),
+            claimedAtIso: tsToIso(data.createdAt),
+          };
+        });
+      },
+      { ttlMs: ADMIN_QUEST_CLAIMS_TTL_MS, forceRefresh },
     );
-    return snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        userId: String(data.userId ?? ''),
-        missionId: String(data.missionId ?? ''),
-        periodKey: String(data.periodKey ?? 'lifetime'),
-        rewardEventId: String(data.rewardEventId ?? d.id),
-        xpAwarded: Number(data.xpAwarded ?? 0),
-        starsAwarded: Number(data.starsAwarded ?? 0),
-        claimedAtIso: tsToIso(data.createdAt),
-      };
-    });
   } catch {
     return [];
   }

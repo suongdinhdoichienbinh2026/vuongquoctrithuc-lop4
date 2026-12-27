@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
 import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
+import { deleteCachedEntry, fetchWithPersistentCache } from './persistentCache';
 import {
   detectDeviceInfo,
   getOrCreateTabSessionId,
@@ -565,18 +566,31 @@ export async function bindDeviceAndClaimSession(
 // OWNER / ADMIN MANAGEMENT OPERATIONS
 // ============================================================================
 
+const STUDENT_COUNT_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
+export function invalidateStudentCountCaches(): void {
+  deleteCachedEntry('vqtt_pending_student_count_v1');
+  deleteCachedEntry('vqtt_approved_student_count_v1');
+}
+
 /**
- * Quota-efficient 1-read pending student count for the Admin sidebar badge.
+ * Quota-efficient 1-read pending student count for the Admin sidebar badge (cached 10 min).
  */
-export async function fetchPendingStudentCount(): Promise<number> {
+export async function fetchPendingStudentCount(forceRefresh = false): Promise<number> {
   try {
-    const q = query(
-      collection(db, STUDENT_ACCESS_COLLECTIONS.enrollments),
-      where('status', '==', 'pending'),
+    return await fetchWithPersistentCache<number>(
+      'vqtt_pending_student_count_v1',
+      async () => {
+        const q = query(
+          collection(db, STUDENT_ACCESS_COLLECTIONS.enrollments),
+          where('status', '==', 'pending'),
+        );
+        const snap = await getCountFromServer(q);
+        trackFirestoreRead('students', 1);
+        return snap.data().count;
+      },
+      { ttlMs: STUDENT_COUNT_TTL_MS, forceRefresh },
     );
-    const snap = await getCountFromServer(q);
-    trackFirestoreRead('students', 1);
-    return snap.data().count;
   } catch (err) {
     isQuotaExceededError(err);
     return 0;
@@ -584,17 +598,23 @@ export async function fetchPendingStudentCount(): Promise<number> {
 }
 
 /**
- * Quota-efficient 1-read approved student count for the Quota Monitor classroom estimator.
+ * Quota-efficient 1-read approved student count for the Quota Monitor classroom estimator (cached 10 min).
  */
-export async function fetchApprovedStudentCount(): Promise<number | null> {
+export async function fetchApprovedStudentCount(forceRefresh = false): Promise<number | null> {
   try {
-    const q = query(
-      collection(db, STUDENT_ACCESS_COLLECTIONS.enrollments),
-      where('status', '==', 'approved'),
+    return await fetchWithPersistentCache<number>(
+      'vqtt_approved_student_count_v1',
+      async () => {
+        const q = query(
+          collection(db, STUDENT_ACCESS_COLLECTIONS.enrollments),
+          where('status', '==', 'approved'),
+        );
+        const snap = await getCountFromServer(q);
+        trackFirestoreRead('students', 1);
+        return snap.data().count;
+      },
+      { ttlMs: STUDENT_COUNT_TTL_MS, forceRefresh },
     );
-    const snap = await getCountFromServer(q);
-    trackFirestoreRead('students', 1);
-    return snap.data().count;
   } catch (err) {
     isQuotaExceededError(err);
     return null;
@@ -612,7 +632,9 @@ export function subscribeAllStudentEnrollments(
   return onSnapshot(
     q,
     (snap) => {
-      trackFirestoreRead('students', Math.max(1, snap.size));
+      if (!snap.metadata.fromCache) {
+        trackFirestoreRead('students', Math.max(1, snap.size));
+      }
       const list = snap.docs
         .map((d) => mapEnrollmentDoc(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
@@ -640,7 +662,9 @@ export function subscribeAllStudentWhitelist(
   return onSnapshot(
     q,
     (snap) => {
-      trackFirestoreRead('students', Math.max(1, snap.size));
+      if (!snap.metadata.fromCache) {
+        trackFirestoreRead('students', Math.max(1, snap.size));
+      }
       const list = snap.docs
         .map((d) => mapWhitelistDoc(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));

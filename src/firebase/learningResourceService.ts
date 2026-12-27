@@ -15,6 +15,12 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
 import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
+import {
+  deleteCachedEntry,
+  getCachedEnvelope,
+  getCachedEnvelopeSync,
+  setCachedEnvelopeSync,
+} from './persistentCache';
 import { LessonMeta, SubjectId } from '../types/curriculum';
 import { CrosswordPayload, validateCrosswordPayload } from '../utils/crosswordEngine';
 import { validateHeyzineUrl } from '../utils/heyzineUrl';
@@ -232,73 +238,16 @@ export function resolveLinkedLessonForResource(
 // Bumped to v2 to immediately purge any stale empty v1 cache from temporary offline states.
 const LEGACY_PUBLISHED_RESOURCES_CACHE_KEY = 'vqtt_cache_published_learning_resources_v1';
 const PUBLISHED_RESOURCES_CACHE_KEY = 'vqtt_cache_published_learning_resources_v2';
-const PUBLISHED_RESOURCES_TTL_MS = 2 * 60 * 60 * 1000;
 let publishedResourcesMemCache: {
   fetchedAtMs: number;
   items: LearningResourceRecord[];
 } | null = null;
 let inflightPublishedFetch: Promise<LearningResourceRecord[]> | null = null;
 
-function readPublishedResourcesCache(): LearningResourceRecord[] | null {
-  if (
-    publishedResourcesMemCache &&
-    publishedResourcesMemCache.items.length > 0 &&
-    Date.now() - publishedResourcesMemCache.fetchedAtMs < PUBLISHED_RESOURCES_TTL_MS
-  ) {
-    return publishedResourcesMemCache.items;
-  }
-  if (typeof window === 'undefined') return null;
-  try {
-    window.localStorage.removeItem(LEGACY_PUBLISHED_RESOURCES_CACHE_KEY);
-    const raw = window.localStorage.getItem(PUBLISHED_RESOURCES_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as {
-      fetchedAtMs: number;
-      items: LearningResourceRecord[];
-    };
-    if (
-      parsed &&
-      Array.isArray(parsed.items) &&
-      parsed.items.length > 0 &&
-      Date.now() - parsed.fetchedAtMs < PUBLISHED_RESOURCES_TTL_MS
-    ) {
-      publishedResourcesMemCache = parsed;
-      return parsed.items;
-    }
-  } catch {
-    // Ignore storage read errors
-  }
-  return null;
-}
+const PUBLISHED_RESOURCES_IDB_KEY = 'vqtt_idb_published_learning_resources_v3';
+const ADMIN_RESOURCES_IDB_KEY = 'vqtt_idb_admin_learning_resources_v3';
+const RESOURCES_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (patched write-through on every Admin edit)
 
-function writePublishedResourcesCache(items: LearningResourceRecord[]): void {
-  if (items.length === 0) {
-    // Never poison the 2-hour cache with an empty array (e.g. transient offline/cache miss)
-    publishedResourcesMemCache = null;
-    return;
-  }
-  const entry = { fetchedAtMs: Date.now(), items };
-  publishedResourcesMemCache = entry;
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(PUBLISHED_RESOURCES_CACHE_KEY, JSON.stringify(entry));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-export function invalidatePublishedLearningResourcesCache(): void {
-  publishedResourcesMemCache = null;
-  inflightPublishedFetch = null;
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(PUBLISHED_RESOURCES_CACHE_KEY);
-  } catch {
-    // Ignore
-  }
-}
-
-const ADMIN_RESOURCES_TTL_MS = 10 * 60 * 1000; // 10 minutes (patched in-place on every Admin edit)
 let adminResourcesCache: { fetchedAtMs: number; items: LearningResourceRecord[] } | null = null;
 let inflightAdminResourcesFetch: Promise<LearningResourceRecord[]> | null = null;
 const adminResourcesListeners = new Set<(items: LearningResourceRecord[]) => void>();
@@ -314,17 +263,121 @@ function notifyAdminResourcesListeners(items: LearningResourceRecord[]): void {
   }
 }
 
+function readPublishedResourcesSync(): LearningResourceRecord[] | null {
+  if (
+    publishedResourcesMemCache &&
+    publishedResourcesMemCache.items.length > 0 &&
+    Date.now() - publishedResourcesMemCache.fetchedAtMs < RESOURCES_CACHE_TTL_MS
+  ) {
+    return publishedResourcesMemCache.items;
+  }
+  if (
+    adminResourcesCache &&
+    Date.now() - adminResourcesCache.fetchedAtMs < RESOURCES_CACHE_TTL_MS
+  ) {
+    return adminResourcesCache.items.filter((r) => r.status === 'published');
+  }
+  const env = getCachedEnvelopeSync<LearningResourceRecord[]>(PUBLISHED_RESOURCES_IDB_KEY, {
+    ttlMs: RESOURCES_CACHE_TTL_MS,
+  });
+  if (env?.data && env.data.length > 0) {
+    publishedResourcesMemCache = { fetchedAtMs: env.fetchedAtMs, items: env.data };
+    return env.data;
+  }
+  return null;
+}
+
+async function readPublishedResourcesAsync(): Promise<LearningResourceRecord[] | null> {
+  const syncHit = readPublishedResourcesSync();
+  if (syncHit) return syncHit;
+
+  // Check IndexedDB published cache first
+  const pubEnv = await getCachedEnvelope<LearningResourceRecord[]>(PUBLISHED_RESOURCES_IDB_KEY, {
+    ttlMs: RESOURCES_CACHE_TTL_MS,
+  });
+  if (pubEnv?.data && pubEnv.data.length > 0) {
+    publishedResourcesMemCache = { fetchedAtMs: pubEnv.fetchedAtMs, items: pubEnv.data };
+    return pubEnv.data;
+  }
+
+  // Cross-reuse warm Admin cache from IndexedDB if present (0 extra Firestore reads!)
+  const adminEnv = await getCachedEnvelope<LearningResourceRecord[]>(ADMIN_RESOURCES_IDB_KEY, {
+    ttlMs: RESOURCES_CACHE_TTL_MS,
+  });
+  if (adminEnv?.data && adminEnv.data.length > 0) {
+    adminResourcesCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: adminEnv.data };
+    const pub = adminEnv.data.filter((r) => r.status === 'published');
+    if (pub.length > 0) {
+      publishedResourcesMemCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: pub };
+      return pub;
+    }
+  }
+
+  // Clean up legacy localStorage copies to keep localStorage fast & small
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(LEGACY_PUBLISHED_RESOURCES_CACHE_KEY);
+      window.localStorage.removeItem(PUBLISHED_RESOURCES_CACHE_KEY);
+    } catch {
+      // Ignore
+    }
+  }
+  return null;
+}
+
+function writePublishedResourcesCache(items: LearningResourceRecord[]): void {
+  if (items.length === 0) {
+    publishedResourcesMemCache = null;
+    return;
+  }
+  const now = Date.now();
+  publishedResourcesMemCache = { fetchedAtMs: now, items };
+  setCachedEnvelopeSync(PUBLISHED_RESOURCES_IDB_KEY, items, { fetchedAtMs: now });
+}
+
+function writeAdminResourcesCache(items: LearningResourceRecord[]): void {
+  const now = Date.now();
+  const sorted = sortLearningResources(items);
+  adminResourcesCache = { fetchedAtMs: now, items: sorted };
+  setCachedEnvelopeSync(ADMIN_RESOURCES_IDB_KEY, sorted, { fetchedAtMs: now });
+  // Cross-populate published cache simultaneously so student/catalog views need 0 extra reads!
+  const published = sorted.filter((r) => r.status === 'published');
+  if (published.length > 0) {
+    writePublishedResourcesCache(published);
+  }
+}
+
+export function invalidatePublishedLearningResourcesCache(): void {
+  publishedResourcesMemCache = null;
+  inflightPublishedFetch = null;
+  deleteCachedEntry(PUBLISHED_RESOURCES_IDB_KEY);
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(PUBLISHED_RESOURCES_CACHE_KEY);
+    window.localStorage.removeItem(LEGACY_PUBLISHED_RESOURCES_CACHE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function invalidateAdminLearningResourcesCache(): void {
+  adminResourcesCache = null;
+  inflightAdminResourcesFetch = null;
+  deleteCachedEntry(ADMIN_RESOURCES_IDB_KEY);
+}
+
 function upsertResourceInCaches(item: LearningResourceRecord): void {
   if (adminResourcesCache) {
     const nextAdmin = sortLearningResources([
       ...adminResourcesCache.items.filter((r) => r.id !== item.id),
       item,
     ]);
-    adminResourcesCache = { fetchedAtMs: Date.now(), items: nextAdmin };
+    writeAdminResourcesCache(nextAdmin);
     notifyAdminResourcesListeners(nextAdmin);
+    return;
   }
 
-  const cachedPub = readPublishedResourcesCache();
+  const cachedPub = readPublishedResourcesSync();
   if (cachedPub) {
     const without = cachedPub.filter((r) => r.id !== item.id);
     const nextPub =
@@ -347,11 +400,12 @@ function patchResourceStatusInCaches(resourceId: string, status: LearningResourc
       }
       return r;
     });
-    adminResourcesCache = { fetchedAtMs: Date.now(), items: nextAdmin };
+    writeAdminResourcesCache(nextAdmin);
     notifyAdminResourcesListeners(nextAdmin);
+    return;
   }
 
-  const cachedPub = readPublishedResourcesCache();
+  const cachedPub = readPublishedResourcesSync();
   if (cachedPub) {
     const without = cachedPub.filter((r) => r.id !== resourceId);
     const nextPub =
@@ -367,18 +421,19 @@ function patchResourceStatusInCaches(resourceId: string, status: LearningResourc
 function removeResourceFromCaches(resourceId: string): void {
   if (adminResourcesCache) {
     const nextAdmin = adminResourcesCache.items.filter((r) => r.id !== resourceId);
-    adminResourcesCache = { fetchedAtMs: Date.now(), items: nextAdmin };
+    writeAdminResourcesCache(nextAdmin);
     notifyAdminResourcesListeners(nextAdmin);
+    return;
   }
 
-  const cachedPub = readPublishedResourcesCache();
+  const cachedPub = readPublishedResourcesSync();
   if (cachedPub) {
     writePublishedResourcesCache(cachedPub.filter((r) => r.id !== resourceId));
   }
 }
 
 async function fetchAllPublishedResourcesOnce(): Promise<LearningResourceRecord[]> {
-  const cached = readPublishedResourcesCache();
+  const cached = await readPublishedResourcesAsync();
   if (cached) return cached;
   if (inflightPublishedFetch) return inflightPublishedFetch;
 
@@ -414,16 +469,16 @@ async function fetchAllPublishedResourcesOnce(): Promise<LearningResourceRecord[
 
 /**
  * Quota-safe cached loader for published learning resources (Theory lessons, Comics & Crosswords).
- * Shares 1 single cached fetch across all subjects.
+ * Shares 1 single IndexedDB-cached fetch across all subjects (6h TTL).
  */
 export function subscribePublishedLearningResources(
   subjectId: SubjectId,
   onData: (items: LearningResourceRecord[]) => void,
 ): () => void {
   let cancelled = false;
-  const cached = readPublishedResourcesCache();
-  if (cached) {
-    onData(filterResourcesForSubject(cached, subjectId, true));
+  const cachedSync = readPublishedResourcesSync();
+  if (cachedSync) {
+    onData(filterResourcesForSubject(cachedSync, subjectId, true));
     return () => {
       cancelled = true;
     };
@@ -447,15 +502,23 @@ export function subscribePublishedLearningResources(
 }
 
 async function fetchAllAdminResourcesOnce(forceRefresh = false): Promise<LearningResourceRecord[]> {
-  if (
-    !forceRefresh &&
-    adminResourcesCache &&
-    Date.now() - adminResourcesCache.fetchedAtMs < ADMIN_RESOURCES_TTL_MS
-  ) {
-    return adminResourcesCache.items;
-  }
-  if (!forceRefresh && inflightAdminResourcesFetch) {
-    return inflightAdminResourcesFetch;
+  if (!forceRefresh) {
+    if (
+      adminResourcesCache &&
+      Date.now() - adminResourcesCache.fetchedAtMs < RESOURCES_CACHE_TTL_MS
+    ) {
+      return adminResourcesCache.items;
+    }
+    const idbEnv = await getCachedEnvelope<LearningResourceRecord[]>(ADMIN_RESOURCES_IDB_KEY, {
+      ttlMs: RESOURCES_CACHE_TTL_MS,
+    });
+    if (idbEnv?.data) {
+      adminResourcesCache = { fetchedAtMs: idbEnv.fetchedAtMs, items: idbEnv.data };
+      return idbEnv.data;
+    }
+    if (inflightAdminResourcesFetch) {
+      return inflightAdminResourcesFetch;
+    }
   }
 
   const q = query(collection(db, 'learningResources'), limit(300));
@@ -467,7 +530,7 @@ async function fetchAllAdminResourcesOnce(forceRefresh = false): Promise<Learnin
           mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),
         ),
       );
-      adminResourcesCache = { fetchedAtMs: Date.now(), items: sorted };
+      writeAdminResourcesCache(sorted);
       notifyAdminResourcesListeners(sorted);
       return sorted;
     })
@@ -486,8 +549,8 @@ export function refreshAllLearningResourcesForAdmin(): Promise<LearningResourceR
 }
 
 /**
- * Quota-safe cached subscription for Admin CMS management (all statuses across all subjects).
- * Avoids re-reading all documents on every tab switch or single/batch save.
+ * Quota-safe IndexedDB-persisted subscription for Admin CMS management (all statuses across all subjects).
+ * Survives reloads (6h TTL), patches in-place on edits, and cross-populates the student published cache.
  */
 export function subscribeAllLearningResourcesForAdmin(
   onData: (items: LearningResourceRecord[]) => void,
@@ -498,7 +561,7 @@ export function subscribeAllLearningResourcesForAdmin(
 
   if (
     adminResourcesCache &&
-    Date.now() - adminResourcesCache.fetchedAtMs < ADMIN_RESOURCES_TTL_MS
+    Date.now() - adminResourcesCache.fetchedAtMs < RESOURCES_CACHE_TTL_MS
   ) {
     onData(adminResourcesCache.items);
     return () => {

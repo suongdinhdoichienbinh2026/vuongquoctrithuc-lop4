@@ -14,6 +14,13 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../../firebase/config';
+import {
+  deleteCachedEntry,
+  fetchWithPersistentCache,
+  getCachedEnvelope,
+  patchCachedValue,
+  setCachedEnvelopeSync,
+} from '../../firebase/persistentCache';
 import { trackFirestoreRead, trackFirestoreWrite } from '../../firebase/quotaMonitor';
 import { writeAdminLogDoc } from '../../firebase/sharedDbService';
 import { sanitizeRewardEventId } from '../gamification/gamificationEngine';
@@ -73,80 +80,72 @@ function mapDocToMiniGameConfig(
   };
 }
 
-const MINIGAME_CACHE_KEY = 'vqtt_cache_published_minigames_v1';
+const LEGACY_MINIGAME_CACHE_KEY = 'vqtt_cache_published_minigames_v1';
+const PUBLISHED_MINIGAMES_IDB_KEY = 'vqtt_idb_published_minigames_v2';
+const ADMIN_MINIGAMES_IDB_KEY = 'vqtt_idb_admin_minigames_v2';
+const ADMIN_MINIGAME_RUN_STATS_IDB_KEY = 'vqtt_idb_admin_minigame_runs_v1';
+const MY_MINIGAME_RUNS_IDB_PREFIX = 'vqtt_idb_my_minigame_runs_v2_';
+
 const MINIGAME_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (invalidated on admin edits)
-let adminMiniGameMemCache: { fetchedAtMs: number; data: MiniGameConfigRecord[] } | null = null;
+const ADMIN_MINIGAME_STATS_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 export function invalidateMiniGameConfigCache(): void {
-  adminMiniGameMemCache = null;
+  deleteCachedEntry(PUBLISHED_MINIGAMES_IDB_KEY);
+  deleteCachedEntry(ADMIN_MINIGAMES_IDB_KEY);
+  deleteCachedEntry(ADMIN_MINIGAME_RUN_STATS_IDB_KEY);
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.removeItem(MINIGAME_CACHE_KEY);
+    window.localStorage.removeItem(LEGACY_MINIGAME_CACHE_KEY);
   } catch {
     // Ignore
   }
 }
 
 /**
- * Quota-safe cached loader for published Mini Game configurations.
+ * Quota-safe persistent cached loader for published Mini Game configurations (IndexedDB + admin cross-reuse).
  */
 export function subscribePublishedMiniGameConfigs(
   onUpdate: (configs: MiniGameConfigRecord[]) => void,
 ): Unsubscribe {
   let cancelled = false;
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = window.localStorage.getItem(MINIGAME_CACHE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { fetchedAtMs: number; data: MiniGameConfigRecord[] };
-        if (
-          parsed &&
-          Array.isArray(parsed.data) &&
-          Date.now() - parsed.fetchedAtMs < MINIGAME_CACHE_TTL_MS
-        ) {
-          onUpdate(parsed.data);
-          return () => {
-            cancelled = true;
-          };
-        }
-      }
-    } catch {
-      // Ignore
-    }
-  }
 
-  const q = query(
-    collection(db, MINIGAME_COLLECTIONS.configs),
-    where('status', '==', 'published'),
-    limit(150),
-  );
-  void getDocs(q)
-    .then((snap) => {
-      if (cancelled) return;
-      trackFirestoreRead('quests_games', Math.max(1, snap.size));
-      const list = snap.docs
-        .map((d) => mapDocToMiniGameConfig(d.id, d.data() as Record<string, unknown>))
-        .sort((a, b) => a.order - b.order);
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem(
-            MINIGAME_CACHE_KEY,
-            JSON.stringify({ fetchedAtMs: Date.now(), data: list }),
-          );
-        } catch {
-          // Ignore
-        }
+  void (async () => {
+    try {
+      const warmAdmin = await getCachedEnvelope<MiniGameConfigRecord[]>(ADMIN_MINIGAMES_IDB_KEY, {
+        ttlMs: MINIGAME_CACHE_TTL_MS,
+      });
+      if (warmAdmin?.data) {
+        const pub = warmAdmin.data.filter((c) => c.status === 'published');
+        if (!cancelled) onUpdate(pub);
+        return;
       }
-      onUpdate(list);
-    })
-    .catch((err) => {
+
+      const data = await fetchWithPersistentCache<MiniGameConfigRecord[]>(
+        PUBLISHED_MINIGAMES_IDB_KEY,
+        async () => {
+          const q = query(
+            collection(db, MINIGAME_COLLECTIONS.configs),
+            where('status', '==', 'published'),
+            limit(150),
+          );
+          const snap = await getDocs(q);
+          trackFirestoreRead('quests_games', Math.max(1, snap.size));
+          return snap.docs
+            .map((d) => mapDocToMiniGameConfig(d.id, d.data() as Record<string, unknown>))
+            .sort((a, b) => a.order - b.order);
+        },
+        { ttlMs: MINIGAME_CACHE_TTL_MS },
+      );
+      if (!cancelled) onUpdate(data);
+    } catch (err) {
       if (cancelled) return;
       console.warn(
         'MiniGameConfigs fetch fallback to defaults:',
         err instanceof Error ? err.message : err,
       );
       onUpdate([]);
-    });
+    }
+  })();
 
   return () => {
     cancelled = true;
@@ -154,32 +153,32 @@ export function subscribePublishedMiniGameConfigs(
 }
 
 /**
- * Quota-safe cached loader for Owner-visible Mini Game configs.
+ * Quota-safe persistent cached loader for Owner-visible Mini Game configs (IndexedDB + cross-population).
  */
 export function subscribeAdminMiniGameConfigs(
   onUpdate: (configs: MiniGameConfigRecord[]) => void,
 ): Unsubscribe {
   let cancelled = false;
-  if (
-    adminMiniGameMemCache &&
-    Date.now() - adminMiniGameMemCache.fetchedAtMs < MINIGAME_CACHE_TTL_MS
-  ) {
-    onUpdate(adminMiniGameMemCache.data);
-    return () => {
-      cancelled = true;
-    };
-  }
 
-  const q = query(collection(db, MINIGAME_COLLECTIONS.configs), limit(250));
-  void getDocs(q)
-    .then((snap) => {
-      if (cancelled) return;
+  void fetchWithPersistentCache<MiniGameConfigRecord[]>(
+    ADMIN_MINIGAMES_IDB_KEY,
+    async () => {
+      const q = query(collection(db, MINIGAME_COLLECTIONS.configs), limit(250));
+      const snap = await getDocs(q);
       trackFirestoreRead('quests_games', Math.max(1, snap.size));
       const list = snap.docs
         .map((d) => mapDocToMiniGameConfig(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
-      adminMiniGameMemCache = { fetchedAtMs: Date.now(), data: list };
-      onUpdate(list);
+      setCachedEnvelopeSync(
+        PUBLISHED_MINIGAMES_IDB_KEY,
+        list.filter((c) => c.status === 'published'),
+      );
+      return list;
+    },
+    { ttlMs: MINIGAME_CACHE_TTL_MS },
+  )
+    .then((data) => {
+      if (!cancelled) onUpdate(data);
     })
     .catch((err) => {
       if (cancelled) return;
@@ -288,90 +287,59 @@ export async function deleteMiniGameConfigInCloud(configId: string): Promise<voi
 }
 
 function getMyMiniGameRunsCacheKey(uid: string): string {
-  return `vqtt_cache_my_minigame_runs_v1_${sanitizeRewardEventId(uid)}`;
-}
-
-function readMyMiniGameRunsCache(uid: string): MiniGameRunRecord[] | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(getMyMiniGameRunsCacheKey(uid));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { fetchedAtMs: number; data: MiniGameRunRecord[] };
-    if (
-      parsed &&
-      Array.isArray(parsed.data) &&
-      typeof parsed.fetchedAtMs === 'number' &&
-      Date.now() - parsed.fetchedAtMs < MINIGAME_CACHE_TTL_MS
-    ) {
-      return parsed.data;
-    }
-  } catch {
-    // Ignore
-  }
-  return null;
-}
-
-function writeMyMiniGameRunsCache(uid: string, runs: MiniGameRunRecord[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(
-      getMyMiniGameRunsCacheKey(uid),
-      JSON.stringify({ fetchedAtMs: Date.now(), data: runs.slice(0, 40) }),
-    );
-  } catch {
-    // Ignore
-  }
+  return `${MY_MINIGAME_RUNS_IDB_PREFIX}${sanitizeRewardEventId(uid)}`;
 }
 
 /**
- * Quota-safe cached loader for the signed-in student's Mini Game runs (1 bounded query per 6 hours).
+ * Quota-safe persistent cached loader for the signed-in student's Mini Game runs (IndexedDB + single-flight).
  */
 export async function fetchMyCloudMiniGameRuns(
   uid: string,
+  forceRefresh = false,
 ): Promise<MiniGameRunRecord[]> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified || user.uid !== uid) return [];
 
-  const cached = readMyMiniGameRunsCache(uid);
-  if (cached) return cached;
-
   try {
-    const q = query(
-      collection(db, MINIGAME_COLLECTIONS.runs),
-      where('userId', '==', uid),
-      limit(30),
+    return await fetchWithPersistentCache<MiniGameRunRecord[]>(
+      getMyMiniGameRunsCacheKey(uid),
+      async () => {
+        const q = query(
+          collection(db, MINIGAME_COLLECTIONS.runs),
+          where('userId', '==', uid),
+          limit(30),
+        );
+        const snap = await getDocs(q);
+        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+
+        return snap.docs
+          .map((d) => {
+            const data = d.data() as Record<string, unknown>;
+            return {
+              id: String(data.id ?? d.id),
+              runId: String(data.runId ?? d.id),
+              userId: String(data.userId ?? uid),
+              gameTemplateId:
+                (data.gameTemplateId as LiveMiniGameTemplateId) ?? 'racing_knowledge',
+              configId: typeof data.configId === 'string' ? data.configId : undefined,
+              subjectId: String(data.subjectId ?? 'toan'),
+              title: String(data.title ?? ''),
+              gameScore: Number(data.gameScore ?? 0),
+              correctCount: Number(data.correctCount ?? 0),
+              wrongCount: Number(data.wrongCount ?? 0),
+              totalCount: Number(data.totalCount ?? 1),
+              knowledgeAccuracyPercent: Number(data.knowledgeAccuracyPercent ?? 0),
+              achievedVictory: Boolean(data.achievedVictory ?? false),
+              xpAwarded: Number(data.xpAwarded ?? 0),
+              starsAwarded: Number(data.starsAwarded ?? 0),
+              elapsedSeconds: Number(data.elapsedSeconds ?? 0),
+              completedAtIso: tsToIso(data.createdAt),
+            };
+          })
+          .sort((a, b) => b.completedAtIso.localeCompare(a.completedAtIso));
+      },
+      { ttlMs: MINIGAME_CACHE_TTL_MS, forceRefresh },
     );
-    const snap = await getDocs(q);
-    trackFirestoreRead('quests_games', Math.max(1, snap.size));
-
-    const list: MiniGameRunRecord[] = snap.docs
-      .map((d) => {
-        const data = d.data() as Record<string, unknown>;
-        return {
-          id: String(data.id ?? d.id),
-          runId: String(data.runId ?? d.id),
-          userId: String(data.userId ?? uid),
-          gameTemplateId:
-            (data.gameTemplateId as LiveMiniGameTemplateId) ?? 'racing_knowledge',
-          configId: typeof data.configId === 'string' ? data.configId : undefined,
-          subjectId: String(data.subjectId ?? 'toan'),
-          title: String(data.title ?? ''),
-          gameScore: Number(data.gameScore ?? 0),
-          correctCount: Number(data.correctCount ?? 0),
-          wrongCount: Number(data.wrongCount ?? 0),
-          totalCount: Number(data.totalCount ?? 1),
-          knowledgeAccuracyPercent: Number(data.knowledgeAccuracyPercent ?? 0),
-          achievedVictory: Boolean(data.achievedVictory ?? false),
-          xpAwarded: Number(data.xpAwarded ?? 0),
-          starsAwarded: Number(data.starsAwarded ?? 0),
-          elapsedSeconds: Number(data.elapsedSeconds ?? 0),
-          completedAtIso: tsToIso(data.createdAt),
-        };
-      })
-      .sort((a, b) => b.completedAtIso.localeCompare(a.completedAtIso));
-
-    writeMyMiniGameRunsCache(uid, list);
-    return list;
   } catch (err) {
     console.warn('My miniGameRuns cloud fetch skipped:', err);
     return [];
@@ -422,15 +390,15 @@ export async function syncMiniGameRunToCloud(run: MiniGameRunRecord): Promise<vo
       trackFirestoreWrite('quests_games', 1);
     }
 
-    // Update per-UID cache in-place so reloads cost 0 reads
-    const cachedRuns = readMyMiniGameRunsCache(user.uid);
-    if (cachedRuns) {
-      const next = [
-        { ...run, id: safeDocId, userId: user.uid },
-        ...cachedRuns.filter((item) => item.runId !== run.runId),
-      ];
-      writeMyMiniGameRunsCache(user.uid, next);
-    }
+    // Update persistent per-UID cache in-place so reloads cost 0 reads
+    void patchCachedValue<MiniGameRunRecord[]>(
+      getMyMiniGameRunsCacheKey(user.uid),
+      (cachedRuns) =>
+        [
+          { ...run, id: safeDocId, userId: user.uid },
+          ...cachedRuns.filter((item) => item.runId !== run.runId),
+        ].slice(0, 40),
+    );
   } catch (err) {
     console.warn('MiniGameRun cloud sync warning (local backup kept):', err);
   }
@@ -438,36 +406,46 @@ export async function syncMiniGameRunToCloud(run: MiniGameRunRecord): Promise<vo
 
 /**
  * Owner-only fetch of recent Mini Game runs for Admin Game Manager statistics.
+ * Cached in IndexedDB for 15 minutes (single-flight deduplicated).
  */
-export async function fetchAdminMiniGameRunStats(): Promise<MiniGameRunRecord[]> {
+export async function fetchAdminMiniGameRunStats(
+  forceRefresh = false,
+): Promise<MiniGameRunRecord[]> {
   try {
-    const q = query(collection(db, MINIGAME_COLLECTIONS.runs), limit(250));
-    const snap = await getDocs(q);
-    return snap.docs
-      .map((d) => {
-        const data = d.data() as Record<string, unknown>;
-        return {
-          id: String(data.id ?? d.id),
-          runId: String(data.runId ?? d.id),
-          userId: String(data.userId ?? ''),
-          gameTemplateId:
-            (data.gameTemplateId as LiveMiniGameTemplateId) ?? 'racing_knowledge',
-          configId: typeof data.configId === 'string' ? data.configId : undefined,
-          subjectId: String(data.subjectId ?? 'toan'),
-          title: String(data.title ?? ''),
-          gameScore: Number(data.gameScore ?? 0),
-          correctCount: Number(data.correctCount ?? 0),
-          wrongCount: Number(data.wrongCount ?? 0),
-          totalCount: Number(data.totalCount ?? 1),
-          knowledgeAccuracyPercent: Number(data.knowledgeAccuracyPercent ?? 0),
-          achievedVictory: Boolean(data.achievedVictory ?? false),
-          xpAwarded: Number(data.xpAwarded ?? 0),
-          starsAwarded: Number(data.starsAwarded ?? 0),
-          elapsedSeconds: Number(data.elapsedSeconds ?? 0),
-          completedAtIso: tsToIso(data.createdAt),
-        };
-      })
-      .sort((a, b) => b.completedAtIso.localeCompare(a.completedAtIso));
+    return await fetchWithPersistentCache<MiniGameRunRecord[]>(
+      ADMIN_MINIGAME_RUN_STATS_IDB_KEY,
+      async () => {
+        const q = query(collection(db, MINIGAME_COLLECTIONS.runs), limit(250));
+        const snap = await getDocs(q);
+        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+        return snap.docs
+          .map((d) => {
+            const data = d.data() as Record<string, unknown>;
+            return {
+              id: String(data.id ?? d.id),
+              runId: String(data.runId ?? d.id),
+              userId: String(data.userId ?? ''),
+              gameTemplateId:
+                (data.gameTemplateId as LiveMiniGameTemplateId) ?? 'racing_knowledge',
+              configId: typeof data.configId === 'string' ? data.configId : undefined,
+              subjectId: String(data.subjectId ?? 'toan'),
+              title: String(data.title ?? ''),
+              gameScore: Number(data.gameScore ?? 0),
+              correctCount: Number(data.correctCount ?? 0),
+              wrongCount: Number(data.wrongCount ?? 0),
+              totalCount: Number(data.totalCount ?? 1),
+              knowledgeAccuracyPercent: Number(data.knowledgeAccuracyPercent ?? 0),
+              achievedVictory: Boolean(data.achievedVictory ?? false),
+              xpAwarded: Number(data.xpAwarded ?? 0),
+              starsAwarded: Number(data.starsAwarded ?? 0),
+              elapsedSeconds: Number(data.elapsedSeconds ?? 0),
+              completedAtIso: tsToIso(data.createdAt),
+            };
+          })
+          .sort((a, b) => b.completedAtIso.localeCompare(a.completedAtIso));
+      },
+      { ttlMs: ADMIN_MINIGAME_STATS_TTL_MS, forceRefresh },
+    );
   } catch (err) {
     console.warn('Could not fetch admin miniGameRuns stats:', err);
     return [];
