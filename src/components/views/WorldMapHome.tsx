@@ -46,6 +46,7 @@ import {
   ReportSemesterFilter,
   resolveAttemptSemester,
 } from '../../utils/semesterUtils';
+import { getAvailableViolympicLevels } from '../../utils/violympicLevelUtils';
 import { DailySmartPlanCard } from './DailySmartPlanCard';
 import { audioManager } from '../../game/audioManager';
 import { useGameSettings } from '../../game/gameSettingsContext';
@@ -363,6 +364,14 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
     : SUBJECTS;
 
   const getSubjectFilteredCounts = (subjectId: SubjectId) => {
+    if (subjectId === 'toan_violympic') {
+      return {
+        examCount: getExamsBySubject(subjectId).length,
+        topicCount: getTopicsBySubject(subjectId).length,
+        lessonCount: getLessonsBySubject(subjectId).length,
+        questionCount: getQuestionsBySubject(subjectId).length,
+      };
+    }
     const exams = getExamsBySubject(subjectId).filter((e) => matchesSem(e.semester));
     const topics = getTopicsBySubject(subjectId).filter((t) => matchesSem(t.semester));
     const lessons = getLessonsBySubject(subjectId).filter((l) => matchesSem(resolveLessonSem(l)));
@@ -403,7 +412,9 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
       if (rec.status !== 'needs_review') continue;
       const liveQ = questionMap[rec.questionId];
       if (!liveQ) continue;
-      if (resolveQuestionSem(liveQ) !== selectedSemester) continue;
+      if (liveQ.subjectId !== 'toan_violympic' && resolveQuestionSem(liveQ) !== selectedSemester) {
+        continue;
+      }
       map[liveQ.subjectId] = (map[liveQ.subjectId] ?? 0) + 1;
     }
     return map;
@@ -412,7 +423,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   const getSubjectMastery = (subjectId: SubjectId) => {
     const subjCompleted = completedSessions.filter((s) => {
       if (s.subjectId !== subjectId) return false;
-      if (selectedSemester === 'all') return true;
+      if (subjectId === 'toan_violympic' || selectedSemester === 'all') return true;
       const resolved = resolveAttemptSemester(
         { targetId: s.targetId, targetType: s.mode, title: s.targetTitle },
         semesterLookup,
@@ -445,6 +456,12 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
     const theme = getKingdomTheme(subject.id);
     const mastery = getSubjectMastery(subject.id);
     const { examCount, lessonCount, questionCount } = getSubjectFilteredCounts(subject.id);
+    const violympicLevelSummary =
+      subject.id === 'toan_violympic'
+        ? getAvailableViolympicLevels(getExamsBySubject(subject.id))
+            .map((lvl) => lvl.shortLabel)
+            .join(' · ')
+        : '';
     const pendingWrong = pendingWrongBySubject[subject.id] ?? 0;
     const kingdomAccess = getKingdomAccess(subject.id);
     const isLocked = kingdomAccess === 'locked_member_only';
@@ -519,7 +536,9 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             </p>
             <p className="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums">
               {questionCount > 0 || examCount > 0 || lessonCount > 0
-                ? `${examCount} bộ đề · ${lessonCount} bài học · ${questionCount} câu hỏi`
+                ? subject.id === 'toan_violympic' && violympicLevelSummary
+                  ? `${violympicLevelSummary} · ${examCount} bộ đề · ${questionCount} câu hỏi`
+                  : `${examCount} bộ đề · ${lessonCount} bài học · ${questionCount} câu hỏi`
                 : 'Đang cập nhật câu hỏi'}
             </p>
           </div>

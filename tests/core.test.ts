@@ -570,11 +570,19 @@ test('Curriculum & Asset Integrity across all 7 subjects (0 duplicates, 0 orphan
     `Found missing local image assets: ${missingAssets.slice(0, 10).join(', ')}`,
   );
 
-  // Verify every subject has HK1 and HK2 coverage
+  // Verify core school subjects have HK1 and HK2 coverage, while Toán Violympic is organized by competition levels
   for (const sub of SUBJECTS) {
     const subLessons = LESSONS.filter((l) => l.subjectId === sub.id);
     const subTopics = TOPICS.filter((t) => t.subjectId === sub.id);
     const subExams = EXAMS.filter((e) => e.subjectId === sub.id);
+    if (sub.id === 'toan_violympic') {
+      const levels = new Set(subExams.map((e) => e.violympicLevel).filter(Boolean));
+      assert.ok(
+        levels.has('cap_truong') && levels.has('cap_phuong_xa'),
+        `Subject ${sub.id} must be organized by Violympic levels (found: ${[...levels].join(', ')})`,
+      );
+      continue;
+    }
     const semesters = new Set([
       ...subLessons.map((l) => l.semester).filter(Boolean),
       ...subTopics.map((t) => t.semester).filter(Boolean),
@@ -2962,6 +2970,78 @@ test('Violympic Toán lớp 4 Vòng 8 Cấp xã (8 đề × 30 câu = 240 câu):
     assert.ok(q.statements.filter((s) => s.isTrue).length >= 2, `${multiId} must have >= 2 true options`);
   }
 });
+
+test('Toán Violympic groups by competition levels (Cấp trường, Cấp Phường/xã) rather than HK1/HK2 semesters', async () => {
+  const {
+    buildViolympicExamLevelMap,
+    buildViolympicScopedTargetId,
+    getAvailableViolympicLevels,
+    questionMatchesViolympicLevel,
+    resolveViolympicExamLevel,
+  } = await import('../src/utils/violympicLevelUtils');
+
+  const vioSubject = SUBJECTS.find((s) => s.id === 'toan_violympic');
+  assert.ok(vioSubject, 'toan_violympic subject metadata must exist');
+  assert.ok(
+    !/HK1|HK2|Học kì|Học kỳ/i.test(`${vioSubject.tagline} ${vioSubject.description}`),
+    'toan_violympic metadata must not advertise HK1/HK2 semesters',
+  );
+
+  const vioExams = EXAMS.filter((e) => e.subjectId === 'toan_violympic');
+  const vioTopics = TOPICS.filter((t) => t.subjectId === 'toan_violympic');
+  const vioLessons = LESSONS.filter((l) => l.subjectId === 'toan_violympic');
+  const vioQuestions = ALL_QUESTIONS.filter((q) => q.subjectId === 'toan_violympic');
+
+  assert.equal(vioExams.length, 18, 'Expected 18 Toán Violympic exams');
+  assert.equal(vioQuestions.length, 550, 'Expected 550 Toán Violympic questions');
+
+  // Violympic items must not carry HK1/HK2 semester tags
+  for (const ex of vioExams) {
+    assert.equal(ex.semester, undefined, `Violympic exam ${ex.id} must not have a semester tag`);
+  }
+  for (const tp of vioTopics) {
+    assert.equal(tp.semester, undefined, `Violympic topic ${tp.id} must not have a semester tag`);
+  }
+  for (const ls of vioLessons) {
+    assert.equal(ls.semester, undefined, `Violympic lesson ${ls.id} must not have a semester tag`);
+  }
+
+  const levels = getAvailableViolympicLevels(vioExams);
+  assert.deepEqual(
+    levels.map((l) => l.id),
+    ['cap_truong', 'cap_phuong_xa'],
+    'Expected active levels Cấp trường and Cấp Phường/xã',
+  );
+
+  const capTruongExams = vioExams.filter((e) => resolveViolympicExamLevel(e) === 'cap_truong');
+  const capPhuongXaExams = vioExams.filter((e) => resolveViolympicExamLevel(e) === 'cap_phuong_xa');
+  assert.equal(capTruongExams.length, 10, 'Expected 10 Cấp trường exams (Vòng trường + Vòng 7)');
+  assert.equal(capPhuongXaExams.length, 8, 'Expected 8 Cấp Phường/xã exams (Vòng 8)');
+
+  const levelMap = buildViolympicExamLevelMap(vioExams);
+  const capTruongQuestions = vioQuestions.filter((q) =>
+    questionMatchesViolympicLevel(q, 'cap_truong', levelMap),
+  );
+  const capPhuongXaQuestions = vioQuestions.filter((q) =>
+    questionMatchesViolympicLevel(q, 'cap_phuong_xa', levelMap),
+  );
+  assert.equal(capTruongQuestions.length, 310, 'Expected 310 Cấp trường questions');
+  assert.equal(capPhuongXaQuestions.length, 240, 'Expected 240 Cấp Phường/xã questions');
+
+  const capTruongLessons = vioLessons.filter((l) =>
+    capTruongQuestions.some((q) => q.lessonId === l.id),
+  );
+  const capPhuongXaLessons = vioLessons.filter((l) =>
+    capPhuongXaQuestions.some((q) => q.lessonId === l.id),
+  );
+  assert.equal(capTruongLessons.length, 8, 'Expected 8 populated lessons for Cấp trường');
+  assert.equal(capPhuongXaLessons.length, 11, 'Expected 11 populated lessons for Cấp Phường/xã');
+
+  assert.equal(buildViolympicScopedTargetId('vio_b1', 'all'), 'vio_b1');
+  assert.equal(buildViolympicScopedTargetId('vio_b1', 'cap_truong'), 'vio_b1__cap_truong');
+  assert.equal(buildViolympicScopedTargetId('vio_b1', 'cap_phuong_xa'), 'vio_b1__cap_phuong_xa');
+});
+
 
 
 

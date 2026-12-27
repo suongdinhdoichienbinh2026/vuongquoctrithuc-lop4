@@ -140,9 +140,9 @@ export const SUBJECTS: SubjectMeta[] = [
     id: 'toan_violympic',
     name: 'Toán Violympic',
     islandName: 'Đảo Đấu Trường Violympic',
-    tagline: 'Tư duy logic · Tính nhanh · Chinh phục vòng thi',
+    tagline: 'Cấp trường · Cấp Phường/xã · Chinh phục vòng thi',
     description:
-      'Rèn tư duy toán nâng cao, giải nhanh quy luật, hình học và luyện các vòng thi trọn năm (HK1 & HK2).',
+      'Rèn tư duy toán nâng cao, giải nhanh quy luật, hình học và luyện các vòng thi theo Cấp trường, Cấp Phường/xã.',
     imageUrl: '/src/assets/images/island_toan_violympic_1796612065696.jpg',
     accentHex: '#e11d48',
     accentBgClass: 'bg-rose-600',
@@ -183,6 +183,7 @@ const LEGACY_BUILT_IN_DESCRIPTIONS = new Set<string>([
   'Học cách trồng, chăm sóc hoa cây cảnh và thực hành lắp ghép mô hình, làm đồ thủ công.',
   'Thử thách tư duy toán học nâng cao, giải nhanh các bài toán mẹo, dãy số quy luật, hình học và các vòng thi đấu trường Violympic.',
   'Rèn tư duy toán nâng cao, giải nhanh toán quy luật, hình học và luyện các vòng thi đấu trường.',
+  'Rèn tư duy toán nâng cao, giải nhanh quy luật, hình học và luyện các vòng thi trọn năm (HK1 & HK2).',
 ]);
 
 const HK1_PATTERN = /(học\s*k[ìỳ]\s*(1|i)\b|\bhk\s*1\b)/i;

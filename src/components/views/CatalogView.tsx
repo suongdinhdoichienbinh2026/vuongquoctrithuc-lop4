@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
@@ -54,8 +54,19 @@ import {
   StudyMode,
   SubjectId,
   TopicMeta,
+  ViolympicLevelId,
 } from '../../types/curriculum';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
+import {
+  buildViolympicExamLevelMap,
+  buildViolympicScopedTargetId,
+  getAvailableViolympicLevels,
+  getViolympicLevelDef,
+  getViolympicLevelFilterLabel,
+  questionMatchesViolympicLevel,
+  resolveViolympicExamLevel,
+  ViolympicLevelFilter,
+} from '../../utils/violympicLevelUtils';
 import {
   ALL_RESOURCE_CATEGORY_KEYS,
   LEARNING_RESOURCE_CATEGORY_DEFS,
@@ -195,6 +206,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     setLocalSemester(next);
     onChangeSemester?.(next);
   };
+  const [selectedViolympicLevel, setSelectedViolympicLevel] =
+    useState<ViolympicLevelFilter>('all');
+  const isViolympicSubject = selectedSubjectId === 'toan_violympic';
   const [englishLessonTab, setEnglishLessonTab] = useState<'units' | 'skills'>('units');
   const [expandedUnitIds, setExpandedUnitIds] = useState<Record<string, boolean>>({});
   const [expandedSpecialistTopicIds, setExpandedSpecialistTopicIds] = useState<
@@ -241,11 +255,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     () =>
       simulations.filter(
         (s) =>
+          isViolympicSubject ||
           selectedSemester === 'all' ||
           s.semester === 'all' ||
           s.semester === selectedSemester,
       ),
-    [selectedSemester, simulations],
+    [isViolympicSubject, selectedSemester, simulations],
   );
 
   const exploredSimCount = useMemo(
@@ -267,11 +282,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     () =>
       visibleLearningResources.filter(
         (r) =>
+          isViolympicSubject ||
           selectedSemester === 'all' ||
           r.semester === 'all' ||
           r.semester === selectedSemester,
       ),
-    [selectedSemester, visibleLearningResources],
+    [isViolympicSubject, selectedSemester, visibleLearningResources],
   );
 
   const learningStats = useMemo(() => {
@@ -376,6 +392,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     if (controlledSemester === undefined) {
       setLocalSemester('all');
     }
+    setSelectedViolympicLevel('all');
     setEnglishLessonTab('units');
     setMathTrackFilter('all');
     setExpandedSpecialistTopicIds({});
@@ -467,27 +484,81 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return exams.filter((ex) => ex.examCategory !== 'unit_practice');
   }, [exams, isEnglishSubject]);
 
+  const violympicExamLevelById = useMemo(
+    () =>
+      isViolympicSubject
+        ? buildViolympicExamLevelMap(exams)
+        : new Map<string, ViolympicLevelId>(),
+    [exams, isViolympicSubject],
+  );
+
+  const availableViolympicLevels = useMemo(
+    () => (isViolympicSubject ? getAvailableViolympicLevels(displayExams) : []),
+    [displayExams, isViolympicSubject],
+  );
+
+  const violympicHasMultipleLevels = isViolympicSubject && availableViolympicLevels.length > 1;
+
+  const getScopedQuestionsByLesson = useCallback(
+    (lessonId: string) => {
+      const qs = getQuestionsByLesson(lessonId);
+      if (!isViolympicSubject || selectedViolympicLevel === 'all') return qs;
+      return qs.filter((q) =>
+        questionMatchesViolympicLevel(q, selectedViolympicLevel, violympicExamLevelById),
+      );
+    },
+    [getQuestionsByLesson, isViolympicSubject, selectedViolympicLevel, violympicExamLevelById],
+  );
+
+  const getScopedQuestionsByTopic = useCallback(
+    (topicId: string) => {
+      const qs = getQuestionsByTopic(topicId);
+      if (!isViolympicSubject || selectedViolympicLevel === 'all') return qs;
+      return qs.filter((q) =>
+        questionMatchesViolympicLevel(q, selectedViolympicLevel, violympicExamLevelById),
+      );
+    },
+    [getQuestionsByTopic, isViolympicSubject, selectedViolympicLevel, violympicExamLevelById],
+  );
+
   const matchesSemester = (sem?: SemesterId) => {
+    if (isViolympicSubject) return true;
     if (selectedSemester === 'all') return true;
     return (sem ?? 'hk1') === selectedSemester;
   };
 
-  const semesterExams = useMemo(
-    () => displayExams.filter((ex) => matchesSemester(ex.semester)),
-    [displayExams, selectedSemester],
-  );
+  const semesterExams = useMemo(() => {
+    if (isViolympicSubject) {
+      if (selectedViolympicLevel === 'all') return displayExams;
+      return displayExams.filter((ex) => resolveViolympicExamLevel(ex) === selectedViolympicLevel);
+    }
+    return displayExams.filter((ex) => matchesSemester(ex.semester));
+  }, [displayExams, isViolympicSubject, selectedSemester, selectedViolympicLevel]);
 
-  const semesterTopics = useMemo(
-    () => topics.filter((t) => matchesSemester(t.semester)),
-    [selectedSemester, topics],
-  );
+  const semesterTopics = useMemo(() => {
+    if (isViolympicSubject) {
+      if (selectedViolympicLevel === 'all') return topics;
+      return topics.filter((t) => getScopedQuestionsByTopic(t.id).length > 0);
+    }
+    return topics.filter((t) => matchesSemester(t.semester));
+  }, [getScopedQuestionsByTopic, isViolympicSubject, selectedSemester, selectedViolympicLevel, topics]);
 
-  const semesterLessons = useMemo(
-    () => subjectLessons.filter((l) => matchesSemester(l.semester)),
-    [selectedSemester, subjectLessons],
-  );
+  const semesterLessons = useMemo(() => {
+    if (isViolympicSubject) {
+      if (selectedViolympicLevel === 'all') return subjectLessons;
+      return subjectLessons.filter((l) => getScopedQuestionsByLesson(l.id).length > 0);
+    }
+    return subjectLessons.filter((l) => matchesSemester(l.semester));
+  }, [
+    getScopedQuestionsByLesson,
+    isViolympicSubject,
+    selectedSemester,
+    selectedViolympicLevel,
+    subjectLessons,
+  ]);
 
   const subjectHasMultipleSemesters = useMemo(() => {
+    if (isViolympicSubject) return false;
     const hasBoth = <T extends { semester?: SemesterId }>(items: T[]) => {
       let hasHk1 = false;
       let hasHk2 = false;
@@ -499,7 +570,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       return false;
     };
     return hasBoth(subjectLessons) || hasBoth(topics) || hasBoth(displayExams);
-  }, [displayExams, subjectLessons, topics]);
+  }, [displayExams, isViolympicSubject, subjectLessons, topics]);
 
   const englishUnitTopicsCount = useMemo(
     () =>
@@ -510,22 +581,60 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     [isEnglishSubject, semesterTopics],
   );
 
-  // Real subject completion progress — synchronized with selectedSemester
+  // Real subject completion progress — synchronized with selectedSemester or Violympic competition level
   const playableTargetIds = useMemo(() => {
     const ids = new Set<string>();
     for (const exam of semesterExams) ids.add(exam.id);
     for (const topic of semesterTopics) {
       const topicLessons = semesterLessons.filter((l) => l.topicId === topic.id);
       if (topicLessons.length > 0) {
-        for (const lesson of topicLessons) ids.add(lesson.id);
+        for (const lesson of topicLessons) {
+          ids.add(
+            isViolympicSubject
+              ? buildViolympicScopedTargetId(lesson.id, selectedViolympicLevel)
+              : lesson.id,
+          );
+        }
       } else {
-        ids.add(topic.id);
+        ids.add(
+          isViolympicSubject
+            ? buildViolympicScopedTargetId(topic.id, selectedViolympicLevel)
+            : topic.id,
+        );
       }
     }
     return ids;
-  }, [semesterExams, semesterLessons, semesterTopics]);
+  }, [isViolympicSubject, selectedViolympicLevel, semesterExams, semesterLessons, semesterTopics]);
+
+  const isTargetInActiveScope = useCallback(
+    (targetId: string) => {
+      if (isViolympicSubject) {
+        if (selectedViolympicLevel === 'all') return true;
+        return (
+          playableTargetIds.has(targetId) ||
+          semesterTopics.some(
+            (t) => buildViolympicScopedTargetId(t.id, selectedViolympicLevel) === targetId,
+          )
+        );
+      }
+      return selectedSemester === 'all' || playableTargetIds.has(targetId);
+    },
+    [
+      isViolympicSubject,
+      playableTargetIds,
+      selectedSemester,
+      selectedViolympicLevel,
+      semesterTopics,
+    ],
+  );
 
   const semesterQuestionsCount = useMemo(() => {
+    if (isViolympicSubject) {
+      if (selectedViolympicLevel === 'all') return subjectQuestions.length;
+      return subjectQuestions.filter((q) =>
+        questionMatchesViolympicLevel(q, selectedViolympicLevel, violympicExamLevelById),
+      ).length;
+    }
     if (selectedSemester === 'all') return subjectQuestions.length;
     const ids = new Set<string>();
     for (const l of semesterLessons) {
@@ -542,11 +651,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     getQuestionsByExam,
     getQuestionsByLesson,
     getQuestionsByTopic,
+    isViolympicSubject,
     selectedSemester,
+    selectedViolympicLevel,
     semesterExams,
     semesterLessons,
     semesterTopics,
-    subjectQuestions.length,
+    subjectQuestions,
+    violympicExamLevelById,
   ]);
 
   const subjCompleted = useMemo(
@@ -555,9 +667,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         (s) =>
           s.status === 'completed' &&
           s.subjectId === subject.id &&
-          (selectedSemester === 'all' || playableTargetIds.has(s.targetId)),
+          isTargetInActiveScope(s.targetId),
       ),
-    [playableTargetIds, selectedSemester, sessions, subject.id],
+    [isTargetInActiveScope, sessions, subject.id],
   );
 
   const uniqueCompletedTargets = new Set(
@@ -569,18 +681,18 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       ? Math.min(100, Math.round((uniqueCompletedTargets / totalSubjectTargets) * 100))
       : 0;
 
-  // Latest in-progress draft for the currently selected subject (synchronized with selectedSemester)
+  // Latest in-progress draft for the currently selected subject (synchronized with active scope)
   const latestSubjectDraft = useMemo(() => {
     const drafts = sessions
       .filter(
         (s) =>
           s.status === 'in_progress' &&
           s.subjectId === subject.id &&
-          (selectedSemester === 'all' || playableTargetIds.has(s.targetId)),
+          isTargetInActiveScope(s.targetId),
       )
       .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
     return drafts[0] ?? null;
-  }, [playableTargetIds, selectedSemester, sessions, subject.id]);
+  }, [isTargetInActiveScope, sessions, subject.id]);
 
   const findDraftForTarget = (
     mode: PracticeMode,
@@ -688,7 +800,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       )
       .map((topic) => {
         const count = getLessonsByTopic(topic.id).filter((lesson) =>
-          matchesSemester(lesson.semester ?? topic.semester),
+          isViolympicSubject
+            ? selectedViolympicLevel === 'all' || getScopedQuestionsByLesson(lesson.id).length > 0
+            : matchesSemester(lesson.semester ?? topic.semester),
         ).length;
         return { topic, count };
       })
@@ -696,8 +810,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   }, [
     effectiveMathTrackFilter,
     getLessonsByTopic,
+    getScopedQuestionsByLesson,
     isEnglishSubject,
+    isViolympicSubject,
     selectedSemester,
+    selectedViolympicLevel,
     semesterTopics,
   ]);
 
@@ -716,7 +833,16 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return targetTopics
       .map((topic) => {
         const lessons = getLessonsByTopic(topic.id).filter((lesson) => {
-          if (!matchesSemester(lesson.semester ?? topic.semester)) return false;
+          if (isViolympicSubject) {
+            if (
+              selectedViolympicLevel !== 'all' &&
+              getScopedQuestionsByLesson(lesson.id).length === 0
+            ) {
+              return false;
+            }
+          } else if (!matchesSemester(lesson.semester ?? topic.semester)) {
+            return false;
+          }
           if (!normalizedQuery) return true;
           return (
             lesson.title.toLowerCase().includes(normalizedQuery) ||
@@ -731,10 +857,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     effectiveMathTrackFilter,
     englishLessonTab,
     getLessonsByTopic,
+    getScopedQuestionsByLesson,
     isEnglishSubject,
+    isViolympicSubject,
     normalizedQuery,
     selectedSemester,
     selectedTopicFilter,
+    selectedViolympicLevel,
     semesterTopics,
   ]);
 
@@ -770,6 +899,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   ]);
 
   const semesterCounts = useMemo(() => {
+    if (isViolympicSubject) return null;
     if (pickerMode === 'exam') {
       const hk1 = displayExams.filter((e) => (e.semester ?? 'hk1') === 'hk1').length;
       const hk2 = displayExams.filter((e) => e.semester === 'hk2').length;
@@ -800,7 +930,60 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     const hk2 = countForSem('hk2');
     if (hk1 === 0 || hk2 === 0) return null;
     return { all: countForSem(), hk1, hk2 };
-  }, [displayExams, englishLessonTab, getLessonsByTopic, isEnglishSubject, pickerMode, topics]);
+  }, [
+    displayExams,
+    englishLessonTab,
+    getLessonsByTopic,
+    isEnglishSubject,
+    isViolympicSubject,
+    pickerMode,
+    topics,
+  ]);
+
+  const violympicLevelCounts = useMemo(() => {
+    if (!isViolympicSubject || !violympicHasMultipleLevels) return null;
+    if (pickerMode === 'exam') {
+      const items = availableViolympicLevels.map((def) => ({
+        id: def.id,
+        label: def.shortLabel,
+        count: displayExams.filter((e) => resolveViolympicExamLevel(e) === def.id).length,
+      }));
+      return { all: displayExams.length, items };
+    }
+    if (pickerMode === 'topic') {
+      const items = availableViolympicLevels.map((def) => ({
+        id: def.id,
+        label: def.shortLabel,
+        count: topics.filter((t) =>
+          getQuestionsByTopic(t.id).some((q) =>
+            questionMatchesViolympicLevel(q, def.id, violympicExamLevelById),
+          ),
+        ).length,
+      }));
+      return { all: topics.length, items };
+    }
+    const items = availableViolympicLevels.map((def) => ({
+      id: def.id,
+      label: def.shortLabel,
+      count: subjectLessons.filter((l) =>
+        getQuestionsByLesson(l.id).some((q) =>
+          questionMatchesViolympicLevel(q, def.id, violympicExamLevelById),
+        ),
+      ).length,
+    }));
+    return { all: subjectLessons.length, items };
+  }, [
+    availableViolympicLevels,
+    displayExams,
+    getQuestionsByLesson,
+    getQuestionsByTopic,
+    isViolympicSubject,
+    pickerMode,
+    subjectLessons,
+    topics,
+    violympicExamLevelById,
+    violympicHasMultipleLevels,
+  ]);
 
   const openPicker = (mode: PracticeMode) => {
     audioManager.play('click');
@@ -1017,6 +1200,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     });
   }
 
+  const activeViolympicLevelLabel = getViolympicLevelFilterLabel(selectedViolympicLevel);
+  const activeSemesterLabel =
+    selectedSemester === 'hk1'
+      ? 'Học kì 1'
+      : selectedSemester === 'hk2'
+        ? 'Học kì 2'
+        : 'Cả năm';
+  const activeScopeLabel = isViolympicSubject ? activeViolympicLevelLabel : activeSemesterLabel;
+
   if (lessonsAccess !== 'hidden') {
     const isLocked = lessonsAccess === 'locked_member_only';
     learningPathCards.push({
@@ -1035,7 +1227,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           : selectedSemester === 'hk2'
             ? 'Học kì 2 (Units 11–20), mở từng Unit luyện đủ 5 kỹ năng.'
             : 'Chia rõ Học kì 1 (Units 1–10) và Học kì 2 (Units 11–20), mở từng Unit luyện đủ 5 kỹ năng.'
-        : 'Chọn đúng bài theo sách giáo khoa để luyện tập chắc từng phần kiến thức.',
+        : isViolympicSubject
+          ? selectedViolympicLevel === 'all'
+            ? 'Chọn đúng dạng bài trọng tâm xuyên suốt các cấp thi (Cấp trường, Cấp Phường/xã).'
+            : `Luyện các dạng bài trọng tâm thuộc ${activeViolympicLevelLabel}.`
+          : 'Chọn đúng bài theo sách giáo khoa để luyện tập chắc từng phần kiến thức.',
       ctaLabel: 'Chọn bài học',
       icon: BookOpen,
       tone: 'subject',
@@ -1061,7 +1257,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       countLabel: semesterTopics.length > 0 ? `${semesterTopics.length} chuyên đề` : 'Đang cập nhật',
       description: isEnglishSubject
         ? 'Ôn tập trung theo Chuyên đề kỹ năng (Nghe hiểu, Xem giờ, Sắp xếp câu...) hoặc tổng hợp trọn bộ từng Unit.'
-        : 'Ôn tổng hợp toàn bộ câu hỏi trọng tâm theo từng chủ đề của môn học.',
+        : isViolympicSubject
+          ? selectedViolympicLevel === 'all'
+            ? 'Ôn tổng hợp các chuyên đề tư duy Violympic theo từng mảng kiến thức.'
+            : `Ôn tổng hợp các chuyên đề Violympic thuộc ${activeViolympicLevelLabel}.`
+          : 'Ôn tổng hợp toàn bộ câu hỏi trọng tâm theo từng chủ đề của môn học.',
       ctaLabel: 'Chọn chuyên đề',
       icon: Layers,
       tone: 'subject',
@@ -1122,7 +1322,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           : selectedSemester === 'hk2'
             ? '5 Đề thi thử chuẩn 40 phút có bài nghe (HK2) kèm bộ đề Tổng ôn Review 3–4.'
             : '10 Đề thi thử chuẩn 40 phút có bài nghe (5 HK1 · 5 HK2) kèm bộ đề Tổng ôn Review 1–4.'
-        : 'Làm trọn vẹn các bộ đề ôn tập và kiểm tra định kì chuẩn lớp 4.',
+        : isViolympicSubject
+          ? selectedViolympicLevel === 'all'
+            ? 'Làm trọn bộ đề thi Violympic phân theo từng cấp: Cấp trường và Cấp Phường/xã.'
+            : `Làm trọn bộ đề thi Violympic thuộc ${activeViolympicLevelLabel}.`
+          : 'Làm trọn vẹn các bộ đề ôn tập và kiểm tra định kì chuẩn lớp 4.',
       ctaLabel: 'Chọn bộ đề',
       icon: FileSpreadsheet,
       tone: 'exam',
@@ -1139,13 +1343,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       },
     });
   }
-
-  const activeSemesterLabel =
-    selectedSemester === 'hk1'
-      ? 'Học kì 1'
-      : selectedSemester === 'hk2'
-        ? 'Học kì 2'
-        : 'Cả năm';
 
   const pickerTitle =
     pickerMode === 'exam'
@@ -1174,9 +1371,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       (effectiveMathTrackFilter !== 'all' && (pickerMode === 'topic' || pickerMode === 'lesson')) ||
       (!isEnglishSubject && pickerMode === 'lesson' && selectedTopicFilter !== 'all');
     if (hasNarrowFilter) {
-      return `Hiển thị ${visibleCount}/${scopedTotal} ${unit} · ${activeSemesterLabel}`;
+      return `Hiển thị ${visibleCount}/${scopedTotal} ${unit} · ${activeScopeLabel}`;
     }
-    return `${activeSemesterLabel} · ${scopedTotal} ${unit} · Bấm chọn để vào làm bài ngay`;
+    return `${activeScopeLabel} · ${scopedTotal} ${unit} · Bấm chọn để vào làm bài ngay`;
   })();
 
   const showSearchInput =
@@ -1242,46 +1439,67 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     );
   };
 
-  const renderSmartEmptyState = (itemLabel: string) => (
-    <div className="py-12 text-center space-y-3">
-      <p className="text-base font-bold text-slate-800">
-        {selectedSemester !== 'all'
-          ? `Không tìm thấy ${itemLabel} nào phù hợp trong ${activeSemesterLabel}.`
-          : `Không tìm thấy ${itemLabel} nào phù hợp.`}
-      </p>
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {selectedSemester !== 'all' && (
+  const renderSmartEmptyState = (itemLabel: string) => {
+    const hasScopeFilter = isViolympicSubject
+      ? selectedViolympicLevel !== 'all'
+      : selectedSemester !== 'all';
+    const allScopeLabel = isViolympicSubject ? 'Tất cả các cấp' : 'Cả năm';
+
+    return (
+      <div className="py-12 text-center space-y-3">
+        <p className="text-base font-bold text-slate-800">
+          {hasScopeFilter
+            ? `Không tìm thấy ${itemLabel} nào phù hợp trong ${activeScopeLabel}.`
+            : `Không tìm thấy ${itemLabel} nào phù hợp.`}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {hasScopeFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.play('click');
+                if (isViolympicSubject) {
+                  setSelectedViolympicLevel('all');
+                } else {
+                  setSelectedSemester('all');
+                }
+                setSelectedTopicFilter('all');
+                setMathTrackFilter('all');
+              }}
+              className={`px-4 py-2 rounded-xl text-white text-sm font-bold cursor-pointer transition-colors ${
+                isViolympicSubject
+                  ? 'bg-rose-600 hover:bg-rose-700'
+                  : 'bg-sky-600 hover:bg-sky-700'
+              }`}
+            >
+              {normalizedQuery
+                ? `Tìm "${searchQuery.trim()}" trong ${allScopeLabel}`
+                : `Xem ${allScopeLabel}`}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
               audioManager.play('click');
-              setSelectedSemester('all');
+              setSearchQuery('');
               setSelectedTopicFilter('all');
               setMathTrackFilter('all');
+              if (isViolympicSubject) {
+                setSelectedViolympicLevel('all');
+              } else {
+                setSelectedSemester('all');
+              }
             }}
-            className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold cursor-pointer transition-colors"
+            className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer transition-colors"
           >
-            {normalizedQuery ? `Tìm "${searchQuery.trim()}" trong Cả năm` : 'Xem Cả năm'}
+            {hasScopeFilter || effectiveMathTrackFilter !== 'all'
+              ? 'Xóa bộ lọc'
+              : `Xem tất cả ${itemLabel}`}
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            audioManager.play('click');
-            setSearchQuery('');
-            setSelectedTopicFilter('all');
-            setMathTrackFilter('all');
-            setSelectedSemester('all');
-          }}
-          className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer transition-colors"
-        >
-          {selectedSemester !== 'all' || effectiveMathTrackFilter !== 'all'
-            ? 'Xóa bộ lọc'
-            : `Xem tất cả ${itemLabel}`}
-        </button>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="space-y-5 animate-page-reveal">
@@ -1388,7 +1606,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         progressPercent={subjectProgressPercent}
         completedTurns={subjCompleted.length}
         studyMode={studyMode}
-        semesterScopeLabel={selectedSemester === 'all' ? undefined : activeSemesterLabel}
+        semesterScopeLabel={
+          isViolympicSubject
+            ? selectedViolympicLevel === 'all'
+              ? undefined
+              : activeViolympicLevelLabel
+            : selectedSemester === 'all'
+              ? undefined
+              : activeSemesterLabel
+        }
         adminDurationOverride={adminDurationOverride}
         mockExamAccess={mockExamAccess}
         onRequireMember={onRequireMember}
@@ -1489,6 +1715,53 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             </h2>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              {violympicHasMultipleLevels && (
+                <div
+                  role="group"
+                  aria-label="Lọc lộ trình Violympic theo cấp thi"
+                  className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-rose-200 shadow-xs"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={selectedViolympicLevel === 'all'}
+                    onClick={() => {
+                      audioManager.play('click');
+                      setSelectedViolympicLevel('all');
+                      setSelectedTopicFilter('all');
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                      selectedViolympicLevel === 'all'
+                        ? 'bg-rose-600 text-white shadow-xs'
+                        : 'text-slate-700 hover:text-slate-950 hover:bg-rose-50'
+                    }`}
+                  >
+                    Tất cả các cấp
+                  </button>
+                  {availableViolympicLevels.map((lvl) => {
+                    const active = selectedViolympicLevel === lvl.id;
+                    return (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          audioManager.play('click');
+                          setSelectedViolympicLevel(lvl.id);
+                          setSelectedTopicFilter('all');
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-rose-600 text-white shadow-xs'
+                            : 'text-slate-700 hover:text-slate-950 hover:bg-rose-50'
+                        }`}
+                      >
+                        {lvl.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               {subjectHasMultipleSemesters && (
                 <div
                   role="group"
@@ -1899,6 +2172,50 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       );
                     })}
                 </div>
+
+                {violympicLevelCounts && (
+                  <div
+                    role="group"
+                    aria-label="Lọc theo cấp thi Violympic"
+                    className="inline-flex items-center gap-1 p-1 rounded-xl bg-rose-50/90 border border-rose-200 overflow-x-auto max-w-full"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={selectedViolympicLevel === 'all'}
+                      onClick={() => {
+                        audioManager.play('click');
+                        setSelectedViolympicLevel('all');
+                        setSelectedTopicFilter('all');
+                      }}
+                      className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
+                        selectedViolympicLevel === 'all'
+                          ? 'bg-rose-600 text-white shadow-xs'
+                          : 'text-slate-700 hover:text-slate-950'
+                      }`}
+                    >
+                      Tất cả ({violympicLevelCounts.all})
+                    </button>
+                    {violympicLevelCounts.items.map((lvl) => (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        aria-pressed={selectedViolympicLevel === lvl.id}
+                        onClick={() => {
+                          audioManager.play('click');
+                          setSelectedViolympicLevel(lvl.id);
+                          setSelectedTopicFilter('all');
+                        }}
+                        className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
+                          selectedViolympicLevel === lvl.id
+                            ? 'bg-rose-600 text-white shadow-xs'
+                            : 'text-slate-700 hover:text-slate-950'
+                        }`}
+                      >
+                        {lvl.label} ({lvl.count})
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {semesterCounts && (
                   <div
@@ -2313,6 +2630,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     <span aria-hidden="true">·</span>
                                   </>
                                 )}
+                                {isViolympicSubject && (
+                                  <>
+                                    <span className="font-extrabold text-rose-700">
+                                      {getViolympicLevelDef(resolveViolympicExamLevel(exam)).shortLabel}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
                                 <span>{qs.length} câu hỏi</span>
                                 {hasQuestions && (
                                   <>
@@ -2462,6 +2787,40 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       );
                     }
 
+                    if (
+                      isViolympicSubject &&
+                      selectedViolympicLevel === 'all' &&
+                      violympicHasMultipleLevels
+                    ) {
+                      const groupedByLevel = availableViolympicLevels
+                        .map((def) => ({
+                          def,
+                          exams: filteredExams.filter(
+                            (e) => resolveViolympicExamLevel(e) === def.id,
+                          ),
+                        }))
+                        .filter((group) => group.exams.length > 0);
+                      if (groupedByLevel.length > 1) {
+                        return (
+                          <div className="space-y-5">
+                            {groupedByLevel.map(({ def, exams: levelExams }) => (
+                              <div key={def.id} className="space-y-2.5">
+                                <div className="px-1 pb-1 border-b border-rose-200/80 flex items-center justify-between gap-2">
+                                  <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                    {def.sectionTitle}
+                                  </h3>
+                                  <span className="text-xs font-bold text-rose-700 tabular-nums shrink-0">
+                                    {levelExams.length} bộ đề
+                                  </span>
+                                </div>
+                                {levelExams.map((exam, idx) => renderExamRow(exam, idx))}
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      }
+                    }
+
                     if (selectedSemester === 'all' && subjectHasMultipleSemesters) {
                       const hk1Exams = filteredExams.filter((e) => (e.semester ?? 'hk1') === 'hk1');
                       const hk2Exams = filteredExams.filter((e) => e.semester === 'hk2');
@@ -2508,11 +2867,23 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 ) : (
                   (() => {
                     const renderTopicRow = (topic: TopicMeta, idx: number) => {
-                      const qs = getQuestionsByTopic(topic.id);
+                      const qs = getScopedQuestionsByTopic(topic.id);
                       const hasQuestions = qs.length > 0;
-                      const lessons = getLessonsByTopic(topic.id);
-                      const draft = findDraftForTarget('topic', topic.id);
-                      const best = findBestCompleted('topic', topic.id);
+                      const lessons = getLessonsByTopic(topic.id).filter((lesson) =>
+                        isViolympicSubject
+                          ? selectedViolympicLevel === 'all' ||
+                            getScopedQuestionsByLesson(lesson.id).length > 0
+                          : matchesSemester(lesson.semester ?? topic.semester),
+                      );
+                      const scopedTargetId = isViolympicSubject
+                        ? buildViolympicScopedTargetId(topic.id, selectedViolympicLevel)
+                        : topic.id;
+                      const scopedTargetTitle =
+                        isViolympicSubject && selectedViolympicLevel !== 'all'
+                          ? `${topic.title} (${activeViolympicLevelLabel})`
+                          : topic.title;
+                      const draft = findDraftForTarget('topic', scopedTargetId);
+                      const best = findBestCompleted('topic', scopedTargetId);
                       const topicMinutes =
                         adminDurationOverride ??
                         Math.max(15, Math.min(60, Math.round(qs.length * 1.5)));
@@ -2538,8 +2909,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             launchItem({
                               mode: 'topic',
                               durationMinutes: topicMinutes,
-                              targetId: topic.id,
-                              targetTitle: topic.title,
+                              targetId: scopedTargetId,
+                              targetTitle: scopedTargetTitle,
                               questionIds: qs.map((q) => q.id),
                               draft,
                               best,
@@ -2552,8 +2923,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               launchItem({
                                 mode: 'topic',
                                 durationMinutes: topicMinutes,
-                                targetId: topic.id,
-                                targetTitle: topic.title,
+                                targetId: scopedTargetId,
+                                targetTitle: scopedTargetTitle,
                                 questionIds: qs.map((q) => q.id),
                                 draft,
                                 best,
@@ -2586,6 +2957,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                   <>
                                     <span className="font-extrabold text-indigo-700">
                                       {topic.semester === 'hk1' ? 'HK1' : 'HK2'}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                {isViolympicSubject && selectedViolympicLevel !== 'all' && (
+                                  <>
+                                    <span className="font-extrabold text-rose-700">
+                                      {activeViolympicLevelLabel}
                                     </span>
                                     <span aria-hidden="true">·</span>
                                   </>
@@ -2637,8 +3016,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                       launchItem({
                                         mode: 'topic',
                                         durationMinutes: topicMinutes,
-                                        targetId: topic.id,
-                                        targetTitle: topic.title,
+                                        targetId: scopedTargetId,
+                                        targetTitle: scopedTargetTitle,
                                         questionIds: qs.map((q) => q.id),
                                         draft,
                                         best,
@@ -3102,10 +3481,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 ) : (
                   (() => {
                     const renderStandardLessonRow = (lesson: LessonMeta, lessonIdx: number) => {
-                      const qs = getQuestionsByLesson(lesson.id);
+                      const qs = getScopedQuestionsByLesson(lesson.id);
                       const hasQuestions = qs.length > 0;
-                      const draft = findDraftForTarget('lesson', lesson.id);
-                      const best = findBestCompleted('lesson', lesson.id);
+                      const scopedTargetId = isViolympicSubject
+                        ? buildViolympicScopedTargetId(lesson.id, selectedViolympicLevel)
+                        : lesson.id;
+                      const scopedTargetTitle =
+                        isViolympicSubject && selectedViolympicLevel !== 'all'
+                          ? `${lesson.title} (${activeViolympicLevelLabel})`
+                          : lesson.title;
+                      const draft = findDraftForTarget('lesson', scopedTargetId);
+                      const best = findBestCompleted('lesson', scopedTargetId);
                       const linkedSim = simulationByLinkedLessonId.get(lesson.id);
                       const linkedLearningRes = learningResourceByLinkedLessonId.get(lesson.id);
                       const lessonMinutes =
@@ -3122,8 +3508,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             launchItem({
                               mode: 'lesson',
                               durationMinutes: lessonMinutes,
-                              targetId: lesson.id,
-                              targetTitle: lesson.title,
+                              targetId: scopedTargetId,
+                              targetTitle: scopedTargetTitle,
                               questionIds: qs.map((q) => q.id),
                               draft,
                               best,
@@ -3136,8 +3522,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               launchItem({
                                 mode: 'lesson',
                                 durationMinutes: lessonMinutes,
-                                targetId: lesson.id,
-                                targetTitle: lesson.title,
+                                targetId: scopedTargetId,
+                                targetTitle: scopedTargetTitle,
                                 questionIds: qs.map((q) => q.id),
                                 draft,
                                 best,
@@ -3169,6 +3555,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                   <>
                                     <span className="font-extrabold text-indigo-700">
                                       {lesson.semester === 'hk1' ? 'HK1' : 'HK2'}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                {isViolympicSubject && selectedViolympicLevel !== 'all' && (
+                                  <>
+                                    <span className="font-extrabold text-rose-700">
+                                      {activeViolympicLevelLabel}
                                     </span>
                                     <span aria-hidden="true">·</span>
                                   </>
@@ -3259,8 +3653,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                         launchItem({
                                           mode: 'lesson',
                                           durationMinutes: lessonMinutes,
-                                          targetId: lesson.id,
-                                          targetTitle: lesson.title,
+                                          targetId: scopedTargetId,
+                                          targetTitle: scopedTargetTitle,
                                           questionIds: qs.map((q) => q.id),
                                           draft,
                                           best,
@@ -3720,8 +4114,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         open={simLibraryOpen}
         subjectName={subject.name}
         simulations={simulations}
-        selectedSemester={selectedSemester}
-        onChangeSemester={setSelectedSemester}
+        selectedSemester={isViolympicSubject ? 'all' : selectedSemester}
+        onChangeSemester={isViolympicSubject ? undefined : setSelectedSemester}
         onOpenSimulation={(sim) => {
           setSimLibraryOpen(false);
           setSimOpenedFromLibrary(true);
@@ -3819,8 +4213,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         subjectId={selectedSubjectId}
         subjectName={subject.name}
         resources={visibleLearningResources}
-        selectedSemester={selectedSemester}
-        onChangeSemester={setSelectedSemester}
+        selectedSemester={isViolympicSubject ? 'all' : selectedSemester}
+        onChangeSemester={isViolympicSubject ? undefined : setSelectedSemester}
         onOpenResource={(res) => {
           const itemAccess = getLearningResourceAccess(res);
           if (itemAccess !== 'allowed') {

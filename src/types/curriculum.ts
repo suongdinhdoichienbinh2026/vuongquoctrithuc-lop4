@@ -253,6 +253,12 @@ export type Question =
 
 export type SemesterId = 'hk1' | 'hk2';
 
+export type ViolympicLevelId =
+  | 'cap_truong'
+  | 'cap_phuong_xa'
+  | 'cap_tinh_tp'
+  | 'cap_quoc_gia';
+
 export interface LessonMeta {
   id: string;
   subjectId: SubjectId;
@@ -283,6 +289,8 @@ export interface ExamMeta {
   durationMinutes: number;
   difficulty: 'co_ban' | 'nang_cao';
   semester?: SemesterId;
+  /** Competition level for Toán Violympic (Cấp trường, Cấp Phường/xã, ...) */
+  violympicLevel?: ViolympicLevelId;
   /** Distinguishes real mock exams / review sets from per-unit practice packs */
   examCategory?: 'mock_exam' | 'review' | 'unit_practice';
   /** When set (e.g. 'mock_exam'), launching this exam defaults to that study mode */

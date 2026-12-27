@@ -281,15 +281,18 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
     getLearningResourceAccess,
   } = useSharedCurriculum();
 
+  const isViolympicSubject = subjectId === 'toan_violympic';
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [localSemesterFilter, setLocalSemesterFilter] = useState<SemesterFilter>('all_filter');
-  const semesterFilter: SemesterFilter =
-    controlledSemester !== undefined
+  const semesterFilter: SemesterFilter = isViolympicSubject
+    ? 'all_filter'
+    : controlledSemester !== undefined
       ? controlledSemester === 'all'
         ? 'all_filter'
         : controlledSemester
       : localSemesterFilter;
   const setSemesterFilter = (next: SemesterFilter) => {
+    if (isViolympicSubject) return;
     setLocalSemesterFilter(next);
     onChangeSemester?.(next === 'all_filter' ? 'all' : next);
   };
@@ -313,7 +316,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
     [getLearningResourceAccess, resources, subjectId],
   );
 
-  // Semester counts across all visible resources for this subject
+  // Semester counts across all visible resources for this subject (Violympic uses competition levels, not semesters)
   const semesterStats = useMemo(() => {
     let hk1 = 0;
     let hk2 = 0;
@@ -327,9 +330,9 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
       hk1,
       hk2,
       allYear,
-      hasMultipleSemesters: hk1 > 0 && hk2 > 0,
+      hasMultipleSemesters: !isViolympicSubject && hk1 > 0 && hk2 > 0,
     };
-  }, [visibleResources]);
+  }, [isViolympicSubject, visibleResources]);
 
   // Reset filters ONLY when switching to a different subject (preserving state when returning from a lesson)
   useEffect(() => {
@@ -1006,6 +1009,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                 .filter((bucket) => bucket.items.length > 0);
 
               const shouldRenderSemesterSubgroups =
+                !isViolympicSubject &&
                 !isCapped &&
                 semesterFilter === 'all_filter' &&
                 semesterBuckets.length > 1 &&

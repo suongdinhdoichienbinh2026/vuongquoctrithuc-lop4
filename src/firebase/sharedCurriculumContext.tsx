@@ -373,6 +373,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         description: ce.description ?? '',
         difficulty: ce.difficulty,
         semester: ce.semester ?? baseEx?.semester,
+        violympicLevel: baseEx?.violympicLevel,
         examCategory: baseEx?.examCategory,
         defaultStudyMode: baseEx?.defaultStudyMode,
         hasListeningAudio: baseEx?.hasListeningAudio,

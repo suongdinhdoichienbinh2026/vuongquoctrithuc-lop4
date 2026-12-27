@@ -79,16 +79,16 @@ const HK2_TOPIC_IDS = new Set<string>([
   'lsdl_sgk_cd5',
   'lsdl_sgk_cd6',
   'cn_sgk_p2',
-  'vio_cd3',
-  'vio_cd4',
 ]);
 
-function resolveTopicSemester(topic: TopicMeta): SemesterId {
+function resolveTopicSemester(topic: TopicMeta): SemesterId | undefined {
+  if (topic.subjectId === 'toan_violympic') return undefined;
   if (topic.semester) return topic.semester;
   return HK2_TOPIC_IDS.has(topic.id) ? 'hk2' : 'hk1';
 }
 
-function resolveExamSemester(exam: ExamMeta): SemesterId {
+function resolveExamSemester(exam: ExamMeta): SemesterId | undefined {
+  if (exam.subjectId === 'toan_violympic') return undefined;
   if (exam.semester) return exam.semester;
   if (exam.id.includes('_hk2_')) return 'hk2';
   // Lịch sử & Địa lí: Bài 15–27 belong to HK2 (Miền Trung, Tây Nguyên, Nam Bộ)
@@ -105,11 +105,6 @@ function resolveExamSemester(exam: ExamMeta): SemesterId {
   if (cnNhMatch) {
     return Number(cnNhMatch[1]) >= 7 ? 'hk2' : 'hk1';
   }
-  // Toán Violympic: Đề 05–08 nâng cao & tổng ôn HK2
-  const vioV7Match = /^vio_v7_de(\d+)$/.exec(exam.id);
-  if (vioV7Match) {
-    return Number(vioV7Match[1]) >= 5 ? 'hk2' : 'hk1';
-  }
   return 'hk1';
 }
 
@@ -124,10 +119,10 @@ const RAW_TOPICS: TopicMeta[] = [
   ...TIENG_VIET_HK2_INTENSIVE_TOPICS,
 ];
 
-export const TOPICS: TopicMeta[] = RAW_TOPICS.map((topic) => ({
-  ...topic,
-  semester: resolveTopicSemester(topic),
-}));
+export const TOPICS: TopicMeta[] = RAW_TOPICS.map((topic) => {
+  const semester = resolveTopicSemester(topic);
+  return semester ? { ...topic, semester } : topic;
+});
 
 const TOPIC_SEMESTER_BY_ID: Record<string, SemesterId> = TOPICS.reduce(
   (acc, topic) => {
@@ -146,10 +141,13 @@ export const LESSONS: LessonMeta[] = [
   ...TIENG_VIET_TUAN_LESSONS,
   ...TIENG_VIET_CHUYEN_DE_LESSONS,
   ...TIENG_VIET_HK2_INTENSIVE_LESSONS,
-].map((lesson) => ({
-  ...lesson,
-  semester: lesson.semester ?? TOPIC_SEMESTER_BY_ID[lesson.topicId] ?? 'hk1',
-}));
+].map((lesson) => {
+  if (lesson.subjectId === 'toan_violympic') return lesson;
+  return {
+    ...lesson,
+    semester: lesson.semester ?? TOPIC_SEMESTER_BY_ID[lesson.topicId] ?? 'hk1',
+  };
+});
 
 export const EXAMS: ExamMeta[] = [
   ...IMPORTED_EXAMS,
@@ -158,7 +156,7 @@ export const EXAMS: ExamMeta[] = [
   ...GRADE4_HK2_EXAMS,
   ...TOAN_HK2_INTENSIVE_EXAMS,
   ...TIENG_VIET_HK2_INTENSIVE_EXAMS,
-].map((exam) => ({
-  ...exam,
-  semester: resolveExamSemester(exam),
-}));
+].map((exam) => {
+  const semester = resolveExamSemester(exam);
+  return semester ? { ...exam, semester } : exam;
+});
