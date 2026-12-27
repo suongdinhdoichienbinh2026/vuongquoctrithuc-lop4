@@ -71,6 +71,10 @@ import {
   ALL_RESOURCE_CATEGORY_KEYS,
   LEARNING_RESOURCE_CATEGORY_DEFS,
 } from '../../utils/accessControl';
+import {
+  isTntvExamId,
+  TNTV_EXAM_DISPLAY_META,
+} from '../../data/questionBank/tiengVietTntvCurriculum';
 import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
 import { getKingdomTheme } from '../../game/kingdomThemes';
@@ -209,6 +213,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const [selectedViolympicLevel, setSelectedViolympicLevel] =
     useState<ViolympicLevelFilter>('all');
   const isViolympicSubject = selectedSubjectId === 'toan_violympic';
+  const [vnExamScope, setVnExamScope] = useState<'tntv' | null>(null);
+  const [vnTntvDifficultyFilter, setVnTntvDifficultyFilter] = useState<
+    'all' | 'co_ban' | 'nang_cao'
+  >('all');
+  const [tntvSectionCollapsed, setTntvSectionCollapsed] = useState<boolean>(false);
   const [englishLessonTab, setEnglishLessonTab] = useState<'units' | 'skills'>('units');
   const [expandedUnitIds, setExpandedUnitIds] = useState<Record<string, boolean>>({});
   const [expandedSpecialistTopicIds, setExpandedSpecialistTopicIds] = useState<
@@ -249,6 +258,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     setLearningLibraryOpen(false);
     setActiveLearningResource(null);
     setLearningOpenedFromLibrary(false);
+    setVnExamScope(null);
+    setVnTntvDifficultyFilter('all');
+    setTntvSectionCollapsed(false);
   }, [selectedSubjectId]);
 
   const semesterSimulations = useMemo(
@@ -527,13 +539,47 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return (sem ?? 'hk1') === selectedSemester;
   };
 
+  const vietnameseExamBuckets = useMemo(() => {
+    if (!isVietnameseSubject) return null;
+    const tntv = displayExams.filter((ex) => isTntvExamId(ex.id));
+    if (tntv.length === 0) return null;
+    const hk1Regular = displayExams.filter(
+      (ex) => !isTntvExamId(ex.id) && (ex.semester ?? 'hk1') === 'hk1',
+    );
+    const hk2Regular = displayExams.filter(
+      (ex) => !isTntvExamId(ex.id) && ex.semester === 'hk2',
+    );
+    return {
+      all: displayExams,
+      hk1Regular,
+      hk2Regular,
+      tntv,
+      tntvCoBanCount: tntv.filter((ex) => ex.difficulty !== 'nang_cao').length,
+      tntvNangCaoCount: tntv.filter((ex) => ex.difficulty === 'nang_cao').length,
+    };
+  }, [displayExams, isVietnameseSubject]);
+
   const semesterExams = useMemo(() => {
     if (isViolympicSubject) {
       if (selectedViolympicLevel === 'all') return displayExams;
       return displayExams.filter((ex) => resolveViolympicExamLevel(ex) === selectedViolympicLevel);
     }
+    if (vietnameseExamBuckets && pickerMode === 'exam') {
+      if (vnExamScope === 'tntv') return vietnameseExamBuckets.tntv;
+      if (selectedSemester === 'hk1') return vietnameseExamBuckets.hk1Regular;
+      if (selectedSemester === 'hk2') return vietnameseExamBuckets.hk2Regular;
+      return vietnameseExamBuckets.all;
+    }
     return displayExams.filter((ex) => matchesSemester(ex.semester));
-  }, [displayExams, isViolympicSubject, selectedSemester, selectedViolympicLevel]);
+  }, [
+    displayExams,
+    isViolympicSubject,
+    pickerMode,
+    selectedSemester,
+    selectedViolympicLevel,
+    vietnameseExamBuckets,
+    vnExamScope,
+  ]);
 
   const semesterTopics = useMemo(() => {
     if (isViolympicSubject) {
@@ -731,15 +777,30 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const filteredExams = useMemo(() => {
+    const isTntvScopeActive = Boolean(vietnameseExamBuckets && pickerMode === 'exam' && vnExamScope === 'tntv');
     return semesterExams.filter((exam) => {
+      if (isTntvScopeActive && vnTntvDifficultyFilter !== 'all') {
+        const isAdv = exam.difficulty === 'nang_cao';
+        if (vnTntvDifficultyFilter === 'nang_cao' && !isAdv) return false;
+        if (vnTntvDifficultyFilter === 'co_ban' && isAdv) return false;
+      }
       if (!normalizedQuery) return true;
+      const tntvMeta = TNTV_EXAM_DISPLAY_META[exam.id];
       return (
         exam.title.toLowerCase().includes(normalizedQuery) ||
         exam.code.toLowerCase().includes(normalizedQuery) ||
-        exam.description.toLowerCase().includes(normalizedQuery)
+        exam.description.toLowerCase().includes(normalizedQuery) ||
+        Boolean(tntvMeta?.shortTitle.toLowerCase().includes(normalizedQuery))
       );
     });
-  }, [normalizedQuery, semesterExams]);
+  }, [
+    normalizedQuery,
+    pickerMode,
+    semesterExams,
+    vietnameseExamBuckets,
+    vnExamScope,
+    vnTntvDifficultyFilter,
+  ]);
 
   const mathTrackSummary = useMemo(() => {
     if (!isMathSubject) return null;
@@ -901,16 +962,24 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const semesterCounts = useMemo(() => {
     if (isViolympicSubject) return null;
     if (pickerMode === 'exam') {
+      if (vietnameseExamBuckets) {
+        return {
+          all: vietnameseExamBuckets.all.length,
+          hk1: vietnameseExamBuckets.hk1Regular.length,
+          hk2: vietnameseExamBuckets.hk2Regular.length,
+          tntv: vietnameseExamBuckets.tntv.length,
+        };
+      }
       const hk1 = displayExams.filter((e) => (e.semester ?? 'hk1') === 'hk1').length;
       const hk2 = displayExams.filter((e) => e.semester === 'hk2').length;
       if (hk1 === 0 || hk2 === 0) return null;
-      return { all: displayExams.length, hk1, hk2 };
+      return { all: displayExams.length, hk1, hk2, tntv: 0 };
     }
     if (pickerMode === 'topic') {
       const hk1 = topics.filter((t) => (t.semester ?? 'hk1') === 'hk1').length;
       const hk2 = topics.filter((t) => t.semester === 'hk2').length;
       if (hk1 === 0 || hk2 === 0) return null;
-      return { all: topics.length, hk1, hk2 };
+      return { all: topics.length, hk1, hk2, tntv: 0 };
     }
     const scopedTopics = isEnglishSubject
       ? topics.filter((t) =>
@@ -929,7 +998,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     const hk1 = countForSem('hk1');
     const hk2 = countForSem('hk2');
     if (hk1 === 0 || hk2 === 0) return null;
-    return { all: countForSem(), hk1, hk2 };
+    return { all: countForSem(), hk1, hk2, tntv: 0 };
   }, [
     displayExams,
     englishLessonTab,
@@ -938,6 +1007,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     isViolympicSubject,
     pickerMode,
     topics,
+    vietnameseExamBuckets,
   ]);
 
   const violympicLevelCounts = useMemo(() => {
@@ -1326,7 +1396,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           ? selectedViolympicLevel === 'all'
             ? 'Làm trọn bộ đề thi Violympic phân theo từng cấp: Cấp trường và Cấp Phường/xã.'
             : `Làm trọn bộ đề thi Violympic thuộc ${activeViolympicLevelLabel}.`
-          : 'Làm trọn vẹn các bộ đề ôn tập và kiểm tra định kì chuẩn lớp 4.',
+          : isVietnameseSubject && vietnameseExamBuckets
+            ? 'Làm trọn vẹn các bộ đề kiểm tra định kì (HK1, HK2) và 12 bộ đề Trạng Nguyên Tiếng Việt chuẩn thang 300 điểm.'
+            : 'Làm trọn vẹn các bộ đề ôn tập và kiểm tra định kì chuẩn lớp 4.',
       ctaLabel: 'Chọn bộ đề',
       icon: FileSpreadsheet,
       tone: 'exam',
@@ -1344,12 +1416,20 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     });
   }
 
+  const isVietnameseTntvExamScope = Boolean(
+    vietnameseExamBuckets && pickerMode === 'exam' && vnExamScope === 'tntv',
+  );
+
   const pickerTitle =
     pickerMode === 'exam'
       ? `Chọn Bộ đề — ${subject.name}`
       : pickerMode === 'topic'
         ? `Chọn Chuyên đề — ${subject.name}`
         : `Chọn Bài học — ${subject.name}`;
+
+  const modalScopeLabel = isVietnameseTntvExamScope
+    ? 'Trạng Nguyên Tiếng Việt · Vòng Phường/xã · Thang 300 điểm'
+    : activeScopeLabel;
 
   const pickerSubtitle = (() => {
     const unit =
@@ -1368,12 +1448,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           : scopedLessonsTotalInModal;
     const hasNarrowFilter =
       Boolean(normalizedQuery) ||
+      (isVietnameseTntvExamScope && vnTntvDifficultyFilter !== 'all') ||
       (effectiveMathTrackFilter !== 'all' && (pickerMode === 'topic' || pickerMode === 'lesson')) ||
       (!isEnglishSubject && pickerMode === 'lesson' && selectedTopicFilter !== 'all');
     if (hasNarrowFilter) {
-      return `Hiển thị ${visibleCount}/${scopedTotal} ${unit} · ${activeScopeLabel}`;
+      return `Hiển thị ${visibleCount}/${scopedTotal} ${unit} · ${modalScopeLabel}`;
     }
-    return `${activeScopeLabel} · ${scopedTotal} ${unit} · Bấm chọn để vào làm bài ngay`;
+    return `${modalScopeLabel} · ${scopedTotal} ${unit} · Bấm chọn để vào làm bài ngay`;
   })();
 
   const showSearchInput =
@@ -1388,6 +1469,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     isMathSubject &&
     Boolean(mathTrackSummary?.hasMultipleTracks) &&
     (pickerMode === 'topic' || pickerMode === 'lesson');
+
+  const showVnTntvDifficultyFilter =
+    isVietnameseTntvExamScope &&
+    Boolean(vietnameseExamBuckets) &&
+    vietnameseExamBuckets!.tntvCoBanCount > 0 &&
+    vietnameseExamBuckets!.tntvNangCaoCount > 0;
 
   const renderDraftMeta = (draft: SavedSession, currentQuestionCount?: number) => {
     const total = Math.max(1, draft.questionIds.length);
@@ -1442,14 +1529,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const renderSmartEmptyState = (itemLabel: string) => {
     const hasScopeFilter = isViolympicSubject
       ? selectedViolympicLevel !== 'all'
-      : selectedSemester !== 'all';
-    const allScopeLabel = isViolympicSubject ? 'Tất cả các cấp' : 'Cả năm';
+      : isVietnameseTntvExamScope || selectedSemester !== 'all';
+    const allScopeLabel = isViolympicSubject ? 'Tất cả các cấp' : 'Tất cả bộ đề';
 
     return (
       <div className="py-12 text-center space-y-3">
         <p className="text-base font-bold text-slate-800">
           {hasScopeFilter
-            ? `Không tìm thấy ${itemLabel} nào phù hợp trong ${activeScopeLabel}.`
+            ? `Không tìm thấy ${itemLabel} nào phù hợp trong ${modalScopeLabel}.`
             : `Không tìm thấy ${itemLabel} nào phù hợp.`}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -1461,6 +1548,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 if (isViolympicSubject) {
                   setSelectedViolympicLevel('all');
                 } else {
+                  setVnExamScope(null);
+                  setVnTntvDifficultyFilter('all');
                   setSelectedSemester('all');
                 }
                 setSelectedTopicFilter('all');
@@ -1484,15 +1573,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               setSearchQuery('');
               setSelectedTopicFilter('all');
               setMathTrackFilter('all');
+              setVnTntvDifficultyFilter('all');
               if (isViolympicSubject) {
                 setSelectedViolympicLevel('all');
               } else {
+                setVnExamScope(null);
                 setSelectedSemester('all');
               }
             }}
             className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer transition-colors"
           >
-            {hasScopeFilter || effectiveMathTrackFilter !== 'all'
+            {hasScopeFilter || effectiveMathTrackFilter !== 'all' || vnTntvDifficultyFilter !== 'all'
               ? 'Xóa bộ lọc'
               : `Xem tất cả ${itemLabel}`}
           </button>
@@ -2137,7 +2228,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       },
                       {
                         id: 'exam' as const,
-                        label: `Bộ đề (${semesterExams.length})`,
+                        label: `Bộ đề (${
+                          vietnameseExamBuckets
+                            ? vnExamScope === 'tntv'
+                              ? vietnameseExamBuckets.tntv.length
+                              : selectedSemester === 'hk1'
+                                ? vietnameseExamBuckets.hk1Regular.length
+                                : selectedSemester === 'hk2'
+                                  ? vietnameseExamBuckets.hk2Regular.length
+                                  : vietnameseExamBuckets.all.length
+                            : semesterExams.length
+                        })`,
                         access: examsAccess,
                         memberTitle: 'Bộ đề ôn tập tổng hợp',
                       },
@@ -2220,8 +2321,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 {semesterCounts && (
                   <div
                     role="group"
-                    aria-label="Lọc theo học kì"
-                    className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200"
+                    aria-label={
+                      semesterCounts.tntv > 0
+                        ? 'Lọc theo học kì hoặc Trạng Nguyên Tiếng Việt'
+                        : 'Lọc theo học kì'
+                    }
+                    className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 overflow-x-auto max-w-full"
                   >
                     {(
                       [
@@ -2229,26 +2334,49 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         { id: 'hk1' as const, label: `Học kì 1 (${semesterCounts.hk1})` },
                         { id: 'hk2' as const, label: `Học kì 2 (${semesterCounts.hk2})` },
                       ] as const
-                    ).map((sem) => (
+                    ).map((sem) => {
+                      const isActive = !isVietnameseTntvExamScope && selectedSemester === sem.id;
+                      return (
+                        <button
+                          key={sem.id}
+                          type="button"
+                          aria-pressed={isActive}
+                          onClick={() => {
+                            audioManager.play('click');
+                            setVnExamScope(null);
+                            setVnTntvDifficultyFilter('all');
+                            setSelectedSemester(sem.id);
+                            setSelectedTopicFilter('all');
+                            setMathTrackFilter('all');
+                          }}
+                          className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
+                            isActive
+                              ? 'bg-sky-600 text-white shadow-xs'
+                              : 'text-slate-700 hover:text-slate-950'
+                          }`}
+                        >
+                          {sem.label}
+                        </button>
+                      );
+                    })}
+                    {semesterCounts.tntv > 0 && pickerMode === 'exam' && (
                       <button
-                        key={sem.id}
                         type="button"
-                        aria-pressed={selectedSemester === sem.id}
+                        aria-pressed={isVietnameseTntvExamScope}
                         onClick={() => {
                           audioManager.play('click');
-                          setSelectedSemester(sem.id);
-                          setSelectedTopicFilter('all');
-                          setMathTrackFilter('all');
+                          setVnExamScope('tntv');
+                          setVnTntvDifficultyFilter('all');
                         }}
-                        className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
-                          selectedSemester === sem.id
-                            ? 'bg-sky-600 text-white shadow-xs'
-                            : 'text-slate-700 hover:text-slate-950'
+                        className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
+                          isVietnameseTntvExamScope
+                            ? 'bg-rose-600 text-white shadow-xs'
+                            : 'text-rose-700 hover:bg-rose-50 hover:text-rose-800'
                         }`}
                       >
-                        {sem.label}
+                        Trạng Nguyên TV ({semesterCounts.tntv})
                       </button>
-                    ))}
+                    )}
                   </div>
                 )}
               </div>
@@ -2307,10 +2435,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 </div>
               )}
 
-              {/* Tier 2B: Option A Topic/Week Dropdown (or English View Switch / Math Topic Track Filter) + Search */}
+              {/* Tier 2B: Option A Topic/Week Dropdown (or English View Switch / Math Topic Track Filter / TNTV Difficulty Filter) + Search */}
               {(showTopicDropdown ||
                 (isEnglishSubject && pickerMode === 'lesson') ||
                 (showMathTrackFilter && pickerMode === 'topic') ||
+                showVnTntvDifficultyFilter ||
                 showSearchInput) && (
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   {showTopicDropdown && (
@@ -2465,6 +2594,48 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     </div>
                   )}
 
+                  {showVnTntvDifficultyFilter && vietnameseExamBuckets && (
+                    <div
+                      role="group"
+                      aria-label="Lọc mức độ đề Trạng Nguyên Tiếng Việt"
+                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-rose-50/80 border border-rose-200 self-start sm:self-auto shrink-0"
+                    >
+                      {(
+                        [
+                          {
+                            id: 'all' as const,
+                            label: `Tất cả (${vietnameseExamBuckets.tntv.length})`,
+                          },
+                          {
+                            id: 'co_ban' as const,
+                            label: `Cơ bản (${vietnameseExamBuckets.tntvCoBanCount})`,
+                          },
+                          {
+                            id: 'nang_cao' as const,
+                            label: `Nâng cao (${vietnameseExamBuckets.tntvNangCaoCount})`,
+                          },
+                        ] as const
+                      ).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          aria-pressed={vnTntvDifficultyFilter === item.id}
+                          onClick={() => {
+                            audioManager.play('click');
+                            setVnTntvDifficultyFilter(item.id);
+                          }}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
+                            vnTntvDifficultyFilter === item.id
+                              ? 'bg-white text-rose-800 shadow-xs'
+                              : 'text-slate-600 hover:text-slate-950'
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   {isEnglishSubject && pickerMode === 'lesson' && (
                     <div
                       role="group"
@@ -2511,7 +2682,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         (isEnglishSubject && pickerMode === 'lesson') ||
                         (showMathTrackFilter && pickerMode === 'topic')
                           ? 'sm:w-56 shrink-0'
-                          : 'flex-1 max-w-sm'
+                          : 'flex-1 min-w-0'
                       }`}
                     >
                       <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -2519,7 +2690,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Tìm nhanh..."
+                        placeholder={
+                          isVietnameseTntvExamScope
+                            ? 'Tìm đề theo số đề hoặc dạng bài (chính tả, câu đố, ô chữ...)'
+                            : 'Tìm nhanh...'
+                        }
                         aria-label="Tìm kiếm trong danh sách"
                         className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-500 focus:outline-none text-sm font-medium text-slate-900 placeholder:text-slate-500"
                       />
@@ -2572,6 +2747,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         : null;
                       const effectiveDuration = adminDurationOverride ?? exam.durationMinutes;
 
+                      const tntvMeta = TNTV_EXAM_DISPLAY_META[exam.id];
+                      const displayTitle = tntvMeta ? tntvMeta.shortTitle : exam.title;
+
                       return (
                         <div
                           key={exam.id}
@@ -2615,11 +2793,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
                             <span className="font-mono text-sm font-bold text-slate-500 w-7 shrink-0 tabular-nums">
-                              {String(idx + 1).padStart(2, '0')}
+                              {String(tntvMeta ? tntvMeta.num : idx + 1).padStart(2, '0')}
                             </span>
                             <div className="min-w-0">
                               <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
-                                {exam.title}
+                                {displayTitle}
                               </p>
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-600 mt-0.5 tabular-nums">
                                 {isEnglishSubject && exam.semester && (
@@ -2639,14 +2817,26 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                   </>
                                 )}
                                 <span>{qs.length} câu hỏi</span>
-                                {hasQuestions && (
+                                {tntvMeta && (
                                   <>
                                     <span aria-hidden="true">·</span>
-                                    <span>{totalPoints} điểm</span>
+                                    <span
+                                      className={`font-semibold ${
+                                        tntvMeta.difficulty === 'nang_cao'
+                                          ? 'text-rose-700'
+                                          : 'text-emerald-700'
+                                      }`}
+                                    >
+                                      {tntvMeta.difficulty === 'nang_cao' ? 'Nâng cao' : 'Cơ bản'}
+                                    </span>
                                   </>
                                 )}
                                 {hasQuestions && rowIsMock && (
                                   <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="font-semibold text-slate-700">
+                                      {totalPoints} điểm
+                                    </span>
                                     <span aria-hidden="true">·</span>
                                     <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
                                       <Clock className="w-3.5 h-3.5" />
@@ -2822,52 +3012,109 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     }
 
                     if (isVietnameseSubject) {
-                      const tntvXaExams = filteredExams.filter((e) => e.id.startsWith('tv_tntv_xa_'));
+                      const tntvXaExams = filteredExams.filter((e) => isTntvExamId(e.id));
+                      const hk1RegularExams = filteredExams.filter(
+                        (e) => !isTntvExamId(e.id) && (e.semester ?? 'hk1') === 'hk1',
+                      );
+                      const hk2RegularExams = filteredExams.filter(
+                        (e) => !isTntvExamId(e.id) && e.semester === 'hk2',
+                      );
+                      const sections: {
+                        id: string;
+                        title: string;
+                        items: ExamMeta[];
+                        isTntv?: boolean;
+                      }[] = [];
+                      if (hk1RegularExams.length > 0) {
+                        sections.push({
+                          id: 'tv_hk1',
+                          title: 'Học kì 1 — Đề ôn tập & Kiểm tra định kì Tiếng Việt 4',
+                          items: hk1RegularExams,
+                        });
+                      }
+                      if (hk2RegularExams.length > 0) {
+                        sections.push({
+                          id: 'tv_hk2_regular',
+                          title: 'Học kì 2 — Đề ôn tập & Kiểm tra định kì Tiếng Việt 4',
+                          items: hk2RegularExams,
+                        });
+                      }
                       if (tntvXaExams.length > 0) {
-                        const hk1RegularExams = filteredExams.filter(
-                          (e) => !e.id.startsWith('tv_tntv_xa_') && (e.semester ?? 'hk1') === 'hk1',
-                        );
-                        const hk2RegularExams = filteredExams.filter(
-                          (e) => !e.id.startsWith('tv_tntv_xa_') && e.semester === 'hk2',
-                        );
-                        const sections: { id: string; title: string; items: ExamMeta[] }[] = [];
-                        if (selectedSemester === 'all' && hk1RegularExams.length > 0) {
-                          sections.push({
-                            id: 'tv_hk1',
-                            title: 'Học kì 1',
-                            items: hk1RegularExams,
-                          });
-                        }
-                        if (hk2RegularExams.length > 0) {
-                          sections.push({
-                            id: 'tv_hk2_regular',
-                            title:
-                              selectedSemester === 'all'
-                                ? 'Học kì 2 — Đề ôn tập & Kiểm tra định kì Tiếng Việt 4'
-                                : 'Đề ôn tập & Kiểm tra định kì Tiếng Việt 4',
-                            items: hk2RegularExams,
-                          });
-                        }
                         sections.push({
                           id: 'tv_tntv_xa',
-                          title: 'Bộ đề ôn luyện Trạng Nguyên Tiếng Việt — Vòng Phường/xã',
+                          title: 'Trạng Nguyên Tiếng Việt — Vòng Phường/xã',
                           items: tntvXaExams,
+                          isTntv: true,
                         });
+                      }
+                      if (sections.length > 0) {
+                        const allowCollapseTntv =
+                          sections.length > 1 && !normalizedQuery && !isVietnameseTntvExamScope;
                         return (
                           <div className="space-y-5">
-                            {sections.map((section) => (
-                              <div key={section.id} className="space-y-2.5">
-                                <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
-                                  <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                                    {section.title}
-                                  </h3>
-                                  <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                    {section.items.length} bộ đề
-                                  </span>
+                            {sections.map((section) => {
+                              const completedCount = section.items.filter((ex) =>
+                                Boolean(
+                                  findBestCompleted(
+                                    'exam',
+                                    ex.id,
+                                    ex.defaultStudyMode === 'mock_exam' ? 'mock_exam' : studyMode,
+                                  ),
+                                ),
+                              ).length;
+                              const isCollapsed = Boolean(
+                                section.isTntv && allowCollapseTntv && tntvSectionCollapsed,
+                              );
+                              return (
+                                <div key={section.id} className="space-y-2.5">
+                                  <div
+                                    className={`px-1 pb-1.5 border-b flex items-center justify-between gap-2 ${
+                                      section.isTntv ? 'border-rose-200/80' : 'border-slate-200'
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <h3
+                                        className={`font-display text-sm sm:text-base font-extrabold truncate ${
+                                          section.isTntv ? 'text-rose-900' : 'text-slate-800'
+                                        }`}
+                                      >
+                                        {section.title}
+                                      </h3>
+                                    </div>
+                                    <div className="flex items-center gap-2.5 shrink-0">
+                                      <span
+                                        className={`text-xs font-bold tabular-nums ${
+                                          section.isTntv ? 'text-rose-700' : 'text-slate-500'
+                                        }`}
+                                      >
+                                        {section.items.length} bộ đề · Đã xong {completedCount}/
+                                        {section.items.length}
+                                      </span>
+                                      {section.isTntv && allowCollapseTntv && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            audioManager.play('click');
+                                            setTntvSectionCollapsed((prev) => !prev);
+                                          }}
+                                          aria-expanded={!isCollapsed}
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 cursor-pointer transition-colors"
+                                        >
+                                          <span>{isCollapsed ? 'Mở rộng' : 'Thu gọn'}</span>
+                                          <ChevronDown
+                                            className={`w-3.5 h-3.5 transition-transform ${
+                                              isCollapsed ? '' : 'rotate-180'
+                                            }`}
+                                          />
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                  {!isCollapsed &&
+                                    section.items.map((exam, idx) => renderExamRow(exam, idx))}
                                 </div>
-                                {section.items.map((exam, idx) => renderExamRow(exam, idx))}
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         );
                       }

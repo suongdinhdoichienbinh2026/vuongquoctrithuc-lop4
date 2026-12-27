@@ -95,7 +95,7 @@ const EXAM_SUMMARIES: { num: number; subtitle: string; summary: string; difficul
   },
   {
     num: 12,
-    subtitle: 'Tổng hợp toàn diện Trạng Nguyên Tiếng Việt (Đề số 12)',
+    subtitle: 'Tổng hợp Chính tả, Biện pháp tu từ, Dấu câu & Nối cặp nâng cao',
     summary:
       '30 câu hỏi: chính tả, so sánh – nhân hoá qua tranh thả diều – cây dừa đàn cò – giọt sương – mây ôm núi, điền dấu câu, hoàn thiện đoạn văn tả chuồn chuồn và 5 bài nối cặp từ – câu hoàn chỉnh.',
     difficulty: 'nang_cao',
@@ -109,6 +109,34 @@ const CLEAN_SUMMARIES = EXAM_SUMMARIES.map((item) => ({
     | 'co_ban'
     | 'nang_cao',
 }));
+
+export interface TntvExamDisplayMeta {
+  num: number;
+  shortTitle: string;
+  subtitle: string;
+  roundLabel: string;
+  difficulty: 'co_ban' | 'nang_cao';
+}
+
+export function isTntvExamId(examId: string): boolean {
+  return examId.startsWith('tv_tntv_');
+}
+
+export const TNTV_EXAM_DISPLAY_META: Record<string, TntvExamDisplayMeta> = Object.fromEntries(
+  CLEAN_SUMMARIES.map((item) => {
+    const padded = String(item.num).padStart(2, '0');
+    return [
+      `tv_tntv_xa_de${padded}`,
+      {
+        num: item.num,
+        shortTitle: `Đề số ${item.num} — ${item.subtitle}`,
+        subtitle: item.subtitle,
+        roundLabel: 'Vòng Phường/xã',
+        difficulty: item.difficulty,
+      },
+    ];
+  }),
+);
 
 export const TIENG_VIET_TNTV_LESSONS: LessonMeta[] = CLEAN_SUMMARIES.map((item) => {
   const padded = String(item.num).padStart(2, '0');

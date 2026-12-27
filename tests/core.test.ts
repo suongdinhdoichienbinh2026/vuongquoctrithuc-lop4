@@ -3198,7 +3198,10 @@ test('Admin lazy collection group mapping prevents 3,400-read questions dump on 
   assert.equal(getRequiredAdminGroupsForSection('backup_restore').length, 6);
 });
 
-test('Trạng Nguyên Tiếng Việt Vòng Phường/xã 100% QA audit: 12 exams, 361 questions, 49 assets, canonical grading', () => {
+test('Trạng Nguyên Tiếng Việt Vòng Phường/xã 100% QA audit: 12 exams, 361 questions, 300-pt scale, 49 assets, canonical grading', async () => {
+  const { isTntvExamId, TNTV_EXAM_DISPLAY_META } = await import(
+    '../src/data/questionBank/tiengVietTntvCurriculum'
+  );
   const topicId = 'tv_hk2_cd_tntv_xa';
   const topic = TOPICS.find((t) => t.id === topicId);
   assert.ok(topic, 'Missing topic tv_hk2_cd_tntv_xa in TOPICS');
@@ -3244,6 +3247,12 @@ test('Trạng Nguyên Tiếng Việt Vòng Phường/xã 100% QA audit: 12 exams
     assert.equal(exam.subjectId, 'tieng_viet');
     assert.equal(lesson.subjectId, 'tieng_viet');
     assert.equal(lesson.topicId, topicId);
+    assert.equal(isTntvExamId(examId), true);
+    assert.ok(TNTV_EXAM_DISPLAY_META[examId], `Missing TNTV display metadata for ${examId}`);
+    assert.ok(
+      TNTV_EXAM_DISPLAY_META[examId].shortTitle.startsWith(`Đề số ${num} — `),
+      `Invalid TNTV shortTitle for ${examId}`,
+    );
 
     const examQuestions = tntvQuestions.filter((q) => q.examIds.includes(examId));
     assert.equal(
@@ -3251,6 +3260,20 @@ test('Trạng Nguyên Tiếng Việt Vòng Phường/xã 100% QA audit: 12 exams
       expectedCounts[num],
       `Đề ${num} expected ${expectedCounts[num]} questions, got ${examQuestions.length}`,
     );
+    // Standard Trạng Nguyên Tiếng Việt 300-point scale verification
+    const totalPoints =
+      Math.round(examQuestions.reduce((sum, q) => sum + q.points, 0) * 100) / 100;
+    assert.equal(
+      totalPoints,
+      300,
+      `Đề ${num} must total exact 300 points (got ${totalPoints})`,
+    );
+    if (expectedCounts[num] === 30) {
+      for (const q of examQuestions) {
+        assert.equal(q.points, 10, `${q.id} in 30-question exam must be 10 points`);
+      }
+    }
+
     const lessonQuestions = tntvQuestions.filter((q) => q.lessonId === lessonId);
     assert.equal(
       lessonQuestions.length,

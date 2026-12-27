@@ -14,6 +14,19 @@ import {
 } from '../../types/curriculum';
 import { TV_TNTV_XA_TOPIC_ID } from './tiengVietTntvCurriculum';
 
+export function getTntvQuestionPoints(deNum: number, cauNum: number): number {
+  if (deNum === 1) {
+    // Đề 1 có 32 câu (c01..c32): 16 × 9.38 + 16 × 9.37 = 300.00 điểm
+    return cauNum <= 16 ? 9.38 : 9.37;
+  }
+  if (deNum === 9) {
+    // Đề 9 có 29 câu (c01..c10, c12..c30): 14 × 10.35 + 15 × 10.34 = 300.00 điểm
+    return cauNum <= 15 ? 10.35 : 10.34;
+  }
+  // Đề 2, 3, 4, 5, 6, 7, 8, 10, 11, 12 có đúng 30 câu: 30 × 10 = 300 điểm
+  return 10;
+}
+
 export function tntvIds(deNum: number, cauNum: number) {
   const dPad = String(deNum).padStart(2, '0');
   const cPad = String(cauNum).padStart(2, '0');
@@ -44,7 +57,7 @@ export function tntvMc(cfg: {
   const correctOpt = cfg.options.find((o) => o.id === cfg.correct);
   const fullExplanation = `${cfg.explanation} ${sourceTag}`;
   const correctLabel = cfg.correct.toUpperCase();
-  const points = cfg.points ?? 1;
+  const points = cfg.points ?? getTntvQuestionPoints(cfg.de, cfg.cau);
   return {
     id,
     subjectId: 'tieng_viet',
@@ -90,7 +103,7 @@ export function tntvMultiChoice(cfg: {
   points?: number;
 }): MultiPartChoiceQuestion {
   const { id, lessonId, examId, sourceTag } = tntvIds(cfg.de, cfg.cau);
-  const totalPoints = cfg.points ?? 1;
+  const totalPoints = cfg.points ?? getTntvQuestionPoints(cfg.de, cfg.cau);
   const count = cfg.statements.length;
   const basePts = Math.round((totalPoints / count) * 100) / 100;
   const statements: MultiPartStatement[] = cfg.statements.map((st, idx) => ({
@@ -149,7 +162,7 @@ export function tntvFill(cfg: {
   points?: number;
 }): ConvenientCalcQuestion {
   const { id, lessonId, examId, sourceTag } = tntvIds(cfg.de, cfg.cau);
-  const totalPoints = cfg.points ?? 1;
+  const totalPoints = cfg.points ?? getTntvQuestionPoints(cfg.de, cfg.cau);
   const count = cfg.steps.length;
   const basePts = Math.round((totalPoints / count) * 100) / 100;
   const steps: ConvenientCalcStep[] = cfg.steps.map((st, idx) => ({
@@ -216,7 +229,7 @@ export function tntvMatch(cfg: {
     (pairs.length >= 2
       ? [...pairs.slice(1).map((p) => p.id), pairs[0].id]
       : pairs.map((p) => p.id));
-  const points = cfg.points ?? 1;
+  const points = cfg.points ?? getTntvQuestionPoints(cfg.de, cfg.cau);
   return {
     id,
     subjectId: 'tieng_viet',
@@ -258,7 +271,7 @@ export function tntvOrder(cfg: {
   points?: number;
 }): SentenceOrderQuestion {
   const { id, lessonId, examId, sourceTag } = tntvIds(cfg.de, cfg.cau);
-  const points = cfg.points ?? 1;
+  const points = cfg.points ?? getTntvQuestionPoints(cfg.de, cfg.cau);
   return {
     id,
     subjectId: 'tieng_viet',
@@ -299,7 +312,7 @@ export function tntvClassify(cfg: {
   points?: number;
 }): DragDropQuestion {
   const { id, lessonId, examId, sourceTag } = tntvIds(cfg.de, cfg.cau);
-  const totalPoints = cfg.points ?? 1;
+  const totalPoints = cfg.points ?? getTntvQuestionPoints(cfg.de, cfg.cau);
   const totalItems = cfg.zones.reduce((acc, z) => acc + z.acceptedItemIds.length, 0);
   const perItem = totalPoints / Math.max(1, totalItems);
   const zones: DragDropZone[] = cfg.zones.map((z) => ({
