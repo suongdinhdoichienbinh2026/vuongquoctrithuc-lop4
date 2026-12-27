@@ -532,18 +532,37 @@ export async function publishBankMetaToCloud(
   if (!currentUser || !currentUser.emailVerified) return;
   const safeBankId = sanitizeId(bankId);
   const path = `questionBanks/${safeBankId}`;
+  const bankRef = doc(db, 'questionBanks', safeBankId);
   try {
-    await setDoc(doc(db, 'questionBanks', safeBankId), {
-      bankId: safeBankId,
-      ownerId: currentUser.uid,
-      subjectId: sanitizeId(subjectId, 64),
-      title: title.slice(0, 180),
-      version: 1,
-      isPublished: true,
-      itemCount: Math.min(5000, Math.max(0, itemCount)),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const existingSnap = await getDoc(bankRef);
+    trackFirestoreRead('admin', 1);
+    const safeItemCount = Math.min(5000, Math.max(0, Math.round(itemCount)));
+    const safeSubjectId = sanitizeId(subjectId, 64);
+    const safeTitle = title.slice(0, 180);
+    if (existingSnap.exists()) {
+      const prevVersion = Number(existingSnap.data()?.version ?? 1);
+      await updateDoc(bankRef, {
+        subjectId: safeSubjectId,
+        title: safeTitle,
+        version: Number.isFinite(prevVersion) && prevVersion >= 1 && prevVersion < 1000 ? prevVersion + 1 : 1,
+        isPublished: true,
+        itemCount: safeItemCount,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(bankRef, {
+        bankId: safeBankId,
+        ownerId: currentUser.uid,
+        subjectId: safeSubjectId,
+        title: safeTitle,
+        version: 1,
+        isPublished: true,
+        itemCount: safeItemCount,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    trackFirestoreWrite('admin', 1);
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

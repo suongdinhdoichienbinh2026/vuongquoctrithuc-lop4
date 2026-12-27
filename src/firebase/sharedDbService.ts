@@ -2630,189 +2630,444 @@ export async function createCloudBackupRecord(params: {
 
 /**
  * One-click owner tool: Materializes the entire built-in baseline
- * (5 subjects, 17 topics, 51 lessons, 51 examSets, 537 questions + answerKeys + scoringRubrics)
- * into Cloud Firestore in safe 350-op batches.
+ * (subjects, chapters, topics, lessons, knowledgeUnits, examSets, questions)
+ * into Cloud Firestore in safe 200-op batches.
+ *
+ * Respects `firestore.rules` immutability constraints:
+ * - New documents use `batch.set` with `createdAt` & `updatedAt`.
+ * - Existing documents use `batch.update` (omitting immutable `id` & `createdAt`).
+ * - If a batch encounters `permission-denied` or `not-found` due to cache/Cloud drift,
+ *   automatically reconciles existence for that slice via `getDoc` and retries once.
  */
 export async function seedBaselineCurriculumToCloud(
   onProgress?: (percent: number, stageLabel: string) => void,
-): Promise<{ totalWritten: number }> {
+  options?: {
+    existingIdsByCollection?: Partial<Record<string, Set<string>>>;
+  },
+): Promise<{
+  totalWritten: number;
+  createdCount: number;
+  updatedCount: number;
+  summary: {
+    subjects: number;
+    topics: number;
+    lessons: number;
+    exams: number;
+    questions: number;
+  };
+}> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) {
-    throw new Error('Cần đăng nhập tài khoản Chủ sở hữu để đồng bộ dữ liệu gốc lên Cloud Firestore.');
+    throw new Error(
+      'Cần đăng nhập tài khoản Chủ sở hữu đã xác minh để đồng bộ dữ liệu gốc lên Cloud Firestore.',
+    );
   }
 
   type BatchOp = {
     col: string;
     id: string;
-    data: Record<string, unknown>;
+    createData: Record<string, unknown>;
+    updateData: Record<string, unknown>;
   };
 
   const ops: BatchOp[] = [];
+  const nowIso = new Date().toISOString();
+
+  // Seed known existing IDs from caller or warm admin cache (0 extra reads)
+  const cachedAdmin = getCachedAdminCollections();
+  const knownExisting: Record<string, Set<string>> = {
+    [SHARED_COLLECTIONS.subjects]: new Set(
+      options?.existingIdsByCollection?.[SHARED_COLLECTIONS.subjects] ??
+        (cachedAdmin?.allSubjects.map((x) => x.id) ?? []),
+    ),
+    [SHARED_COLLECTIONS.chapters]: new Set(
+      options?.existingIdsByCollection?.[SHARED_COLLECTIONS.chapters] ??
+        (cachedAdmin?.allChapters.map((x) => x.id) ?? []),
+    ),
+    [SHARED_COLLECTIONS.topics]: new Set(
+      options?.existingIdsByCollection?.[SHARED_COLLECTIONS.topics] ??
+        (cachedAdmin?.allTopics.map((x) => x.id) ?? []),
+    ),
+    [SHARED_COLLECTIONS.lessons]: new Set(
+      options?.existingIdsByCollection?.[SHARED_COLLECTIONS.lessons] ??
+        (cachedAdmin?.allLessons.map((x) => x.id) ?? []),
+    ),
+    [SHARED_COLLECTIONS.knowledgeUnits]: new Set(
+      options?.existingIdsByCollection?.[SHARED_COLLECTIONS.knowledgeUnits] ??
+        (cachedAdmin?.allKnowledgeUnits.map((x) => x.id) ?? []),
+    ),
+    [SHARED_COLLECTIONS.examSets]: new Set(
+      options?.existingIdsByCollection?.[SHARED_COLLECTIONS.examSets] ??
+        (cachedAdmin?.allExamSets.map((x) => x.id) ?? []),
+    ),
+    [SHARED_COLLECTIONS.questions]: new Set(
+      options?.existingIdsByCollection?.[SHARED_COLLECTIONS.questions] ??
+        (cachedAdmin?.allQuestions.map((x) => x.id) ?? []),
+    ),
+  };
+
+  const syncedSubjects: SubjectRecord[] = [];
+  const syncedChapters: ChapterRecord[] = [];
+  const syncedTopics: TopicRecord[] = [];
+  const syncedLessons: LessonRecord[] = [];
+  const syncedKnowledgeUnits: KnowledgeUnitRecord[] = [];
+  const syncedExamSets: ExamSetRecord[] = [];
+  const syncedQuestions: QuestionRecord[] = [];
 
   // 1. Subjects
   SUBJECTS.forEach((s, idx) => {
+    const id = sanitizeDocId(s.id, 64);
+    const mutable = {
+      name: s.name.slice(0, 120),
+      islandName: s.islandName.slice(0, 120),
+      tagline: s.tagline.slice(0, 240),
+      description: s.description.slice(0, 600),
+      imageUrl: s.imageUrl.slice(0, 500),
+      order: idx + 1,
+      status: 'published' as const,
+    };
     ops.push({
       col: SHARED_COLLECTIONS.subjects,
-      id: sanitizeDocId(s.id, 64),
-      data: {
-        id: sanitizeDocId(s.id, 64),
-        name: s.name.slice(0, 120),
-        islandName: s.islandName.slice(0, 120),
-        tagline: s.tagline.slice(0, 240),
-        description: s.description.slice(0, 600),
-        imageUrl: s.imageUrl.slice(0, 500),
-        order: idx + 1,
-        status: 'published',
-      },
+      id,
+      createData: { id, ...mutable },
+      updateData: mutable,
+    });
+    syncedSubjects.push({
+      id: id as SubjectId,
+      ...mutable,
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
     });
   });
 
   // 2. Topics + default Chapters
   TOPICS.forEach((t) => {
+    const safeSubjectId = sanitizeDocId(t.subjectId, 64) as SubjectId;
     const chapterId = sanitizeDocId(`ch_${t.id}`);
+    const chapterMutable = {
+      subjectId: safeSubjectId,
+      title: t.title.slice(0, 200),
+      description: t.description.slice(0, 600),
+      order: Math.max(0, Math.min(1000, t.order)),
+      status: 'published' as const,
+    };
     ops.push({
       col: SHARED_COLLECTIONS.chapters,
       id: chapterId,
-      data: {
-        id: chapterId,
-        subjectId: sanitizeDocId(t.subjectId, 64),
-        title: t.title.slice(0, 200),
-        description: t.description.slice(0, 600),
-        order: t.order,
-        status: 'published',
-      },
+      createData: { id: chapterId, ...chapterMutable },
+      updateData: chapterMutable,
     });
+    syncedChapters.push({
+      id: chapterId,
+      ...chapterMutable,
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
+    });
+
+    const topicId = sanitizeDocId(t.id);
+    const topicMutable = {
+      subjectId: safeSubjectId,
+      chapterId,
+      title: t.title.slice(0, 220),
+      description: t.description.slice(0, 800),
+      order: Math.max(0, Math.min(1000, t.order)),
+      status: 'published' as const,
+    };
+    const topicCreate: Record<string, unknown> = { id: topicId, ...topicMutable };
+    if (t.semester === 'hk1' || t.semester === 'hk2') {
+      topicCreate.semester = t.semester;
+    }
     ops.push({
       col: SHARED_COLLECTIONS.topics,
-      id: sanitizeDocId(t.id),
-      data: {
-        id: sanitizeDocId(t.id),
-        subjectId: sanitizeDocId(t.subjectId, 64),
-        chapterId,
-        title: t.title.slice(0, 220),
-        description: t.description.slice(0, 800),
-        order: t.order,
-        status: 'published',
-      },
+      id: topicId,
+      createData: topicCreate,
+      updateData: topicMutable,
+    });
+    syncedTopics.push({
+      id: topicId,
+      ...topicMutable,
+      semester: t.semester,
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
     });
   });
 
   // 3. Lessons + KnowledgeUnits
   LESSONS.forEach((l) => {
+    const safeSubjectId = sanitizeDocId(l.subjectId, 64) as SubjectId;
     const safeLessonId = sanitizeDocId(l.id);
     const safeTopicId = sanitizeDocId(l.topicId);
+    const chapterId = sanitizeDocId(`ch_${l.topicId}`);
+    const lessonMutable = {
+      subjectId: safeSubjectId,
+      topicId: safeTopicId,
+      chapterId,
+      title: l.title.slice(0, 220),
+      summary: l.summary.slice(0, 800),
+      estimatedMinutes: Math.max(1, Math.min(300, l.estimatedMinutes || 15)),
+      order: Math.max(0, Math.min(1000, l.order)),
+      status: 'published' as const,
+    };
+    const lessonCreate: Record<string, unknown> = { id: safeLessonId, ...lessonMutable };
+    if (l.semester === 'hk1' || l.semester === 'hk2') {
+      lessonCreate.semester = l.semester;
+    }
     ops.push({
       col: SHARED_COLLECTIONS.lessons,
       id: safeLessonId,
-      data: {
-        id: safeLessonId,
-        subjectId: sanitizeDocId(l.subjectId, 64),
-        topicId: safeTopicId,
-        chapterId: sanitizeDocId(`ch_${l.topicId}`),
-        title: l.title.slice(0, 220),
-        summary: l.summary.slice(0, 800),
-        estimatedMinutes: Math.max(1, Math.min(300, l.estimatedMinutes || 15)),
-        order: l.order,
-        status: 'published',
-      },
+      createData: lessonCreate,
+      updateData: lessonMutable,
+    });
+    syncedLessons.push({
+      id: safeLessonId,
+      ...lessonMutable,
+      semester: l.semester,
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
     });
 
     const kuId = sanitizeDocId(`ku_${l.id}`);
+    const kuMutable = {
+      subjectId: safeSubjectId,
+      topicId: safeTopicId,
+      lessonId: safeLessonId,
+      title: l.title.slice(0, 220),
+      description: l.summary.slice(0, 1000),
+      order: Math.max(0, Math.min(1000, l.order)),
+      status: 'published' as const,
+    };
     ops.push({
       col: SHARED_COLLECTIONS.knowledgeUnits,
       id: kuId,
-      data: {
-        id: kuId,
-        subjectId: sanitizeDocId(l.subjectId, 64),
-        topicId: safeTopicId,
-        lessonId: safeLessonId,
-        title: l.title.slice(0, 220),
-        description: l.summary.slice(0, 1000),
-        order: l.order,
-        status: 'published',
-      },
+      createData: { id: kuId, ...kuMutable },
+      updateData: kuMutable,
+    });
+    syncedKnowledgeUnits.push({
+      id: kuId,
+      ...kuMutable,
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
     });
   });
 
   // 4. ExamSets
   EXAMS.forEach((ex, idx) => {
+    const safeExamId = sanitizeDocId(ex.id);
+    const safeSubjectId = sanitizeDocId(ex.subjectId, 64) as SubjectId;
     const qIds = ALL_QUESTIONS.filter((q) => q.examIds.includes(ex.id))
       .map((q) => sanitizeDocId(q.id))
       .slice(0, 100);
+    const examMutable = {
+      subjectId: safeSubjectId,
+      code: (ex.code || ex.id).slice(0, 64),
+      title: ex.title.slice(0, 180),
+      description: (ex.description || '').slice(0, 500),
+      durationMinutes: Math.max(5, Math.min(180, ex.durationMinutes || 40)),
+      difficulty: (ex.difficulty === 'nang_cao' ? 'nang_cao' : 'co_ban') as 'co_ban' | 'nang_cao',
+      questionIds: qIds,
+      order: Math.max(0, Math.min(5000, idx + 1)),
+      status: 'published' as const,
+    };
+    const examCreate: Record<string, unknown> = { id: safeExamId, ...examMutable };
+    if (ex.semester === 'hk1' || ex.semester === 'hk2') {
+      examCreate.semester = ex.semester;
+    }
     ops.push({
       col: SHARED_COLLECTIONS.examSets,
-      id: sanitizeDocId(ex.id),
-      data: {
-        id: sanitizeDocId(ex.id),
-        subjectId: sanitizeDocId(ex.subjectId, 64),
-        code: (ex.code || ex.id).slice(0, 64),
-        title: ex.title.slice(0, 180),
-        description: (ex.description || '').slice(0, 500),
-        durationMinutes: Math.max(5, Math.min(180, ex.durationMinutes || 40)),
-        difficulty: ex.difficulty === 'nang_cao' ? 'nang_cao' : 'co_ban',
-        questionIds: qIds,
-        order: idx + 1,
-        status: 'published',
-      },
+      id: safeExamId,
+      createData: examCreate,
+      updateData: examMutable,
+    });
+    syncedExamSets.push({
+      id: safeExamId,
+      ...examMutable,
+      semester: ex.semester,
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
     });
   });
 
-  // 5. Questions + AnswerKeys + ScoringRubrics
+  // 5. Questions
   ALL_QUESTIONS.forEach((q) => {
     const safeId = sanitizeDocId(q.id);
+    const safeSubjectId = sanitizeDocId(q.subjectId, 64) as SubjectId;
+    const safeTopicId = sanitizeDocId(q.topicId);
+    const safeLessonId = sanitizeDocId(q.lessonId);
+    const safeExamSetIds = q.examIds.map((eId) => sanitizeDocId(eId)).slice(0, 50);
+    const safeHints = {
+      step1: (q.hints.step1 || '').slice(0, 1000),
+      step2: (q.hints.step2 || '').slice(0, 1000),
+      step3: (q.hints.step3 || '').slice(0, 1500),
+    };
+    const payload = extractQuestionPayload(q);
+    const qMutable = {
+      subjectId: safeSubjectId,
+      topicId: safeTopicId,
+      lessonId: safeLessonId,
+      knowledgeUnitId: sanitizeDocId(`ku_${q.lessonId}`),
+      examSetIds: safeExamSetIds,
+      type: q.type,
+      difficulty: q.difficulty,
+      points: Math.max(0.25, Math.min(100, q.points)),
+      prompt: q.prompt.slice(0, 4000),
+      hints: safeHints,
+      payload,
+      status: 'published' as const,
+    };
     ops.push({
       col: SHARED_COLLECTIONS.questions,
       id: safeId,
-      data: {
-        id: safeId,
-        subjectId: sanitizeDocId(q.subjectId, 64),
-        topicId: sanitizeDocId(q.topicId),
-        lessonId: sanitizeDocId(q.lessonId),
-        knowledgeUnitId: sanitizeDocId(`ku_${q.lessonId}`),
-        examSetIds: q.examIds.map((eId) => sanitizeDocId(eId)).slice(0, 50),
-        type: q.type,
-        difficulty: q.difficulty,
-        points: Math.max(0.25, Math.min(100, q.points)),
-        prompt: q.prompt.slice(0, 4000),
-        hints: {
-          step1: (q.hints.step1 || '').slice(0, 1000),
-          step2: (q.hints.step2 || '').slice(0, 1000),
-          step3: (q.hints.step3 || '').slice(0, 1500),
-        },
-        payload: extractQuestionPayload(q),
-        status: 'published',
-      },
+      createData: { id: safeId, ...qMutable },
+      updateData: qMutable,
+    });
+    syncedQuestions.push({
+      id: safeId,
+      ...qMutable,
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
     });
   });
 
-  const chunkSize = 350;
-  let written = 0;
-  for (let i = 0; i < ops.length; i += chunkSize) {
-    const slice = ops.slice(i, i + chunkSize);
+  const commitSlice = async (
+    slice: BatchOp[],
+    existsLookup: (op: BatchOp) => boolean,
+  ): Promise<{ created: number; updated: number }> => {
     const batch = writeBatch(db);
+    let created = 0;
+    let updated = 0;
     for (const op of slice) {
       const refDoc = doc(db, op.col, op.id);
-      batch.set(refDoc, {
-        ...stripUndefined(op.data),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      if (existsLookup(op)) {
+        batch.update(refDoc, {
+          ...stripUndefined(op.updateData),
+          updatedAt: serverTimestamp(),
+        });
+        updated += 1;
+      } else {
+        batch.set(refDoc, {
+          ...stripUndefined(op.createData),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        created += 1;
+      }
     }
+    await batch.commit();
+    trackFirestoreWrite('admin', slice.length);
+    return { created, updated };
+  };
+
+  const chunkSize = 200;
+  let written = 0;
+  let createdCount = 0;
+  let updatedCount = 0;
+
+  for (let i = 0; i < ops.length; i += chunkSize) {
+    const slice = ops.slice(i, i + chunkSize);
     try {
-      await batch.commit();
+      const res = await commitSlice(slice, (op) => Boolean(knownExisting[op.col]?.has(op.id)));
+      createdCount += res.created;
+      updatedCount += res.updated;
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, slice[0]?.col ?? 'questions');
+      if (isQuotaExceededError(error)) {
+        handleFirestoreError(error, OperationType.WRITE, slice[0]?.col ?? 'questions');
+      }
+      const errMsg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+      const errCode =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code).toLowerCase()
+          : '';
+      const isCreateUpdateMismatch =
+        errCode.includes('permission-denied') ||
+        errCode.includes('not-found') ||
+        errMsg.includes('permission') ||
+        errMsg.includes('not-found') ||
+        errMsg.includes('no document to update');
+
+      if (!isCreateUpdateMismatch) {
+        handleFirestoreError(error, OperationType.WRITE, slice[0]?.col ?? 'questions');
+      }
+
+      // Reconcile actual existence on Cloud for just this 200-doc slice and retry once
+      if (onProgress) {
+        onProgress(
+          Math.min(99, Math.round((written / ops.length) * 100)),
+          `Đang đối chiếu bản ghi đã tồn tại trên Cloud (${written}/${ops.length})...`,
+        );
+      }
+      const exactExists = new Map<string, boolean>();
+      const probeConcurrency = 25;
+      for (let p = 0; p < slice.length; p += probeConcurrency) {
+        const probeChunk = slice.slice(p, p + probeConcurrency);
+        const snaps = await Promise.all(
+          probeChunk.map((op) => getDoc(doc(db, op.col, op.id))),
+        );
+        trackFirestoreRead('admin', snaps.length);
+        probeChunk.forEach((op, idx) => {
+          const exists = snaps[idx].exists();
+          exactExists.set(`${op.col}/${op.id}`, exists);
+          if (exists) {
+            knownExisting[op.col]?.add(op.id);
+          } else {
+            knownExisting[op.col]?.delete(op.id);
+          }
+        });
+      }
+
+      try {
+        const retryRes = await commitSlice(
+          slice,
+          (op) => exactExists.get(`${op.col}/${op.id}`) === true,
+        );
+        createdCount += retryRes.created;
+        updatedCount += retryRes.updated;
+      } catch (retryError) {
+        handleFirestoreError(retryError, OperationType.WRITE, slice[0]?.col ?? 'questions');
+      }
     }
+
     written += slice.length;
     if (onProgress) {
       onProgress(
         Math.min(100, Math.round((written / ops.length) * 100)),
-        `Đã đồng bộ ${written}/${ops.length} bản ghi lên Cloud Firestore...`,
+        `Đã đồng bộ ${written.toLocaleString('vi-VN')}/${ops.length.toLocaleString('vi-VN')} bản ghi lên Cloud Firestore...`,
       );
     }
   }
 
-  return { totalWritten: written };
+  // Update Admin in-memory + IndexedDB cache in-place so the 22 collection counters update immediately (0 extra reads)
+  patchAdminCollectionsCache((cur) => {
+    const mergeById = <T extends { id: string }>(prev: T[], next: T[]): T[] => {
+      const map = new Map<string, T>();
+      for (const item of prev) map.set(item.id, item);
+      for (const item of next) map.set(item.id, item);
+      return Array.from(map.values());
+    };
+    return {
+      ...cur,
+      allSubjects: mergeById(cur.allSubjects, syncedSubjects),
+      allChapters: mergeById(cur.allChapters, syncedChapters),
+      allTopics: mergeById(cur.allTopics, syncedTopics),
+      allLessons: mergeById(cur.allLessons, syncedLessons),
+      allKnowledgeUnits: mergeById(cur.allKnowledgeUnits, syncedKnowledgeUnits),
+      allExamSets: mergeById(cur.allExamSets, syncedExamSets),
+      allQuestions: mergeById(cur.allQuestions, syncedQuestions),
+    };
+  });
+  invalidatePublishedCurriculumCache();
+
+  return {
+    totalWritten: written,
+    createdCount,
+    updatedCount,
+    summary: {
+      subjects: SUBJECTS.length,
+      topics: TOPICS.length,
+      lessons: LESSONS.length,
+      exams: EXAMS.length,
+      questions: ALL_QUESTIONS.length,
+    },
+  };
 }
 
 // ============================================================================

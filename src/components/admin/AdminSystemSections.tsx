@@ -13,7 +13,7 @@ import {
   Timer,
   Sliders,
 } from 'lucide-react';
-import { getFirebaseProjectInfo, OWNER_EMAIL } from '../../firebase/config';
+import { getFirebaseProjectInfo, isQuotaExceededError, OWNER_EMAIL } from '../../firebase/config';
 import {
   MockExamTimerConfig,
   publishBankMetaToCloud,
@@ -184,7 +184,7 @@ export const AdminBackupRestoreSection: React.FC<AdminSectionCommonProps> = ({
 }) => {
   const { isOwner } = useAuth();
   const { cloudCounts, isFullCloudBankSeeded } = useSharedCurriculum();
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [seedProgress, setSeedProgress] = useState<{ pct: number; label: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -224,7 +224,10 @@ export const AdminBackupRestoreSection: React.FC<AdminSectionCommonProps> = ({
       targetCollection: 'backups',
       detail: `Xuất thành công (${data.questions.length} câu hỏi, ${data.exams.length} bộ đề)`,
     });
-    setNotice('Đã tải xuống tệp sao lưu JSON và ghi nhận bản sao lưu lên Cloud Firestore.');
+    setNotice({
+      type: 'success',
+      text: 'Đã tải xuống tệp sao lưu JSON và ghi nhận bản sao lưu lên Cloud Firestore.',
+    });
   };
 
   const handleRestoreFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -238,7 +241,10 @@ export const AdminBackupRestoreSection: React.FC<AdminSectionCommonProps> = ({
           mockTimerConfig?: MockExamTimerConfig;
         };
         if (!parsed || typeof parsed !== 'object' || !parsed.cms) {
-          setNotice('Tệp JSON không đúng định dạng sao lưu của hệ thống.');
+          setNotice({
+            type: 'error',
+            text: 'Tệp JSON không đúng định dạng sao lưu của hệ thống.',
+          });
           return;
         }
         onUpdateCms(
@@ -253,23 +259,51 @@ export const AdminBackupRestoreSection: React.FC<AdminSectionCommonProps> = ({
         if (parsed.mockTimerConfig) {
           onUpdateMockTimerConfig(parsed.mockTimerConfig);
         }
-        setNotice(`Đã khôi phục và đồng bộ dữ liệu từ "${file.name}" lên Cloud Firestore.`);
+        setNotice({
+          type: 'success',
+          text: `Đã khôi phục và đồng bộ dữ liệu từ "${file.name}" lên Cloud Firestore.`,
+        });
       } catch {
-        setNotice('Không thể đọc tệp sao lưu. Vui lòng chọn tệp .json hợp lệ.');
+        setNotice({
+          type: 'error',
+          text: 'Không thể đọc tệp sao lưu. Vui lòng chọn tệp .json hợp lệ.',
+        });
       }
     };
     reader.readAsText(file, 'utf-8');
   };
 
   const handleSyncFullBankToCloud = async () => {
-    if (!isOwner) return;
+    if (!isOwner) {
+      setNotice({
+        type: 'error',
+        text: 'Vui lòng đăng nhập đúng tài khoản Chủ sở hữu đã xác minh trước khi đồng bộ lên Cloud Firestore.',
+      });
+      return;
+    }
     setIsSyncing(true);
     setNotice(null);
-    setSeedProgress({ pct: 5, label: 'Đang chuẩn bị dữ liệu 22 collection dùng chung...' });
+    setSeedProgress({ pct: 5, label: 'Đang chuẩn bị dữ liệu 22 nhóm dùng chung...' });
     try {
-      const { totalWritten } = await seedBaselineCurriculumToCloud((pct, label) => {
-        setSeedProgress({ pct, label });
-      });
+      const existingIdsByCollection: Partial<Record<string, Set<string>>> = {
+        [SHARED_COLLECTIONS.subjects]: new Set(adminCloud.allSubjects.map((x) => x.id)),
+        [SHARED_COLLECTIONS.chapters]: new Set(adminCloud.allChapters.map((x) => x.id)),
+        [SHARED_COLLECTIONS.topics]: new Set(adminCloud.allTopics.map((x) => x.id)),
+        [SHARED_COLLECTIONS.lessons]: new Set(adminCloud.allLessons.map((x) => x.id)),
+        [SHARED_COLLECTIONS.knowledgeUnits]: new Set(
+          adminCloud.allKnowledgeUnits.map((x) => x.id),
+        ),
+        [SHARED_COLLECTIONS.examSets]: new Set(adminCloud.allExamSets.map((x) => x.id)),
+        [SHARED_COLLECTIONS.questions]: new Set(adminCloud.allQuestions.map((x) => x.id)),
+      };
+
+      const { totalWritten, createdCount, updatedCount, summary } =
+        await seedBaselineCurriculumToCloud(
+          (pct, label) => {
+            setSeedProgress({ pct, label });
+          },
+          { existingIdsByCollection },
+        );
 
       for (const subj of data.subjects) {
         const count = data.questions.filter((q) => q.subjectId === subj.id).length;
@@ -283,27 +317,46 @@ export const AdminBackupRestoreSection: React.FC<AdminSectionCommonProps> = ({
 
       await createCloudBackupRecord({
         label: `Đồng bộ toàn bộ ngân hàng gốc (${totalWritten} bản ghi)`,
-        totalQuestions: data.questions.length,
-        totalExamSets: data.exams.length,
-        totalTopics: data.topics.length,
-        totalLessons: data.lessons.length,
+        totalQuestions: summary.questions,
+        totalExamSets: summary.exams,
+        totalTopics: summary.topics,
+        totalLessons: summary.lessons,
       });
 
       await writeAdminLogDoc({
         section: 'Sao lưu và khôi phục',
         action: 'Đồng bộ toàn bộ ngân hàng lên Cloud Firestore',
         targetCollection: 'questions',
-        detail: `Đã ghi ${totalWritten} bản ghi dùng chung lên Cloud Firestore`,
+        detail: `Đã ghi ${totalWritten} bản ghi (tạo mới ${createdCount}, cập nhật ${updatedCount}) lên Cloud Firestore`,
       });
 
-      setNotice(
-        `Đã đồng bộ thành công toàn bộ ${totalWritten} bản ghi (5 môn, 17 chuyên đề, 51 bài học, 51 bộ đề, 537 câu hỏi) lên Cloud Firestore!`,
-      );
+      setNotice({
+        type: 'success',
+        text: `Đã đồng bộ thành công toàn bộ ${totalWritten.toLocaleString('vi-VN')} bản ghi (${summary.subjects} môn, ${summary.topics} chuyên đề, ${summary.lessons} bài học, ${summary.exams} bộ đề, ${summary.questions.toLocaleString('vi-VN')} câu hỏi; tạo mới ${createdCount.toLocaleString('vi-VN')}, cập nhật ${updatedCount.toLocaleString('vi-VN')}) lên Cloud Firestore!`,
+      });
     } catch (err) {
       console.error('Seed cloud bank failed:', err);
-      setNotice(
-        'Không thể đồng bộ lên Cloud Firestore. Vui lòng kiểm tra kết nối mạng và phiên đăng nhập Chủ sở hữu.',
-      );
+      if (isQuotaExceededError(err)) {
+        setNotice({
+          type: 'error',
+          text: 'Cloud Firestore đã tạm chạm hạn mức lượt ghi miễn phí trong ngày (40.000 lượt ghi/ngày theo gói Spark). Hạn mức sẽ tự đặt lại vào ngày mai (14:00–15:00 giờ VN). Kho gốc đóng gói sẵn vẫn hoạt động đầy đủ cho học sinh với 0 lượt đọc Cloud.',
+        });
+      } else {
+        const rawMsg = err instanceof Error ? err.message : String(err);
+        let detail = rawMsg;
+        try {
+          const parsed = JSON.parse(rawMsg) as { error?: string; path?: string };
+          if (parsed?.error) {
+            detail = `${parsed.error}${parsed.path ? ` (${parsed.path})` : ''}`;
+          }
+        } catch {
+          // Keep rawMsg
+        }
+        setNotice({
+          type: 'error',
+          text: `Không thể đồng bộ lên Cloud Firestore: ${detail.slice(0, 260)}`,
+        });
+      }
     } finally {
       setIsSyncing(false);
       setSeedProgress(null);
@@ -333,9 +386,19 @@ export const AdminBackupRestoreSection: React.FC<AdminSectionCommonProps> = ({
   return (
     <div className="space-y-6">
       {notice && (
-        <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-semibold text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-          <span>{notice}</span>
+        <div
+          className={`rounded-xl border px-4 py-3 text-sm font-semibold flex items-start gap-2.5 ${
+            notice.type === 'error'
+              ? 'bg-rose-50 border-rose-200 text-rose-900'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+          }`}
+        >
+          {notice.type === 'error' ? (
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+          )}
+          <span className="leading-relaxed">{notice.text}</span>
         </div>
       )}
 
@@ -508,7 +571,10 @@ export const AdminBackupRestoreSection: React.FC<AdminSectionCommonProps> = ({
               onClick={() => {
                 onUpdateMockTimerConfig({});
                 setConfirmReset(false);
-                setNotice('Đã đặt lại cấu hình thời gian Đấu trường thi thử về mặc định.');
+                setNotice({
+                  type: 'success',
+                  text: 'Đã đặt lại cấu hình thời gian Đấu trường thi thử về mặc định.',
+                });
               }}
               className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
             >
