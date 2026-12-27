@@ -1699,9 +1699,15 @@ test('Tiếng Việt 3 chuyên đề mới (Chinh phục ngôn từ, Đọc hi�
     (t) => t.subjectId === 'tieng_viet' && t.semester === 'hk2',
   ).sort((a, b) => a.order - b.order);
   assert.deepEqual(
-    tvHk2TopicsOrdered.slice(0, 4).map((t) => t.id),
-    ['tv_hk2_cd_ngon_tu', 'tv_hk2_cd_doc_hieu', 'tv_hk2_cd_ltvc', 'tv_hk2_tuan19'],
-    '3 specialist topics must appear at the top of Tiếng Việt HK2 before Tuần 19',
+    tvHk2TopicsOrdered.slice(0, 5).map((t) => t.id),
+    [
+      'tv_hk2_cd_ngon_tu',
+      'tv_hk2_cd_doc_hieu',
+      'tv_hk2_cd_ltvc',
+      'tv_hk2_cd_tntv_xa',
+      'tv_hk2_tuan19',
+    ],
+    '4 specialist/competition topics must appear at the top of Tiếng Việt HK2 before Tuần 19',
   );
 
   // 3. Inline passage fill-in activates on Mode A word-bank and punctuation passages
@@ -3191,3 +3197,169 @@ test('Admin lazy collection group mapping prevents 3,400-read questions dump on 
   // Backup/restore must request all 6 groups
   assert.equal(getRequiredAdminGroupsForSection('backup_restore').length, 6);
 });
+
+test('Trạng Nguyên Tiếng Việt Vòng Phường/xã 100% QA audit: 12 exams, 361 questions, 49 assets, canonical grading', () => {
+  const topicId = 'tv_hk2_cd_tntv_xa';
+  const topic = TOPICS.find((t) => t.id === topicId);
+  assert.ok(topic, 'Missing topic tv_hk2_cd_tntv_xa in TOPICS');
+  assert.equal(topic.subjectId, 'tieng_viet');
+  assert.equal(topic.semester, 'hk2');
+  assert.equal(topic.topicCategory, 'skill');
+
+  const expectedCounts: Record<number, number> = {
+    1: 32,
+    2: 30,
+    3: 30,
+    4: 30,
+    5: 30,
+    6: 30,
+    7: 30,
+    8: 30,
+    9: 29, // PDF Đề số 9 đánh số nhảy qua Câu 11 (29 câu thực tế)
+    10: 30,
+    11: 30,
+    12: 30,
+  };
+
+  const tntvQuestions = ALL_QUESTIONS.filter((q) => q.topicId === topicId);
+  assert.equal(tntvQuestions.length, 361, `Expected 361 TNTV questions, got ${tntvQuestions.length}`);
+
+  const referencedAssets = new Set<string>();
+  const registerAsset = (url?: string) => {
+    if (!url || !url.startsWith('/assets/tntv-xa-4/')) return;
+    referencedAssets.add(url);
+    const absPath = path.resolve('public', url.slice(1));
+    assert.ok(fs.existsSync(absPath), `Missing TNTV asset on disk: ${url}`);
+    assert.ok(fs.statSync(absPath).size > 0, `Empty TNTV asset on disk: ${url}`);
+  };
+
+  for (let num = 1; num <= 12; num += 1) {
+    const padded = String(num).padStart(2, '0');
+    const examId = `tv_tntv_xa_de${padded}`;
+    const lessonId = `tv_tntv_xa_l${padded}`;
+    const exam = EXAMS.find((e) => e.id === examId);
+    const lesson = LESSONS.find((l) => l.id === lessonId);
+    assert.ok(exam, `Missing exam ${examId}`);
+    assert.ok(lesson, `Missing lesson ${lessonId}`);
+    assert.equal(exam.subjectId, 'tieng_viet');
+    assert.equal(lesson.subjectId, 'tieng_viet');
+    assert.equal(lesson.topicId, topicId);
+
+    const examQuestions = tntvQuestions.filter((q) => q.examIds.includes(examId));
+    assert.equal(
+      examQuestions.length,
+      expectedCounts[num],
+      `Đề ${num} expected ${expectedCounts[num]} questions, got ${examQuestions.length}`,
+    );
+    const lessonQuestions = tntvQuestions.filter((q) => q.lessonId === lessonId);
+    assert.equal(
+      lessonQuestions.length,
+      expectedCounts[num],
+      `Lesson ${lessonId} expected ${expectedCounts[num]} questions, got ${lessonQuestions.length}`,
+    );
+  }
+
+  for (const q of tntvQuestions) {
+    assert.equal(q.subjectId, 'tieng_viet', `${q.id} wrong subjectId`);
+    assert.ok(q.prompt.trim().length > 0, `${q.id} empty prompt`);
+    assert.ok(
+      q.hints.step3.includes('Nguồn: Bộ đề ôn luyện Trạng Nguyên Tiếng Việt lớp 4 cấp Phường/xã'),
+      `${q.id} missing source citation in hints.step3`,
+    );
+    if (q.type === 'multiple_choice') {
+      assert.ok(
+        q.explanation.includes('Nguồn: Bộ đề ôn luyện Trạng Nguyên Tiếng Việt lớp 4 cấp Phường/xã'),
+        `${q.id} missing source citation in explanation`,
+      );
+    }
+    registerAsset(q.imageUrl);
+
+    if (q.type === 'multiple_choice') {
+      assert.ok(q.options.length >= 3, `${q.id} too few options`);
+      for (const opt of q.options) {
+        registerAsset(opt.imageUrl);
+      }
+      const res = gradeQuestion(q, { kind: 'multiple_choice', selectedOptionId: q.correctOptionId });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical MC grading`);
+      assert.equal(res.earnedPoints, q.points);
+    } else if (q.type === 'multi_part_choice') {
+      const selections: Record<string, boolean> = {};
+      for (const st of q.statements) {
+        selections[st.id] = st.isTrue;
+      }
+      const res = gradeQuestion(q, { kind: 'multi_part_choice', selections });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical multi_part_choice grading`);
+      assert.equal(res.earnedPoints, q.points);
+    } else if (q.type === 'convenient_calc') {
+      const stepValues: Record<string, string> = {};
+      for (const step of q.steps) {
+        stepValues[step.id] = step.acceptedAnswers[0];
+      }
+      const res = gradeQuestion(q, { kind: 'convenient_calc', stepValues });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical convenient_calc grading`);
+      assert.equal(res.earnedPoints, q.points);
+    } else if (q.type === 'matching_pairs') {
+      const matches: Record<string, string> = {};
+      for (const pair of q.pairs) {
+        matches[pair.id] = pair.id;
+      }
+      const res = gradeQuestion(q, { kind: 'matching_pairs', matches });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical matching_pairs grading`);
+      assert.equal(res.earnedPoints, q.points);
+    } else if (q.type === 'drag_drop') {
+      const placements: Record<string, string> = {};
+      for (const zone of q.zones) {
+        for (const itemId of zone.acceptedItemIds) {
+          placements[itemId] = zone.id;
+        }
+      }
+      const res = gradeQuestion(q, { kind: 'drag_drop', placements });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical drag_drop grading`);
+      assert.equal(res.earnedPoints, q.points);
+    } else if (q.type === 'sentence_order') {
+      // Reconstruct canonical index sequence by matching q.words in order against q.correctSentence
+      let remaining = q.correctSentence.trim();
+      const used = new Set<number>();
+      const selectedIndices: number[] = [];
+      while (selectedIndices.length < q.words.length) {
+        let matchedIdx = -1;
+        let longestLen = -1;
+        for (let i = 0; i < q.words.length; i += 1) {
+          if (used.has(i)) continue;
+          const w = q.words[i].trim();
+          if (remaining.startsWith(w) && w.length > longestLen) {
+            matchedIdx = i;
+            longestLen = w.length;
+          }
+        }
+        assert.ok(
+          matchedIdx !== -1,
+          `${q.id}: could not match remaining "${remaining}" with unused words ${JSON.stringify(
+            q.words.filter((_, idx) => !used.has(idx)),
+          )}`,
+        );
+        used.add(matchedIdx);
+        selectedIndices.push(matchedIdx);
+        remaining = remaining.slice(q.words[matchedIdx].trim().length).trimStart();
+      }
+      const res = gradeQuestion(q, { kind: 'sentence_order', selectedIndices });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical sentence_order grading`);
+      assert.equal(res.earnedPoints, q.points);
+    } else {
+      assert.fail(`Unexpected TNTV question type on ${q.id}: ${q.type}`);
+    }
+  }
+
+  // Ensure all 49 extracted images are referenced with 0 orphans
+  const diskAssets = fs
+    .readdirSync(path.resolve('public/assets/tntv-xa-4'))
+    .filter((f) => /\.(jpe?g|png|webp)$/i.test(f));
+  assert.equal(diskAssets.length, 49, `Expected 49 TNTV assets on disk, found ${diskAssets.length}`);
+  for (const filename of diskAssets) {
+    assert.ok(
+      referencedAssets.has(`/assets/tntv-xa-4/${filename}`),
+      `Orphan TNTV image not referenced in any question: ${filename}`,
+    );
+  }
+});
+

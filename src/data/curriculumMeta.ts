@@ -32,6 +32,12 @@ import {
   TIENG_VIET_CHUYEN_DE_LESSONS,
   TIENG_VIET_CHUYEN_DE_TOPICS,
 } from './questionBank/tiengVietChuyenDeCurriculum';
+import {
+  TIENG_VIET_TNTV_EXAMS,
+  TIENG_VIET_TNTV_LESSONS,
+  TIENG_VIET_TNTV_TOPICS,
+  TV_TNTV_XA_TOPIC_ID,
+} from './questionBank/tiengVietTntvCurriculum';
 import { KHOA_HOC_HK2_BANK_EXAMS } from './questionBank/khoaHocHk2BankExams';
 
 const HK2_TOPIC_IDS = new Set<string>([
@@ -72,6 +78,7 @@ const HK2_TOPIC_IDS = new Set<string>([
   'tv_hk2_cd_ngon_tu',
   'tv_hk2_cd_doc_hieu',
   'tv_hk2_cd_ltvc',
+  TV_TNTV_XA_TOPIC_ID,
   'kh_sgk_cd4',
   'kh_sgk_cd5',
   'kh_sgk_cd6',
@@ -115,6 +122,7 @@ const RAW_TOPICS: TopicMeta[] = [
   ...TOAN_IQ_TOPICS,
   ...TIENG_VIET_TUAN_TOPICS,
   ...TIENG_VIET_CHUYEN_DE_TOPICS,
+  ...TIENG_VIET_TNTV_TOPICS,
   ...GRADE4_HK2_TOPICS,
   ...TIENG_VIET_HK2_INTENSIVE_TOPICS,
 ];
@@ -140,6 +148,7 @@ export const LESSONS: LessonMeta[] = [
   ...GRADE4_HK2_LESSONS,
   ...TIENG_VIET_TUAN_LESSONS,
   ...TIENG_VIET_CHUYEN_DE_LESSONS,
+  ...TIENG_VIET_TNTV_LESSONS,
   ...TIENG_VIET_HK2_INTENSIVE_LESSONS,
 ].map((lesson) => {
   if (lesson.subjectId === 'toan_violympic') return lesson;
@@ -156,6 +165,7 @@ export const EXAMS: ExamMeta[] = [
   ...GRADE4_HK2_EXAMS,
   ...TOAN_HK2_INTENSIVE_EXAMS,
   ...TIENG_VIET_HK2_INTENSIVE_EXAMS,
+  ...TIENG_VIET_TNTV_EXAMS,
 ].map((exam) => {
   const semester = resolveExamSemester(exam);
   return semester ? { ...exam, semester } : exam;

@@ -2821,6 +2821,58 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       }
                     }
 
+                    if (isVietnameseSubject) {
+                      const tntvXaExams = filteredExams.filter((e) => e.id.startsWith('tv_tntv_xa_'));
+                      if (tntvXaExams.length > 0) {
+                        const hk1RegularExams = filteredExams.filter(
+                          (e) => !e.id.startsWith('tv_tntv_xa_') && (e.semester ?? 'hk1') === 'hk1',
+                        );
+                        const hk2RegularExams = filteredExams.filter(
+                          (e) => !e.id.startsWith('tv_tntv_xa_') && e.semester === 'hk2',
+                        );
+                        const sections: { id: string; title: string; items: ExamMeta[] }[] = [];
+                        if (selectedSemester === 'all' && hk1RegularExams.length > 0) {
+                          sections.push({
+                            id: 'tv_hk1',
+                            title: 'Học kì 1',
+                            items: hk1RegularExams,
+                          });
+                        }
+                        if (hk2RegularExams.length > 0) {
+                          sections.push({
+                            id: 'tv_hk2_regular',
+                            title:
+                              selectedSemester === 'all'
+                                ? 'Học kì 2 — Đề ôn tập & Kiểm tra định kì Tiếng Việt 4'
+                                : 'Đề ôn tập & Kiểm tra định kì Tiếng Việt 4',
+                            items: hk2RegularExams,
+                          });
+                        }
+                        sections.push({
+                          id: 'tv_tntv_xa',
+                          title: 'Bộ đề ôn luyện Trạng Nguyên Tiếng Việt — Vòng Phường/xã',
+                          items: tntvXaExams,
+                        });
+                        return (
+                          <div className="space-y-5">
+                            {sections.map((section) => (
+                              <div key={section.id} className="space-y-2.5">
+                                <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                  <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                    {section.title}
+                                  </h3>
+                                  <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                    {section.items.length} bộ đề
+                                  </span>
+                                </div>
+                                {section.items.map((exam, idx) => renderExamRow(exam, idx))}
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      }
+                    }
+
                     if (selectedSemester === 'all' && subjectHasMultipleSemesters) {
                       const hk1Exams = filteredExams.filter((e) => (e.semester ?? 'hk1') === 'hk1');
                       const hk2Exams = filteredExams.filter((e) => e.semester === 'hk2');
@@ -2889,11 +2941,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         Math.max(15, Math.min(60, Math.round(qs.length * 1.5)));
                       const indexLabel = getTopicIndexLabel(topic, idx);
                       const isChonLoc = topic.id === 'toan_hk2_cd_chon_loc';
+                      const isTntvXa = topic.id === 'tv_hk2_cd_tntv_xa';
                       const childUnitLabel = isChonLoc
                         ? 'chủ đề'
-                        : isVietnameseSubject && topic.topicCategory === 'skill'
-                          ? 'phiếu'
-                          : 'bài học';
+                        : isTntvXa
+                          ? 'đề'
+                          : isVietnameseSubject && topic.topicCategory === 'skill'
+                            ? 'phiếu'
+                            : 'bài học';
                       const isDraftOutdated = Boolean(
                         draft && qs.length > 0 && draft.questionIds.length !== qs.length,
                       );
@@ -3003,9 +3058,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                   >
                                     {isChonLoc
                                       ? 'Xem chủ đề'
-                                      : isVietnameseSubject && topic.topicCategory === 'skill'
-                                        ? 'Xem phiếu'
-                                        : 'Xem bài'}
+                                      : isTntvXa
+                                        ? 'Xem đề'
+                                        : isVietnameseSubject && topic.topicCategory === 'skill'
+                                          ? 'Xem phiếu'
+                                          : 'Xem bài'}
                                   </button>
                                 )}
                                 {draft && (
@@ -3936,76 +3993,79 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
                                 Chuyên đề chuyên sâu Tiếng Việt 4
                               </h3>
-                              <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                {specialistLessonGroups.length} chuyên đề · {specialistLessonTotal}{' '}
-                                phiếu
-                              </span>
-                            </div>
+                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                  {specialistLessonGroups.length} chuyên đề · {specialistLessonTotal}{' '}
+                                  phiếu / đề
+                                </span>
+                              </div>
 
-                            {specialistLessonGroups.map(({ topic, lessons }) => {
-                              const isExpanded =
-                                Boolean(normalizedQuery) ||
-                                expandedSpecialistTopicIds[topic.id] === true;
-                              const topicQuestionCount = lessons.reduce(
-                                (sum, l) => sum + getQuestionsByLesson(l.id).length,
-                                0,
-                              );
-                              const completedInTopic = lessons.filter((l) =>
-                                Boolean(findBestCompleted('lesson', l.id)),
-                              ).length;
-                              const draftLessonCount = lessons.filter((l) =>
-                                Boolean(findDraftForTarget('lesson', l.id)),
-                              ).length;
+                              {specialistLessonGroups.map(({ topic, lessons }) => {
+                                const unitWord = topic.id === 'tv_hk2_cd_tntv_xa' ? 'đề' : 'phiếu';
+                                const isExpanded =
+                                  Boolean(normalizedQuery) ||
+                                  expandedSpecialistTopicIds[topic.id] === true;
+                                const topicQuestionCount = lessons.reduce(
+                                  (sum, l) => sum + getQuestionsByLesson(l.id).length,
+                                  0,
+                                );
+                                const completedInTopic = lessons.filter((l) =>
+                                  Boolean(findBestCompleted('lesson', l.id)),
+                                ).length;
+                                const draftLessonCount = lessons.filter((l) =>
+                                  Boolean(findDraftForTarget('lesson', l.id)),
+                                ).length;
 
-                              return (
-                                <div
-                                  key={topic.id}
-                                  className="rounded-2xl bg-white border border-slate-200 overflow-hidden transition-colors"
-                                >
-                                  <button
-                                    type="button"
-                                    aria-expanded={isExpanded}
-                                    onClick={() => {
-                                      audioManager.play('click');
-                                      setExpandedSpecialistTopicIds((prev) => ({
-                                        ...prev,
-                                        [topic.id]: !isExpanded,
-                                      }));
-                                    }}
-                                    className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-sky-50/40 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500"
+                                return (
+                                  <div
+                                    key={topic.id}
+                                    className="rounded-2xl bg-white border border-slate-200 overflow-hidden transition-colors"
                                   >
-                                    <div className="min-w-0 space-y-0.5">
-                                      <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug">
-                                        {topic.title}
-                                      </p>
-                                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-medium text-slate-600 tabular-nums">
-                                        <span>{lessons.length} phiếu</span>
-                                        <span aria-hidden="true">·</span>
-                                        <span>{topicQuestionCount} câu hỏi</span>
-                                        {completedInTopic > 0 && (
-                                          <>
-                                            <span aria-hidden="true">·</span>
-                                            <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                                              Đã xong {completedInTopic}/{lessons.length}
-                                            </span>
-                                          </>
-                                        )}
-                                        {draftLessonCount > 0 && (
-                                          <>
-                                            <span aria-hidden="true">·</span>
-                                            <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
-                                              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                                              Đang làm dở {draftLessonCount} phiếu
-                                            </span>
-                                          </>
-                                        )}
+                                    <button
+                                      type="button"
+                                      aria-expanded={isExpanded}
+                                      onClick={() => {
+                                        audioManager.play('click');
+                                        setExpandedSpecialistTopicIds((prev) => ({
+                                          ...prev,
+                                          [topic.id]: !isExpanded,
+                                        }));
+                                      }}
+                                      className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-sky-50/40 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500"
+                                    >
+                                      <div className="min-w-0 space-y-0.5">
+                                        <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug">
+                                          {topic.title}
+                                        </p>
+                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-medium text-slate-600 tabular-nums">
+                                          <span>
+                                            {lessons.length} {unitWord}
+                                          </span>
+                                          <span aria-hidden="true">·</span>
+                                          <span>{topicQuestionCount} câu hỏi</span>
+                                          {completedInTopic > 0 && (
+                                            <>
+                                              <span aria-hidden="true">·</span>
+                                              <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                                Đã xong {completedInTopic}/{lessons.length}
+                                              </span>
+                                            </>
+                                          )}
+                                          {draftLessonCount > 0 && (
+                                            <>
+                                              <span aria-hidden="true">·</span>
+                                              <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+                                                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                                                Đang làm dở {draftLessonCount} {unitWord}
+                                              </span>
+                                            </>
+                                          )}
+                                        </div>
                                       </div>
-                                    </div>
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 shrink-0 whitespace-nowrap">
-                                      <span className="hidden sm:inline">
-                                        {isExpanded ? 'Thu gọn' : 'Xem phiếu'}
-                                      </span>
+                                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 shrink-0 whitespace-nowrap">
+                                        <span className="hidden sm:inline">
+                                          {isExpanded ? 'Thu gọn' : `Xem ${unitWord}`}
+                                        </span>
                                       <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 text-slate-700">
                                         {isExpanded ? (
                                           <ChevronDown className="w-4 h-4" />

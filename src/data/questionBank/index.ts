@@ -104,6 +104,12 @@ import { TIENG_VIET_TUAN35_PHIEU_QUESTIONS } from './tiengVietTuan35Phieu';
 import { TIENG_VIET_CD_NGON_TU_QUESTIONS } from './tiengVietCdChinhPhucNgonTu';
 import { TIENG_VIET_CD_DOC_HIEU_QUESTIONS } from './tiengVietCdDocHieuCamNhan';
 import { TIENG_VIET_CD_LTVC_QUESTIONS } from './tiengVietCdLuyenTuVaCau';
+import { TIENG_VIET_TNTV_DE0102_QUESTIONS } from './tiengVietTntvDe0102';
+import { TIENG_VIET_TNTV_DE0304_QUESTIONS } from './tiengVietTntvDe0304';
+import { TIENG_VIET_TNTV_DE0506_QUESTIONS } from './tiengVietTntvDe0506';
+import { TIENG_VIET_TNTV_DE0708_QUESTIONS } from './tiengVietTntvDe0708';
+import { TIENG_VIET_TNTV_DE0910_QUESTIONS } from './tiengVietTntvDe0910';
+import { TIENG_VIET_TNTV_DE1112_QUESTIONS } from './tiengVietTntvDe1112';
 import { KHOA_HOC_PHIEU_CD1_QUESTIONS } from './khoaHocPhieuCd1';
 import { KHOA_HOC_PHIEU_CD2_QUESTIONS } from './khoaHocPhieuCd2';
 import { KHOA_HOC_PHIEU_CD34_QUESTIONS } from './khoaHocPhieuCd34';
@@ -227,6 +233,12 @@ export const ALL_QUESTIONS: Question[] = [
   ...TIENG_VIET_CD_DOC_HIEU_QUESTIONS,
   ...TIENG_VIET_CD_LTVC_QUESTIONS,
   ...TIENG_VIET_HK2_INTENSIVE_QUESTIONS,
+  ...TIENG_VIET_TNTV_DE0102_QUESTIONS,
+  ...TIENG_VIET_TNTV_DE0304_QUESTIONS,
+  ...TIENG_VIET_TNTV_DE0506_QUESTIONS,
+  ...TIENG_VIET_TNTV_DE0708_QUESTIONS,
+  ...TIENG_VIET_TNTV_DE0910_QUESTIONS,
+  ...TIENG_VIET_TNTV_DE1112_QUESTIONS,
 ];
 
 export const QUESTION_MAP: Record<string, Question> = ALL_QUESTIONS.reduce(
