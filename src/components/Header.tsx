@@ -68,8 +68,8 @@ export const Header: React.FC<HeaderProps> = ({
       id: 'valley',
       label:
         valleyAccess === 'allowed' && pendingWrongCount > 0
-          ? `Thung lũng (${pendingWrongCount})`
-          : 'Thung lũng',
+          ? `Ôn câu sai (${pendingWrongCount})`
+          : 'Ôn câu sai',
       access: valleyAccess,
     },
     ...(user && isOwner ? [{ id: 'admin' as const, label: 'Quản trị', access: 'allowed' as const }] : []),
@@ -102,7 +102,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Zone 2: Clean Single-Line Nav Links */}
         <nav
           aria-label="Điều hướng chính"
-          className="hidden md:flex items-center gap-6 lg:gap-7 text-[15px] lg:text-base font-bold text-slate-800"
+          className="hidden md:flex items-center gap-4 lg:gap-5 xl:gap-7 text-sm lg:text-[15px] font-bold text-slate-800"
         >
           {navItems.map((item) => {
             const isActive =
@@ -137,8 +137,8 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         {/* Zone 3: Balanced Primary Action (Hồ sơ Thành tích) + Install PWA + Account / Guest + Mobile Toggle */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="hidden lg:inline-flex">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="hidden xl:inline-flex">
             <PWAInstallButton compact />
           </div>
           {progressAccess !== 'hidden' && (
@@ -184,7 +184,7 @@ export const Header: React.FC<HeaderProps> = ({
           ) : user ? (
             <div className="hidden md:inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-xl bg-slate-100 border border-slate-200/90 shrink-0">
               <span
-                className="text-xs font-bold text-slate-700 max-w-[130px] truncate"
+                className="text-xs font-bold text-slate-700 max-w-[100px] xl:max-w-[132px] truncate"
                 title={accountLabel}
               >
                 {accountLabel}
