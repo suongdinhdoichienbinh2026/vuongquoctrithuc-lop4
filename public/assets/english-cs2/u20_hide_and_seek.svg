@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#86efac" stroke-width="3"/>
+  
+    <rect x="16" y="176" width="328" height="48" rx="10" fill="#86efac"/>
+    <g filter="url(#sh)">
+      <!-- Big tree -->
+      <rect x="96" y="102" width="28" height="86" rx="6" fill="#92400e" stroke="#451a03" stroke-width="3"/>
+      <circle cx="110" cy="80" r="46" fill="#22c55e" stroke="#15803d" stroke-width="3"/>
+      <!-- Child counting facing tree -->
+      
+    <circle cx="74" cy="128" r="18" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M56 124 C56 100 92 100 92 124 C83 119.9 65 119.9 56 124 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="67.88" cy="130" r="4" fill="#1e293b"/>
+         <circle cx="80.12" cy="130" r="4" fill="#1e293b"/>
+    <circle cx="64.64" cy="140" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="83.36" cy="140" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M65 135.2 Q74 139.7 83 135.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="62" y="148" width="24" height="38" rx="8" fill="#ec4899" stroke="#1e293b" stroke-width="2.5"/>
+      <text x="58" y="96" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="14" fill="#0f172a">1, 2, 3...</text>
+      <!-- Friend hiding behind bush -->
+      
+    <circle cx="262" cy="134" r="18" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M244 130 C244 106 280 106 280 130 C271 125.9 253 125.9 244 130 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="255.88" cy="136" r="4" fill="#1e293b"/>
+         <circle cx="268.12" cy="136" r="4" fill="#1e293b"/>
+    <circle cx="252.64" cy="146" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="271.36" cy="146" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M253 141.2 Q262 145.7 271 141.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <path d="M214 190 C210 154 246 140 264 152 C282 140 318 156 310 190 Z" fill="#16a34a" stroke="#14532d" stroke-width="3"/>
+    </g>
+  
+</svg>

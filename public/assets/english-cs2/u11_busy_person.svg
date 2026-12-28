@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff7ed"/>
+      <stop offset="100%" stop-color="#ffedd5"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#fdba74" stroke-width="3"/>
+  
+    <rect x="106" y="156" width="148" height="64" rx="10" fill="#d97706" stroke="#1e293b" stroke-width="3"/>
+    <rect x="138" y="122" width="84" height="50" rx="8" fill="#334155" stroke="#1e293b" stroke-width="3"/>
+    <rect x="144" y="128" width="72" height="38" rx="4" fill="#38bdf8"/>
+    
+    <circle cx="180" cy="82" r="26" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M154 78 C154 46 206 46 206 78 C193 70.3 167 70.3 154 78 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="171.16" cy="84" r="4" fill="#1e293b"/>
+         <circle cx="188.84" cy="84" r="4" fill="#1e293b"/>
+    <circle cx="166.48" cy="94" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="193.52" cy="94" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M171 92.4 Q180 98.9 189 92.4" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+    <!-- Flying papers, phone, clock -->
+    <g filter="url(#sh)">
+      <circle cx="72" cy="74" r="24" fill="#ffffff" stroke="#ef4444" stroke-width="4"/>
+      <line x1="72" y1="74" x2="72" y2="58" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+      <line x1="72" y1="74" x2="84" y2="74" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
+      <rect x="266" y="54" width="42" height="52" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" transform="rotate(12 287 80)"/>
+      <line x1="274" y1="68" x2="298" y2="72" stroke="#64748b" stroke-width="2.5"/>
+      <line x1="272" y1="80" x2="296" y2="84" stroke="#64748b" stroke-width="2.5"/>
+      <rect x="52" y="132" width="32" height="50" rx="8" fill="#1e293b"/>
+      <rect x="56" y="138" width="24" height="36" rx="4" fill="#4ade80"/>
+    </g>
+    <text x="292" y="150" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="22" fill="#ef4444">!!!</text>
+  
+</svg>

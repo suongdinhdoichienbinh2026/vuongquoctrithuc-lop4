@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#fcd34d" stroke-width="3"/>
+  
+    <rect x="16" y="182" width="328" height="42" rx="10" fill="#fde68a"/>
+    <g filter="url(#sh)">
+      <!-- Storyteller in center with hand puppets -->
+      
+    <circle cx="180" cy="68" r="24" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M156 64 C156 34 204 34 204 64 C192 57.2 168 57.2 156 64 Z" fill="#64748b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="171.84" cy="70" r="4" fill="#1e293b"/>
+         <circle cx="188.16" cy="70" r="4" fill="#1e293b"/>
+    <circle cx="167.52" cy="80" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="192.48" cy="80" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M171 77.6 Q180 83.6 189 77.6" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="160" y="94" width="40" height="72" rx="10" fill="#0284c7" stroke="#1e293b" stroke-width="3"/>
+      <text x="128" y="88" font-size="28">🐻</text>
+      <text x="206" y="88" font-size="28">🐰</text>
+      <!-- Kids sitting listening -->
+      
+    <circle cx="76" cy="152" r="18" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M58 148 C58 124 94 124 94 148 C85 143.9 67 143.9 58 148 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="69.88" cy="154" r="4" fill="#1e293b"/>
+         <circle cx="82.12" cy="154" r="4" fill="#1e293b"/>
+    <circle cx="66.64" cy="164" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="85.36" cy="164" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M67 159.2 Q76 163.7 85 159.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      
+    <circle cx="122" cy="162" r="18" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M104 158 C104 134 140 134 140 158 C131 153.9 113 153.9 104 158 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="115.88" cy="164" r="4" fill="#1e293b"/>
+         <circle cx="128.12" cy="164" r="4" fill="#1e293b"/>
+    <circle cx="112.64" cy="174" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="131.36" cy="174" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M113 169.2 Q122 173.7 131 169.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      
+    <circle cx="238" cy="162" r="18" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M220 158 C220 134 256 134 256 158 C247 153.9 229 153.9 220 158 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="231.88" cy="164" r="4" fill="#1e293b"/>
+         <circle cx="244.12" cy="164" r="4" fill="#1e293b"/>
+    <circle cx="228.64" cy="174" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="247.36" cy="174" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M229 169.2 Q238 173.7 247 169.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      
+    <circle cx="284" cy="152" r="18" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M266 148 C266 124 302 124 302 148 C293 143.9 275 143.9 266 148 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="277.88" cy="154" r="4" fill="#1e293b"/>
+         <circle cx="290.12" cy="154" r="4" fill="#1e293b"/>
+    <circle cx="274.64" cy="164" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="293.36" cy="164" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M275 159.2 Q284 163.7 293 159.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+    </g>
+  
+</svg>

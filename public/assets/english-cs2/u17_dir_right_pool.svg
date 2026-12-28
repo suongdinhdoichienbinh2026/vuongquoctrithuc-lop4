@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#7dd3fc" stroke-width="3"/>
+  
+    <!-- Road turning right to Swimming Pool -->
+    <path d="M72 216 L72 116 L248 116" fill="none" stroke="#94a3b8" stroke-width="34" stroke-linejoin="round"/>
+    <path d="M72 204 L72 116 L214 116" fill="none" stroke="#ef4444" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polygon points="208,100 236,116 208,132" fill="#ef4444"/>
+    <circle cx="72" cy="204" r="10" fill="#22c55e" stroke="#ffffff" stroke-width="3"/>
+    
+    <g filter="url(#sh)">
+      <rect x="234" y="86" width="108" height="84" rx="8" fill="#e0f2fe" stroke="#1e293b" stroke-width="2.5"/>
+      <path d="M228 90 L242 62 L334 62 L348 90 Z" fill="#0284c7" stroke="#1e293b" stroke-width="2.5"/>
+      <rect x="274" y="136" width="28" height="34" rx="4" fill="#38bdf8" stroke="#1e293b" stroke-width="2"/>
+      
+      <rect x="238" y="92" width="100" height="22" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+      <text x="288" y="107" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="11.5" fill="#0f172a">POOL</text>
+    </g>
+  
+    <text x="288" y="142" text-anchor="middle" font-size="28">🏊</text>
+  
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#7dd3fc" stroke-width="3"/>
+  
+    <g filter="url(#sh)">
+      <!-- Washing machine -->
+      <rect x="52" y="54" width="118" height="148" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="3.5"/>
+      <rect x="64" y="66" width="94" height="22" rx="6" fill="#e0f2fe"/>
+      <circle cx="144" cy="77" r="6" fill="#22c55e"/>
+      <circle cx="111" cy="144" r="38" fill="#bae6fd" stroke="#0284c7" stroke-width="5"/>
+      <path d="M80 148 Q111 134 142 148 A34 34 0 0 1 80 148 Z" fill="#38bdf8"/>
+      <!-- Clothesline & shirts -->
+      <line x1="184" y1="84" x2="334" y2="84" stroke="#64748b" stroke-width="3"/>
+      <path d="M204 88 L224 88 L234 102 L226 108 L222 104 L222 138 L206 138 L206 104 L202 108 L194 102 Z" fill="#f472b6" stroke="#1e293b" stroke-width="2.5"/>
+      <path d="M274 88 L294 88 L304 102 L296 108 L292 104 L292 138 L276 138 L276 104 L272 108 L264 102 Z" fill="#facc15" stroke="#1e293b" stroke-width="2.5"/>
+    </g>
+  
+</svg>

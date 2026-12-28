@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#7dd3fc" stroke-width="3"/>
+  
+    <!-- Open doorway & two happy kids greeting -->
+    <rect x="132" y="34" width="96" height="176" rx="8" fill="#fef3c7" stroke="#78350f" stroke-width="4"/>
+    <polygon points="132,34 186,48 186,196 132,210" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+    <circle cx="174" cy="126" r="5" fill="#facc15"/>
+    <g filter="url(#sh)">
+      
+    <circle cx="94" cy="114" r="24" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M70 110 C70 80 118 80 118 110 C106 103.2 82 103.2 70 110 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="85.84" cy="116" r="4" fill="#1e293b"/>
+         <circle cx="102.16" cy="116" r="4" fill="#1e293b"/>
+    <circle cx="81.52" cy="126" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="106.48" cy="126" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M85 123.6 Q94 129.6 103 123.6" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="76" y="140" width="36" height="58" rx="10" fill="#ec4899" stroke="#1e293b" stroke-width="3"/>
+      
+    <circle cx="264" cy="114" r="24" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M240 110 C240 80 288 80 288 110 C276 103.2 252 103.2 240 110 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="255.84" cy="116" r="4" fill="#1e293b"/>
+         <circle cx="272.16" cy="116" r="4" fill="#1e293b"/>
+    <circle cx="251.52" cy="126" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="276.48" cy="126" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M255 123.6 Q264 129.6 273 123.6" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="246" y="140" width="36" height="58" rx="10" fill="#3b82f6" stroke="#1e293b" stroke-width="3"/>
+    </g>
+    <rect x="228" y="34" width="94" height="32" rx="16" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>
+    <text x="275" y="55" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="14" fill="#0284c7">Hello! 👋</text>
+  
+</svg>

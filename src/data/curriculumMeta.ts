@@ -39,6 +39,10 @@ import {
   TV_TNTV_XA_TOPIC_ID,
 } from './questionBank/tiengVietTntvCurriculum';
 import { KHOA_HOC_HK2_BANK_EXAMS } from './questionBank/khoaHocHk2BankExams';
+import {
+  TIENG_ANH_CS2_EXAMS,
+  TIENG_ANH_CS2_LESSONS,
+} from './questionBank/tiengAnhChuyenSauTap2/curriculum';
 
 const HK2_TOPIC_IDS = new Set<string>([
   'toan_hk2_cd8',
@@ -150,6 +154,7 @@ export const LESSONS: LessonMeta[] = [
   ...TIENG_VIET_CHUYEN_DE_LESSONS,
   ...TIENG_VIET_TNTV_LESSONS,
   ...TIENG_VIET_HK2_INTENSIVE_LESSONS,
+  ...TIENG_ANH_CS2_LESSONS,
 ].map((lesson) => {
   if (lesson.subjectId === 'toan_violympic') return lesson;
   return {
@@ -166,6 +171,7 @@ export const EXAMS: ExamMeta[] = [
   ...TOAN_HK2_INTENSIVE_EXAMS,
   ...TIENG_VIET_HK2_INTENSIVE_EXAMS,
   ...TIENG_VIET_TNTV_EXAMS,
+  ...TIENG_ANH_CS2_EXAMS,
 ].map((exam) => {
   const semester = resolveExamSemester(exam);
   return semester ? { ...exam, semester } : exam;

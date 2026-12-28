@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fefce8"/>
+      <stop offset="100%" stop-color="#fef9c3"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#fde047" stroke-width="3"/>
+  
+    <!-- Glow rays -->
+    <g stroke="#f59e0b" stroke-width="5" stroke-linecap="round">
+      <line x1="180" y1="22" x2="180" y2="38"/>
+      <line x1="108" y1="54" x2="122" y2="66"/>
+      <line x1="252" y1="54" x2="238" y2="66"/>
+      <line x1="88" y1="112" x2="108" y2="112"/>
+      <line x1="272" y1="112" x2="252" y2="112"/>
+    </g>
+    <g filter="url(#sh)">
+      <path d="M132 108 C132 68 228 68 228 108 C228 134 206 146 204 166 L156 166 C154 146 132 134 132 108 Z" fill="#fde047" stroke="#ca8a04" stroke-width="4"/>
+      <path d="M164 142 Q172 114 180 128 Q188 114 196 142" fill="none" stroke="#d97706" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="156" y="166" width="48" height="32" rx="8" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
+      <line x1="158" y1="178" x2="202" y2="178" stroke="#475569" stroke-width="3"/>
+      <line x1="158" y1="188" x2="202" y2="188" stroke="#475569" stroke-width="3"/>
+      <path d="M166 198 L194 198 L188 212 L172 212 Z" fill="#475569"/>
+    </g>
+  
+</svg>

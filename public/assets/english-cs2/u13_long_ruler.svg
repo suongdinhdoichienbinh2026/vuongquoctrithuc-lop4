@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#fcd34d" stroke-width="3"/>
+  
+    <g filter="url(#sh)" transform="rotate(-14 180 120)">
+      <rect x="30" y="90" width="300" height="60" rx="10" fill="#facc15" stroke="#854d0e" stroke-width="3.5"/>
+      <line x1="48" y1="90" x2="48" y2="116" stroke="#713f12" stroke-width="3"/><line x1="62.5" y1="90" x2="62.5" y2="104" stroke="#713f12" stroke-width="2"/><line x1="77" y1="90" x2="77" y2="104" stroke="#713f12" stroke-width="2"/><line x1="91.5" y1="90" x2="91.5" y2="104" stroke="#713f12" stroke-width="2"/><line x1="106" y1="90" x2="106" y2="104" stroke="#713f12" stroke-width="2"/><line x1="120.5" y1="90" x2="120.5" y2="116" stroke="#713f12" stroke-width="3"/><line x1="135" y1="90" x2="135" y2="104" stroke="#713f12" stroke-width="2"/><line x1="149.5" y1="90" x2="149.5" y2="104" stroke="#713f12" stroke-width="2"/><line x1="164" y1="90" x2="164" y2="104" stroke="#713f12" stroke-width="2"/><line x1="178.5" y1="90" x2="178.5" y2="104" stroke="#713f12" stroke-width="2"/><line x1="193" y1="90" x2="193" y2="116" stroke="#713f12" stroke-width="3"/><line x1="207.5" y1="90" x2="207.5" y2="104" stroke="#713f12" stroke-width="2"/><line x1="222" y1="90" x2="222" y2="104" stroke="#713f12" stroke-width="2"/><line x1="236.5" y1="90" x2="236.5" y2="104" stroke="#713f12" stroke-width="2"/><line x1="251" y1="90" x2="251" y2="104" stroke="#713f12" stroke-width="2"/><line x1="265.5" y1="90" x2="265.5" y2="116" stroke="#713f12" stroke-width="3"/><line x1="280" y1="90" x2="280" y2="104" stroke="#713f12" stroke-width="2"/><line x1="294.5" y1="90" x2="294.5" y2="104" stroke="#713f12" stroke-width="2"/><line x1="309" y1="90" x2="309" y2="104" stroke="#713f12" stroke-width="2"/>
+      <text x="180" y="138" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="18" fill="#713f12">30 cm — LONG</text>
+    </g>
+  
+</svg>

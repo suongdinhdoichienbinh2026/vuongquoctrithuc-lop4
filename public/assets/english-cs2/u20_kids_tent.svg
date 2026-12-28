@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#86efac" stroke-width="3"/>
+  
+    <rect x="16" y="176" width="328" height="48" rx="10" fill="#86efac"/>
+    <g filter="url(#sh)">
+      <!-- Colorful camping tent -->
+      <polygon points="180,54 88,188 272,188" fill="#f97316" stroke="#7c2d12" stroke-width="4"/>
+      <polygon points="180,104 148,188 212,188" fill="#1e293b"/>
+      <!-- Two kids putting up tent poles -->
+      
+    <circle cx="74" cy="120" r="18" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M56 116 C56 92 92 92 92 116 C83 111.9 65 111.9 56 116 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="67.88" cy="122" r="4" fill="#1e293b"/>
+         <circle cx="80.12" cy="122" r="4" fill="#1e293b"/>
+    <circle cx="64.64" cy="132" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="83.36" cy="132" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M65 127.2 Q74 131.7 83 127.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="62" y="140" width="24" height="44" rx="8" fill="#3b82f6" stroke="#1e293b" stroke-width="2.5"/>
+      
+    <circle cx="286" cy="120" r="18" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M268 116 C268 92 304 92 304 116 C295 111.9 277 111.9 268 116 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="279.88" cy="122" r="4" fill="#1e293b"/>
+         <circle cx="292.12" cy="122" r="4" fill="#1e293b"/>
+    <circle cx="276.64" cy="132" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="295.36" cy="132" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M277 127.2 Q286 131.7 295 127.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="274" y="140" width="24" height="44" rx="8" fill="#ec4899" stroke="#1e293b" stroke-width="2.5"/>
+    </g>
+  
+</svg>

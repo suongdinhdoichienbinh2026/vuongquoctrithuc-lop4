@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#93c5fd" stroke-width="3"/>
+  
+    <rect x="172" y="48" width="16" height="168" rx="6" fill="#92400e" stroke="#451a03" stroke-width="3"/>
+    <g filter="url(#sh)">
+      <path d="M58 66 L180 66 L180 104 L58 104 L36 85 Z" fill="#3b82f6" stroke="#1e293b" stroke-width="3"/>
+      <text x="114" y="92" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="18" fill="#ffffff">YES / A</text>
+      <path d="M180 118 L302 118 L324 137 L302 156 L180 156 Z" fill="#22c55e" stroke="#1e293b" stroke-width="3"/>
+      <text x="246" y="144" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="18" fill="#ffffff">NO / B</text>
+    </g>
+  
+</svg>

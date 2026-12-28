@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#fcd34d" stroke-width="3"/>
+  
+    <g filter="url(#sh)">
+      <rect x="34" y="54" width="292" height="132" rx="14" fill="#fde68a" stroke="#b45309" stroke-width="5"/>
+      <rect x="46" y="66" width="268" height="108" rx="8" fill="none" stroke="#d97706" stroke-width="2.5" stroke-dasharray="6 4"/>
+      <circle cx="180" cy="120" r="44" fill="#fef3c7" stroke="#b45309" stroke-width="3"/>
+      <text x="180" y="132" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="32" fill="#78350f">1,000</text>
+      <text x="64" y="96" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="18" fill="#92400e">1,000</text>
+      <text x="296" y="158" text-anchor="end" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="18" fill="#92400e">1,000</text>
+    </g>
+  
+</svg>

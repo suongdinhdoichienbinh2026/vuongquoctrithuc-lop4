@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fefce8"/>
+      <stop offset="100%" stop-color="#fef9c3"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#fde047" stroke-width="3"/>
+  
+    <g filter="url(#sh)">
+      <!-- Kids around mat/table -->
+      
+    <circle cx="94" cy="78" r="20" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M74 74 C74 48 114 48 114 74 C104 69 84 69 74 74 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="87.2" cy="80" r="4" fill="#1e293b"/>
+         <circle cx="100.8" cy="80" r="4" fill="#1e293b"/>
+    <circle cx="83.6" cy="90" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="104.4" cy="90" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M85 86 Q94 91 103 86" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      
+    <circle cx="266" cy="78" r="20" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M246 74 C246 48 286 48 286 74 C276 69 256 69 246 74 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="259.2" cy="80" r="4" fill="#1e293b"/>
+         <circle cx="272.8" cy="80" r="4" fill="#1e293b"/>
+    <circle cx="255.6" cy="90" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="276.4" cy="90" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M257 86 Q266 91 275 86" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      
+    <circle cx="94" cy="178" r="20" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M74 174 C74 148 114 148 114 174 C104 169 84 169 74 174 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="87.2" cy="180" r="4" fill="#1e293b"/>
+         <circle cx="100.8" cy="180" r="4" fill="#1e293b"/>
+    <circle cx="83.6" cy="190" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="104.4" cy="190" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M85 186 Q94 191 103 186" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      
+    <circle cx="266" cy="178" r="20" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M246 174 C246 148 286 148 286 174 C276 169 256 169 246 174 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="259.2" cy="180" r="4" fill="#1e293b"/>
+         <circle cx="272.8" cy="180" r="4" fill="#1e293b"/>
+    <circle cx="255.6" cy="190" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="276.4" cy="190" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M257 186 Q266 191 275 186" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <!-- Round table with colorful playing cards -->
+      <ellipse cx="180" cy="128" rx="68" ry="48" fill="#fde68a" stroke="#b45309" stroke-width="3.5"/>
+      <rect x="148" y="106" width="28" height="38" rx="5" fill="#ffffff" stroke="#ef4444" stroke-width="2.5" transform="rotate(-12 162 125)"/>
+      <text x="162" y="131" text-anchor="middle" font-size="16" fill="#ef4444">♥</text>
+      <rect x="184" y="110" width="28" height="38" rx="5" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" transform="rotate(14 198 129)"/>
+      <text x="198" y="135" text-anchor="middle" font-size="16" fill="#1e293b">♠</text>
+    </g>
+  
+</svg>

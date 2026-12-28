@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fdf2f8"/>
+      <stop offset="100%" stop-color="#fce7f3"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#f9a8d4" stroke-width="3"/>
+  
+    <g filter="url(#sh)">
+      <path d="M118 220 C118 168 242 168 242 220 Z" fill="#f472b6" stroke="#1e293b" stroke-width="3"/>
+      <circle cx="132" cy="112" r="24" fill="#7c2d12" stroke="#1e293b" stroke-width="3"/>
+      <circle cx="228" cy="112" r="24" fill="#7c2d12" stroke="#1e293b" stroke-width="3"/>
+      
+    <circle cx="180" cy="108" r="48" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M132 104 C132 50 228 50 228 104 C204 86.4 156 86.4 132 104 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="162.72" cy="110" r="7.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+         <circle cx="162.72" cy="110" r="4" fill="#1e293b"/>
+         <circle cx="164.72" cy="108" r="1.6" fill="#ffffff"/>
+         <circle cx="197.28" cy="110" r="7.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+         <circle cx="197.28" cy="110" r="4" fill="#1e293b"/>
+         <circle cx="199.28" cy="108" r="1.6" fill="#ffffff"/>
+    <circle cx="155.04" cy="120" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="204.96" cy="120" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M171 127.2 Q180 139.2 189 127.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+    </g>
+  
+</svg>

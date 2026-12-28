@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#86efac" stroke-width="3"/>
+  
+    <rect x="16" y="172" width="328" height="52" rx="10" fill="#86efac"/>
+    <g filter="url(#sh)">
+      <!-- Two kids placing logs together -->
+      
+    <circle cx="94" cy="98" r="22" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M72 94 C72 66 116 66 116 94 C105 88.1 83 88.1 72 94 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="86.52" cy="100" r="4" fill="#1e293b"/>
+         <circle cx="101.48" cy="100" r="4" fill="#1e293b"/>
+    <circle cx="82.56" cy="110" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="105.44" cy="110" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M85 106.8 Q94 112.3 103 106.8" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="78" y="122" width="32" height="54" rx="10" fill="#3b82f6" stroke="#1e293b" stroke-width="2.5"/>
+      
+    <circle cx="266" cy="98" r="22" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M244 94 C244 66 288 66 288 94 C277 88.1 255 88.1 244 94 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="258.52" cy="100" r="4" fill="#1e293b"/>
+         <circle cx="273.48" cy="100" r="4" fill="#1e293b"/>
+    <circle cx="254.56" cy="110" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="277.44" cy="110" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M257 106.8 Q266 112.3 275 106.8" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="250" y="122" width="32" height="54" rx="10" fill="#f472b6" stroke="#1e293b" stroke-width="2.5"/>
+      <!-- Firewood stack & spark -->
+      <line x1="142" y1="186" x2="218" y2="164" stroke="#78350f" stroke-width="11" stroke-linecap="round"/>
+      <line x1="142" y1="164" x2="218" y2="186" stroke="#92400e" stroke-width="11" stroke-linecap="round"/>
+      <path d="M162 164 C162 134 180 118 180 118 C180 118 198 134 198 164 Z" fill="#f97316"/>
+      <path d="M170 164 C170 144 180 132 180 132 C180 132 190 144 190 164 Z" fill="#fef08a"/>
+    </g>
+  
+</svg>

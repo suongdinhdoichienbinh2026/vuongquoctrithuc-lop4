@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#60a5fa" stroke-width="3"/>
+  
+    <g filter="url(#sh)">
+      <path d="M120 222 L138 134 L222 134 L240 222 Z" fill="#1d4ed8" stroke="#1e293b" stroke-width="3"/>
+      <polygon points="180,136 170,176 190,176" fill="#0f172a"/>
+      <!-- Star badge -->
+      <circle cx="204" cy="166" r="11" fill="#facc15" stroke="#854d0e" stroke-width="2"/>
+      
+    <circle cx="180" cy="94" r="34" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M146 90 C146 50 214 50 214 90 C197 78.7 163 78.7 146 90 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="168.44" cy="96" r="4" fill="#1e293b"/>
+         <circle cx="191.56" cy="96" r="4" fill="#1e293b"/>
+    <circle cx="162.32" cy="106" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="197.68" cy="106" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M171 107.6 Q180 116.1 189 107.6" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <!-- Police Cap -->
+      <path d="M138 72 L150 42 L210 42 L222 72 Z" fill="#1e3a8a" stroke="#0f172a" stroke-width="3"/>
+      <rect x="136" y="68" width="88" height="12" rx="6" fill="#0f172a"/>
+      <circle cx="180" cy="56" r="7" fill="#facc15"/>
+    </g>
+  
+</svg>

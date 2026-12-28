@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#7dd3fc" stroke-width="3"/>
+  
+    <!-- Buildings -->
+    <rect x="24" y="34" width="66" height="114" rx="6" fill="#93c5fd" stroke="#1e293b" stroke-width="2.5"/>
+    <rect x="100" y="22" width="76" height="126" rx="6" fill="#fca5a5" stroke="#1e293b" stroke-width="2.5"/>
+    <rect x="186" y="42" width="68" height="106" rx="6" fill="#fde047" stroke="#1e293b" stroke-width="2.5"/>
+    <rect x="264" y="28" width="72" height="120" rx="6" fill="#86efac" stroke="#1e293b" stroke-width="2.5"/>
+    <!-- Road -->
+    <rect x="12" y="148" width="336" height="74" rx="10" fill="#475569"/>
+    <line x1="24" y1="184" x2="336" y2="184" stroke="#facc15" stroke-width="4" stroke-dasharray="18 14"/>
+    <!-- 3 colorful cars -->
+    <g filter="url(#sh)">
+      <rect x="34" y="154" width="70" height="24" rx="8" fill="#ef4444" stroke="#1e293b" stroke-width="2.5"/>
+      <circle cx="52" cy="178" r="8" fill="#1e293b"/><circle cx="88" cy="178" r="8" fill="#1e293b"/>
+      <rect x="142" y="146" width="84" height="32" rx="8" fill="#f59e0b" stroke="#1e293b" stroke-width="2.5"/>
+      <circle cx="162" cy="178" r="8" fill="#1e293b"/><circle cx="206" cy="178" r="8" fill="#1e293b"/>
+      <rect x="250" y="186" width="74" height="24" rx="8" fill="#3b82f6" stroke="#1e293b" stroke-width="2.5"/>
+      <circle cx="268" cy="210" r="8" fill="#1e293b"/><circle cx="306" cy="210" r="8" fill="#1e293b"/>
+    </g>
+  
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#475569" stroke-width="3"/>
+  
+    <!-- Night sky & stars & moon -->
+    <circle cx="294" cy="54" r="22" fill="#fef08a"/>
+    <circle cx="304" cy="48" r="18" fill="#1e293b"/>
+    <text x="54" y="56" font-size="18">✨</text><text x="140" y="44" font-size="16">⭐</text><text x="224" y="64" font-size="18">✨</text>
+    <!-- Mountains & tent -->
+    <polygon points="16,184 96,92 178,184" fill="#334155"/>
+    <polygon points="130,184 226,82 344,184" fill="#475569"/>
+    <rect x="16" y="176" width="328" height="48" rx="10" fill="#15803d"/>
+    <!-- Logs & Fire -->
+    <g filter="url(#sh)">
+      <line x1="136" y1="194" x2="224" y2="174" stroke="#78350f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="136" y1="174" x2="224" y2="194" stroke="#92400e" stroke-width="12" stroke-linecap="round"/>
+      <path d="M144 176 C144 126 180 94 180 94 C180 94 216 126 216 176 Z" fill="#f97316"/>
+      <path d="M158 176 C158 140 180 118 180 118 C180 118 202 140 202 176 Z" fill="#facc15"/>
+    </g>
+  
+</svg>

@@ -3386,3 +3386,195 @@ test('Trạng Nguyên Tiếng Việt Vòng Phường/xã 100% QA audit: 12 exams
   }
 });
 
+test('Tiếng Anh Luyện chuyên sâu Tập 2 (Units 11–20 + Test Yourself III & IV): 100% completeness, vocab coverage, synchronized assets & grading QA', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    TIENG_ANH_CS2_EXAMS,
+    TIENG_ANH_CS2_LESSONS,
+    TIENG_ANH_CS2_QUESTIONS,
+    TIENG_ANH_CS2_VOCAB_BY_UNIT,
+  } = await import('../src/data/questionBank/tiengAnhChuyenSauTap2');
+
+  // 1. All 32 CS2 lessons (3 per Unit 11–20 + Test Yourself III & IV) & 2 review exams are registered in curriculumMeta
+  assert.equal(TIENG_ANH_CS2_LESSONS.length, 32, 'Expected 32 CS2 Tập 2 lessons');
+  assert.equal(TIENG_ANH_CS2_EXAMS.length, 2, 'Expected 2 CS2 Tập 2 review exams');
+
+  for (const lesson of TIENG_ANH_CS2_LESSONS) {
+    assert.ok(
+      LESSONS.some((l) => l.id === lesson.id),
+      `CS2 lesson ${lesson.id} not registered in LESSONS`,
+    );
+    assert.ok(
+      TOPICS.some((t) => t.id === lesson.topicId && t.subjectId === 'tieng_anh'),
+      `CS2 lesson ${lesson.id} references missing topic ${lesson.topicId}`,
+    );
+    const lessonQs = ALL_QUESTIONS.filter((q) => q.lessonId === lesson.id);
+    assert.ok(lessonQs.length >= 1, `CS2 lesson ${lesson.id} has 0 questions`);
+  }
+
+  for (const exam of TIENG_ANH_CS2_EXAMS) {
+    assert.ok(
+      EXAMS.some((e) => e.id === exam.id),
+      `CS2 exam ${exam.id} not registered in EXAMS`,
+    );
+    const examQs = ALL_QUESTIONS.filter((q) => q.examIds.includes(exam.id));
+    assert.ok(
+      examQs.length >= 25,
+      `CS2 review exam ${exam.id} should have full Parts I–VII (>=25 questions), got ${examQs.length}`,
+    );
+  }
+
+  // 2. 100% of every vocabulary word across Units 11–20 appears in its unit's CS2 questions
+  for (const [unitTopicId, vocabWords] of Object.entries(TIENG_ANH_CS2_VOCAB_BY_UNIT)) {
+    assert.ok(vocabWords.length >= 8, `Unit ${unitTopicId} vocab list unexpectedly short`);
+    const unitText = TIENG_ANH_CS2_QUESTIONS.filter((q) => q.topicId === unitTopicId)
+      .map((q) => JSON.stringify(q).toLowerCase())
+      .join(' ');
+    for (const word of vocabWords) {
+      assert.ok(
+        unitText.includes(word.toLowerCase()),
+        `Vocabulary item "${word}" missing in CS2 ${unitTopicId}`,
+      );
+    }
+  }
+
+  // 3. Unique IDs, valid local image assets (both english-gs & english-cs2), zero orphan CS2 SVGs, self-contained passages & canonical grading
+  const seenIds = new Set<string>();
+  const referencedCs2Assets = new Set<string>();
+
+  for (const q of TIENG_ANH_CS2_QUESTIONS) {
+    assert.equal(q.subjectId, 'tieng_anh');
+    assert.ok(!seenIds.has(q.id), `Duplicate CS2 question ID: ${q.id}`);
+    seenIds.add(q.id);
+    assert.ok(QUESTION_MAP[q.id], `${q.id} missing from ALL_QUESTIONS / QUESTION_MAP`);
+
+    // Check every image URL (question-level & matching pair images) exists on disk
+    const imageUrls: string[] = [];
+    if (q.imageUrl) imageUrls.push(q.imageUrl);
+    if (q.type === 'matching_pairs') {
+      for (const pair of q.pairs) {
+        if (pair.leftImageUrl) imageUrls.push(pair.leftImageUrl);
+        if (pair.rightImageUrl) imageUrls.push(pair.rightImageUrl);
+      }
+    }
+    for (const rawUrl of imageUrls) {
+      const cleanPath = rawUrl.split('?')[0];
+      assert.ok(
+        cleanPath.startsWith('/assets/english-gs/') || cleanPath.startsWith('/assets/english-cs2/'),
+        `${q.id} uses unexpected image path: ${rawUrl}`,
+      );
+      const diskPath = path.resolve('public', cleanPath.replace(/^\//, ''));
+      assert.ok(fs.existsSync(diskPath), `${q.id} missing image on disk: ${diskPath}`);
+      if (cleanPath.startsWith('/assets/english-cs2/')) {
+        referencedCs2Assets.add(cleanPath);
+      }
+    }
+
+    // Self-containment check: any question referring to "passage above" / "table" / "Read the passage" must have contextPassage
+    if (/read the passage|passage above|look at the table|bài đọc phía trên|bảng hoạt động/i.test(q.prompt)) {
+      assert.ok(
+        Boolean(q.contextPassage && q.contextPassage.trim().length >= 40),
+        `${q.id} references a passage/table in prompt but lacks contextPassage`,
+      );
+    }
+
+    // Canonical grading check for EVERY CS2 question
+    if (q.type === 'multiple_choice') {
+      const res = gradeQuestion(q, { kind: 'multiple_choice', selectedOptionId: q.correctOptionId });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical MC grading`);
+      assert.equal(res.earnedPoints, q.points);
+    } else if (q.type === 'multi_part_choice') {
+      const selections: Record<string, boolean> = {};
+      for (const st of q.statements) {
+        selections[st.id] = st.isTrue;
+      }
+      const res = gradeQuestion(q, { kind: 'multi_part_choice', selections });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical True/False grading`);
+      assert.equal(res.earnedPoints, q.points);
+    } else if (q.type === 'convenient_calc') {
+      const stepValues: Record<string, string> = {};
+      for (const st of q.steps) {
+        stepValues[st.id] = st.displayAnswer;
+      }
+      const res = gradeQuestion(q, { kind: 'convenient_calc', stepValues });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical fill grading`);
+      assert.equal(res.earnedPoints, q.points);
+      assert.equal(
+        gradeQuestion(q, { kind: 'convenient_calc', stepValues: {} }).earnedPoints,
+        0,
+        `${q.id} must score 0 when blank`,
+      );
+    } else if (q.type === 'matching_pairs') {
+      const matches: Record<string, string> = {};
+      for (const pair of q.pairs) {
+        matches[pair.id] = pair.id;
+      }
+      const res = gradeQuestion(q, { kind: 'matching_pairs', matches });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical matching_pairs grading`);
+      assert.equal(res.earnedPoints, q.points);
+    } else if (q.type === 'drag_drop') {
+      const placements: Record<string, string> = {};
+      for (const zone of q.zones) {
+        for (const itemId of zone.acceptedItemIds) {
+          placements[itemId] = zone.id;
+        }
+      }
+      const res = gradeQuestion(q, { kind: 'drag_drop', placements });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical drag_drop grading`);
+      assert.equal(res.earnedPoints, q.points);
+    } else if (q.type === 'sentence_order') {
+      let remaining = q.correctSentence.trim();
+      const used = new Set<number>();
+      const selectedIndices: number[] = [];
+      while (selectedIndices.length < q.words.length) {
+        let matchedIdx = -1;
+        let longestLen = -1;
+        for (let i = 0; i < q.words.length; i += 1) {
+          if (used.has(i)) continue;
+          const w = q.words[i].trim();
+          if (remaining.startsWith(w) && w.length > longestLen) {
+            matchedIdx = i;
+            longestLen = w.length;
+          }
+        }
+        assert.ok(
+          matchedIdx !== -1,
+          `${q.id}: could not match remaining "${remaining}" with unused words ${JSON.stringify(
+            q.words.filter((_, idx) => !used.has(idx)),
+          )}`,
+        );
+        used.add(matchedIdx);
+        selectedIndices.push(matchedIdx);
+        remaining = remaining.slice(q.words[matchedIdx].trim().length).trimStart();
+      }
+      const res = gradeQuestion(q, { kind: 'sentence_order', selectedIndices });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical sentence_order grading`);
+      assert.equal(res.earnedPoints, q.points);
+    } else if (q.type === 'essay') {
+      const res = gradeQuestion(q, { kind: 'essay', text: q.modelAnswer });
+      assert.equal(res.status, 'correct', `${q.id} failed canonical essay grading`);
+      assert.equal(gradeQuestion(q, { kind: 'essay', text: '' }).earnedPoints, 0);
+    } else {
+      assert.fail(`Unexpected CS2 question type on ${q.id}: ${q.type}`);
+    }
+  }
+
+  // Zero orphan SVGs in public/assets/english-cs2
+  const diskCs2Svgs = fs
+    .readdirSync(path.resolve('public/assets/english-cs2'))
+    .filter((f) => f.endsWith('.svg'));
+  assert.equal(
+    diskCs2Svgs.length,
+    referencedCs2Assets.size,
+    `Disk CS2 SVG count (${diskCs2Svgs.length}) must equal referenced count (${referencedCs2Assets.size})`,
+  );
+  for (const filename of diskCs2Svgs) {
+    assert.ok(
+      referencedCs2Assets.has(`/assets/english-cs2/${filename}`),
+      `Orphan CS2 SVG not referenced in any question: ${filename}`,
+    );
+  }
+});
+
+

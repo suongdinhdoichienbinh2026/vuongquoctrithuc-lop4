@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#7dd3fc" stroke-width="3"/>
+  
+    <g filter="url(#sh)">
+      <circle cx="180" cy="120" r="76" fill="#38bdf8" stroke="#0369a1" stroke-width="6"/>
+      <circle cx="156" cy="96" r="18" fill="#ffffff" opacity="0.35"/>
+      <circle cx="180" cy="120" r="56" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="10 8" opacity="0.7"/>
+    </g>
+  
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff7ed"/>
+      <stop offset="100%" stop-color="#ffedd5"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#fdba74" stroke-width="3"/>
+  
+    <g filter="url(#sh)">
+      <!-- Flame -->
+      <path d="M222 86 C222 40 264 38 264 86 C264 106 250 116 243 116 C236 116 222 106 222 86 Z" fill="#f97316" stroke="#c2410c" stroke-width="3"/>
+      <path d="M232 90 C232 66 254 66 254 90 C254 102 246 108 243 108 C240 108 232 102 232 90 Z" fill="#fef08a"/>
+      <!-- Wooden stick -->
+      <line x1="78" y1="186" x2="232" y2="108" stroke="#d97706" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="236" cy="106" r="13" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+    </g>
+  
+</svg>

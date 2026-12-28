@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#93c5fd" stroke-width="3"/>
+  
+    <g filter="url(#sh)">
+      <rect x="84" y="128" width="192" height="68" rx="14" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+      
+    <circle cx="128" cy="86" r="22" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M106 82 C106 54 150 54 150 82 C139 76.1 117 76.1 106 82 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="120.52" cy="88" r="4" fill="#1e293b"/>
+         <circle cx="135.48" cy="88" r="4" fill="#1e293b"/>
+    <circle cx="116.56" cy="98" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="139.44" cy="98" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M119 94.8 Q128 100.3 137 94.8" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      
+    <circle cx="232" cy="86" r="22" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M210 82 C210 54 254 54 254 82 C243 76.1 221 76.1 210 82 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="224.52" cy="88" r="4" fill="#1e293b"/>
+         <circle cx="239.48" cy="88" r="4" fill="#1e293b"/>
+    <circle cx="220.56" cy="98" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="243.44" cy="98" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M223 94.8 Q232 100.3 241 94.8" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <!-- Books on table -->
+      <rect x="104" y="138" width="54" height="36" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="3"/>
+      <rect x="202" y="138" width="54" height="36" rx="4" fill="#ffffff" stroke="#ec4899" stroke-width="3"/>
+      <line x1="131" y1="138" x2="131" y2="174" stroke="#94a3b8" stroke-width="2"/>
+      <line x1="229" y1="138" x2="229" y2="174" stroke="#94a3b8" stroke-width="2"/>
+    </g>
+  
+</svg>

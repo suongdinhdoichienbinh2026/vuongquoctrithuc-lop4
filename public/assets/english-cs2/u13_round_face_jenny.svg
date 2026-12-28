@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#faf5ff"/>
+      <stop offset="100%" stop-color="#f3e8ff"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#d8b4fe" stroke-width="3"/>
+  
+    <g filter="url(#sh)">
+      <path d="M118 220 C118 168 242 168 242 220 Z" fill="#a855f7" stroke="#1e293b" stroke-width="3"/>
+      <circle cx="180" cy="112" r="56" fill="#fde68a" stroke="#1e293b" stroke-width="3.5"/>
+      <path d="M124 108 C124 44 236 44 236 108 C220 82 140 82 124 108 Z" fill="#92400e" stroke="#1e293b" stroke-width="3"/>
+      <circle cx="158" cy="110" r="5.5" fill="#1e293b"/><circle cx="202" cy="110" r="5.5" fill="#1e293b"/>
+      <circle cx="144" cy="126" r="8" fill="#fb7185" opacity="0.55"/><circle cx="216" cy="126" r="8" fill="#fb7185" opacity="0.55"/>
+      <path d="M164 134 Q180 150 196 134" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+    </g>
+    <rect x="248" y="34" width="84" height="30" rx="15" fill="#ffffff" stroke="#a855f7" stroke-width="2.5"/>
+    <text x="290" y="54" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="14" fill="#7e22ce">Jenny</text>
+  
+</svg>

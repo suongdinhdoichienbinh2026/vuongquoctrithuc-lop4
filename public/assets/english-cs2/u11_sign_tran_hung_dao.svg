@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#7dd3fc" stroke-width="3"/>
+  
+    <rect x="172" y="128" width="16" height="96" rx="4" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
+    <ellipse cx="180" cy="222" rx="48" ry="8" fill="#94a3b8" opacity="0.35"/>
+    <g filter="url(#sh)">
+      <rect x="28" y="34" width="304" height="106" rx="16" fill="#1d4ed8" stroke="#ffffff" stroke-width="5"/>
+      <rect x="34" y="40" width="292" height="94" rx="12" fill="none" stroke="#60a5fa" stroke-width="2" stroke-dasharray="6 4" opacity="0.6"/>
+    </g>
+    <text x="180" y="78" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="28" fill="#fef08a">TRAN HUNG DAO</text>
+         <text x="180" y="116" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="800" font-size="22" fill="#ffffff">STREET</text>
+  
+</svg>

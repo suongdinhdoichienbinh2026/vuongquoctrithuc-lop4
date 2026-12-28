@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#86efac" stroke-width="3"/>
+  
+    <rect x="16" y="176" width="328" height="48" rx="10" fill="#86efac"/>
+    <g filter="url(#sh)">
+      <!-- Rope -->
+      <line x1="48" y1="142" x2="312" y2="142" stroke="#b45309" stroke-width="8" stroke-linecap="round"/>
+      <polygon points="180,144 170,168 190,168" fill="#ef4444"/>
+      <!-- Left team -->
+      
+    <circle cx="82" cy="96" r="18" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M64 92 C64 68 100 68 100 92 C91 87.9 73 87.9 64 92 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="75.88" cy="98" r="4" fill="#1e293b"/>
+         <circle cx="88.12" cy="98" r="4" fill="#1e293b"/>
+    <circle cx="72.64" cy="108" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="91.36" cy="108" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M73 103.2 Q82 107.7 91 103.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="70" y="116" width="24" height="48" rx="8" fill="#ef4444" stroke="#1e293b" stroke-width="2.5"/>
+      
+    <circle cx="128" cy="98" r="18" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M110 94 C110 70 146 70 146 94 C137 89.9 119 89.9 110 94 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="121.88" cy="100" r="4" fill="#1e293b"/>
+         <circle cx="134.12" cy="100" r="4" fill="#1e293b"/>
+    <circle cx="118.64" cy="110" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="137.36" cy="110" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M119 105.2 Q128 109.7 137 105.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="116" y="118" width="24" height="46" rx="8" fill="#f97316" stroke="#1e293b" stroke-width="2.5"/>
+      <!-- Right team -->
+      
+    <circle cx="232" cy="98" r="18" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M214 94 C214 70 250 70 250 94 C241 89.9 223 89.9 214 94 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="225.88" cy="100" r="4" fill="#1e293b"/>
+         <circle cx="238.12" cy="100" r="4" fill="#1e293b"/>
+    <circle cx="222.64" cy="110" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="241.36" cy="110" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M223 105.2 Q232 109.7 241 105.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="220" y="118" width="24" height="46" rx="8" fill="#2563eb" stroke="#1e293b" stroke-width="2.5"/>
+      
+    <circle cx="278" cy="96" r="18" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M260 92 C260 68 296 68 296 92 C287 87.9 269 87.9 260 92 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="271.88" cy="98" r="4" fill="#1e293b"/>
+         <circle cx="284.12" cy="98" r="4" fill="#1e293b"/>
+    <circle cx="268.64" cy="108" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="287.36" cy="108" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M269 103.2 Q278 107.7 287 103.2" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="266" y="116" width="24" height="48" rx="8" fill="#0ea5e9" stroke="#1e293b" stroke-width="2.5"/>
+    </g>
+  
+</svg>

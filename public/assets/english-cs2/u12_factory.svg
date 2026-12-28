@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#94a3b8" stroke-width="3"/>
+  
+    <!-- Smoke clouds -->
+    <circle cx="278" cy="40" r="16" fill="#e2e8f0"/><circle cx="298" cy="30" r="20" fill="#cbd5e1"/><circle cx="322" cy="24" r="14" fill="#e2e8f0"/>
+    <g filter="url(#sh)">
+      <!-- Chimney -->
+      <rect x="254" y="54" width="36" height="90" rx="4" fill="#dc2626" stroke="#1e293b" stroke-width="3"/>
+      <!-- Main sawtooth roof factory -->
+      <polygon points="44,124 44,82 114,124 114,82 184,124 184,82 254,124 314,124 314,206 44,206" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
+      <!-- Windows & gate -->
+      <rect x="64" y="140" width="38" height="28" rx="4" fill="#fef08a" stroke="#1e293b" stroke-width="2.5"/>
+      <rect x="116" y="140" width="38" height="28" rx="4" fill="#fef08a" stroke="#1e293b" stroke-width="2.5"/>
+      <rect x="168" y="140" width="38" height="28" rx="4" fill="#fef08a" stroke="#1e293b" stroke-width="2.5"/>
+      <rect x="228" y="148" width="60" height="58" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="2.5"/>
+      <line x1="228" y1="168" x2="288" y2="168" stroke="#475569" stroke-width="2"/>
+      <line x1="228" y1="186" x2="288" y2="186" stroke="#475569" stroke-width="2"/>
+    </g>
+  
+</svg>

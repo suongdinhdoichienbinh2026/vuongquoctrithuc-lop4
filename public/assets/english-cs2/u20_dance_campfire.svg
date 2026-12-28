@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#312e81"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#818cf8" stroke-width="3"/>
+  
+    <rect x="16" y="176" width="328" height="48" rx="10" fill="#15803d"/>
+    <!-- Stars -->
+    <text x="52" y="48" font-size="18">⭐</text><text x="292" y="52" font-size="18">✨</text><text x="172" y="42" font-size="18">🎵</text>
+    <g filter="url(#sh)">
+      <!-- Campfire center -->
+      <path d="M154 184 C154 142 180 116 180 116 C180 116 206 142 206 184 Z" fill="#f97316"/>
+      <path d="M164 184 C164 156 180 138 180 138 C180 138 196 156 196 184 Z" fill="#fde047"/>
+      <!-- Dancing kids left & right -->
+      
+    <circle cx="86" cy="102" r="20" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M66 98 C66 72 106 72 106 98 C96 93 76 93 66 98 Z" fill="#7c2d12" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="79.2" cy="104" r="4" fill="#1e293b"/>
+         <circle cx="92.8" cy="104" r="4" fill="#1e293b"/>
+    <circle cx="75.6" cy="114" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="96.4" cy="114" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M77 110 Q86 115 95 110" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="72" y="124" width="28" height="44" rx="8" fill="#ec4899" stroke="#1e293b" stroke-width="2.5"/>
+      <line x1="72" y1="132" x2="50" y2="110" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <line x1="100" y1="132" x2="122" y2="112" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      
+    <circle cx="274" cy="102" r="20" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+    <path d="M254 98 C254 72 294 72 294 98 C284 93 264 93 254 98 Z" fill="#1e293b" stroke="#1e293b" stroke-width="2.5"/>
+    <circle cx="267.2" cy="104" r="4" fill="#1e293b"/>
+         <circle cx="280.8" cy="104" r="4" fill="#1e293b"/>
+    <circle cx="263.6" cy="114" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <circle cx="284.4" cy="114" r="4.5" fill="#fb7185" opacity="0.5"/>
+    <path d="M265 110 Q274 115 283 110" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+  
+      <rect x="260" y="124" width="28" height="44" rx="8" fill="#38bdf8" stroke="#1e293b" stroke-width="2.5"/>
+      <line x1="260" y1="132" x2="238" y2="112" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+      <line x1="288" y1="132" x2="310" y2="110" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+    </g>
+  
+</svg>

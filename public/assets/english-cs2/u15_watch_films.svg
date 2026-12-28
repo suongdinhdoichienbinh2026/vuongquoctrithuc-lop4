@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#312e81"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="352" height="232" rx="22" fill="url(#bg)" stroke="#818cf8" stroke-width="3"/>
+  
+    <!-- Cinema screen -->
+    <g filter="url(#sh)">
+      <rect x="44" y="28" width="272" height="122" rx="12" fill="#1e293b" stroke="#0f172a" stroke-width="4"/>
+      <rect x="56" y="40" width="248" height="98" rx="6" fill="#38bdf8"/>
+      <polygon points="164,68 164,110 202,89" fill="#ffffff"/>
+    </g>
+    <!-- Red cinema seats -->
+    <rect x="68" y="168" width="44" height="42" rx="10" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/><rect x="126" y="168" width="44" height="42" rx="10" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/><rect x="184" y="168" width="44" height="42" rx="10" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/><rect x="242" y="168" width="44" height="42" rx="10" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+    <text x="304" y="206" font-size="34">🍿</text>
+  
+</svg>
