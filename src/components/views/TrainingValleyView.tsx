@@ -17,6 +17,7 @@ import {
   Image as ImageIcon,
   AlertCircle,
   Layers,
+  StickyNote,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { TRAINING_VALLEY_HERO_URL } from '../../data/subjects';
@@ -40,6 +41,19 @@ import {
 } from '../../utils/semesterUtils';
 import { MathText } from '../practice/MathText';
 import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
+import {
+  MISTAKE_REASON_TAGS,
+  MAX_MISTAKE_NOTE_LENGTH,
+  MistakeNoteMap,
+  MistakeReasonTagId,
+  clearMistakeNote,
+  formatMistakeReasonLabels,
+  hasMistakeNoteContent,
+  loadMistakeNotes,
+  saveMistakeNotes,
+  toggleMistakeReasonTag,
+  upsertMistakeNote,
+} from '../../utils/mistakeNotes';
 
 interface TrainingValleyViewProps {
   wrongBank: WrongQuestionBankMap;
@@ -173,6 +187,32 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   const [confirmClearMastered, setConfirmClearMastered] = useState(false);
   const [confirmDeleteQuestionId, setConfirmDeleteQuestionId] = useState<string | null>(null);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [mistakeNotes, setMistakeNotes] = useState<MistakeNoteMap>(() => loadMistakeNotes());
+  const [editingNoteQuestionId, setEditingNoteQuestionId] = useState<string | null>(null);
+
+  const handleToggleMistakeTag = (questionId: string, tagId: MistakeReasonTagId) => {
+    setMistakeNotes((prev) => {
+      const next = toggleMistakeReasonTag(prev, questionId, tagId);
+      saveMistakeNotes(next);
+      return next;
+    });
+  };
+
+  const handleChangeMistakeNoteText = (questionId: string, text: string) => {
+    setMistakeNotes((prev) => {
+      const next = upsertMistakeNote(prev, questionId, { note: text });
+      saveMistakeNotes(next);
+      return next;
+    });
+  };
+
+  const handleClearMistakeNote = (questionId: string) => {
+    setMistakeNotes((prev) => {
+      const next = clearMistakeNote(prev, questionId);
+      saveMistakeNotes(next);
+      return next;
+    });
+  };
 
   // Keep activeSubjectId valid if subjects change
   useEffect(() => {
@@ -1198,6 +1238,115 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                               )}
                                             </p>
 
+                                            {/* Personal Mistake-Reflection Note Summary & Inline Editor */}
+                                            {(() => {
+                                              const noteRecord = mistakeNotes[question.id];
+                                              const hasNote = hasMistakeNoteContent(noteRecord);
+                                              const isEditingNote = editingNoteQuestionId === question.id;
+                                              const reasonLabels = noteRecord
+                                                ? formatMistakeReasonLabels(noteRecord.tags)
+                                                : [];
+
+                                              if (!hasNote && !isEditingNote) return null;
+
+                                              return (
+                                                <div className="rounded-xl bg-indigo-50/70 border border-indigo-200 px-3.5 py-2.5 space-y-2">
+                                                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-bold text-indigo-950">
+                                                      <span className="inline-flex items-center gap-1.5">
+                                                        <StickyNote className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
+                                                        <span>Ghi chú rút kinh nghiệm</span>
+                                                      </span>
+                                                      {reasonLabels.length > 0 && (
+                                                        <>
+                                                          <span className="text-indigo-300" aria-hidden="true">·</span>
+                                                          <span className="text-indigo-800">
+                                                            {reasonLabels.join(' · ')}
+                                                          </span>
+                                                        </>
+                                                      )}
+                                                    </div>
+                                                    <div className="flex items-center gap-2.5">
+                                                      <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                          setEditingNoteQuestionId(
+                                                            isEditingNote ? null : question.id,
+                                                          )
+                                                        }
+                                                        className="text-xs font-bold text-indigo-700 hover:text-indigo-950 cursor-pointer"
+                                                      >
+                                                        {isEditingNote ? 'Xong' : 'Chỉnh sửa'}
+                                                      </button>
+                                                      {hasNote && (
+                                                        <button
+                                                          type="button"
+                                                          onClick={() =>
+                                                            handleClearMistakeNote(question.id)
+                                                          }
+                                                          className="text-xs font-bold text-slate-500 hover:text-rose-700 cursor-pointer"
+                                                        >
+                                                          Xóa
+                                                        </button>
+                                                      )}
+                                                    </div>
+                                                  </div>
+
+                                                  {!isEditingNote && noteRecord?.note.trim() && (
+                                                    <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+                                                      {noteRecord.note}
+                                                    </p>
+                                                  )}
+
+                                                  {isEditingNote && (
+                                                    <div className="space-y-2.5 pt-1">
+                                                      <div className="flex flex-wrap items-center gap-1.5">
+                                                        {MISTAKE_REASON_TAGS.map((tag) => {
+                                                          const active = Boolean(
+                                                            noteRecord?.tags.includes(tag.id),
+                                                          );
+                                                          return (
+                                                            <button
+                                                              key={tag.id}
+                                                              type="button"
+                                                              aria-pressed={active}
+                                                              onClick={() =>
+                                                                handleToggleMistakeTag(
+                                                                  question.id,
+                                                                  tag.id,
+                                                                )
+                                                              }
+                                                              className={`inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                                                                active
+                                                                  ? 'bg-indigo-600 border-indigo-700 text-white'
+                                                                  : 'bg-white border-indigo-200 text-indigo-950 hover:bg-indigo-50'
+                                                              }`}
+                                                            >
+                                                              {active && <Check className="w-3 h-3 shrink-0" />}
+                                                              <span>{tag.label}</span>
+                                                            </button>
+                                                          );
+                                                        })}
+                                                      </div>
+                                                      <textarea
+                                                        rows={2}
+                                                        maxLength={MAX_MISTAKE_NOTE_LENGTH}
+                                                        value={noteRecord?.note ?? ''}
+                                                        onChange={(e) =>
+                                                          handleChangeMistakeNoteText(
+                                                            question.id,
+                                                            e.target.value,
+                                                          )
+                                                        }
+                                                        placeholder="Ghi ngắn điều con cần nhớ lần sau..."
+                                                        className="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 resize-y"
+                                                      />
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              );
+                                            })()}
+
                                             {/* Row Action Controls with 2-Step Safe Delete */}
                                             <div className="flex flex-wrap items-center gap-2 pt-0.5">
                                               <button
@@ -1229,6 +1378,27 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                                   {isHintOpen
                                                     ? 'Ẩn hướng dẫn'
                                                     : 'Hướng dẫn 3 bước'}
+                                                </span>
+                                              </button>
+
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setEditingNoteQuestionId((prev) =>
+                                                    prev === question.id ? null : question.id,
+                                                  )
+                                                }
+                                                className={`inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer ${
+                                                  hasMistakeNoteContent(mistakeNotes[question.id])
+                                                    ? 'border-indigo-300 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-950'
+                                                    : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-800'
+                                                }`}
+                                              >
+                                                <StickyNote className="w-3.5 h-3.5" />
+                                                <span>
+                                                  {hasMistakeNoteContent(mistakeNotes[question.id])
+                                                    ? 'Sửa ghi chú'
+                                                    : 'Ghi chú lỗi sai'}
                                                 </span>
                                               </button>
 

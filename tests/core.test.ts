@@ -3691,5 +3691,47 @@ test('Parent learning report diagnoses weak spots, error formats, and generates 
   assert.ok(email.htmlBody.includes('Điểm yếu cần ưu tiên củng cố'));
 });
 
+test('Personal mistake notes: tag toggling, text upsert, auto-cleanup, length cap, and label formatting', async () => {
+  const {
+    MAX_MISTAKE_NOTE_LENGTH,
+    clearMistakeNote,
+    formatMistakeReasonLabels,
+    hasMistakeNoteContent,
+    toggleMistakeReasonTag,
+    upsertMistakeNote,
+  } = await import('../src/utils/mistakeNotes');
+
+  let notes: import('../src/utils/mistakeNotes').MistakeNoteMap = {};
+  notes = toggleMistakeReasonTag(notes, 'q_1', 'calc_error', '2026-04-01T08:00:00.000Z');
+  assert.equal(hasMistakeNoteContent(notes['q_1']), true);
+  assert.deepEqual(notes['q_1'].tags, ['calc_error']);
+
+  notes = toggleMistakeReasonTag(notes, 'q_1', 'missed_detail', '2026-04-01T08:01:00.000Z');
+  assert.deepEqual(formatMistakeReasonLabels(notes['q_1'].tags), [
+    'Tính nhầm',
+    'Đọc sót đề',
+  ]);
+
+  const veryLongText = 'a'.repeat(MAX_MISTAKE_NOTE_LENGTH + 75);
+  notes = upsertMistakeNote(notes, 'q_1', { note: veryLongText }, '2026-04-01T08:02:00.000Z');
+  assert.equal(notes['q_1'].note.length, MAX_MISTAKE_NOTE_LENGTH);
+
+  notes = toggleMistakeReasonTag(notes, 'q_1', 'calc_error');
+  notes = toggleMistakeReasonTag(notes, 'q_1', 'missed_detail');
+  assert.equal(notes['q_1'].tags.length, 0);
+  assert.equal(hasMistakeNoteContent(notes['q_1']), true);
+
+  notes = upsertMistakeNote(notes, 'q_1', { note: '   ' });
+  assert.equal(notes['q_1'], undefined);
+
+  notes = upsertMistakeNote(notes, 'q_2', {
+    tags: ['forgot_rule'],
+    note: 'Ôn lại công thức diện tích',
+  });
+  assert.ok(notes['q_2']);
+  notes = clearMistakeNote(notes, 'q_2');
+  assert.equal(notes['q_2'], undefined);
+});
+
 
 

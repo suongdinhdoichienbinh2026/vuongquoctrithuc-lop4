@@ -27,6 +27,8 @@ import {
   ChevronDown,
   ChevronUp,
   Pencil,
+  PanelRightClose,
+  PanelRightOpen,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import {
@@ -130,6 +132,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showShortcutsPopover, setShowShortcutsPopover] = useState(false);
   const [showNavigatorGrid, setShowNavigatorGrid] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [navFilter, setNavFilter] = useState<'all' | 'unanswered' | 'flagged' | 'wrong'>('all');
   const [showHintDrawer, setShowHintDrawer] = useState(false);
   const [scratchpadOpen, setScratchpadOpen] = useState(false);
@@ -869,8 +872,8 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           goToIndex(idx);
           if (compact) setShowNavigatorGrid(false);
         }}
-        className={`relative rounded-xl border-2 font-mono text-sm font-bold tabular-nums transition-all shrink-0 cursor-pointer inline-flex items-center justify-center gap-1 ${
-          compact ? 'h-10 w-full px-1.5' : 'min-w-[42px] h-10 px-2.5'
+        className={`relative rounded-xl border-2 font-mono text-sm font-bold tabular-nums transition-all shrink-0 cursor-pointer inline-flex items-center justify-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+          compact ? 'min-h-[42px] w-full px-1.5' : 'min-w-[44px] min-h-[42px] px-2.5'
         } ${style} ${isCurrent ? 'ring-2 ring-offset-1 ring-sky-600' : ''}`}
         title={
           isMockExam
@@ -1027,6 +1030,8 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     );
   };
 
+  const useDesktopTwoColumn = desktopSidebarOpen && questions.length >= 2;
+
   return (
     <div className="space-y-4 animate-page-reveal">
       <GameControlPanelDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
@@ -1181,6 +1186,31 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           >
             <SlidersHorizontal className="w-4 h-4 text-sky-700" />
           </button>
+
+          {questions.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => setDesktopSidebarOpen((prev) => !prev)}
+              aria-pressed={desktopSidebarOpen}
+              title={
+                desktopSidebarOpen
+                  ? 'Thu gọn bản đồ câu bên phải để mở rộng khung đề'
+                  : 'Mở bản đồ câu 2 cột bên phải'
+              }
+              className={`hidden lg:inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                desktopSidebarOpen
+                  ? 'border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100'
+                  : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+              }`}
+            >
+              {desktopSidebarOpen ? (
+                <PanelRightClose className="w-4 h-4 shrink-0" />
+              ) : (
+                <PanelRightOpen className="w-4 h-4 shrink-0" />
+              )}
+              <span>{desktopSidebarOpen ? 'Ẩn bản đồ câu' : 'Hiện bản đồ câu'}</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -1343,8 +1373,8 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         </div>
       )}
 
-      {/* Smart Question Navigator Bar + Expandable Filterable Drawer */}
-      <div className="space-y-2.5">
+      {/* Smart Question Navigator Bar + Expandable Filterable Drawer (Always visible on tablet portrait/mobile, or on desktop when sidebar is collapsed) */}
+      <div className={`space-y-2.5 ${useDesktopTwoColumn ? 'lg:hidden' : ''}`}>
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 flex-1 min-w-0">
             {windowedNavItems.map((item) => {
@@ -1369,7 +1399,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             <button
               type="button"
               onClick={() => setShowNavigatorGrid((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border-2 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl border-2 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 showNavigatorGrid
                   ? 'bg-sky-600 border-sky-700 text-white'
                   : 'bg-white border-slate-300 text-slate-800 hover:border-sky-500'
@@ -1445,6 +1475,15 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         )}
       </div>
 
+      {/* Main Responsive Workspace: 2-Column Cockpit on Laptop & Landscape Tablet, Single Column When Collapsed */}
+      <div
+        className={
+          useDesktopTwoColumn
+            ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_284px] xl:grid-cols-[minmax(0,1fr)_312px] gap-5 items-start'
+            : 'space-y-4'
+        }
+      >
+        <div className="min-w-0 space-y-4">
       {/* Slim Companion + Progress + Hint/Status Action Strip */}
       <div className="space-y-3">
         <div className="game-surface rounded-2xl px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-gradient-to-r from-sky-50/75 via-white to-white">
@@ -1996,6 +2035,171 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             )}
           </div>
         </div>
+      </div>
+        </div>
+
+        {/* Sticky Right Question-Map & Study Tools Sidebar (Laptop & Landscape Tablet) */}
+        {useDesktopTwoColumn && (
+          <aside
+            aria-label="Bản đồ câu hỏi và công cụ làm bài"
+            className="hidden lg:flex flex-col gap-3.5 lg:sticky lg:top-4"
+          >
+            <div className="game-surface rounded-3xl p-4 space-y-3.5">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-slate-950 font-display font-extrabold text-base">
+                    <LayoutGrid className="w-4 h-4 text-sky-700 shrink-0" />
+                    <span>Bản đồ câu hỏi</span>
+                  </div>
+                  <span className="font-mono text-sm font-extrabold text-slate-800 tabular-nums">
+                    {answeredCount}/{questions.length}
+                  </span>
+                </div>
+                <GameProgressBar
+                  percent={answeredPercent}
+                  barClassName={isMockExam ? 'bg-amber-500' : 'bg-sky-600'}
+                />
+              </div>
+
+              {/* Filter Tabs */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'all' as const, label: `Tất cả (${questions.length})` },
+                  { id: 'unanswered' as const, label: `Chưa làm (${unansweredIndices.length})` },
+                  ...(isMockExam
+                    ? [{ id: 'flagged' as const, label: `Đánh dấu (${flaggedIndices.length})` }]
+                    : [{ id: 'wrong' as const, label: `Cần xem (${wrongIndices.length})` }]),
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setNavFilter(tab.id)}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                      navFilter === tab.id
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Scrollable 5-Column Question Grid */}
+              {filteredDrawerIndices.length === 0 ? (
+                <p className="text-sm text-slate-600 font-medium py-5 text-center bg-slate-50 rounded-2xl">
+                  Không có câu nào trong mục này.
+                </p>
+              ) : (
+                <div className="grid grid-cols-5 gap-2 max-h-[42vh] overflow-y-auto pr-1 py-0.5">
+                  {filteredDrawerIndices.map((idx) => renderQuestionNavButton(idx, true))}
+                </div>
+              )}
+
+              {/* Compact Dual-Coded Legend */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2 border-t border-slate-100 text-xs font-semibold text-slate-600">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-3 rounded bg-sky-100 border border-sky-500" />
+                  <span>Đã làm</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-3 rounded bg-white border border-slate-300" />
+                  <span>Chưa làm</span>
+                </span>
+                {isMockExam ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded bg-amber-100 border border-amber-500" />
+                    <span>Đánh dấu</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded bg-emerald-600 border border-emerald-700" />
+                    <span>Đúng</span>
+                  </span>
+                )}
+              </div>
+
+              {/* Quick Jump Controls */}
+              {(unansweredIndices.length > 0 || (isMockExam && flaggedIndices.length > 0)) && (
+                <div className="space-y-2 pt-1">
+                  {unansweredIndices.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={jumpToNextUnanswered}
+                      className="w-full inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 py-2 rounded-xl border-2 border-sky-200 bg-sky-50/75 hover:bg-sky-100 text-sky-950 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <HelpCircle className="w-4 h-4 text-sky-700 shrink-0" />
+                      <span>Đến câu chưa làm ({unansweredIndices.length})</span>
+                    </button>
+                  )}
+                  {isMockExam && flaggedIndices.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={jumpToNextFlagged}
+                      className="w-full inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 py-2 rounded-xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <Flag className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>Xem câu đánh dấu ({flaggedIndices.length})</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Quick Study Tools & Submit Card */}
+            <div className="game-surface rounded-2xl p-3.5 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => setScratchpadOpen((prev) => !prev)}
+                className={`w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  scratchpadOpen
+                    ? 'bg-sky-600 border-sky-700 text-white'
+                    : 'bg-white border-slate-300 text-slate-800 hover:border-sky-400 hover:bg-sky-50/50'
+                }`}
+              >
+                <Pencil className="w-4 h-4 shrink-0" />
+                <span>{scratchpadOpen ? 'Đang mở Bảng nháp' : 'Mở Bảng nháp điện tử'}</span>
+              </button>
+
+              {!isMockExam && (
+                <button
+                  type="button"
+                  onClick={() => setShowHintDrawer((prev) => !prev)}
+                  className={`w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                    showHintDrawer
+                      ? 'bg-amber-500 border-amber-600 text-white'
+                      : 'bg-amber-50/70 border-amber-300 text-amber-950 hover:bg-amber-100'
+                  }`}
+                >
+                  <Lightbulb className="w-4 h-4 shrink-0" />
+                  <span>
+                    {aiTutorAllowed
+                      ? `Gợi ý & AI (${currentHintLevel}/3)`
+                      : `Mở Gợi ý (${currentHintLevel}/3)`}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={handleRequestSubmit}
+                className={`w-full inline-flex items-center justify-center gap-2 min-h-[46px] px-4 py-2.5 rounded-xl text-white text-sm font-extrabold whitespace-nowrap cursor-pointer disabled:opacity-60 ${
+                  isMockExam
+                    ? 'bg-amber-600 hover:bg-amber-700 game-btn-amber'
+                    : 'bg-emerald-600 hover:bg-emerald-700 game-btn-emerald'
+                }`}
+              >
+                <Send className="w-4 h-4 shrink-0" />
+                <span>
+                  {isMockExam
+                    ? `Nộp bài thi (${answeredCount}/${questions.length})`
+                    : `Nộp bài (${answeredCount}/${questions.length})`}
+                </span>
+              </button>
+            </div>
+          </aside>
+        )}
       </div>
 
       <MathScratchpadDrawer

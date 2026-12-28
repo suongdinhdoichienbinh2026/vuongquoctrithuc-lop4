@@ -16,6 +16,11 @@ import {
   Mountain,
   FlaskConical,
   Lock,
+  StickyNote,
+  ChevronsUpDown,
+  Trash2,
+  Check,
+  Filter,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
@@ -38,6 +43,20 @@ import { TreasureChestSvg, Trophy3DSvg } from '../../game/svg/GameArtAssets';
 import { ListeningAudioPlayer } from '../practice/ListeningAudioPlayer';
 import { MathText } from '../practice/MathText';
 import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
+import {
+  MISTAKE_REASON_TAGS,
+  MAX_MISTAKE_NOTE_LENGTH,
+  MistakeNoteMap,
+  MistakeReasonTagId,
+  clearMistakeNote,
+  hasMistakeNoteContent,
+  loadMistakeNotes,
+  saveMistakeNotes,
+  toggleMistakeReasonTag,
+  upsertMistakeNote,
+} from '../../utils/mistakeNotes';
+
+type ReviewFilterMode = 'all' | 'needs_review' | 'flagged' | 'correct' | 'noted';
 
 interface SummaryViewProps {
   session: SavedSession;
@@ -87,6 +106,9 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
       ? lastSessionReceipt
       : null;
   const [expandedSolutions, setExpandedSolutions] = useState<Record<string, boolean>>({});
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilterMode>('all');
+  const [mistakeNotes, setMistakeNotes] = useState<MistakeNoteMap>(() => loadMistakeNotes());
+  const [openNoteEditors, setOpenNoteEditors] = useState<Record<string, boolean>>({});
   const [showPerfectOverlay, setShowPerfectOverlay] = useState<boolean>(false);
   const [chestOpened, setChestOpened] = useState<boolean>(false);
 
@@ -144,9 +166,79 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
   const fullCorrectCount = gradedList.filter(
     (r) => r.grade.status === 'correct',
   ).length;
+  const flaggedCount = useMemo(
+    () => gradedList.filter((r) => flaggedSet.has(r.question.id)).length,
+    [flaggedSet, gradedList],
+  );
+  const notedCount = useMemo(
+    () =>
+      gradedList.filter((r) => hasMistakeNoteContent(mistakeNotes[r.question.id]))
+        .length,
+    [gradedList, mistakeNotes],
+  );
 
-  const toggleSolution = (qId: string) => {
-    setExpandedSolutions((prev) => ({ ...prev, [qId]: !prev[qId] }));
+  const filteredGradedList = useMemo(() => {
+    switch (reviewFilter) {
+      case 'needs_review':
+        return gradedList.filter((r) => r.grade.status !== 'correct');
+      case 'flagged':
+        return gradedList.filter((r) => flaggedSet.has(r.question.id));
+      case 'correct':
+        return gradedList.filter((r) => r.grade.status === 'correct');
+      case 'noted':
+        return gradedList.filter((r) =>
+          hasMistakeNoteContent(mistakeNotes[r.question.id]),
+        );
+      default:
+        return gradedList;
+    }
+  }, [flaggedSet, gradedList, mistakeNotes, reviewFilter]);
+
+  const areAllVisibleSolutionsExpanded = useMemo(() => {
+    if (filteredGradedList.length === 0) return false;
+    return filteredGradedList.every(
+      ({ question, grade }) =>
+        expandedSolutions[question.id] ?? grade.status !== 'correct',
+    );
+  }, [expandedSolutions, filteredGradedList]);
+
+  const toggleAllVisibleSolutions = () => {
+    const nextValue = !areAllVisibleSolutionsExpanded;
+    setExpandedSolutions((prev) => {
+      const next = { ...prev };
+      for (const { question } of filteredGradedList) {
+        next[question.id] = nextValue;
+      }
+      return next;
+    });
+  };
+
+  const handleToggleMistakeTag = (questionId: string, tagId: MistakeReasonTagId) => {
+    setMistakeNotes((prev) => {
+      const next = toggleMistakeReasonTag(prev, questionId, tagId);
+      saveMistakeNotes(next);
+      return next;
+    });
+  };
+
+  const handleChangeMistakeNoteText = (questionId: string, text: string) => {
+    setMistakeNotes((prev) => {
+      const next = upsertMistakeNote(prev, questionId, { note: text });
+      saveMistakeNotes(next);
+      return next;
+    });
+  };
+
+  const handleClearMistakeNote = (questionId: string) => {
+    setMistakeNotes((prev) => {
+      const next = clearMistakeNote(prev, questionId);
+      saveMistakeNotes(next);
+      return next;
+    });
+  };
+
+  const toggleSolution = (qId: string, currentExpanded: boolean) => {
+    setExpandedSolutions((prev) => ({ ...prev, [qId]: !currentExpanded }));
   };
 
   const heroMood: CharacterMood = isPerfect
@@ -520,10 +612,131 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
           </div>
         </div>
 
+        {/* Post-Submit Quick Filter & Solution Control Toolbar */}
+        <div className="game-surface rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 mr-1">
+              <Filter className="w-4 h-4 text-sky-700" />
+              <span>Lọc nhanh:</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setReviewFilter('all')}
+              className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                reviewFilter === 'all'
+                  ? 'bg-slate-900 border-slate-900 text-white'
+                  : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+              }`}
+            >
+              <span>Tất cả</span>
+              <span className="font-mono tabular-nums">({gradedList.length})</span>
+            </button>
+
+            {wrongOrPartialIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setReviewFilter('needs_review')}
+                className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  reviewFilter === 'needs_review'
+                    ? 'bg-rose-600 border-rose-700 text-white'
+                    : 'bg-rose-50/80 border-rose-300 text-rose-900 hover:bg-rose-100'
+                }`}
+              >
+                <XCircle className="w-4 h-4 shrink-0" />
+                <span>Cần xem lại</span>
+                <span className="font-mono tabular-nums">({wrongOrPartialIds.length})</span>
+              </button>
+            )}
+
+            {isMockExam && flaggedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setReviewFilter('flagged')}
+                className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  reviewFilter === 'flagged'
+                    ? 'bg-amber-600 border-amber-700 text-white'
+                    : 'bg-amber-50/80 border-amber-300 text-amber-950 hover:bg-amber-100'
+                }`}
+              >
+                <Flag className="w-4 h-4 shrink-0" />
+                <span>Đã đánh dấu</span>
+                <span className="font-mono tabular-nums">({flaggedCount})</span>
+              </button>
+            )}
+
+            {fullCorrectCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setReviewFilter('correct')}
+                className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  reviewFilter === 'correct'
+                    ? 'bg-emerald-600 border-emerald-700 text-white'
+                    : 'bg-emerald-50/70 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Đúng hoàn toàn</span>
+                <span className="font-mono tabular-nums">({fullCorrectCount})</span>
+              </button>
+            )}
+
+            {notedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setReviewFilter('noted')}
+                className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  reviewFilter === 'noted'
+                    ? 'bg-indigo-600 border-indigo-700 text-white'
+                    : 'bg-indigo-50/80 border-indigo-300 text-indigo-950 hover:bg-indigo-100'
+                }`}
+              >
+                <StickyNote className="w-4 h-4 shrink-0" />
+                <span>Có ghi chú</span>
+                <span className="font-mono tabular-nums">({notedCount})</span>
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleAllVisibleSolutions}
+            disabled={filteredGradedList.length === 0}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold whitespace-nowrap cursor-pointer shrink-0 disabled:opacity-50"
+          >
+            <ChevronsUpDown className="w-4 h-4 text-sky-700 shrink-0" />
+            <span>
+              {areAllVisibleSolutionsExpanded
+                ? 'Thu gọn tất cả lời giải'
+                : 'Mở tất cả lời giải'}
+            </span>
+          </button>
+        </div>
+
         <div className="space-y-4">
-          {gradedList.map(({ question, grade, originalIndex }) => {
+          {filteredGradedList.length === 0 && (
+            <div className="game-surface rounded-2xl p-8 text-center space-y-3">
+              <p className="text-base font-bold text-slate-800">
+                Không có câu hỏi nào trong mục lọc này.
+              </p>
+              <button
+                type="button"
+                onClick={() => setReviewFilter('all')}
+                className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold cursor-pointer"
+              >
+                Xem lại tất cả ({gradedList.length} câu)
+              </button>
+            </div>
+          )}
+
+          {filteredGradedList.map(({ question, grade, originalIndex }) => {
             const isExpanded =
               expandedSolutions[question.id] ?? grade.status !== 'correct';
+            const noteRecord = mistakeNotes[question.id];
+            const hasSavedNote = hasMistakeNoteContent(noteRecord);
+            const showNoteBox =
+              openNoteEditors[question.id] ??
+              (grade.status !== 'correct' || hasSavedNote);
 
             return (
               <article
@@ -654,24 +867,55 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                   })}
                 </div>
 
-                {/* Expandable 3-step Solution */}
-                <div className="pt-3 border-t border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => toggleSolution(question.id)}
-                    className="inline-flex items-center gap-1.5 text-sm font-bold text-sky-800 hover:text-sky-950 cursor-pointer"
-                  >
-                    {isExpanded ? (
-                      <ChevronUp className="w-5 h-5" />
-                    ) : (
-                      <ChevronDown className="w-5 h-5" />
-                    )}
-                    <span>
-                      {isExpanded
-                        ? 'Thu gọn hướng dẫn giải 3 bước'
-                        : 'Xem hướng dẫn giải 3 bước'}
-                    </span>
-                  </button>
+                {/* Expandable 3-step Solution & Mistake Reflection Note Toggle */}
+                <div className="pt-3 border-t border-slate-200 space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => toggleSolution(question.id, isExpanded)}
+                      className="inline-flex items-center gap-1.5 min-h-[38px] text-sm sm:text-base font-bold text-sky-800 hover:text-sky-950 cursor-pointer"
+                    >
+                      {isExpanded ? (
+                        <ChevronUp className="w-5 h-5" />
+                      ) : (
+                        <ChevronDown className="w-5 h-5" />
+                      )}
+                      <span>
+                        {isExpanded
+                          ? 'Thu gọn hướng dẫn giải 3 bước'
+                          : 'Xem hướng dẫn giải 3 bước'}
+                      </span>
+                    </button>
+
+                    {!showNoteBox ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenNoteEditors((prev) => ({
+                            ...prev,
+                            [question.id]: true,
+                          }))
+                        }
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-slate-700 hover:text-indigo-900 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors"
+                      >
+                        <StickyNote className="w-4 h-4 shrink-0" />
+                        <span>Thêm ghi chú rút kinh nghiệm</span>
+                      </button>
+                    ) : grade.status === 'correct' && !hasSavedNote ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenNoteEditors((prev) => ({
+                            ...prev,
+                            [question.id]: false,
+                          }))
+                        }
+                        className="text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                      >
+                        Ẩn khung ghi chú
+                      </button>
+                    ) : null}
+                  </div>
 
                   {isExpanded && (
                     <div className="mt-3.5 space-y-3.5">
@@ -737,6 +981,84 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                             )}
                           </p>
                         </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Inline Personal Mistake-Reflection Note Panel */}
+                  {showNoteBox && (
+                    <div className="rounded-2xl bg-indigo-50/60 border-2 border-indigo-200/90 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-indigo-950 font-bold text-sm sm:text-base">
+                          <StickyNote className="w-4 h-4 text-indigo-700 shrink-0" />
+                          <span>Sổ ghi chú rút kinh nghiệm của con</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          {hasSavedNote && (
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Đã tự lưu · Hiện lại khi ôn</span>
+                            </span>
+                          )}
+                          {hasSavedNote && (
+                            <button
+                              type="button"
+                              onClick={() => handleClearMistakeNote(question.id)}
+                              className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-rose-700 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Xóa ghi chú</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Quick 1-Tap Grade-4 Error Reason Tags */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {MISTAKE_REASON_TAGS.map((tag) => {
+                          const isSelected = Boolean(
+                            noteRecord?.tags.includes(tag.id),
+                          );
+                          return (
+                            <button
+                              key={tag.id}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() =>
+                                handleToggleMistakeTag(question.id, tag.id)
+                              }
+                              className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border-2 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                                isSelected
+                                  ? 'bg-indigo-600 border-indigo-700 text-white shadow-xs'
+                                  : 'bg-white border-indigo-200 text-indigo-950 hover:border-indigo-400 hover:bg-indigo-50'
+                              }`}
+                            >
+                              {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                              <span>{tag.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Free-Text Personal Reflection Input */}
+                      <div className="space-y-1">
+                        <label
+                          htmlFor={`mistake-note-${question.id}`}
+                          className="sr-only"
+                        >
+                          Ghi chú rút kinh nghiệm cho câu số {originalIndex + 1}
+                        </label>
+                        <textarea
+                          id={`mistake-note-${question.id}`}
+                          rows={2}
+                          maxLength={MAX_MISTAKE_NOTE_LENGTH}
+                          value={noteRecord?.note ?? ''}
+                          onChange={(e) =>
+                            handleChangeMistakeNoteText(question.id, e.target.value)
+                          }
+                          placeholder="Ghi ngắn điều cần nhớ lần sau (ví dụ: Đọc kỹ đơn vị đo trước khi đổi, nhớ kiểm tra dấu câu...)"
+                          className="w-full rounded-xl border-2 border-indigo-200 bg-white px-3.5 py-2.5 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 resize-y leading-relaxed"
+                        />
                       </div>
                     </div>
                   )}
