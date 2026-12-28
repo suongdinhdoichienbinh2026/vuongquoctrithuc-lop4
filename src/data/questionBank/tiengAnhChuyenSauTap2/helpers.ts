@@ -437,16 +437,24 @@ export function cs2Essay(
     imageCaption?: string;
     minWords?: number;
     placeholder?: string;
-    criteria: EssayCriterion[];
+    criteria: Array<
+      Omit<EssayCriterion, 'minMatches' | 'sampleDetail'> &
+        Partial<Pick<EssayCriterion, 'minMatches' | 'sampleDetail'>>
+    >;
     modelAnswer: string;
     hint1: string;
     hint2: string;
     points?: number;
   },
 ): EssayQuestion {
+  const normalizedCriteria: EssayCriterion[] = opts.criteria.map((c) => ({
+    ...c,
+    minMatches: c.minMatches ?? 1,
+    sampleDetail: c.sampleDetail ?? c.label,
+  }));
   const totalPoints =
     opts.points ??
-    Math.round(opts.criteria.reduce((sum, c) => sum + c.points, 0) * 100) / 100;
+    Math.round(normalizedCriteria.reduce((sum, c) => sum + c.points, 0) * 100) / 100;
   return {
     id,
     subjectId: 'tieng_anh',
@@ -461,7 +469,7 @@ export function cs2Essay(
     imageCaption: opts.imageCaption,
     minWords: opts.minWords ?? 20,
     placeholder: opts.placeholder ?? 'Write your short paragraph in English here...',
-    criteria: opts.criteria,
+    criteria: normalizedCriteria,
     modelAnswer: opts.modelAnswer,
     points: totalPoints,
     hints: {

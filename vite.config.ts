@@ -93,18 +93,33 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies public/ (excluding unreferenced large source PDFs & chat screenshots
+      // under public/assets/aistudio) and src/assets into dist/ before VitePWA
+      // generates the service worker precache manifest.
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'copy-filtered-public-and-src-assets',
         apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
+        writeBundle(): void {
+          const rootDir = import.meta.dirname;
+          const distDir = path.resolve(rootDir, 'dist');
+          const publicDir = path.resolve(rootDir, 'public');
+          const aistudioDir = path.resolve(publicDir, 'assets/aistudio');
+          if (fs.existsSync(distDir) && fs.existsSync(publicDir)) {
+            fs.cpSync(publicDir, distDir, {
+              recursive: true,
+              force: true,
+              filter: (src) => {
+                if (src.startsWith(aistudioDir + path.sep)) {
+                  const ext = path.extname(src).toLowerCase();
+                  if (ext === '.pdf' || ext === '.png') {
+                    return false;
+                  }
+                }
+                return true;
+              },
+            });
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const srcAssets = path.resolve(rootDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -114,10 +129,11 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     build: {
+      copyPublicDir: false,
       chunkSizeWarningLimit: 1800,
       rollupOptions: {
         output: {
