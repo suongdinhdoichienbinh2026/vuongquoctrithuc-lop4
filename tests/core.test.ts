@@ -796,9 +796,12 @@ test('Admin Student Progress answer payload formatter handles native Firestore M
     totalXp: 500,
     studyDays: 4,
     srsDueCount: null,
+    totalActiveWrongCount: 0,
     essayGradedCount: 0,
     essayPendingCount: 0,
     subjectRows: [],
+    weakSpots: [],
+    questionTypeWeaknesses: [],
     strongSubjects: [],
     focusSubjects: [],
     teacherRemark: '',
@@ -3576,5 +3579,117 @@ test('Tiếng Anh Luyện chuyên sâu Tập 2 (Units 11–20 + Test Yourself II
     );
   }
 });
+
+test('Parent learning report diagnoses weak spots, error formats, and generates Zalo & Gmail summaries', async () => {
+  const { buildLearningReportFromSessions, buildParentZaloSummaryText } = await import(
+    '../src/utils/learningReportBuilder'
+  );
+  const { buildLearningReportEmail } = await import('../src/firebase/gmailService');
+
+  const nowMs = Date.parse('2026-04-10T12:00:00.000Z');
+  const mathQ = ALL_QUESTIONS.find((q) => q.subjectId === 'toan' && q.type === 'multiple_choice');
+  const vnQ = ALL_QUESTIONS.find((q) => q.subjectId === 'tieng_viet');
+  assert.ok(mathQ && vnQ, 'Expected math and Vietnamese questions to exist');
+
+  const qMap = new Map(ALL_QUESTIONS.map((q) => [q.id, q]));
+
+  const report = buildLearningReportFromSessions({
+    studentName: 'Nguyễn Minh An',
+    className: '4B',
+    sessions: [
+      {
+        sessionId: 'sess_math_weak',
+        mode: 'topic',
+        studyMode: 'practice',
+        subjectId: 'toan',
+        targetId: mathQ.topicId,
+        targetTitle: 'Chuyên đề Toán yếu',
+        questionIds: [mathQ.id],
+        shuffleOptions: false,
+        optionOrderMap: {},
+        answers: {},
+        checkedMap: {},
+        hintLevels: {},
+        currentIndex: 0,
+        elapsedSeconds: 360,
+        status: 'completed',
+        score: 5,
+        maxScore: 10,
+        accuracyPercent: 55,
+        wrongQuestionIds: [mathQ.id],
+        createdAtIso: new Date(nowMs - 3600_000).toISOString(),
+        updatedAtIso: new Date(nowMs - 3600_000).toISOString(),
+      },
+      {
+        sessionId: 'sess_vn_strong',
+        mode: 'topic',
+        studyMode: 'practice',
+        subjectId: 'tieng_viet',
+        targetId: vnQ.topicId,
+        targetTitle: 'Chuyên đề Tiếng Việt tốt',
+        questionIds: [vnQ.id],
+        shuffleOptions: false,
+        optionOrderMap: {},
+        answers: {},
+        checkedMap: {},
+        hintLevels: {},
+        currentIndex: 0,
+        elapsedSeconds: 240,
+        status: 'completed',
+        score: 9.5,
+        maxScore: 10,
+        accuracyPercent: 95,
+        wrongQuestionIds: [],
+        createdAtIso: new Date(nowMs - 1800_000).toISOString(),
+        updatedAtIso: new Date(nowMs - 1800_000).toISOString(),
+      },
+    ],
+    wrongBank: {
+      [mathQ.id]: {
+        questionId: mathQ.id,
+        subjectId: 'toan',
+        topicId: mathQ.topicId,
+        lessonId: mathQ.lessonId,
+        wrongCount: 2,
+        correctCount: 0,
+        status: 'needs_review',
+        firstWrongAtIso: new Date(nowMs - 86_400_000).toISOString(),
+        lastWrongAtIso: new Date(nowMs - 3600_000).toISOString(),
+        lastSourceTitle: 'Bài Toán phân số',
+        lastEarnedPoints: 0,
+        maxPoints: mathQ.points,
+        lastStatus: 'wrong',
+      },
+    },
+    level: 3,
+    totalXp: 420,
+    studyDays: 5,
+    topics: TOPICS,
+    lessons: LESSONS,
+    questionMap: qMap,
+    nowMs,
+  });
+
+  const mathRow = report.subjectRows.find((r) => r.subjectId === 'toan');
+  assert.ok(mathRow);
+  assert.equal(mathRow.wrongCount, 1);
+  assert.equal(report.totalActiveWrongCount, 1);
+  assert.ok(report.weakSpots.length >= 1, 'Expected at least 1 prioritized weak spot');
+  assert.equal(report.weakSpots[0].subjectId, 'toan');
+  assert.equal(report.weakSpots[0].severity, 'priority');
+  assert.equal(report.questionTypeWeaknesses.length, 1);
+  assert.equal(report.questionTypeWeaknesses[0].type, 'multiple_choice');
+  assert.equal(report.questionTypeWeaknesses[0].sharePercent, 100);
+
+  const zaloText = buildParentZaloSummaryText(report);
+  assert.ok(zaloText.includes('Nguyễn Minh An'));
+  assert.ok(zaloText.includes('ĐIỂM YẾU CẦN ƯU TIÊN CỦNG CỐ'));
+  assert.ok(zaloText.includes(report.weakSpots[0].topicTitle));
+
+  const email = buildLearningReportEmail(report);
+  assert.ok(email.plainPreview.includes('Điểm yếu cần ưu tiên củng cố'));
+  assert.ok(email.htmlBody.includes('Điểm yếu cần ưu tiên củng cố'));
+});
+
 
 

@@ -167,8 +167,10 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
       snapshot,
       semester: semesterFilter,
       semesterLookup,
+      topics,
+      lessons,
     });
-  }, [target, snapshot, semesterFilter, semesterLookup]);
+  }, [target, snapshot, semesterFilter, semesterLookup, topics, lessons]);
 
   const stats = useMemo(() => {
     const attempts = filteredAttempts.map((item) => item.attempt);

@@ -22,6 +22,8 @@ import {
   CheckCircle2,
   Clock,
   Printer,
+  Copy,
+  AlertTriangle,
 } from 'lucide-react';
 import { PROGRESS_HALL_HERO_URL } from '../../data/subjects';
 import { useAuth } from '../../firebase/authContext';
@@ -32,7 +34,10 @@ import { StudentAnswerRecord } from '../../firebase/sharedDbTypes';
 import { SavedSession } from '../../types/curriculum';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
 import { shouldShowPointsForMode } from '../../utils/gradingEngine';
-import { buildLearningReportFromSessions } from '../../utils/learningReportBuilder';
+import {
+  buildLearningReportFromSessions,
+  buildParentZaloSummaryText,
+} from '../../utils/learningReportBuilder';
 import { LearningReportModal } from '../reports/LearningReportModal';
 import { useGameSettings } from '../../game/gameSettingsContext';
 import { useGamification } from '../../game/gamification/gamificationContext';
@@ -193,6 +198,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const [essayFilter, setEssayFilter] = useState<'all' | 'graded' | 'pending'>('all');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [copiedZaloQuick, setCopiedZaloQuick] = useState(false);
 
   useEffect(() => {
     setNameInput(gState.profile.displayName);
@@ -294,8 +300,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     return myEssayAnswers;
   }, [essayFilter, myEssayAnswers]);
 
-  const learningReport = useMemo(() => {
-    if (!showReportModal) return null;
+  const liveReport = useMemo(() => {
     return buildLearningReportFromSessions({
       studentName:
         enrollment?.studentName ||
@@ -313,9 +318,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       essayPendingCount: pendingEssayCount,
       semester: selectedSemester,
       semesterLookup,
+      topics: TOPICS,
+      lessons: LESSONS,
+      questionMap,
     });
   }, [
-    showReportModal,
     enrollment?.studentName,
     enrollment?.className,
     gState.profile.displayName,
@@ -330,7 +337,44 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     pendingEssayCount,
     selectedSemester,
     semesterLookup,
+    TOPICS,
+    LESSONS,
+    questionMap,
   ]);
+
+  const learningReport = showReportModal ? liveReport : null;
+
+  const handleCopyZaloQuick = async () => {
+    const text = buildParentZaloSummaryText(liveReport);
+    let copied = false;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      setCopiedZaloQuick(true);
+      setTimeout(() => setCopiedZaloQuick(false), 2500);
+    }
+  };
 
   const refreshCloud = async (forceRefresh = false) => {
     if (!user || !user.emailVerified) return;
@@ -662,6 +706,196 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 Tiến độ học tập, XP, Sao thưởng và Huy hiệu đang được lưu an toàn ngay trên trình duyệt của thiết bị này.
               </p>
             )}
+          </div>
+        </div>
+      </section>
+
+      {/* 1.5 Visual Weakness Map & Parent Report Summary */}
+      <section
+        aria-label="Bản đồ Điểm yếu và Báo cáo gửi Phụ huynh"
+        className="rounded-3xl bg-white border-2 border-slate-200 p-5 sm:p-6 shadow-xs space-y-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div className="space-y-0.5 min-w-0">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
+              Bản đồ Điểm yếu &amp; Báo cáo gửi Phụ huynh
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 tabular-nums">
+              Phạm vi: {liveReport.semesterLabel} · Chính xác TB {liveReport.overallAvgPercent}% · {liveReport.totalCompletedAttempts} lượt hoàn thành
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCopyZaloQuick()}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                copiedZaloQuick
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                  : 'bg-white border-slate-300 hover:bg-slate-50 text-slate-800'
+              }`}
+            >
+              {copiedZaloQuick ? (
+                <Check className="w-4 h-4 text-emerald-600" />
+              ) : (
+                <Copy className="w-4 h-4 text-sky-600" />
+              )}
+              <span>{copiedZaloQuick ? 'Đã chép gửi Zalo' : 'Sao chép gửi Zalo'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowReportModal(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <Printer className="w-4 h-4" />
+              <span>Xem &amp; Tải Báo cáo PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6">
+          {/* Left: Prioritized Weak Spots */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                Trọng tâm cần ôn tuần này
+              </h3>
+              {pendingWrongCount > 0 && (
+                <button
+                  type="button"
+                  onClick={onOpenValley}
+                  className="text-xs font-bold text-emerald-700 hover:text-emerald-900 cursor-pointer whitespace-nowrap"
+                >
+                  Ôn ngay {pendingWrongCount} câu sai →
+                </button>
+              )}
+            </div>
+
+            {liveReport.weakSpots.length === 0 ? (
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="text-sm font-bold text-slate-900">
+                    {liveReport.totalCompletedAttempts > 0
+                      ? 'Chưa có chuyên đề yếu nổi bật — con đang học rất đều!'
+                      : 'Chưa có dữ liệu phân tích điểm yếu'}
+                  </p>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {liveReport.totalCompletedAttempts > 0
+                      ? 'Phụ huynh có thể nhấn "Sao chép gửi Zalo" hoặc "Xem & Tải Báo cáo PDF" để lưu lại tiến độ tuần này.'
+                      : 'Khi con hoàn thành bài luyện tập đầu tiên, hệ thống sẽ tự động chỉ rõ chuyên đề và dạng bài cần củng cố tại đây.'}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-slate-200 divide-y divide-slate-200 overflow-hidden">
+                {liveReport.weakSpots.slice(0, 3).map((spot) => (
+                  <div key={spot.id} className="p-3.5 bg-white space-y-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                          <AlertTriangle
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              spot.severity === 'priority' ? 'text-rose-600' : 'text-amber-600'
+                            }`}
+                          />
+                          <span
+                            className={
+                              spot.severity === 'priority'
+                                ? 'text-rose-700 font-extrabold'
+                                : 'text-amber-700 font-extrabold'
+                            }
+                          >
+                            {spot.severity === 'priority' ? 'Ưu tiên củng cố' : 'Cần theo dõi'}
+                          </span>
+                          <span>·</span>
+                          <span className="text-slate-700">{spot.subjectName}</span>
+                        </p>
+                        <p className="text-sm font-extrabold text-slate-950 leading-snug mt-0.5">
+                          {spot.topicTitle}
+                        </p>
+                      </div>
+                      <div className="text-right font-mono text-xs font-bold tabular-nums shrink-0">
+                        {spot.accuracyPercent !== null && (
+                          <div
+                            className={
+                              spot.accuracyPercent < 65 ? 'text-rose-700' : 'text-amber-700'
+                            }
+                          >
+                            TB {spot.accuracyPercent}%
+                          </div>
+                        )}
+                        {spot.wrongCount > 0 && (
+                          <div className="text-[11px] text-slate-600">
+                            {spot.wrongCount} câu cần ôn
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {spot.recommendedAction}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {liveReport.questionTypeWeaknesses.length > 0 && (
+              <p className="text-xs text-slate-600 leading-relaxed">
+                <strong className="text-slate-800">Dạng bài hay nhầm:</strong>{' '}
+                {liveReport.questionTypeWeaknesses
+                  .slice(0, 3)
+                  .map((s) => `${s.label} (${s.wrongCount} câu)`)
+                  .join(' · ')}
+              </p>
+            )}
+          </div>
+
+          {/* Right: 7-Subject Visual Mastery Bars */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+              Mức độ thành thạo 7 môn học
+            </h3>
+            <div className="rounded-2xl border border-slate-200 p-4 space-y-2.5 bg-slate-50/50">
+              {liveReport.subjectRows.map((row) => {
+                const barColor =
+                  row.avgPercent >= 85
+                    ? 'bg-emerald-600'
+                    : row.avgPercent >= 70
+                      ? 'bg-sky-600'
+                      : row.attempts > 0
+                        ? 'bg-amber-500'
+                        : 'bg-slate-300';
+                return (
+                  <div key={row.subjectId} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-slate-900 truncate">
+                        {row.subjectName}
+                      </span>
+                      <span className="font-mono tabular-nums text-slate-600 shrink-0">
+                        {row.attempts > 0 ? (
+                          <>
+                            <strong className="text-slate-950">{row.avgPercent}%</strong>
+                            {row.wrongCount > 0 && (
+                              <span className="text-amber-700"> · {row.wrongCount} câu sai</span>
+                            )}
+                          </>
+                        ) : (
+                          <span>Chưa làm</span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-200 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+                        style={{
+                          width: `${Math.max(row.avgPercent > 0 ? 5 : 0, Math.min(100, row.avgPercent))}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>

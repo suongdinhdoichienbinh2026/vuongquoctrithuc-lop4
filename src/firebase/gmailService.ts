@@ -290,7 +290,15 @@ export interface LearningReportEmailInput {
     attempts: number;
     bestPercent: number;
     avgPercent: number;
+    wrongCount?: number;
     statusLabel: string;
+  }>;
+  weakSpots?: Array<{
+    subjectName: string;
+    topicTitle: string;
+    accuracyPercent: number | null;
+    wrongCount: number;
+    severity: string;
   }>;
   teacherRemark: string;
   parentActionTips: string[];
@@ -313,6 +321,21 @@ export function buildLearningReportEmail(
     )
     .join('\n');
 
+  const weakSpots = report.weakSpots ?? [];
+  const weakSpotPlainLines =
+    weakSpots.length > 0
+      ? [
+          '',
+          'Điểm yếu cần ưu tiên củng cố:',
+          ...weakSpots.slice(0, 4).map((w, idx) => {
+            const parts: string[] = [];
+            if (w.accuracyPercent !== null) parts.push(`TB ${w.accuracyPercent}%`);
+            if (w.wrongCount > 0) parts.push(`${w.wrongCount} câu cần ôn`);
+            return `${idx + 1}. ${w.subjectName} — ${w.topicTitle}${parts.length > 0 ? ` (${parts.join(', ')})` : ''}`;
+          }),
+        ]
+      : [];
+
   const tipsLines = report.parentActionTips.map((tip, idx) => `${idx + 1}. ${tip}`).join('\n');
 
   const plainPreview = [
@@ -326,6 +349,7 @@ export function buildLearningReportEmail(
     '',
     'Chi tiết 7 môn học:',
     subjectLines,
+    ...weakSpotPlainLines,
     '',
     `Nhận xét học tập: ${report.teacherRemark}`,
     '',
@@ -364,6 +388,25 @@ export function buildLearningReportEmail(
       </tr>`;
     })
     .join('');
+
+  const weakSpotsHtmlBlock =
+    weakSpots.length > 0
+      ? `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:14px 16px;margin:0 0 16px;">
+          <div style="font-size:13px;font-weight:800;color:#92400e;margin-bottom:6px;">Điểm yếu cần ưu tiên củng cố</div>
+          <ul style="margin:0;padding-left:18px;font-size:13px;color:#451a03;">
+            ${weakSpots
+              .slice(0, 4)
+              .map((w) => {
+                const stats: string[] = [];
+                if (w.accuracyPercent !== null) stats.push(`TB ${w.accuracyPercent}%`);
+                if (w.wrongCount > 0) stats.push(`${w.wrongCount} câu cần ôn`);
+                const statStr = stats.length > 0 ? ` — <strong>${escapeHtml(stats.join(' · '))}</strong>` : '';
+                return `<li style="margin:0 0 4px;"><strong>${escapeHtml(w.subjectName)}:</strong> ${escapeHtml(w.topicTitle)}${statStr}</li>`;
+              })
+              .join('')}
+          </ul>
+        </div>`
+      : '';
 
   const tipsHtml = report.parentActionTips
     .map((tip) => `<li style="margin:0 0 6px;">${escapeHtml(tip)}</li>`)
@@ -428,6 +471,8 @@ export function buildLearningReportEmail(
                   ${tableRowsHtml}
                 </tbody>
               </table>
+
+              ${weakSpotsHtmlBlock}
 
               <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:14px 16px;margin:0 0 16px;">
                 <div style="font-size:13px;font-weight:800;color:#0369a1;margin-bottom:4px;">Nhận xét học tập</div>

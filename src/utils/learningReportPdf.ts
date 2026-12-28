@@ -211,7 +211,7 @@ function renderReportToCanvas(report: LearningReportData): HTMLCanvasElement {
   // -------------------------------------------------------------------------
   const cardGap = 12;
   const cardW = (CONTENT_WIDTH - cardGap * 3) / 4;
-  const cardH = 84;
+  const cardH = 74;
 
   const kpiCards = [
     {
@@ -253,39 +253,37 @@ function renderReportToCanvas(report: LearningReportData): HTMLCanvasElement {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#64748b';
-    ctx.font = `700 10px ${FONT_FAMILY}`;
-    ctx.fillText(card.label, cx + 12, y + 12);
+    ctx.font = `700 9.5px ${FONT_FAMILY}`;
+    ctx.fillText(card.label, cx + 12, y + 10);
 
     ctx.fillStyle = card.valueColor;
-    ctx.font = `800 22px ${FONT_FAMILY}`;
-    ctx.fillText(card.value, cx + 12, y + 30);
+    ctx.font = `800 20px ${FONT_FAMILY}`;
+    ctx.fillText(card.value, cx + 12, y + 25);
 
     ctx.fillStyle = '#475569';
-    ctx.font = `500 10.5px ${FONT_FAMILY}`;
+    ctx.font = `500 10px ${FONT_FAMILY}`;
     const subTrimmed = wrapTextLines(ctx, card.sub, cardW - 24)[0] ?? card.sub;
-    ctx.fillText(subTrimmed, cx + 12, y + 60);
+    ctx.fillText(subTrimmed, cx + 12, y + 52);
   });
 
-  y += cardH + 26;
+  y += cardH + 20;
 
   // -------------------------------------------------------------------------
-  // 3. Section 1: 7-Subject Progress Table
+  // 3. Section 1: 7-Subject Progress Table with Visual Mastery Bars
   // -------------------------------------------------------------------------
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#020617';
-  ctx.font = `800 14.5px ${FONT_FAMILY}`;
+  ctx.font = `800 14px ${FONT_FAMILY}`;
   ctx.fillText('1. Kết quả rèn luyện theo 7 môn học', MARGIN_X, y);
-  y += 24;
+  y += 22;
 
-  const headerH = 34;
-  const rowH = 36;
+  const headerH = 29;
+  const rowH = 31;
   const tableH = headerH + report.subjectRows.length * rowH;
 
-  // Outer table container
   drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, tableH, 10, '#ffffff', '#cbd5e1', 1);
 
-  // Header background clipped to top corners
   ctx.save();
   drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, tableH, 10);
   ctx.clip();
@@ -293,27 +291,31 @@ function renderReportToCanvas(report: LearningReportData): HTMLCanvasElement {
   ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, headerH);
   ctx.restore();
 
-  // Header bottom border
   ctx.fillStyle = '#cbd5e1';
   ctx.fillRect(MARGIN_X, y + headerH, CONTENT_WIDTH, 1);
 
   const colSubjectX = MARGIN_X + 14;
-  const colAttemptsX = MARGIN_X + 315;
-  const colBestX = MARGIN_X + 415;
-  const colAvgX = MARGIN_X + 520;
-  const colStatusCenterX = MARGIN_X + CONTENT_WIDTH - 86;
+  const colAttemptsX = MARGIN_X + 265;
+  const colBestX = MARGIN_X + 340;
+  const colBarX = MARGIN_X + 368;
+  const colBarW = 112;
+  const colAvgX = MARGIN_X + 528;
+  const colStatusCenterX = MARGIN_X + CONTENT_WIDTH - 80;
 
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#334155';
-  ctx.font = `800 10.5px ${FONT_FAMILY}`;
+  ctx.font = `800 10px ${FONT_FAMILY}`;
   ctx.textAlign = 'left';
   ctx.fillText('MÔN HỌC', colSubjectX, y + headerH / 2);
   ctx.textAlign = 'right';
-  ctx.fillText('LƯỢT LÀM', colAttemptsX, y + headerH / 2);
+  ctx.fillText('LƯỢT', colAttemptsX, y + headerH / 2);
   ctx.fillText('CAO NHẤT', colBestX, y + headerH / 2);
-  ctx.fillText('TRUNG BÌNH', colAvgX, y + headerH / 2);
+  ctx.textAlign = 'left';
+  ctx.fillText('MỨC THÀNH THẠO', colBarX, y + headerH / 2);
+  ctx.textAlign = 'right';
+  ctx.fillText('TB', colAvgX, y + headerH / 2);
   ctx.textAlign = 'center';
-  ctx.fillText('MỨC ĐỘ', colStatusCenterX, y + headerH / 2);
+  ctx.fillText('ĐÁNH GIÁ', colStatusCenterX, y + headerH / 2);
 
   report.subjectRows.forEach((row, idx) => {
     const ry = y + headerH + idx * rowH;
@@ -326,41 +328,148 @@ function renderReportToCanvas(report: LearningReportData): HTMLCanvasElement {
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#0f172a';
-    ctx.font = `700 12.5px ${FONT_FAMILY}`;
+    ctx.font = `700 12px ${FONT_FAMILY}`;
     ctx.fillText(row.subjectName, colSubjectX, midY);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#334155';
-    ctx.font = `600 12.5px ${FONT_FAMILY}`;
+    ctx.font = `600 12px ${FONT_FAMILY}`;
     ctx.fillText(String(row.attempts), colAttemptsX, midY);
 
     ctx.fillStyle = '#0f172a';
-    ctx.font = `700 12.5px ${FONT_FAMILY}`;
+    ctx.font = `700 12px ${FONT_FAMILY}`;
     ctx.fillText(`${row.bestPercent}%`, colBestX, midY);
 
-    ctx.fillStyle = '#334155';
-    ctx.font = `600 12.5px ${FONT_FAMILY}`;
+    // Visual mastery bar
+    const barH = 8;
+    const barY = midY - barH / 2;
+    drawRoundedRect(ctx, colBarX, barY, colBarW, barH, 4, '#e2e8f0');
+    const clampedPct = Math.max(0, Math.min(100, row.avgPercent));
+    if (clampedPct > 0) {
+      const fillColor =
+        clampedPct >= 85
+          ? '#059669'
+          : clampedPct >= 70
+            ? '#0284c7'
+            : '#d97706';
+      drawRoundedRect(
+        ctx,
+        colBarX,
+        barY,
+        Math.max(8, (colBarW * clampedPct) / 100),
+        barH,
+        4,
+        fillColor,
+      );
+    }
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `700 12px ${FONT_FAMILY}`;
     ctx.fillText(`${row.avgPercent}%`, colAvgX, midY);
 
     drawBadge(ctx, colStatusCenterX, midY, row.statusLabel);
   });
 
-  // Redraw outer border crisp on top
   drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, tableH, 10, undefined, '#cbd5e1', 1);
 
-  y += tableH + 24;
+  y += tableH + 18;
 
   // -------------------------------------------------------------------------
-  // 4. Sections 2 & 3: Pedagogical Remark & Parent Action Plan (2 Columns)
+  // 4. Section 2: Visual Weakness Diagnosis Panel (for Parents)
+  // -------------------------------------------------------------------------
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#020617';
+  ctx.font = `800 14px ${FONT_FAMILY}`;
+  ctx.fillText('2. Bản đồ điểm yếu cần ưu tiên củng cố', MARGIN_X, y);
+  y += 22;
+
+  const topWeakSpots = report.weakSpots.slice(0, 3);
+  const weakPanelH = topWeakSpots.length > 0 ? 32 + topWeakSpots.length * 36 : 58;
+  drawRoundedRect(
+    ctx,
+    MARGIN_X,
+    y,
+    CONTENT_WIDTH,
+    weakPanelH,
+    10,
+    topWeakSpots.length > 0 ? '#fffbeb' : '#f0fdf4',
+    topWeakSpots.length > 0 ? '#fde68a' : '#bbf7d0',
+    1,
+  );
+
+  if (topWeakSpots.length === 0) {
+    ctx.fillStyle = '#166534';
+    ctx.font = `700 12px ${FONT_FAMILY}`;
+    ctx.fillText(
+      'Chưa ghi nhận chuyên đề yếu nổi bật — em đang nắm vững kiến thức đồng đều ở các bài đã luyện.',
+      MARGIN_X + 14,
+      y + 21,
+    );
+  } else {
+    ctx.fillStyle = '#92400e';
+    ctx.font = `700 10.5px ${FONT_FAMILY}`;
+    const skillNote =
+      report.questionTypeWeaknesses.length > 0
+        ? `Dạng bài hay nhầm: ${report.questionTypeWeaknesses
+            .slice(0, 2)
+            .map((s) => `${s.label} (${s.wrongCount})`)
+            .join(' · ')}`
+        : 'Các chuyên đề dưới 80% hoặc còn câu sai cần ôn lại';
+    ctx.fillText(skillNote, MARGIN_X + 14, y + 10);
+
+    topWeakSpots.forEach((spot, idx) => {
+      const sy = y + 30 + idx * 36;
+      if (idx > 0) {
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(MARGIN_X + 14, sy - 4, CONTENT_WIDTH - 28, 1);
+      }
+
+      const tagLabel = spot.severity === 'priority' ? 'Ưu tiên' : 'Cần theo dõi';
+      const tagColor = spot.severity === 'priority' ? '#b91c1c' : '#b45309';
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = tagColor;
+      ctx.font = `800 10.5px ${FONT_FAMILY}`;
+      ctx.fillText(`[${tagLabel}]`, MARGIN_X + 14, sy + 2);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `700 12px ${FONT_FAMILY}`;
+      const titleText = `${spot.subjectName}: ${spot.topicTitle}`;
+      const trimmedTitle = wrapTextLines(ctx, titleText, CONTENT_WIDTH - 260)[0] ?? titleText;
+      ctx.fillText(trimmedTitle, MARGIN_X + 94, sy + 1);
+
+      const metricParts: string[] = [];
+      if (spot.accuracyPercent !== null) metricParts.push(`TB ${spot.accuracyPercent}%`);
+      if (spot.wrongCount > 0) metricParts.push(`${spot.wrongCount} câu cần ôn`);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#78350f';
+      ctx.font = `700 11.5px ${FONT_FAMILY}`;
+      ctx.fillText(metricParts.join(' · '), MARGIN_X + CONTENT_WIDTH - 14, sy + 1);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#57534e';
+      ctx.font = `500 10.5px ${FONT_FAMILY}`;
+      const actionTrimmed =
+        wrapTextLines(ctx, spot.recommendedAction, CONTENT_WIDTH - 28)[0] ??
+        spot.recommendedAction;
+      ctx.fillText(actionTrimmed, MARGIN_X + 14, sy + 17);
+    });
+  }
+
+  y += weakPanelH + 18;
+
+  // -------------------------------------------------------------------------
+  // 5. Sections 3 & 4: Pedagogical Remark & Parent Action Plan (2 Columns)
   // -------------------------------------------------------------------------
   const boxGap = 16;
   const boxW = (CONTENT_WIDTH - boxGap) / 2;
-  const boxPad = 16;
+  const boxPad = 14;
   const innerW = boxW - boxPad * 2;
-  const lineH = 19;
+  const lineH = 17.5;
 
-  // Measure left box lines
-  ctx.font = `500 12.5px ${FONT_FAMILY}`;
+  ctx.font = `500 11.8px ${FONT_FAMILY}`;
   const remarkLines = wrapTextLines(ctx, report.teacherRemark, innerW);
   const strongLines =
     report.strongSubjects.length > 0
@@ -376,82 +485,81 @@ function renderReportToCanvas(report: LearningReportData): HTMLCanvasElement {
       : [];
 
   const leftContentHeight =
-    26 +
+    24 +
     remarkLines.length * lineH +
     (strongLines.length > 0 || focusLines.length > 0
-      ? 14 + (strongLines.length + focusLines.length) * 17
+      ? 12 + (strongLines.length + focusLines.length) * 16
       : 0);
 
-  // Measure right box lines
   const wrappedTips = report.parentActionTips.map((tip, idx) =>
     wrapTextLines(ctx, `${idx + 1}. ${tip}`, innerW),
   );
   const rightLinesCount = wrappedTips.reduce((sum, arr) => sum + arr.length, 0);
   const rightContentHeight =
-    26 + rightLinesCount * lineH + Math.max(0, wrappedTips.length - 1) * 6;
+    24 + rightLinesCount * lineH + Math.max(0, wrappedTips.length - 1) * 5;
 
-  const maxAvailableBoxH = LOGICAL_HEIGHT - 125 - y;
+  const maxAvailableBoxH = LOGICAL_HEIGHT - 108 - y;
   const boxH = Math.min(
-    Math.max(185, Math.max(leftContentHeight, rightContentHeight) + boxPad * 2),
-    Math.max(185, maxAvailableBoxH),
+    Math.max(150, Math.max(leftContentHeight, rightContentHeight) + boxPad * 2),
+    Math.max(150, maxAvailableBoxH),
   );
 
-  // Left card: 2. Nhận xét tổng hợp
+  // Left card: 3. Nhận xét tổng hợp
   drawRoundedRect(ctx, MARGIN_X, y, boxW, boxH, 10, '#ffffff', '#cbd5e1', 1);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#020617';
-  ctx.font = `800 13.5px ${FONT_FAMILY}`;
-  ctx.fillText('2. Nhận xét tổng hợp', MARGIN_X + boxPad, y + boxPad);
+  ctx.font = `800 13px ${FONT_FAMILY}`;
+  ctx.fillText('3. Nhận xét tổng hợp', MARGIN_X + boxPad, y + boxPad);
 
-  let ly = y + boxPad + 26;
+  let ly = y + boxPad + 23;
   ctx.fillStyle = '#1e293b';
-  ctx.font = `500 12.5px ${FONT_FAMILY}`;
+  ctx.font = `500 11.8px ${FONT_FAMILY}`;
   for (const line of remarkLines) {
-    if (ly + lineH > y + boxH - 12) break;
+    if (ly + lineH > y + boxH - 10) break;
     ctx.fillText(line, MARGIN_X + boxPad, ly);
     ly += lineH;
   }
 
   if (strongLines.length > 0 || focusLines.length > 0) {
-    ly += 6;
+    ly += 5;
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(MARGIN_X + boxPad, ly, innerW, 1);
-    ly += 8;
+    ly += 7;
     ctx.fillStyle = '#334155';
-    ctx.font = `600 11.5px ${FONT_FAMILY}`;
+    ctx.font = `600 11px ${FONT_FAMILY}`;
     for (const line of [...strongLines, ...focusLines]) {
-      if (ly + 17 > y + boxH - 10) break;
+      if (ly + 16 > y + boxH - 8) break;
       ctx.fillText(line, MARGIN_X + boxPad, ly);
-      ly += 17;
+      ly += 16;
     }
   }
 
-  // Right card: 3. Gợi ý đồng hành 15 phút/ngày cùng con
+  // Right card: 4. Gợi ý đồng hành 15 phút/ngày cùng con
   const rx = MARGIN_X + boxW + boxGap;
   drawRoundedRect(ctx, rx, y, boxW, boxH, 10, '#ffffff', '#cbd5e1', 1);
   ctx.fillStyle = '#020617';
-  ctx.font = `800 13.5px ${FONT_FAMILY}`;
-  ctx.fillText('3. Gợi ý đồng hành 15 phút/ngày cùng con', rx + boxPad, y + boxPad);
+  ctx.font = `800 13px ${FONT_FAMILY}`;
+  ctx.fillText('4. Gợi ý đồng hành 15 phút/ngày', rx + boxPad, y + boxPad);
 
-  let ry = y + boxPad + 26;
+  let ry = y + boxPad + 23;
   ctx.fillStyle = '#1e293b';
-  ctx.font = `500 12.5px ${FONT_FAMILY}`;
+  ctx.font = `500 11.8px ${FONT_FAMILY}`;
   for (const tipLines of wrappedTips) {
     for (const line of tipLines) {
-      if (ry + lineH > y + boxH - 10) break;
+      if (ry + lineH > y + boxH - 8) break;
       ctx.fillText(line, rx + boxPad, ry);
       ry += lineH;
     }
-    ry += 6;
+    ry += 5;
   }
 
-  y += boxH + 28;
+  y += boxH + 18;
 
   // -------------------------------------------------------------------------
-  // 5. Signature Footer
+  // 6. Signature Footer
   // -------------------------------------------------------------------------
-  const footerY = Math.min(Math.max(y, LOGICAL_HEIGHT - 115), LOGICAL_HEIGHT - 95);
+  const footerY = Math.min(Math.max(y, LOGICAL_HEIGHT - 96), LOGICAL_HEIGHT - 84);
   ctx.fillStyle = '#e2e8f0';
   ctx.fillRect(MARGIN_X, footerY, CONTENT_WIDTH, 1);
 

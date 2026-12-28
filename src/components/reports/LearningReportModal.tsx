@@ -2,7 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
+  AlertTriangle,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   Eye,
   FileText,
@@ -18,13 +21,41 @@ import {
   buildLearningReportEmail,
   sendLearningReportEmail,
 } from '../../firebase/gmailService';
-import { LearningReportData } from '../../utils/learningReportBuilder';
+import {
+  buildParentZaloSummaryText,
+  LearningReportData,
+} from '../../utils/learningReportBuilder';
 import { exportLearningReportToPdf } from '../../utils/learningReportPdf';
 
 interface LearningReportModalProps {
   report: LearningReportData | null;
   canSendViaGmail: boolean;
   onClose: () => void;
+}
+
+async function copyPlainText(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback below
+    }
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 export const LearningReportModal: React.FC<LearningReportModalProps> = ({
@@ -48,6 +79,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
   const [sendError, setSendError] = useState<string | null>(null);
   const [sendSuccess, setSendSuccess] = useState<string | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [copiedZalo, setCopiedZalo] = useState(false);
   const [pdfNotice, setPdfNotice] = useState<{
     kind: 'success' | 'error';
     message: string;
@@ -62,6 +94,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
     setSendSuccess(null);
     setPdfNotice(null);
     setShowGmailPanel(false);
+    setCopiedZalo(false);
   }, [report]);
 
   useEffect(() => {
@@ -75,6 +108,24 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
   if (!report) return null;
 
   const emailPreview = buildLearningReportEmail(report);
+
+  const handleCopyZalo = async () => {
+    const text = buildParentZaloSummaryText(report);
+    const ok = await copyPlainText(text);
+    if (ok) {
+      setCopiedZalo(true);
+      setPdfNotice({
+        kind: 'success',
+        message: 'Đã sao chép bản tóm tắt ngắn gọn. Dán trực tiếp vào Zalo hoặc Messenger để gửi cho phụ huynh.',
+      });
+      setTimeout(() => setCopiedZalo(false), 2500);
+    } else {
+      setPdfNotice({
+        kind: 'error',
+        message: 'Trình duyệt chặn quyền sao chép tự động. Vui lòng thử tải file PDF khổ A4.',
+      });
+    }
+  };
 
   const handleDownloadPdf = async (fallbackReason?: string) => {
     if (isExportingPdf) return;
@@ -117,7 +168,6 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
     }
 
     const elapsedMs = Date.now() - startedAt;
-    // In sandboxed preview iframes (e.g. AI Studio), window.print() returns immediately without firing beforeprint
     setTimeout(() => {
       window.removeEventListener('beforeprint', onBeforePrint);
       if (!printDialogOpened && elapsedMs < 150) {
@@ -202,10 +252,10 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
             <FileText className="w-5 h-5 text-sky-600 shrink-0" />
             <div className="min-w-0">
               <h3 className="font-display text-base font-extrabold text-slate-950 truncate">
-                Báo cáo học tập · {report.studentName}
+                Báo cáo điểm yếu & tiến độ · {report.studentName}
               </h3>
               <p className="text-xs text-slate-500">
-                Xem nhanh, in trực tiếp / lưu PDF khổ A4{canSendViaGmail ? ' hoặc gửi Gmail cho phụ huynh' : ''}
+                Sao chép gửi Zalo, tải PDF khổ A4, in trực tiếp{canSendViaGmail ? ' hoặc gửi Gmail cho phụ huynh' : ''}
               </p>
             </div>
           </div>
@@ -213,23 +263,40 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={() => void handleCopyZalo()}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                copiedZalo
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                  : 'bg-white border-slate-300 hover:bg-slate-100 text-slate-800'
+              }`}
+            >
+              {copiedZalo ? (
+                <Check className="w-4 h-4 text-emerald-600" />
+              ) : (
+                <Copy className="w-4 h-4 text-sky-600" />
+              )}
+              <span>{copiedZalo ? 'Đã chép gửi Zalo' : 'Sao chép gửi Zalo'}</span>
+            </button>
+
+            <button
+              type="button"
               disabled={isExportingPdf}
               onClick={() => void handleDownloadPdf()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
             >
               {isExportingPdf ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <Download className="w-4 h-4" />
               )}
-              <span>{isExportingPdf ? 'Đang tạo PDF...' : 'Tải file PDF'}</span>
+              <span>{isExportingPdf ? 'Đang tạo PDF...' : 'Tải PDF'}</span>
             </button>
 
             <button
               type="button"
               disabled={isExportingPdf}
               onClick={handleDirectPrint}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
             >
               <Printer className="w-4 h-4" />
               <span>In</span>
@@ -243,14 +310,14 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
                   setSendError(null);
                   setSendSuccess(null);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
                   showGmailPanel
                     ? 'bg-sky-700 text-white'
                     : 'bg-sky-600 hover:bg-sky-700 text-white'
                 }`}
               >
                 <Mail className="w-4 h-4" />
-                <span>Gửi qua Gmail</span>
+                <span>Gửi Gmail</span>
               </button>
             )}
 
@@ -258,14 +325,14 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Đóng báo cáo học tập"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* PDF Download / Print Notice Banner (Hidden in Print/PDF) */}
+        {/* PDF Download / Copy Notice Banner (Hidden in Print/PDF) */}
         {pdfNotice && (
           <div
             className={`no-print px-5 py-2.5 border-b text-xs flex items-center justify-between gap-3 shrink-0 ${
@@ -285,7 +352,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
             <button
               type="button"
               onClick={() => setPdfNotice(null)}
-              aria-label="Đóng thông báo PDF"
+              aria-label="Đóng thông báo"
               className="text-slate-500 hover:text-slate-800 cursor-pointer shrink-0"
             >
               <X className="w-3.5 h-3.5" />
@@ -484,7 +551,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
             </div>
           </section>
 
-          {/* 7-Subject Progress Table */}
+          {/* 1. 7-Subject Progress Table with Inline Visual Mastery Bars */}
           <section className="space-y-2">
             <h2 className="font-display text-base font-extrabold text-slate-950">
               1. Kết quả rèn luyện theo 7 môn học
@@ -496,62 +563,222 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
                     <th className="py-2.5 px-3.5 font-extrabold border-b border-slate-300">
                       Môn học
                     </th>
-                    <th className="py-2.5 px-3.5 font-extrabold border-b border-slate-300 text-right">
-                      Lượt làm
+                    <th className="py-2.5 px-3 font-extrabold border-b border-slate-300 text-right">
+                      Lượt
                     </th>
-                    <th className="py-2.5 px-3.5 font-extrabold border-b border-slate-300 text-right">
+                    <th className="py-2.5 px-3 font-extrabold border-b border-slate-300 text-right">
                       Cao nhất
                     </th>
-                    <th className="py-2.5 px-3.5 font-extrabold border-b border-slate-300 text-right">
-                      Trung bình
+                    <th className="py-2.5 px-3.5 font-extrabold border-b border-slate-300">
+                      Mức thành thạo (TB)
                     </th>
-                    <th className="py-2.5 px-3.5 font-extrabold border-b border-slate-300 text-center">
-                      Mức độ
+                    <th className="py-2.5 px-3.5 font-extrabold border-b border-slate-300 text-right">
+                      Đánh giá
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {report.subjectRows.map((row) => (
-                    <tr key={row.subjectId}>
-                      <td className="py-2.5 px-3.5 font-bold text-slate-900">
-                        {row.subjectName}
-                      </td>
-                      <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-slate-700">
-                        {row.attempts}
-                      </td>
-                      <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">
-                        {row.bestPercent}%
-                      </td>
-                      <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-slate-700">
-                        {row.avgPercent}%
-                      </td>
-                      <td className="py-2.5 px-3.5 text-center">
-                        <span
-                          className={`inline-block text-xs font-bold px-2 py-0.5 rounded-md ${
-                            row.statusLabel === 'Xuất sắc'
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                              : row.statusLabel === 'Khá tốt'
-                                ? 'bg-sky-50 text-sky-800 border border-sky-200'
-                                : row.statusLabel === 'Cần ôn thêm'
-                                  ? 'bg-amber-50 text-amber-900 border border-amber-200'
-                                  : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
+                  {report.subjectRows.map((row) => {
+                    const barColor =
+                      row.avgPercent >= 85
+                        ? 'bg-emerald-600'
+                        : row.avgPercent >= 70
+                          ? 'bg-sky-600'
+                          : row.attempts > 0
+                            ? 'bg-amber-500'
+                            : 'bg-slate-300';
+                    const statusColor =
+                      row.statusLabel === 'Xuất sắc'
+                        ? 'text-emerald-700'
+                        : row.statusLabel === 'Khá tốt'
+                          ? 'text-sky-700'
+                          : row.statusLabel === 'Cần ôn thêm'
+                            ? 'text-amber-700'
+                            : 'text-slate-500';
+                    return (
+                      <tr key={row.subjectId}>
+                        <td className="py-2.5 px-3.5">
+                          <div className="font-bold text-slate-900">{row.subjectName}</div>
+                          {row.wrongCount > 0 && (
+                            <div className="text-[11px] font-semibold text-amber-700 tabular-nums">
+                              {row.wrongCount} câu cần ôn lại
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-700">
+                          {row.attempts}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900">
+                          {row.bestPercent}%
+                        </td>
+                        <td className="py-2.5 px-3.5 min-w-[160px]">
+                          <div className="flex items-center gap-2.5">
+                            <div className="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${barColor}`}
+                                style={{
+                                  width: `${Math.max(row.avgPercent > 0 ? 6 : 0, Math.min(100, row.avgPercent))}%`,
+                                }}
+                              />
+                            </div>
+                            <span className="font-mono text-xs font-bold tabular-nums text-slate-900 w-9 text-right">
+                              {row.avgPercent}%
+                            </span>
+                          </div>
+                        </td>
+                        <td className={`py-2.5 px-3.5 text-right text-xs font-bold whitespace-nowrap ${statusColor}`}>
                           {row.statusLabel}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           </section>
 
-          {/* Pedagogical Remark & Parent Action Plan */}
+          {/* 2. Visual Weakness Map & Error Pattern Breakdown */}
+          <section className="space-y-2.5">
+            <h2 className="font-display text-base font-extrabold text-slate-950">
+              2. Bản đồ điểm yếu cần ưu tiên củng cố
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-[1.35fr_1fr] gap-4">
+              {/* Left: Top Weak Topics / Lessons */}
+              <div className="rounded-xl border border-slate-300 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
+                    Chuyên đề / Bài học cần củng cố
+                  </h3>
+                  {report.weakSpots.length > 0 && (
+                    <span className="text-xs font-bold text-amber-700 tabular-nums">
+                      {report.weakSpots.length} trọng tâm
+                    </span>
+                  )}
+                </div>
+
+                {report.weakSpots.length === 0 ? (
+                  <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 flex items-start gap-2.5 text-xs text-emerald-900">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <p className="leading-relaxed">
+                      Chưa ghi nhận lỗ hổng nổi bật — con đang làm chắc kiến thức ở các bài đã luyện.
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-slate-200">
+                    {report.weakSpots.map((spot) => (
+                      <li key={spot.id} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-slate-500">
+                              <span
+                                className={
+                                  spot.severity === 'priority'
+                                    ? 'text-rose-700 font-extrabold'
+                                    : 'text-amber-700 font-extrabold'
+                                }
+                              >
+                                {spot.severity === 'priority' ? 'Ưu tiên' : 'Theo dõi'}
+                              </span>
+                              {' · '}
+                              {spot.subjectName}
+                            </p>
+                            <p className="text-sm font-bold text-slate-950 leading-snug">
+                              {spot.topicTitle}
+                            </p>
+                          </div>
+                          <div className="text-right font-mono text-xs font-bold tabular-nums shrink-0 text-slate-800">
+                            {spot.accuracyPercent !== null && (
+                              <div
+                                className={
+                                  spot.accuracyPercent < 65
+                                    ? 'text-rose-700'
+                                    : 'text-amber-700'
+                                }
+                              >
+                                TB {spot.accuracyPercent}%
+                              </div>
+                            )}
+                            {spot.wrongCount > 0 && (
+                              <div className="text-[11px] text-slate-600">
+                                {spot.wrongCount} câu sai
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed">
+                          {spot.recommendedAction}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {/* Right: Most-Missed Question Formats */}
+              <div className="rounded-xl border border-slate-300 p-4 space-y-3">
+                <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
+                  Dạng bài hay nhầm nhất
+                </h3>
+
+                {report.questionTypeWeaknesses.length > 0 ? (
+                  <div className="space-y-3">
+                    {report.questionTypeWeaknesses.map((skill) => (
+                      <div key={skill.type} className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-bold text-slate-900 truncate">
+                            {skill.label}
+                          </span>
+                          <span className="font-mono font-bold text-slate-700 tabular-nums shrink-0">
+                            {skill.wrongCount} câu ({skill.sharePercent}%)
+                          </span>
+                        </div>
+                        <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-amber-500"
+                            style={{ width: `${Math.max(10, Math.min(100, skill.sharePercent))}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-2.5 text-xs text-slate-700">
+                    {report.strongSubjects.length > 0 && (
+                      <div className="rounded-lg bg-emerald-50/70 border border-emerald-200 p-3">
+                        <p className="font-extrabold text-emerald-800 mb-0.5">
+                          Môn đang nắm vững
+                        </p>
+                        <p className="text-slate-800 leading-relaxed">
+                          {report.strongSubjects.join(', ')}
+                        </p>
+                      </div>
+                    )}
+                    {report.focusSubjects.length > 0 ? (
+                      <div className="rounded-lg bg-amber-50/70 border border-amber-200 p-3">
+                        <p className="font-extrabold text-amber-800 mb-0.5 flex items-center gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                          <span>Môn cần tăng luyện tuần tới</span>
+                        </p>
+                        <p className="text-slate-800 leading-relaxed">
+                          {report.focusSubjects.join(', ')}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-slate-600 leading-relaxed">
+                        Chưa có dữ liệu câu sai theo dạng bài trong phạm vi lọc hiện tại. Khi con luyện tập, hệ thống sẽ tự động phân loại dạng bài con hay nhầm nhất tại đây.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* 3 & 4. Pedagogical Remark & Parent Action Plan */}
           <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-xl border border-slate-300 p-4 space-y-2">
               <h2 className="font-display text-sm font-extrabold text-slate-950">
-                2. Nhận xét tổng hợp
+                3. Nhận xét tổng hợp
               </h2>
               <p className="text-sm text-slate-800 leading-relaxed">
                 {report.teacherRemark}
@@ -575,7 +802,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
 
             <div className="rounded-xl border border-slate-300 p-4 space-y-2">
               <h2 className="font-display text-sm font-extrabold text-slate-950">
-                3. Gợi ý đồng hành 15 phút/ngày cùng con
+                4. Gợi ý đồng hành 15 phút/ngày cùng con
               </h2>
               <ol className="list-decimal pl-5 space-y-1.5 text-sm text-slate-800 leading-relaxed">
                 {report.parentActionTips.map((tip, idx) => (
@@ -602,3 +829,4 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
     document.body,
   );
 };
+

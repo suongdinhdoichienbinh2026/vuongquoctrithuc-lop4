@@ -201,6 +201,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTopicFilter, setSelectedTopicFilter] = useState<string>('all');
   const [mathTrackFilter, setMathTrackFilter] = useState<MathTrackFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'todo' | 'needs_review' | 'in_progress' | 'done'
+  >('all');
   const preserveTopicFilterRef = useRef<boolean>(false);
   const [localSemester, setLocalSemester] = useState<'all' | SemesterId>(
     controlledSemester ?? 'all',
@@ -389,9 +392,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     }
   }, [adventureMapAccess, getFeatureAccess, initialCatalogMode]);
 
-  // Reset search, topic & semester filter when switching subject or picker category
+  // Reset search, topic, status & semester filter when switching subject or picker category
   useEffect(() => {
     setSearchQuery('');
+    setStatusFilter('all');
     if (preserveTopicFilterRef.current) {
       preserveTopicFilterRef.current = false;
     } else {
@@ -407,6 +411,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     setSelectedViolympicLevel('all');
     setEnglishLessonTab('units');
     setMathTrackFilter('all');
+    setStatusFilter('all');
     setExpandedSpecialistTopicIds({});
   }, [controlledSemester, selectedSubjectId]);
 
@@ -774,9 +779,63 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     );
   };
 
+  const activeWrongTargetSets = useMemo(() => {
+    const topicIds = new Set<string>();
+    const lessonIds = new Set<string>();
+    for (const rec of Object.values(wrongBank)) {
+      if (rec.subjectId !== subject.id || rec.status !== 'needs_review') continue;
+      if (rec.topicId) topicIds.add(rec.topicId);
+      if (rec.lessonId) lessonIds.add(rec.lessonId);
+    }
+    return { topicIds, lessonIds };
+  }, [subject.id, wrongBank]);
+
+  const matchesStatusFilter = useCallback(
+    (
+      mode: PracticeMode,
+      targetId: string,
+      filter: 'all' | 'todo' | 'needs_review' | 'in_progress' | 'done',
+    ): boolean => {
+      if (filter === 'all') return true;
+      const draft = sessions.find(
+        (s) =>
+          s.status === 'in_progress' &&
+          s.mode === mode &&
+          s.targetId === targetId &&
+          (s.studyMode ?? 'practice') === studyMode,
+      );
+      const completedMatches = sessions.filter(
+        (s) =>
+          s.status === 'completed' &&
+          s.mode === mode &&
+          s.targetId === targetId &&
+          (s.studyMode ?? 'practice') === studyMode,
+      );
+      const best =
+        completedMatches.length > 0
+          ? completedMatches.reduce((acc, cur) =>
+              cur.accuracyPercent > acc.accuracyPercent ? cur : acc,
+            )
+          : null;
+      const hasActiveWrong =
+        (mode === 'lesson' && activeWrongTargetSets.lessonIds.has(targetId)) ||
+        (mode === 'topic' && activeWrongTargetSets.topicIds.has(targetId));
+
+      if (filter === 'in_progress') return Boolean(draft);
+      if (filter === 'needs_review') {
+        return (best !== null && best.accuracyPercent < 80) || hasActiveWrong;
+      }
+      if (filter === 'done') {
+        return best !== null && best.accuracyPercent >= 80 && !hasActiveWrong;
+      }
+      return !draft && !best;
+    },
+    [activeWrongTargetSets, sessions, studyMode],
+  );
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
-  const filteredExams = useMemo(() => {
+  const preStatusFilteredExams = useMemo(() => {
     const isTntvScopeActive = Boolean(vietnameseExamBuckets && pickerMode === 'exam' && vnExamScope === 'tntv');
     return semesterExams.filter((exam) => {
       if (isTntvScopeActive && vnTntvDifficultyFilter !== 'all') {
@@ -801,6 +860,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     vnExamScope,
     vnTntvDifficultyFilter,
   ]);
+
+  const filteredExams = useMemo(() => {
+    if (statusFilter === 'all') return preStatusFilteredExams;
+    return preStatusFilteredExams.filter((exam) =>
+      matchesStatusFilter('exam', exam.id, statusFilter),
+    );
+  }, [matchesStatusFilter, preStatusFilteredExams, statusFilter]);
 
   const mathTrackSummary = useMemo(() => {
     if (!isMathSubject) return null;
@@ -833,12 +899,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     audioManager.play('click');
     preserveTopicFilterRef.current = true;
     setMathTrackFilter('all');
+    setStatusFilter('all');
     setSelectedTopicFilter(topicId);
     setExpandedSpecialistTopicIds((prev) => ({ ...prev, [topicId]: true }));
     setPickerMode('lesson');
   };
 
-  const filteredTopics = useMemo(() => {
+  const preStatusFilteredTopics = useMemo(() => {
     return semesterTopics.filter((topic) => {
       if (effectiveMathTrackFilter !== 'all' && getMathTrack(topic) !== effectiveMathTrackFilter) {
         return false;
@@ -850,6 +917,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       );
     });
   }, [effectiveMathTrackFilter, normalizedQuery, semesterTopics]);
+
+  const filteredTopics = useMemo(() => {
+    if (statusFilter === 'all') return preStatusFilteredTopics;
+    return preStatusFilteredTopics.filter((topic) =>
+      matchesStatusFilter('topic', topic.id, statusFilter),
+    );
+  }, [matchesStatusFilter, preStatusFilteredTopics, statusFilter]);
 
   // Independent of searchQuery so the Option A topic dropdown never disappears while typing
   const topicDropdownOptions = useMemo(() => {
@@ -879,7 +953,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     semesterTopics,
   ]);
 
-  const filteredLessonGroups = useMemo(() => {
+  const preStatusLessonGroups = useMemo(() => {
     const targetTopics = isEnglishSubject
       ? semesterTopics.filter((t) =>
           englishLessonTab === 'units' ? t.topicCategory === 'unit' : t.topicCategory !== 'unit',
@@ -926,6 +1000,43 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     selectedTopicFilter,
     selectedViolympicLevel,
     semesterTopics,
+  ]);
+
+  const filteredLessonGroups = useMemo(() => {
+    if (statusFilter === 'all') return preStatusLessonGroups;
+    return preStatusLessonGroups
+      .map((group) => ({
+        topic: group.topic,
+        lessons: group.lessons.filter((lesson) =>
+          matchesStatusFilter('lesson', lesson.id, statusFilter),
+        ),
+      }))
+      .filter((group) => group.lessons.length > 0);
+  }, [matchesStatusFilter, preStatusLessonGroups, statusFilter]);
+
+  const statusFilterCounts = useMemo(() => {
+    const counts = { all: 0, todo: 0, needs_review: 0, in_progress: 0, done: 0 };
+    if (!pickerMode) return counts;
+    const ids: string[] =
+      pickerMode === 'exam'
+        ? preStatusFilteredExams.map((e) => e.id)
+        : pickerMode === 'topic'
+          ? preStatusFilteredTopics.map((t) => t.id)
+          : preStatusLessonGroups.flatMap((g) => g.lessons.map((l) => l.id));
+    counts.all = ids.length;
+    for (const id of ids) {
+      if (matchesStatusFilter(pickerMode, id, 'todo')) counts.todo += 1;
+      if (matchesStatusFilter(pickerMode, id, 'needs_review')) counts.needs_review += 1;
+      if (matchesStatusFilter(pickerMode, id, 'in_progress')) counts.in_progress += 1;
+      if (matchesStatusFilter(pickerMode, id, 'done')) counts.done += 1;
+    }
+    return counts;
+  }, [
+    matchesStatusFilter,
+    pickerMode,
+    preStatusFilteredExams,
+    preStatusFilteredTopics,
+    preStatusLessonGroups,
   ]);
 
   const totalFilteredLessons = useMemo(
@@ -1448,6 +1559,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           : scopedLessonsTotalInModal;
     const hasNarrowFilter =
       Boolean(normalizedQuery) ||
+      statusFilter !== 'all' ||
       (isVietnameseTntvExamScope && vnTntvDifficultyFilter !== 'all') ||
       (effectiveMathTrackFilter !== 'all' && (pickerMode === 'topic' || pickerMode === 'lesson')) ||
       (!isEnglishSubject && pickerMode === 'lesson' && selectedTopicFilter !== 'all');
@@ -1457,10 +1569,31 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return `${modalScopeLabel} · ${scopedTotal} ${unit} · Bấm chọn để vào làm bài ngay`;
   })();
 
+  const hasActiveNarrowFilter =
+    Boolean(normalizedQuery) ||
+    statusFilter !== 'all' ||
+    (isVietnameseTntvExamScope && vnTntvDifficultyFilter !== 'all') ||
+    (effectiveMathTrackFilter !== 'all' && (pickerMode === 'topic' || pickerMode === 'lesson')) ||
+    (!isEnglishSubject && pickerMode === 'lesson' && selectedTopicFilter !== 'all');
+
+  const resetNarrowFilters = () => {
+    audioManager.play('click');
+    setSearchQuery('');
+    setStatusFilter('all');
+    setSelectedTopicFilter('all');
+    setMathTrackFilter('all');
+    setVnTntvDifficultyFilter('all');
+  };
+
   const showSearchInput =
     (pickerMode === 'exam' && displayExams.length > 6) ||
     (pickerMode === 'topic' && topics.length > 6) ||
     (pickerMode === 'lesson' && subjectLessons.length > 6);
+
+  const showStatusFilter =
+    (pickerMode === 'exam' && semesterExams.length > 3) ||
+    (pickerMode === 'topic' && semesterTopics.length > 3) ||
+    (pickerMode === 'lesson' && scopedLessonsTotalInModal > 3);
 
   const showTopicDropdown =
     !isEnglishSubject && pickerMode === 'lesson' && topicDropdownOptions.length > 1;
@@ -1554,6 +1687,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 }
                 setSelectedTopicFilter('all');
                 setMathTrackFilter('all');
+                setStatusFilter('all');
               }}
               className={`px-4 py-2 rounded-xl text-white text-sm font-bold cursor-pointer transition-colors ${
                 isViolympicSubject
@@ -1571,6 +1705,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             onClick={() => {
               audioManager.play('click');
               setSearchQuery('');
+              setStatusFilter('all');
               setSelectedTopicFilter('all');
               setMathTrackFilter('all');
               setVnTntvDifficultyFilter('all');
@@ -1583,7 +1718,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             }}
             className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 hover:bg-slate-100 cursor-pointer transition-colors"
           >
-            {hasScopeFilter || effectiveMathTrackFilter !== 'all' || vnTntvDifficultyFilter !== 'all'
+            {hasScopeFilter ||
+            statusFilter !== 'all' ||
+            effectiveMathTrackFilter !== 'all' ||
+            vnTntvDifficultyFilter !== 'all'
               ? 'Xóa bộ lọc'
               : `Xem tất cả ${itemLabel}`}
           </button>
@@ -2126,7 +2264,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             onClick={() => setPickerMode(null)}
           >
             <div
-              className="w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(88dvh,calc(100dvh-3rem))] rounded-3xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+              className="w-full max-w-4xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(90dvh,calc(100dvh-3rem))] rounded-3xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
             {/* Streamlined 2-Tier Modal Header */}
@@ -2381,69 +2519,73 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 )}
               </div>
 
-              {/* Tier 2B (Math Lessons): Compact Curriculum Track Switcher */}
-              {showMathTrackFilter && pickerMode === 'lesson' && mathTrackSummary && (
-                <div
-                  role="group"
-                  aria-label="Lọc theo chương trình Toán 4"
-                  className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 overflow-x-auto max-w-full"
-                >
-                  {(
-                    [
-                      {
-                        id: 'all' as const,
-                        label: `Tất cả (${mathTrackSummary.totalLessons})`,
-                        show: true,
-                      },
-                      {
-                        id: 'sgk' as const,
-                        label: `SGK Kết nối tri thức (${mathTrackSummary.lessonCounts.sgk})`,
-                        show: mathTrackSummary.lessonCounts.sgk > 0,
-                      },
-                      {
-                        id: 'iq24' as const,
-                        label: `Bồi dưỡng Toán 4 · CĐ 1–24 (${mathTrackSummary.lessonCounts.iq24})`,
-                        show: mathTrackSummary.lessonCounts.iq24 > 0,
-                      },
-                      {
-                        id: 'chon_loc' as const,
-                        label: `Toán chọn lọc (${mathTrackSummary.lessonCounts.chon_loc})`,
-                        show: mathTrackSummary.lessonCounts.chon_loc > 0,
-                      },
-                    ] as const
-                  )
-                    .filter((item) => item.show)
-                    .map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-pressed={effectiveMathTrackFilter === item.id}
-                        onClick={() => {
+              {/* Tier 2B: Unified Compact Filter Toolbar (Track/Topic + Learning Status + Search + 1-click Reset) */}
+              {(showMathTrackFilter ||
+                showTopicDropdown ||
+                (isEnglishSubject && pickerMode === 'lesson') ||
+                showVnTntvDifficultyFilter ||
+                showStatusFilter ||
+                showSearchInput) && (
+                <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 p-2 rounded-2xl bg-slate-50 border border-slate-200">
+                  {/* Compact Math Track Select (eliminates redundant extra row on desktop/tablet) */}
+                  {showMathTrackFilter && mathTrackSummary && (
+                    <div className="relative w-full sm:w-auto sm:min-w-[185px] shrink-0">
+                      <BookOpen className="w-4 h-4 text-sky-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <select
+                        value={effectiveMathTrackFilter}
+                        onChange={(e) => {
                           audioManager.play('click');
-                          setMathTrackFilter(item.id);
+                          setMathTrackFilter(e.target.value as MathTrackFilter);
                           setSelectedTopicFilter('all');
                         }}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
-                          effectiveMathTrackFilter === item.id
-                            ? 'bg-white text-slate-950 shadow-xs'
-                            : 'text-slate-600 hover:text-slate-950'
-                        }`}
+                        aria-label="Lọc theo chương trình Toán 4"
+                        className="w-full appearance-none pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-500 focus:outline-none text-xs sm:text-sm font-bold text-slate-800 cursor-pointer truncate"
                       >
-                        {item.label}
-                      </button>
-                    ))}
-                </div>
-              )}
+                        <option value="all">
+                          {pickerMode === 'lesson'
+                            ? `Tất cả Toán 4 (${mathTrackSummary.totalLessons})`
+                            : `Tất cả nhóm (${mathTrackSummary.totalTopics})`}
+                        </option>
+                        {(pickerMode === 'lesson'
+                          ? mathTrackSummary.lessonCounts.sgk > 0
+                          : mathTrackSummary.topicCounts.sgk > 0) && (
+                          <option value="sgk">
+                            SGK Kết nối tri thức (
+                            {pickerMode === 'lesson'
+                              ? mathTrackSummary.lessonCounts.sgk
+                              : mathTrackSummary.topicCounts.sgk}
+                            )
+                          </option>
+                        )}
+                        {(pickerMode === 'lesson'
+                          ? mathTrackSummary.lessonCounts.iq24 > 0
+                          : mathTrackSummary.topicCounts.iq24 > 0) && (
+                          <option value="iq24">
+                            Bồi dưỡng CĐ 1–24 (
+                            {pickerMode === 'lesson'
+                              ? mathTrackSummary.lessonCounts.iq24
+                              : mathTrackSummary.topicCounts.iq24}
+                            )
+                          </option>
+                        )}
+                        {(pickerMode === 'lesson'
+                          ? mathTrackSummary.lessonCounts.chon_loc > 0
+                          : mathTrackSummary.topicCounts.chon_loc > 0) && (
+                          <option value="chon_loc">
+                            Toán chọn lọc (
+                            {pickerMode === 'lesson'
+                              ? mathTrackSummary.lessonCounts.chon_loc
+                              : mathTrackSummary.topicCounts.chon_loc}
+                            )
+                          </option>
+                        )}
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+                  )}
 
-              {/* Tier 2B: Option A Topic/Week Dropdown (or English View Switch / Math Topic Track Filter / TNTV Difficulty Filter) + Search */}
-              {(showTopicDropdown ||
-                (isEnglishSubject && pickerMode === 'lesson') ||
-                (showMathTrackFilter && pickerMode === 'topic') ||
-                showVnTntvDifficultyFilter ||
-                showSearchInput) && (
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   {showTopicDropdown && (
-                    <div className="relative flex-1 min-w-0">
+                    <div className="relative flex-1 min-w-[200px]">
                       <Layers className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <select
                         value={selectedTopicFilter}
@@ -2452,11 +2594,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           setSelectedTopicFilter(e.target.value);
                         }}
                         aria-label="Lọc theo chủ đề hoặc tuần"
-                        className="w-full appearance-none pl-9 pr-9 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-white focus:bg-white focus:border-sky-500 focus:outline-none text-sm font-bold text-slate-800 cursor-pointer truncate"
+                        className="w-full appearance-none pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-500 focus:outline-none text-xs sm:text-sm font-bold text-slate-800 cursor-pointer truncate"
                       >
                         <option value="all">
                           {isMathSubject
-                            ? `Tất cả chủ đề / chuyên đề (${scopedDropdownLessonsTotal} bài)`
+                            ? `Tất cả chủ đề (${scopedDropdownLessonsTotal} bài)`
                             : `Tất cả chủ đề / tuần (${scopedLessonsTotalInModal} bài)`}
                         </option>
                         {(() => {
@@ -2538,59 +2680,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           );
                         })()}
                       </select>
-                      <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
-                  )}
-
-                  {showMathTrackFilter && pickerMode === 'topic' && mathTrackSummary && (
-                    <div
-                      role="group"
-                      aria-label="Lọc theo nhóm chuyên đề Toán 4"
-                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 overflow-x-auto max-w-full flex-1 min-w-0"
-                    >
-                      {(
-                        [
-                          {
-                            id: 'all' as const,
-                            label: `Tất cả (${mathTrackSummary.totalTopics})`,
-                            show: true,
-                          },
-                          {
-                            id: 'sgk' as const,
-                            label: `SGK (${mathTrackSummary.topicCounts.sgk})`,
-                            show: mathTrackSummary.topicCounts.sgk > 0,
-                          },
-                          {
-                            id: 'iq24' as const,
-                            label: `Bồi dưỡng 1–24 (${mathTrackSummary.topicCounts.iq24})`,
-                            show: mathTrackSummary.topicCounts.iq24 > 0,
-                          },
-                          {
-                            id: 'chon_loc' as const,
-                            label: `Chọn lọc (${mathTrackSummary.topicCounts.chon_loc})`,
-                            show: mathTrackSummary.topicCounts.chon_loc > 0,
-                          },
-                        ] as const
-                      )
-                        .filter((item) => item.show)
-                        .map((item) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            aria-pressed={effectiveMathTrackFilter === item.id}
-                            onClick={() => {
-                              audioManager.play('click');
-                              setMathTrackFilter(item.id);
-                            }}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
-                              effectiveMathTrackFilter === item.id
-                                ? 'bg-white text-slate-950 shadow-xs'
-                                : 'text-slate-600 hover:text-slate-950'
-                            }`}
-                          >
-                            {item.label}
-                          </button>
-                        ))}
+                      <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
                   )}
 
@@ -2598,7 +2688,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     <div
                       role="group"
                       aria-label="Lọc mức độ đề Trạng Nguyên Tiếng Việt"
-                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-rose-50/80 border border-rose-200 self-start sm:self-auto shrink-0"
+                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-rose-50 border border-rose-200 shrink-0"
                     >
                       {(
                         [
@@ -2624,7 +2714,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             audioManager.play('click');
                             setVnTntvDifficultyFilter(item.id);
                           }}
-                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
                             vnTntvDifficultyFilter === item.id
                               ? 'bg-white text-rose-800 shadow-xs'
                               : 'text-slate-600 hover:text-slate-950'
@@ -2640,7 +2730,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     <div
                       role="group"
                       aria-label="Cách hiển thị bài học Tiếng Anh"
-                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 self-start sm:self-auto shrink-0"
+                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200 shrink-0"
                     >
                       <button
                         type="button"
@@ -2649,9 +2739,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           audioManager.play('click');
                           setEnglishLessonTab('units');
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
+                        className={`px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                           englishLessonTab === 'units'
-                            ? 'bg-white text-slate-950 shadow-xs'
+                            ? 'bg-sky-600 text-white shadow-xs'
                             : 'text-slate-600 hover:text-slate-950'
                         }`}
                       >
@@ -2664,25 +2754,61 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           audioManager.play('click');
                           setEnglishLessonTab('skills');
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
+                        className={`px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                           englishLessonTab === 'skills'
-                            ? 'bg-white text-slate-950 shadow-xs'
+                            ? 'bg-sky-600 text-white shadow-xs'
                             : 'text-slate-600 hover:text-slate-950'
                         }`}
                       >
-                        Kỹ năng & Nghe hiểu
+                        Kỹ năng &amp; Nghe hiểu
                       </button>
+                    </div>
+                  )}
+
+                  {/* Learning Progress Status Filter */}
+                  {showStatusFilter && (
+                    <div className="relative w-full sm:w-auto sm:min-w-[175px] shrink-0">
+                      <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <select
+                        value={statusFilter}
+                        onChange={(e) => {
+                          audioManager.play('click');
+                          setStatusFilter(
+                            e.target.value as
+                              | 'all'
+                              | 'todo'
+                              | 'needs_review'
+                              | 'in_progress'
+                              | 'done',
+                          );
+                        }}
+                        aria-label="Lọc theo trạng thái hoàn thành"
+                        className={`w-full appearance-none pl-8 pr-8 py-2 rounded-xl border text-xs sm:text-sm font-bold cursor-pointer truncate focus:outline-none focus:border-sky-500 ${
+                          statusFilter !== 'all'
+                            ? 'bg-sky-50 border-sky-300 text-sky-900'
+                            : 'bg-white border-slate-300 text-slate-800 hover:border-slate-400'
+                        }`}
+                      >
+                        <option value="all">Tất cả trạng thái ({statusFilterCounts.all})</option>
+                        <option value="todo">Chưa làm ({statusFilterCounts.todo})</option>
+                        <option value="needs_review">
+                          Cần ôn lại ({statusFilterCounts.needs_review})
+                        </option>
+                        <option value="in_progress">
+                          Đang làm dở ({statusFilterCounts.in_progress})
+                        </option>
+                        <option value="done">Đã đạt ≥80% ({statusFilterCounts.done})</option>
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
                   )}
 
                   {showSearchInput && (
                     <div
                       className={`relative ${
-                        showTopicDropdown ||
-                        (isEnglishSubject && pickerMode === 'lesson') ||
-                        (showMathTrackFilter && pickerMode === 'topic')
-                          ? 'sm:w-56 shrink-0'
-                          : 'flex-1 min-w-0'
+                        showTopicDropdown || showMathTrackFilter
+                          ? 'w-full lg:w-52 shrink-0'
+                          : 'flex-1 min-w-[180px]'
                       }`}
                     >
                       <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -2692,11 +2818,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder={
                           isVietnameseTntvExamScope
-                            ? 'Tìm đề theo số đề hoặc dạng bài (chính tả, câu đố, ô chữ...)'
+                            ? 'Tìm đề theo số đề hoặc dạng bài...'
                             : 'Tìm nhanh...'
                         }
                         aria-label="Tìm kiếm trong danh sách"
-                        className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-500 focus:outline-none text-sm font-medium text-slate-900 placeholder:text-slate-500"
+                        className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white focus:border-sky-500 focus:outline-none text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-500"
                       />
                       {searchQuery && (
                         <button
@@ -2709,6 +2835,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         </button>
                       )}
                     </div>
+                  )}
+
+                  {hasActiveNarrowFilter && (
+                    <button
+                      type="button"
+                      onClick={resetNarrowFilters}
+                      className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 hover:text-slate-950 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Đặt lại</span>
+                    </button>
                   )}
                 </div>
               )}
