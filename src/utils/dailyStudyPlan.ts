@@ -255,18 +255,28 @@ export function buildDailyStudyPlan(params: {
       preferredNewLessonSemester = draftSem;
     }
     const totalQuestions = Math.max(1, latestDraft.questionIds.length);
-    const currentPos = Math.min(totalQuestions, Math.max(1, latestDraft.currentIndex + 1));
-    const answeredCount = Object.keys(latestDraft.answers ?? {}).length;
+    const answeredCount = Math.min(
+      totalQuestions,
+      Object.keys(latestDraft.answers ?? {}).length
+    );
     const remaining = Math.max(1, totalQuestions - answeredCount);
+    const subjName = subj?.name ?? latestDraft.subjectId;
+    const titleHasSubject = latestDraft.targetTitle
+      .toLowerCase()
+      .includes(subjName.toLowerCase());
+    const progressText =
+      answeredCount > 0
+        ? `Đã làm ${answeredCount}/${totalQuestions} câu · Còn ${remaining} câu`
+        : `Đã làm 0/${totalQuestions} câu · Sẵn sàng làm tiếp`;
     usedTargetIds.add(latestDraft.targetId);
     tasks.push({
       id: `daily_resume_${latestDraft.sessionId}`,
       kind: 'resume_draft',
       stepNumber: tasks.length + 1,
       title: latestDraft.targetTitle,
-      subtitle: `${subj?.name ?? latestDraft.subjectId} · Đang ở câu ${currentPos}/${totalQuestions} · Còn ${remaining} câu`,
+      subtitle: titleHasSubject ? progressText : `${subjName} · ${progressText}`,
       subjectId: latestDraft.subjectId,
-      subjectName: subj?.name ?? latestDraft.subjectId,
+      subjectName: subjName,
       semester: draftSem,
       estimatedMinutes: Math.max(3, Math.min(10, Math.ceil(remaining * 0.9))),
       ctaLabel: latestDraft.studyMode === 'mock_exam' ? 'Thi tiếp' : 'Làm tiếp',

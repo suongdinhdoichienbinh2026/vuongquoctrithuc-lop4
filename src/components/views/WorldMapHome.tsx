@@ -558,7 +558,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
 
           <div className="relative z-10 p-4 sm:p-5 space-y-1.5 max-w-xl">
             <p className="text-xs font-extrabold tracking-wide text-amber-200 drop-shadow-xs">
-              Vương Quốc Tri Thức Lớp 4 · Chương trình GDPT 2018
+              Vương Quốc Tri Thức Lớp 4
             </p>
             <h1
               className="font-display text-xl sm:text-2xl font-extrabold text-white leading-snug tracking-tight drop-shadow-xs"
@@ -872,17 +872,14 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
         onDeleteDraft={onDeleteDraft}
       />
 
-      {/* 1.5 Smart Daily Self-Learning Plan, 15-Minute Goal & Unified Semester Switcher */}
+      {/* 1.5 Compact Daily Self-Study Goal & Single Priority Action */}
       {showDailyPlan && onStartPractice && (
         <DailySmartPlanCard
           plan={dailyStudyPlan}
           habit={studyHabit}
           onChangeGoalMinutes={handleChangeDailyGoalMinutes}
-          selectedSemester={selectedSemester}
-          onChangeSemester={onChangeSemester}
           onResumeSession={onResumeSession}
           onStartPractice={onStartPractice}
-          onOpenValley={() => onOpenValley()}
         />
       )}
 
@@ -903,8 +900,8 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
               </div>
             </div>
 
-            {/* Only show standalone semester switcher here if DailySmartPlanCard is not displayed */}
-            {!showDailyPlan && onChangeSemester && (
+            {/* Dedicated Semester Switcher for the Curriculum Subjects & Daily Plan */}
+            {onChangeSemester && (
               <div
                 role="group"
                 aria-label="Lọc chương trình theo học kì"

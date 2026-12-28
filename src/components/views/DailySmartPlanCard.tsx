@@ -1,17 +1,19 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   CalendarCheck2,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Flame,
   Play,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import { DailyPlanTask, DailyStudyPlanSummary } from '../../utils/dailyStudyPlan';
-import { ReportSemesterFilter } from '../../utils/semesterUtils';
 import {
   DAILY_GOAL_PRESETS,
   StudyHabitSummary,
@@ -23,8 +25,6 @@ interface DailySmartPlanCardProps {
   plan: DailyStudyPlanSummary;
   habit?: StudyHabitSummary;
   onChangeGoalMinutes?: (minutes: number) => void;
-  selectedSemester?: ReportSemesterFilter;
-  onChangeSemester?: (semester: ReportSemesterFilter) => void;
   onResumeSession: (session: SavedSession) => void;
   onStartPractice: (params: {
     mode: PracticeMode;
@@ -36,27 +36,68 @@ interface DailySmartPlanCardProps {
     shuffleQuestions?: boolean;
     forceShuffleOptions?: boolean;
   }) => void;
-  onOpenValley: () => void;
 }
 
 const KIND_LABELS: Record<DailyPlanTask['kind'], string> = {
-  srs_review: 'Ôn nhắc lại câu sai',
+  srs_review: 'Ôn câu sai',
   resume_draft: 'Đang học dở',
   weak_topic: 'Củng cố điểm yếu',
-  new_lesson: 'Khám phá bài mới',
+  new_lesson: 'Bài mới gợi ý',
+};
+
+const getCleanTaskSubtitle = (task: DailyPlanTask): string => {
+  const titleLower = task.title.toLowerCase();
+  const subjectLower = task.subjectName.toLowerCase();
+  const prefix = `${task.subjectName} · `;
+  if (
+    task.subtitle.startsWith(prefix) &&
+    subjectLower.length > 0 &&
+    titleLower.includes(subjectLower)
+  ) {
+    return task.subtitle.slice(prefix.length);
+  }
+  return task.subtitle;
+};
+
+const getTaskIcon = (kind: DailyPlanTask['kind']) => {
+  if (kind === 'srs_review') return <RotateCcw className="w-4 h-4 shrink-0" />;
+  if (kind === 'resume_draft') return <Play className="w-4 h-4 shrink-0" />;
+  return <Sparkles className="w-4 h-4 shrink-0" />;
 };
 
 export const DailySmartPlanCard: React.FC<DailySmartPlanCardProps> = ({
   plan,
   habit,
   onChangeGoalMinutes,
-  selectedSemester = plan.semester,
-  onChangeSemester,
   onResumeSession,
   onStartPractice,
-  onOpenValley,
 }) => {
+  const [showOtherTasks, setShowOtherTasks] = useState(false);
+  const [goalMenuOpen, setGoalMenuOpen] = useState(false);
+  const goalMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!goalMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (goalMenuRef.current && !goalMenuRef.current.contains(event.target as Node)) {
+        setGoalMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setGoalMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [goalMenuOpen]);
+
   if (plan.tasks.length === 0) return null;
+
+  const primaryTask = plan.tasks[0];
+  const otherTasks = plan.tasks.slice(1);
 
   const handleRunTask = (task: DailyPlanTask) => {
     if (task.resumeSession) {
@@ -64,324 +105,284 @@ export const DailySmartPlanCard: React.FC<DailySmartPlanCardProps> = ({
       return;
     }
     if (task.launchParams) {
-      onStartPractice({
-        ...task.launchParams,
-        studyMode: 'practice',
-      });
+      onStartPractice(task.launchParams);
     }
   };
 
-  const semesterShort =
-    selectedSemester === 'hk1' ? 'HK1' : selectedSemester === 'hk2' ? 'HK2' : null;
-
-  const todayMinutes = habit?.todayMinutes ?? plan.todayMinutes;
   const goalMinutes = habit?.goalMinutes ?? 15;
-  const progressPercent = habit
-    ? habit.progressPercent
-    : Math.min(100, Math.round((todayMinutes / goalMinutes) * 100));
-  const isGoalMet = habit ? habit.isTodayGoalMet : todayMinutes >= goalMinutes;
-  const remainingMinutes = habit
-    ? habit.remainingMinutes
-    : Math.max(0, goalMinutes - todayMinutes);
+  const todayMinutes = habit?.todayMinutes ?? plan.todayMinutes;
+  const todayProgressPercent =
+    habit?.progressPercent ?? Math.min(100, Math.round((todayMinutes / Math.max(1, goalMinutes)) * 100));
+  const goalMet = habit?.isTodayGoalMet ?? todayMinutes >= goalMinutes;
+  const currentStreak = habit?.currentStreakDays ?? 0;
+  const longestStreak = habit?.bestStreakDays ?? 0;
+  const todaySessionsCount = habit?.todayCompletedSessions ?? plan.todayCompletedSessions;
+  const remainingMinutes = habit?.remainingMinutes ?? Math.max(0, goalMinutes - todayMinutes);
 
   return (
     <section
-      aria-label="Mục tiêu tự học và lộ trình hôm nay"
-      className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3.5"
+      aria-label="Mục tiêu tự học hôm nay"
+      className="game-surface rounded-2xl border border-slate-200/90 bg-white overflow-visible"
     >
-      {/* Unified Top Control Strip: Title + Semester Switcher + Goal Preset Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          {isGoalMet ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          ) : (
-            <CalendarCheck2 className="w-5 h-5 text-sky-700 shrink-0" />
-          )}
-          <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950 leading-snug text-balance">
-            {isGoalMet
-              ? `Hoàn thành mục tiêu ${goalMinutes} phút hôm nay`
-              : `Mục tiêu tự học ${goalMinutes} phút hôm nay`}
-          </h2>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {onChangeSemester && (
-            <div
-              role="group"
-              aria-label="Chọn học kì hiển thị"
-              className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100"
-            >
-              {(
-                [
-                  { id: 'all', label: 'Cả năm' },
-                  { id: 'hk1', label: 'Học kì 1' },
-                  { id: 'hk2', label: 'Học kì 2' },
-                ] as const
-              ).map((item) => {
-                const active = selectedSemester === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      audioManager.play('click');
-                      onChangeSemester(item.id);
-                    }}
-                    className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                      active
-                        ? 'bg-sky-600 text-white shadow-xs'
-                        : 'text-slate-700 hover:text-sky-800'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
+      {/* Ultra-compact 1-row main strip */}
+      <div className="px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center gap-3.5 lg:gap-5">
+        {/* Left: Daily Goal & Streak Summary (~38% width on desktop) */}
+        <div className="lg:w-[37%] xl:w-[35%] shrink-0 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              {goalMet ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <CalendarCheck2 className="w-4 h-4 text-sky-600 shrink-0" />
+              )}
+              <h2 className="font-display text-sm sm:text-base font-extrabold text-slate-950 truncate">
+                {goalMet
+                  ? `Đã đạt mục tiêu ${goalMinutes} phút`
+                  : `Mục tiêu hôm nay · ${goalMinutes} phút`}
+              </h2>
             </div>
-          )}
 
-          {onChangeGoalMinutes && (
-            <div
-              role="group"
-              aria-label="Đổi mục tiêu số phút học mỗi ngày"
-              className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100"
-            >
-              {DAILY_GOAL_PRESETS.map((preset) => {
-                const active = goalMinutes === preset;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onChangeGoalMinutes(preset)}
-                    className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-bold tabular-nums whitespace-nowrap cursor-pointer transition-colors ${
-                      active
-                        ? 'bg-white text-slate-950 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-950'
+            {onChangeGoalMinutes && (
+              <div ref={goalMenuRef} className="relative shrink-0">
+                <button
+                  type="button"
+                  aria-expanded={goalMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => {
+                    audioManager.play('click');
+                    setGoalMenuOpen((prev) => !prev);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-sky-800 hover:bg-sky-50 transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                  <span>Đổi mục tiêu</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                      goalMenuOpen ? 'rotate-180' : ''
                     }`}
-                  >
-                    {preset}p
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+                  />
+                </button>
 
-      {/* Compact 2-Column Progress & 7-Day Streak Row (No Duplicate Nudge Text) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-        {/* Left (6 cols): Daily Progress Bar + Clean Tabular Stats */}
-        <div className="lg:col-span-6 space-y-2">
-          <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                {goalMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Chọn mục tiêu phút học mỗi ngày"
+                    className="absolute right-0 mt-1.5 z-30 w-44 rounded-xl bg-white border border-slate-200 shadow-lg p-1.5"
+                  >
+                    <p className="px-2 py-1 text-[11px] font-bold text-slate-500">
+                      Thời lượng mỗi ngày
+                    </p>
+                    <div className="space-y-0.5">
+                      {DAILY_GOAL_PRESETS.map((preset) => {
+                        const active = goalMinutes === preset;
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={active}
+                            onClick={() => {
+                              audioManager.play('click');
+                              onChangeGoalMinutes(preset);
+                              setGoalMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-sky-50 text-sky-900'
+                                : 'text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <span className="tabular-nums">{preset} phút / ngày</span>
+                            {active && <Check className="w-3.5 h-3.5 text-sky-600 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Slim progress bar */}
+          <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
-                isGoalMet
-                  ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
-                  : 'bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-600'
+                goalMet ? 'bg-emerald-500' : 'bg-sky-500'
               }`}
               style={{
-                width: `${Math.max(progressPercent > 0 ? 6 : 0, progressPercent)}%`,
+                width: `${Math.max(todayMinutes > 0 ? 8 : 0, todayProgressPercent)}%`,
               }}
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm font-semibold text-slate-600 tabular-nums">
+          {/* Single-line compact progress & streak metadata */}
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-slate-600 tabular-nums">
             <span
-              className={`inline-flex items-center gap-1 font-extrabold whitespace-nowrap ${
-                isGoalMet ? 'text-emerald-700' : 'text-sky-800'
+              className={`inline-flex items-center gap-1 font-extrabold ${
+                goalMet ? 'text-emerald-700' : 'text-sky-900'
               }`}
             >
               <Clock className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {todayMinutes}/{goalMinutes} phút ({progressPercent}%)
-              </span>
+              {todayMinutes}/{goalMinutes} phút
             </span>
-            <span aria-hidden="true" className="text-slate-300">·</span>
-            <span className="whitespace-nowrap">
-              {isGoalMet
-                ? `Đã xong ${plan.todayCompletedSessions} bài hôm nay`
-                : `Còn ${remainingMinutes} phút · Xong ${plan.todayCompletedSessions} bài`}
+            <span className="text-slate-300" aria-hidden="true">
+              ·
             </span>
-            {(plan.dueSrsCount > 0 || plan.totalDueSrsCount > 0) && (
+            <span className="inline-flex items-center gap-1 font-bold text-slate-800">
+              <Flame
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  currentStreak > 0 ? 'text-amber-500 fill-amber-400/50' : 'text-slate-400'
+                }`}
+              />
+              Chuỗi {currentStreak} ngày
+            </span>
+            <span className="text-slate-300" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-slate-500">
+              {longestStreak > 0
+                ? `Kỷ lục ${longestStreak} ngày`
+                : goalMet
+                  ? `Xong ${todaySessionsCount} bài`
+                  : `Còn ${remainingMinutes} phút`}
+            </span>
+            {longestStreak > 0 && todaySessionsCount > 0 && (
               <>
-                <span aria-hidden="true" className="text-slate-300">·</span>
-                <button
-                  type="button"
-                  onClick={onOpenValley}
-                  className="text-rose-700 hover:text-rose-900 font-bold underline decoration-rose-300 underline-offset-2 cursor-pointer whitespace-nowrap"
-                >
-                  {plan.dueSrsCount > 0
-                    ? semesterShort && plan.totalDueSrsCount !== plan.dueSrsCount
-                      ? `${plan.dueSrsCount} câu cần ôn (${semesterShort})`
-                      : `${plan.dueSrsCount} câu đến lịch ôn`
-                    : `${plan.totalDueSrsCount} câu cần ôn (cả năm)`}
-                </button>
+                <span className="text-slate-300" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-slate-500">Xong {todaySessionsCount} bài</span>
               </>
             )}
           </div>
         </div>
 
-        {/* Right (6 cols): Live Study Streak + Compact 7-Day Habit Strip */}
-        {habit && (
-          <div className="lg:col-span-6 lg:border-l lg:border-slate-100 lg:pl-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="inline-flex items-center gap-2 shrink-0">
-              <span
-                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                  habit.currentStreakDays > 0
-                    ? habit.streakActiveToday
-                      ? 'bg-amber-100 text-amber-700'
-                      : 'bg-amber-50 text-amber-600'
-                    : 'bg-slate-100 text-slate-500'
-                }`}
-              >
-                <Flame className="w-4 h-4" />
+        {/* Hairline separator */}
+        <div
+          className="h-px w-full bg-slate-200/80 lg:h-14 lg:w-px shrink-0"
+          aria-hidden="true"
+        />
+
+        {/* Right: Single Priority Action + Expandable Toggle */}
+        <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold tabular-nums">
+              <span className="text-sky-700">
+                Ưu tiên · {KIND_LABELS[primaryTask.kind]}
               </span>
-              <div>
-                <p className="font-display text-sm sm:text-base font-extrabold text-slate-950 leading-tight tabular-nums">
-                  Chuỗi {habit.currentStreakDays} ngày
-                </p>
-                <p className="text-xs font-semibold text-slate-500 tabular-nums">
-                  {habit.needsStudyTodayToKeepStreak
-                    ? 'Học 1 bài để giữ chuỗi'
-                    : `Kỷ lục ${habit.bestStreakDays} ngày · ${habit.weekActiveDaysCount}/7 ngày`}
-                </p>
-              </div>
+              {plan.semester === 'all' && primaryTask.semester && (
+                <>
+                  <span className="text-slate-300" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="text-slate-500">
+                    {primaryTask.semester === 'hk1' ? 'HK1' : 'HK2'}
+                  </span>
+                </>
+              )}
+              <span className="text-slate-300" aria-hidden="true">
+                ·
+              </span>
+              <span className="text-slate-500">~{primaryTask.estimatedMinutes} phút</span>
             </div>
 
-            <div
-              className="grid grid-cols-7 gap-1 flex-1 sm:max-w-[300px]"
-              role="list"
-              aria-label="Lịch sử tự học 7 ngày gần nhất"
-            >
-              {habit.last7Days.map((day) => {
-                const statusText = day.goalMet
-                  ? `Đạt mục tiêu (${day.minutes} phút)`
-                  : day.hasStudied
-                    ? `Có học (${day.minutes} phút)`
-                    : 'Chưa học';
-                return (
-                  <div
-                    key={day.dateKey}
-                    role="listitem"
-                    title={`${day.weekdayLabel} ngày ${day.dayNumber}: ${statusText}`}
-                    className="flex flex-col items-center gap-0.5"
-                  >
-                    <span
-                      className={`text-[10px] font-bold tabular-nums ${
-                        day.isToday ? 'text-sky-800' : 'text-slate-500'
-                      }`}
-                    >
-                      {day.isToday ? 'Nay' : day.weekdayLabel}
-                    </span>
-                    <div
-                      className={`w-full min-h-[30px] rounded-lg border-2 flex items-center justify-center font-mono text-[11px] font-extrabold tabular-nums transition-colors ${
-                        day.goalMet
-                          ? 'bg-emerald-600 border-emerald-700 text-white'
-                          : day.hasStudied
-                            ? 'bg-sky-50 border-sky-400 text-sky-900'
-                            : 'bg-slate-50 border-slate-200 text-slate-400'
-                      } ${
-                        day.isToday
-                          ? day.goalMet
-                            ? 'ring-2 ring-offset-1 ring-emerald-500'
-                            : 'ring-2 ring-offset-1 ring-sky-500'
-                          : ''
-                      }`}
-                    >
-                      {day.goalMet ? (
-                        <Check className="w-3.5 h-3.5 shrink-0" />
-                      ) : day.hasStudied ? (
-                        <span>{day.minutes}p</span>
-                      ) : (
-                        <span>–</span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <h3 className="font-display text-sm sm:text-[15px] font-extrabold text-slate-950 leading-snug truncate">
+              {primaryTask.title}
+            </h3>
+
+            <p className="text-xs font-medium text-slate-600 truncate">
+              {getCleanTaskSubtitle(primaryTask)}
+            </p>
           </div>
-        )}
+
+          <div className="flex items-center gap-2 shrink-0">
+            {otherTasks.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={showOtherTasks}
+                onClick={() => {
+                  audioManager.play('click');
+                  setShowOtherTasks((prev) => !prev);
+                }}
+                className="min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-xs font-bold text-slate-700 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                <span>{otherTasks.length} gợi ý khác</span>
+                {showOtherTasks ? (
+                  <ChevronUp className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                )}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.play('click');
+                handleRunTask(primaryTask);
+              }}
+              className={`min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors shadow-xs ${
+                goalMet
+                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  : 'bg-sky-600 hover:bg-sky-700'
+              }`}
+            >
+              {getTaskIcon(primaryTask.kind)}
+              <span>{primaryTask.ctaLabel}</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* 3-Step Smart Study Route */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-        {plan.tasks.map((task) => {
-          const isSrs = task.kind === 'srs_review';
-          const isResume = task.kind === 'resume_draft';
-          const taskSemShort =
-            task.semester === 'hk1' ? 'HK1' : task.semester === 'hk2' ? 'HK2' : null;
-
-          return (
+      {/* Expandable flat drawer for Steps 02 & 03 (Zero nested bordered cards) */}
+      {showOtherTasks && otherTasks.length > 0 && (
+        <div className="border-t border-slate-200/80 bg-slate-50/60 rounded-b-2xl grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200/80">
+          {otherTasks.map((task) => (
             <div
               key={task.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-sky-300 transition-colors p-3.5"
+              className="px-4 py-3 sm:px-5 flex items-center justify-between gap-3 min-w-0"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-500 font-semibold">
-                  <span
-                    className={`truncate ${
-                      isSrs
-                        ? 'text-rose-700 font-bold'
-                        : isResume
-                          ? 'text-amber-800 font-bold'
-                          : 'text-sky-700 font-bold'
-                    }`}
-                  >
-                    0{task.stepNumber}. {KIND_LABELS[task.kind]}
-                    {taskSemShort && (
-                      <span className="text-slate-500 font-semibold"> · {taskSemShort}</span>
-                    )}
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 tabular-nums">
+                  <span className="text-slate-700">{KIND_LABELS[task.kind]}</span>
+                  {plan.semester === 'all' && task.semester && (
+                    <>
+                      <span className="text-slate-300" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>{task.semester === 'hk1' ? 'HK1' : 'HK2'}</span>
+                    </>
+                  )}
+                  <span className="text-slate-300" aria-hidden="true">
+                    ·
                   </span>
-                  <span className="tabular-nums shrink-0 whitespace-nowrap font-bold text-slate-600">
-                    ~{task.estimatedMinutes} phút
-                  </span>
+                  <span>~{task.estimatedMinutes} phút</span>
                 </div>
-
-                <h3
-                  className="font-display text-sm sm:text-[15px] font-extrabold text-slate-950 mt-1 line-clamp-2 leading-snug"
-                  title={task.title}
-                >
+                <p className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
                   {task.title}
-                </h3>
-
-                <p className="text-xs text-slate-600 mt-0.5 leading-relaxed line-clamp-1">
-                  {task.subtitle}
+                </p>
+                <p className="text-xs font-medium text-slate-600 truncate">
+                  {getCleanTaskSubtitle(task)}
                 </p>
               </div>
 
-              <div className="mt-2.5 pt-2.5 border-t border-slate-200/80 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-600 tabular-nums whitespace-nowrap">
-                  {task.questionCount} câu hỏi
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleRunTask(task)}
-                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                    isSrs
-                      ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                      : isResume
-                        ? 'bg-amber-400 hover:bg-amber-300 text-slate-950'
-                        : 'bg-sky-600 hover:bg-sky-700 text-white'
-                  }`}
-                >
-                  {isSrs ? (
-                    <RotateCcw className="w-3.5 h-3.5" />
-                  ) : isResume ? (
-                    <Play className="w-3.5 h-3.5" />
-                  ) : (
-                    <Sparkles className="w-3.5 h-3.5" />
-                  )}
-                  <span>{task.ctaLabel}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  handleRunTask(task);
+                }}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-sky-400 hover:bg-sky-50 hover:text-sky-900 text-xs font-extrabold text-slate-800 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                <span>{task.ctaLabel}</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              </button>
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 };

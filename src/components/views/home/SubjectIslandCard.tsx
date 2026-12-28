@@ -22,13 +22,13 @@ export interface SubjectCardMastery {
 }
 
 const SUBJECT_CURRICULUM_FOCUS: Partial<Record<SubjectId, string>> = {
-  toan: 'Kết nối tri thức · Số học · Hình học · Giải toán',
-  tieng_viet: 'Kết nối tri thức · Đọc hiểu · Luyện từ & câu · Viết',
-  tieng_anh: 'Global Success & Cambridge · Nghe · Đọc · Viết · Từ vựng',
-  khoa_hoc: 'GDPT 2018 · Tự nhiên · Thí nghiệm · Đời sống',
-  lich_su_dia_li: 'GDPT 2018 · Vùng miền · Lịch sử · Di sản',
-  cong_nghe: 'GDPT 2018 · Thực hành · Kĩ thuật · Đời sống',
-  toan_violympic: 'Đấu trường Violympic · Cấp trường · Cấp Phường/xã',
+  toan: 'Số học · Hình học · Giải toán',
+  tieng_viet: 'Đọc hiểu · Luyện từ & câu · Viết',
+  tieng_anh: 'Nghe · Đọc · Viết · Từ vựng',
+  khoa_hoc: 'Tự nhiên · Thí nghiệm · Đời sống',
+  lich_su_dia_li: 'Vùng miền · Lịch sử · Di sản',
+  cong_nghe: 'Thực hành · Kĩ thuật · Đời sống',
+  toan_violympic: 'Đấu trường Violympic',
 };
 
 interface SubjectIslandCardProps {
