@@ -1383,6 +1383,7 @@ const AppShell: React.FC = () => {
           {route === 'summary' && activeSession && (
             <SummaryView
               session={activeSession}
+              allSessions={sessions}
               soundEnabled={isSoundEffectivelyOn}
               isFreshCompletion={isFreshSummary}
               valleyUpdateSummary={lastValleyUpdate}

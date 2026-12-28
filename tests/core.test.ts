@@ -3733,5 +3733,106 @@ test('Personal mistake notes: tag toggling, text upsert, auto-cleanup, length ca
   assert.equal(notes['q_2'], undefined);
 });
 
+test('Daily self-study goal & streak tracker: multi-session accumulation, live streak, grace window, best streak, and 7-day strip', async () => {
+  const {
+    computeStudyHabitSummary,
+    sanitizeDailyGoalMinutes,
+  } = await import('../src/utils/studyHabitTracker');
+
+  assert.equal(sanitizeDailyGoalMinutes(15), 15);
+  assert.equal(sanitizeDailyGoalMinutes(2), 10);
+  assert.equal(sanitizeDailyGoalMinutes(999), 60);
+  assert.equal(sanitizeDailyGoalMinutes('invalid'), 15);
+
+  // Anchor at local noon on 2026-04-10 to avoid midnight timezone edge drift
+  const anchorNow = new Date(2026, 3, 10, 12, 0, 0).getTime();
+  const makeSession = (
+    id: string,
+    daysAgo: number,
+    elapsedSeconds: number,
+    status: 'completed' | 'in_progress' = 'completed',
+  ) => {
+    const d = new Date(2026, 3, 10 - daysAgo, 10, 0, 0).toISOString();
+    return {
+      sessionId: id,
+      mode: 'lesson' as const,
+      studyMode: 'practice' as const,
+      subjectId: 'toan' as const,
+      targetId: 'lesson_demo',
+      targetTitle: 'Bài demo',
+      questionIds: ['q1'],
+      shuffleOptions: false,
+      optionOrderMap: {},
+      answers: {},
+      checkedMap: {},
+      hintLevels: {},
+      currentIndex: 0,
+      elapsedSeconds,
+      status,
+      score: 10,
+      maxScore: 10,
+      accuracyPercent: 100,
+      wrongQuestionIds: [],
+      createdAtIso: d,
+      updatedAtIso: d,
+    };
+  };
+
+  // Case 1: 3-day active streak ending today (two sessions today summing to 16 mins >= 15-min goal),
+  // plus an earlier historical 4-day streak (daysAgo 10..13) to verify bestStreakDays = 4
+  const sessionsActiveToday = [
+    makeSession('s_today_1', 0, 600), // 10 min
+    makeSession('s_today_2', 0, 360), // 6 min -> total 16 min
+    makeSession('s_yest', 1, 900),    // 15 min
+    makeSession('s_d2', 2, 420),      // 7 min
+    makeSession('s_old_1', 10, 900),
+    makeSession('s_old_2', 11, 900),
+    makeSession('s_old_3', 12, 900),
+    makeSession('s_old_4', 13, 900),
+  ];
+
+  const activeSummary = computeStudyHabitSummary(sessionsActiveToday, 15, anchorNow);
+  assert.equal(activeSummary.goalMinutes, 15);
+  assert.equal(activeSummary.todayMinutes, 16);
+  assert.equal(activeSummary.todayCompletedSessions, 2);
+  assert.equal(activeSummary.remainingMinutes, 0);
+  assert.equal(activeSummary.progressPercent, 100);
+  assert.equal(activeSummary.isTodayGoalMet, true);
+  assert.equal(activeSummary.streakActiveToday, true);
+  assert.equal(activeSummary.needsStudyTodayToKeepStreak, false);
+  assert.equal(activeSummary.currentStreakDays, 3);
+  assert.equal(activeSummary.bestStreakDays, 4);
+  assert.equal(activeSummary.last7Days.length, 7);
+  assert.equal(activeSummary.last7Days[6].isToday, true);
+  assert.equal(activeSummary.last7Days[6].goalMet, true);
+  assert.equal(activeSummary.weekActiveDaysCount, 3);
+  assert.equal(activeSummary.weekGoalMetDaysCount, 2);
+  assert.equal(activeSummary.weekTotalMinutes, 38);
+
+  // Case 2: Grace streak (studied yesterday and day before, not yet today)
+  const graceSummary = computeStudyHabitSummary(
+    [makeSession('g1', 1, 600), makeSession('g2', 2, 600)],
+    15,
+    anchorNow,
+  );
+  assert.equal(graceSummary.todayMinutes, 0);
+  assert.equal(graceSummary.isTodayGoalMet, false);
+  assert.equal(graceSummary.streakActiveToday, false);
+  assert.equal(graceSummary.needsStudyTodayToKeepStreak, true);
+  assert.equal(graceSummary.currentStreakDays, 2);
+  assert.equal(graceSummary.bestStreakDays, 2);
+
+  // Case 3: Broken streak (last studied 3 days ago)
+  const brokenSummary = computeStudyHabitSummary(
+    [makeSession('b1', 3, 900), makeSession('b2', 4, 900)],
+    20,
+    anchorNow,
+  );
+  assert.equal(brokenSummary.currentStreakDays, 0);
+  assert.equal(brokenSummary.bestStreakDays, 2);
+  assert.equal(brokenSummary.needsStudyTodayToKeepStreak, false);
+  assert.equal(brokenSummary.remainingMinutes, 20);
+});
+
 
 

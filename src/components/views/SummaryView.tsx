@@ -21,6 +21,8 @@ import {
   Trash2,
   Check,
   Filter,
+  Flame,
+  Clock,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
@@ -55,11 +57,16 @@ import {
   toggleMistakeReasonTag,
   upsertMistakeNote,
 } from '../../utils/mistakeNotes';
+import {
+  computeStudyHabitSummary,
+  loadDailyGoalMinutes,
+} from '../../utils/studyHabitTracker';
 
 type ReviewFilterMode = 'all' | 'needs_review' | 'flagged' | 'correct' | 'noted';
 
 interface SummaryViewProps {
   session: SavedSession;
+  allSessions?: SavedSession[];
   soundEnabled: boolean;
   isFreshCompletion?: boolean;
   valleyUpdateSummary?: {
@@ -83,6 +90,7 @@ function formatDuration(seconds: number): string {
 
 export const SummaryView: React.FC<SummaryViewProps> = ({
   session,
+  allSessions,
   soundEnabled,
   isFreshCompletion = false,
   valleyUpdateSummary,
@@ -111,6 +119,15 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
   const [openNoteEditors, setOpenNoteEditors] = useState<Record<string, boolean>>({});
   const [showPerfectOverlay, setShowPerfectOverlay] = useState<boolean>(false);
   const [chestOpened, setChestOpened] = useState<boolean>(false);
+
+  const studyHabit = useMemo(() => {
+    const merged = allSessions?.length
+      ? allSessions.some((s) => s.sessionId === session.sessionId)
+        ? allSessions.map((s) => (s.sessionId === session.sessionId ? session : s))
+        : [...allSessions, session]
+      : [session];
+    return computeStudyHabitSummary(merged, loadDailyGoalMinutes());
+  }, [allSessions, session]);
 
   const subject = getSubjectMeta(session.subjectId);
   const isMockExam = session.studyMode === 'mock_exam';
@@ -432,6 +449,63 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
             </div>
           </div>
         )}
+
+        {/* Daily Self-Study Goal & Live Streak Feedback */}
+        <div
+          className={`mt-5 rounded-2xl border-2 px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+            studyHabit.isTodayGoalMet
+              ? 'bg-emerald-50/80 border-emerald-300'
+              : 'bg-amber-50/60 border-amber-200'
+          }`}
+        >
+          <div className="space-y-1.5 flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm sm:text-base font-extrabold">
+              <span
+                className={`inline-flex items-center gap-1.5 ${
+                  studyHabit.isTodayGoalMet ? 'text-emerald-900' : 'text-amber-950'
+                }`}
+              >
+                {studyHabit.isTodayGoalMet ? (
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                ) : (
+                  <Clock className="w-5 h-5 text-amber-600 shrink-0" />
+                )}
+                <span>
+                  {studyHabit.isTodayGoalMet
+                    ? `Hoàn thành mục tiêu ${studyHabit.goalMinutes} phút hôm nay!`
+                    : `Mục tiêu hôm nay: ${studyHabit.todayMinutes}/${studyHabit.goalMinutes} phút`}
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
+              <span className="inline-flex items-center gap-1 text-orange-700 tabular-nums">
+                <Flame className="w-4 h-4 text-orange-500 shrink-0" />
+                <span>Chuỗi {studyHabit.currentStreakDays} ngày liên tiếp</span>
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm font-medium text-slate-700">
+              {studyHabit.encouragementMessage}
+            </p>
+          </div>
+
+          <div className="w-full md:w-52 shrink-0 space-y-1">
+            <div className="flex items-center justify-between text-xs font-bold tabular-nums text-slate-700">
+              <span>Tiến độ ngày</span>
+              <span>{studyHabit.progressPercent}%</span>
+            </div>
+            <div className="h-2.5 rounded-full bg-white/90 border border-slate-200 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  studyHabit.isTodayGoalMet
+                    ? 'bg-emerald-600'
+                    : 'bg-gradient-to-r from-amber-500 to-orange-500'
+                }`}
+                style={{
+                  width: `${Math.max(studyHabit.progressPercent > 0 ? 6 : 0, studyHabit.progressPercent)}%`,
+                }}
+              />
+            </div>
+          </div>
+        </div>
 
         {/* Quantitative KPI Strip (Points shown ONLY in Exam Set mode) */}
         <div

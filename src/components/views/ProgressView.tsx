@@ -24,6 +24,7 @@ import {
   Printer,
   Copy,
   AlertTriangle,
+  Flame,
 } from 'lucide-react';
 import { PROGRESS_HALL_HERO_URL } from '../../data/subjects';
 import { useAuth } from '../../firebase/authContext';
@@ -63,6 +64,12 @@ import {
   ReportSemesterFilter,
   resolveAttemptSemester,
 } from '../../utils/semesterUtils';
+import {
+  DAILY_GOAL_PRESETS,
+  computeStudyHabitSummary,
+  loadDailyGoalMinutes,
+  saveDailyGoalMinutes,
+} from '../../utils/studyHabitTracker';
 
 interface ProgressViewProps {
   sessions: SavedSession[];
@@ -199,6 +206,18 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [copiedZaloQuick, setCopiedZaloQuick] = useState(false);
+  const [dailyGoalMinutes, setDailyGoalMinutes] = useState<number>(() =>
+    loadDailyGoalMinutes(),
+  );
+
+  const studyHabit = useMemo(
+    () => computeStudyHabitSummary(sessions, dailyGoalMinutes),
+    [sessions, dailyGoalMinutes],
+  );
+
+  const handleChangeDailyGoalMinutes = (nextMinutes: number) => {
+    setDailyGoalMinutes(saveDailyGoalMinutes(nextMinutes));
+  };
 
   useEffect(() => {
     setNameInput(gState.profile.displayName);
@@ -611,6 +630,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
               {/* Clean Unboxed KPI Strip + Single Tactile Action */}
               <div className="flex flex-wrap items-center gap-4 pt-1 text-sm font-extrabold tabular-nums">
+                <span className="inline-flex items-center gap-1.5 text-orange-200">
+                  <Flame className="w-4 h-4 text-orange-300" />
+                  <span>Chuỗi {studyHabit.currentStreakDays} ngày</span>
+                </span>
+                <span className="h-4 w-px bg-white/25" aria-hidden="true" />
                 <span className="inline-flex items-center gap-1.5 text-amber-200">
                   <Star className="w-4 h-4 text-amber-300 fill-amber-300" />
                   <span>{availableStars} Sao thưởng</span>
@@ -706,6 +730,128 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 Tiến độ học tập, XP, Sao thưởng và Huy hiệu đang được lưu an toàn ngay trên trình duyệt của thiết bị này.
               </p>
             )}
+          </div>
+        </div>
+      </section>
+
+      {/* 1.25 Daily Self-Study Goal & 7-Day Streak Habit Tracker */}
+      <section
+        aria-label="Thói quen tự học 7 ngày và mục tiêu mỗi ngày"
+        className="rounded-3xl bg-white border-2 border-slate-200 p-5 sm:p-6 shadow-xs space-y-4"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Flame className="w-5 h-5 text-orange-500 shrink-0" />
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
+                Thói quen tự học mỗi ngày &amp; Chuỗi {studyHabit.currentStreakDays} ngày
+              </h2>
+            </div>
+            <p className="text-xs sm:text-sm font-medium text-slate-600 tabular-nums">
+              Hôm nay: {studyHabit.todayMinutes}/{studyHabit.goalMinutes} phút ({studyHabit.progressPercent}%) · Tuần này: {studyHabit.weekActiveDaysCount}/7 ngày ({studyHabit.weekTotalMinutes} phút) · Kỷ lục chuỗi: {studyHabit.bestStreakDays} ngày
+            </p>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Tùy chỉnh mục tiêu tự học mỗi ngày"
+            className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 self-start lg:self-center shrink-0"
+          >
+            {DAILY_GOAL_PRESETS.map((preset) => {
+              const active = studyHabit.goalMinutes === preset;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleChangeDailyGoalMinutes(preset)}
+                  className={`min-h-[34px] px-3 py-1 rounded-lg text-xs sm:text-sm font-bold tabular-nums whitespace-nowrap cursor-pointer transition-colors ${
+                    active
+                      ? 'bg-white text-slate-950 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-950'
+                  }`}
+                >
+                  {preset} phút/ngày
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div className="lg:col-span-5 space-y-2">
+            <div className="flex items-center justify-between text-sm font-bold tabular-nums">
+              <span className={studyHabit.isTodayGoalMet ? 'text-emerald-700' : 'text-sky-900'}>
+                {studyHabit.isTodayGoalMet
+                  ? 'Đã hoàn thành mục tiêu hôm nay'
+                  : `Còn ${studyHabit.remainingMinutes} phút nữa đạt mục tiêu`}
+              </span>
+              <span className="font-mono text-slate-900">
+                {studyHabit.todayMinutes}/{studyHabit.goalMinutes} phút
+              </span>
+            </div>
+            <div className="h-3 rounded-full bg-slate-100 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  studyHabit.isTodayGoalMet
+                    ? 'bg-emerald-600'
+                    : 'bg-gradient-to-r from-sky-500 to-indigo-600'
+                }`}
+                style={{
+                  width: `${Math.max(studyHabit.progressPercent > 0 ? 6 : 0, studyHabit.progressPercent)}%`,
+                }}
+              />
+            </div>
+            <p className="text-xs sm:text-sm text-slate-600">
+              {studyHabit.encouragementMessage}
+            </p>
+          </div>
+
+          <div
+            className="lg:col-span-7 grid grid-cols-7 gap-2"
+            role="list"
+            aria-label="Lịch sử học 7 ngày gần nhất"
+          >
+            {studyHabit.last7Days.map((day) => (
+              <div
+                key={day.dateKey}
+                role="listitem"
+                title={`${day.weekdayLabel} ngày ${day.dayNumber}: ${day.minutes} phút · ${day.completedSessions} bài xong`}
+                className={`rounded-2xl border-2 p-2.5 text-center space-y-1 transition-colors ${
+                  day.goalMet
+                    ? 'bg-emerald-50 border-emerald-400'
+                    : day.hasStudied
+                      ? 'bg-sky-50/70 border-sky-300'
+                      : 'bg-slate-50 border-slate-200'
+                } ${day.isToday ? 'ring-2 ring-offset-1 ring-sky-500' : ''}`}
+              >
+                <p
+                  className={`text-xs font-bold ${
+                    day.isToday ? 'text-sky-800' : 'text-slate-600'
+                  }`}
+                >
+                  {day.isToday ? 'Hôm nay' : day.weekdayLabel}
+                </p>
+                <div className="flex items-center justify-center h-6">
+                  {day.goalMet ? (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                  ) : day.hasStudied ? (
+                    <span className="font-mono text-sm font-extrabold text-sky-800 tabular-nums">
+                      {day.minutes}p
+                    </span>
+                  ) : (
+                    <span className="font-mono text-sm font-bold text-slate-400">–</span>
+                  )}
+                </div>
+                <p className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                  {day.goalMet
+                    ? `${day.minutes} phút`
+                    : day.hasStudied
+                      ? `${day.completedSessions} bài`
+                      : `Ngày ${day.dayNumber}`}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>

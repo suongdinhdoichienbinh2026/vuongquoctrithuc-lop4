@@ -3,7 +3,6 @@ import { motion } from 'motion/react';
 import {
   ArrowRight,
   Award,
-  BookOpen,
   Check,
   CheckCircle2,
   FolderClock,
@@ -20,6 +19,7 @@ import {
   Volume2,
   VolumeX,
   X,
+  Flame,
 } from 'lucide-react';
 import {
   MINI_GAME_WORLD_ISLAND_URL,
@@ -40,6 +40,11 @@ import {
 } from '../../types/curriculum';
 import { WrongBankStats, WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
 import { buildDailyStudyPlan } from '../../utils/dailyStudyPlan';
+import {
+  computeStudyHabitSummary,
+  loadDailyGoalMinutes,
+  saveDailyGoalMinutes,
+} from '../../utils/studyHabitTracker';
 import {
   buildSemesterLookupMaps,
   getSemesterShortLabel,
@@ -202,6 +207,9 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
   const [draftsModalOpen, setDraftsModalOpen] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
+  const [dailyGoalMinutes, setDailyGoalMinutes] = useState<number>(() =>
+    loadDailyGoalMinutes(),
+  );
   const { settings, isSoundEffectivelyOn, toggleMuteAll } = useGameSettings();
   const {
     state: gState,
@@ -296,6 +304,32 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
     sessions,
     wrongBank,
   ]);
+
+  const studyHabit = useMemo(
+    () => computeStudyHabitSummary(sessions, dailyGoalMinutes),
+    [sessions, dailyGoalMinutes],
+  );
+
+  const handleChangeDailyGoalMinutes = (nextMinutes: number) => {
+    audioManager.play('click');
+    setDailyGoalMinutes(saveDailyGoalMinutes(nextMinutes));
+  };
+
+  const handleStartFirstDailyTask = () => {
+    const firstTask = dailyStudyPlan.tasks[0];
+    if (!firstTask) return;
+    audioManager.play('click');
+    if (firstTask.resumeSession) {
+      onResumeSession(firstTask.resumeSession);
+      return;
+    }
+    if (firstTask.launchParams && onStartPractice) {
+      onStartPractice({
+        ...firstTask.launchParams,
+        studyMode: 'practice',
+      });
+    }
+  };
 
   const questsAccess = getFeatureAccess('quests');
   const miniGamesAccess = getFeatureAccess('minigames');
@@ -620,49 +654,74 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
               Đội Chiến Binh — Chinh phục điểm 10 mỗi ngày
             </h1>
             <p className="text-sm text-slate-100 leading-relaxed max-w-lg">
-              Rèn luyện đều đặn 7 môn học, hoàn thành nhiệm vụ và nắm vững kiến thức HK1 &amp; HK2.
+              {studyHabit.isTodayGoalMet
+                ? `Hôm nay con đã đạt mục tiêu ${studyHabit.goalMinutes} phút (${studyHabit.todayMinutes} phút) · Chuỗi ${studyHabit.currentStreakDays} ngày liên tiếp!`
+                : `Tự học đều đặn ${studyHabit.goalMinutes} phút mỗi ngày để giữ chuỗi thói quen và nắm vững kiến thức HK1 & HK2.`}
             </p>
 
-            {(questsAccess !== 'hidden' ||
-              (valleyAccess === 'allowed' && wrongBankStats.pendingCount > 0)) && (
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                {questsAccess !== 'hidden' ? (
-                  <GameButton
-                    variant={questsAccess === 'allowed' && claimableCount > 0 ? 'amber' : 'primary'}
-                    size="sm"
-                    onClick={() => {
-                      if (questsAccess === 'locked_member_only') {
-                        onRequireMember?.('Trung tâm Nhiệm vụ');
-                        return;
-                      }
-                      onOpenQuests();
-                    }}
-                  >
-                    {questsAccess === 'locked_member_only' ? (
-                      <Lock className="w-4 h-4 text-amber-200" />
-                    ) : (
-                      <Target
-                        className={`w-4 h-4 ${claimableCount > 0 ? 'text-slate-950' : 'text-white'}`}
-                      />
-                    )}
-                    <span>
-                      {questsAccess === 'allowed' && claimableCount > 0
-                        ? `Nhận ${claimableCount} thưởng nhiệm vụ`
-                        : 'Trung tâm Nhiệm vụ'}
-                    </span>
-                  </GameButton>
-                ) : (
-                  <GameButton
-                    variant="primary"
-                    size="sm"
-                    onClick={() => onOpenValley()}
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>Ôn {wrongBankStats.pendingCount} câu sai</span>
-                  </GameButton>
-                )}
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              {onStartPractice && dailyStudyPlan.tasks.length > 0 && (
+                <GameButton
+                  variant={studyHabit.isTodayGoalMet ? 'emerald' : 'primary'}
+                  size="sm"
+                  onClick={handleStartFirstDailyTask}
+                >
+                  <Play className="w-4 h-4 shrink-0" />
+                  <span>
+                    {studyHabit.isTodayGoalMet
+                      ? 'Luyện thêm bài tiếp theo'
+                      : studyHabit.todayMinutes > 0
+                        ? `Học tiếp (còn ${studyHabit.remainingMinutes} phút)`
+                        : `Bắt đầu mục tiêu ${studyHabit.goalMinutes} phút`}
+                  </span>
+                </GameButton>
+              )}
+
+              {questsAccess !== 'hidden' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioManager.play('click');
+                    if (questsAccess === 'locked_member_only') {
+                      onRequireMember?.('Trung tâm Nhiệm vụ');
+                      return;
+                    }
+                    onOpenQuests();
+                  }}
+                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                    questsAccess === 'allowed' && claimableCount > 0
+                      ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs'
+                      : 'bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-xs'
+                  }`}
+                >
+                  {questsAccess === 'locked_member_only' ? (
+                    <Lock className="w-4 h-4 text-amber-200" />
+                  ) : (
+                    <Target
+                      className={`w-4 h-4 ${
+                        questsAccess === 'allowed' && claimableCount > 0
+                          ? 'text-slate-950'
+                          : 'text-white'
+                      }`}
+                    />
+                  )}
+                  <span>
+                    {questsAccess === 'allowed' && claimableCount > 0
+                      ? `Nhận ${claimableCount} thưởng`
+                      : 'Nhiệm vụ'}
+                  </span>
+                </button>
+              ) : valleyAccess === 'allowed' && wrongBankStats.pendingCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenValley()}
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Ôn {wrongBankStats.pendingCount} câu sai</span>
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
 
@@ -828,8 +887,18 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
             </button>
           </div>
 
-          {/* Layer 2: Compact Achievement Summary */}
+          {/* Layer 2: Compact Habit Streak & Achievement Summary */}
           <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold tabular-nums">
+            <button
+              type="button"
+              onClick={handleOpenProgress}
+              title={`Chuỗi ${studyHabit.currentStreakDays} ngày liên tiếp · Kỷ lục ${studyHabit.bestStreakDays} ngày`}
+              className="inline-flex items-center gap-1.5 text-orange-700 hover:text-orange-800 cursor-pointer whitespace-nowrap"
+            >
+              <Flame className="w-4 h-4 text-orange-500 shrink-0" />
+              <span>Chuỗi {studyHabit.currentStreakDays} ngày</span>
+            </button>
+            <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
             <button
               type="button"
               onClick={handleOpenProgress}
@@ -848,15 +917,6 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
               <span>
                 {unlockedBadgesCount}/{totalBadgesCount} Huy hiệu
               </span>
-            </button>
-            <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={handleOpenProgress}
-              className="inline-flex items-center gap-1.5 text-sky-900 hover:text-sky-700 cursor-pointer whitespace-nowrap"
-            >
-              <BookOpen className="w-4 h-4 text-sky-700 shrink-0" />
-              <span>{completedSessions.length} bài xong</span>
             </button>
           </div>
 
@@ -1020,10 +1080,12 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
         </div>
       )}
 
-      {/* 1.5 Smart Daily Self-Learning Plan (Synced with HK1 / HK2) */}
+      {/* 1.5 Smart Daily Self-Learning Plan & 15-Minute Goal Tracker */}
       {onStartPractice && dailyStudyPlan.tasks.length > 0 && (
         <DailySmartPlanCard
           plan={dailyStudyPlan}
+          habit={studyHabit}
+          onChangeGoalMinutes={handleChangeDailyGoalMinutes}
           selectedSemester={selectedSemester}
           onResumeSession={onResumeSession}
           onStartPractice={onStartPractice}
