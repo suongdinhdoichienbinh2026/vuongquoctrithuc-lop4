@@ -37,6 +37,11 @@ import {
   shouldShowImageCaption,
 } from '../src/utils/questionDisplay';
 import {
+  buildMobileBottomTabs,
+  isMobileTabActive,
+  shouldShowMobileBottomNav,
+} from '../src/utils/mobileNavHelper';
+import {
   getDueSrsQuestionIds,
   isRecordDueForSrs,
   recordSingleCheckIntoWrongBank,
@@ -4137,6 +4142,72 @@ test('Resource Library Helper: diacritic-insensitive search, quick-resume sugges
     sortByCompletionPriority(pool, 'default', (id) => id === 'a').map((i) => i.id),
     ['a', 'b', 'c', 'd'],
   );
+});
+
+test('37. Mobile Navigation Helper: builds up to 5 thumb-zone tabs, respects access control & badges, and hides on practice/admin', () => {
+  // All allowed -> 5 primary tabs with active badges
+  const fullTabs = buildMobileBottomTabs({
+    catalogAccess: 'allowed',
+    valleyAccess: 'allowed',
+    questsAccess: 'allowed',
+    miniGamesAccess: 'allowed',
+    progressAccess: 'allowed',
+    pendingWrongCount: 4,
+    claimableQuestCount: 2,
+  });
+  assert.deepEqual(
+    fullTabs.map((t) => t.id),
+    ['map', 'catalog', 'valley', 'quests', 'progress'],
+  );
+  assert.equal(fullTabs.find((t) => t.id === 'valley')?.badgeCount, 4);
+  assert.equal(fullTabs.find((t) => t.id === 'quests')?.badgeCount, 2);
+
+  // Locked tabs keep visibility with badgeCount suppressed to 0
+  const lockedTabs = buildMobileBottomTabs({
+    catalogAccess: 'allowed',
+    valleyAccess: 'locked_member_only',
+    questsAccess: 'locked_member_only',
+    miniGamesAccess: 'allowed',
+    progressAccess: 'allowed',
+    pendingWrongCount: 7,
+    claimableQuestCount: 3,
+  });
+  assert.equal(lockedTabs.length, 5);
+  assert.equal(lockedTabs.find((t) => t.id === 'valley')?.access, 'locked_member_only');
+  assert.equal(lockedTabs.find((t) => t.id === 'valley')?.badgeCount, 0);
+  assert.equal(lockedTabs.find((t) => t.id === 'quests')?.badgeCount, 0);
+
+  // When a primary tab is hidden and Mini Games is available, Mini Games fills the 5th slot before Thành tích
+  const fallbackTabs = buildMobileBottomTabs({
+    catalogAccess: 'allowed',
+    valleyAccess: 'hidden',
+    questsAccess: 'allowed',
+    miniGamesAccess: 'allowed',
+    progressAccess: 'allowed',
+    pendingWrongCount: 5,
+    claimableQuestCount: 1,
+  });
+  assert.deepEqual(
+    fallbackTabs.map((t) => t.id),
+    ['map', 'catalog', 'quests', 'minigames', 'progress'],
+  );
+
+  // Visibility rules: hidden on practice and admin, shown on browsing/summary routes
+  assert.equal(shouldShowMobileBottomNav('practice'), false);
+  assert.equal(shouldShowMobileBottomNav('admin'), false);
+  assert.equal(shouldShowMobileBottomNav('map'), true);
+  assert.equal(shouldShowMobileBottomNav('catalog'), true);
+  assert.equal(shouldShowMobileBottomNav('valley'), true);
+  assert.equal(shouldShowMobileBottomNav('quests'), true);
+  assert.equal(shouldShowMobileBottomNav('minigames'), true);
+  assert.equal(shouldShowMobileBottomNav('progress'), true);
+  assert.equal(shouldShowMobileBottomNav('summary'), true);
+
+  // Active tab resolution maps practice/summary back to catalog
+  assert.equal(isMobileTabActive('map', 'map'), true);
+  assert.equal(isMobileTabActive('catalog', 'summary'), true);
+  assert.equal(isMobileTabActive('catalog', 'practice'), true);
+  assert.equal(isMobileTabActive('valley', 'summary'), false);
 });
 
 

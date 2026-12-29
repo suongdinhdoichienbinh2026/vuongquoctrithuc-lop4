@@ -75,9 +75,12 @@ import {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header, AppRoute, NavRoute } from './components/Header';
 import { Footer } from './components/Footer';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { WorldMapHome } from './components/views/WorldMapHome';
 import { StudentAccessGate } from './components/auth/StudentAccessGate';
+import { shouldShowMobileBottomNav } from './utils/mobileNavHelper';
 
 import { lazyWithRetry } from './utils/lazyWithRetry';
 
@@ -1146,6 +1149,7 @@ const AppShell: React.FC = () => {
   const announcementBannerText = appSettings?.announcementBanner?.trim() ?? '';
   const showAnnouncementBanner =
     announcementBannerText.length > 0 && dismissedBannerText !== announcementBannerText;
+  const showMobileBottomBar = shouldShowMobileBottomNav(route);
 
   // Student Educational Game Shell
   return (
@@ -1183,17 +1187,17 @@ const AppShell: React.FC = () => {
           onNavigate={handleNavigate}
         />
 
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-3.5 sm:py-5">
           {showAnnouncementBanner && (
             <div
               role="status"
-              className="mb-5 rounded-2xl bg-gradient-to-r from-sky-50 via-indigo-50 to-amber-50 border-2 border-sky-200 px-4 sm:px-5 py-3.5 text-sm text-slate-900 flex items-center justify-between gap-3 shadow-xs"
+              className="mb-4 rounded-2xl bg-sky-50/90 border border-sky-200 px-3.5 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm text-slate-900 flex items-center justify-between gap-3 shadow-xs"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 <span className="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
                   <Megaphone className="w-4 h-4" />
                 </span>
-                <p className="font-bold text-slate-900 leading-relaxed break-words">
+                <p className="font-bold text-slate-900 leading-snug break-words">
                   {announcementBannerText}
                 </p>
               </div>
@@ -1201,7 +1205,7 @@ const AppShell: React.FC = () => {
                 type="button"
                 onClick={() => setDismissedBannerText(announcementBannerText)}
                 aria-label="Ẩn thông báo"
-                className="w-8 h-8 rounded-lg hover:bg-white/80 text-slate-600 hover:text-slate-900 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-lg hover:bg-white/80 text-slate-600 hover:text-slate-900 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1466,7 +1470,18 @@ const AppShell: React.FC = () => {
           </Suspense>
         </main>
 
-        <Footer onNavigate={handleNavigate} />
+        {route !== 'practice' && (
+          <Footer hasBottomNav={showMobileBottomBar} onNavigate={handleNavigate} />
+        )}
+
+        <MobileBottomNav
+          activeRoute={route}
+          pendingWrongCount={wrongBankStats.pendingCount}
+          claimableQuestCount={claimableQuestCount}
+          onNavigate={handleNavigate}
+        />
+
+        <ScrollToTopButton activeRoute={route} hasBottomNav={showMobileBottomBar} />
 
         {/* Leave-Practice Safety Modal: prevents accidental click away during active exercise or mock exam */}
         {pendingLeaveRoute && activeSession && (
@@ -1665,7 +1680,7 @@ const AppShell: React.FC = () => {
           );
         })()}
 
-        <OfflineIndicator />
+        <OfflineIndicator hasBottomNav={showMobileBottomBar} />
       </div>
     </div>
   );

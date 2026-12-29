@@ -76,14 +76,50 @@
       var(--game-canvas-mid) 45%,
       var(--game-canvas-bottom) 100%
     );
-    background-attachment: fixed;
     color: var(--game-ink);
     line-height: 1.65;
+    overscroll-behavior-y: contain;
+  }
+
+  @media (min-width: 1024px) {
+    body {
+      background-attachment: fixed;
+    }
+  }
+
+  button,
+  a,
+  select,
+  input {
+    touch-action: manipulation;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
   }
+}
+
+/* Mobile & Notched Device Safe-Area Helpers */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* ============================================================================
@@ -111,9 +147,11 @@
     border-color var(--anim-fast) ease;
 }
 
-.game-surface-interactive:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--game-shadow-card-hover), var(--game-inner-rim);
+@media (hover: hover) {
+  .game-surface-interactive:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--game-shadow-card-hover), var(--game-inner-rim);
+  }
 }
 
 .game-hero-frame {
