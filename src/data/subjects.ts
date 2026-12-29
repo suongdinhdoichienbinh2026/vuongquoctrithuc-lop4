@@ -7,7 +7,7 @@ export const TRAINING_VALLEY_HERO_URL =
   '/src/assets/images/training_valley_hero_1796638808377.jpg';
 
 export const MINI_GAME_WORLD_ISLAND_URL =
-  '/src/assets/images/island_mini_game_world_1796718583970.jpg';
+  '/src/assets/images/diorama_minigame_world_1798532699519.jpg';
 
 export const MINI_GAME_WORLD_HERO_URL =
   '/src/assets/images/mini_game_world_hero_banner_1796719879294.jpg';
@@ -43,6 +43,7 @@ export const SUBJECT_BANNER_URLS: Partial<Record<SubjectId, string>> = {
   khoa_hoc: '/src/assets/images/subject_banner_khoahoc_1796784786676.jpg',
   lich_su_dia_li: '/src/assets/images/subject_banner_lichsu_1796784786484.jpg',
   cong_nghe: '/src/assets/images/subject_banner_congnghe_1796784788015.jpg',
+  toan_violympic: '/src/assets/images/diorama_violympic_arena_1798532700313.jpg',
 };
 
 export const SUBJECTS: SubjectMeta[] = [
@@ -68,7 +69,7 @@ export const SUBJECTS: SubjectMeta[] = [
     tagline: 'Đọc hiểu · Luyện từ và câu · Viết văn',
     description:
       'Rèn đọc hiểu văn bản, từ loại, ngữ pháp và luyện viết đoạn, bài văn lớp 4 trọn năm (HK1 & HK2).',
-    imageUrl: '/src/assets/images/island_tieng_viet_1796552389524.jpg',
+    imageUrl: '/src/assets/images/island_tiengviet_floating_1798533656274.jpg',
     accentHex: '#d97706',
     accentBgClass: 'bg-amber-600',
     accentTextClass: 'text-amber-800',
@@ -83,7 +84,7 @@ export const SUBJECTS: SubjectMeta[] = [
     tagline: 'Ngữ âm · Từ vựng · Ngữ pháp · Đọc hiểu · Nghe hiểu',
     description:
       'Luyện ngữ âm, từ vựng, ngữ pháp, sắp xếp câu, đọc hiểu và nghe hiểu tiếng Anh lớp 4 trọn năm (HK1 & HK2).',
-    imageUrl: '/src/assets/images/island_tieng_anh_1796552392278.jpg',
+    imageUrl: '/src/assets/images/island_tienganh_new_1798534171354.jpg',
     accentHex: '#4f46e5',
     accentBgClass: 'bg-indigo-600',
     accentTextClass: 'text-indigo-800',
@@ -143,7 +144,7 @@ export const SUBJECTS: SubjectMeta[] = [
     tagline: 'Cấp trường · Cấp Phường/xã · Chinh phục vòng thi',
     description:
       'Rèn tư duy toán nâng cao, giải nhanh quy luật, hình học và luyện các vòng thi theo Cấp trường, Cấp Phường/xã.',
-    imageUrl: '/src/assets/images/island_toan_violympic_1796612065696.jpg',
+    imageUrl: '/src/assets/images/diorama_violympic_arena_1798532700313.jpg',
     accentHex: '#e11d48',
     accentBgClass: 'bg-rose-600',
     accentTextClass: 'text-rose-800',
@@ -210,6 +211,28 @@ export function resolveSubjectDescription(
     HK1_PATTERN.test(trimmed)
   ) {
     return fallbackDescription;
+  }
+  return trimmed;
+}
+
+const LEGACY_BUILT_IN_IMAGE_URLS = new Set<string>([
+  '/src/assets/images/island_tieng_viet_1796552389524.jpg',
+  '/src/assets/images/island_tieng_anh_1796552392278.jpg',
+  '/src/assets/images/island_tienganh_balanced_1798533902210.jpg',
+  '/src/assets/images/island_toan_wide_1798533352199.jpg',
+  '/src/assets/images/island_tiengviet_wide_1798533353863.jpg',
+  '/src/assets/images/island_tienganh_wide_1798533355076.jpg',
+  '/src/assets/images/island_khoahoc_wide_1798533356053.jpg',
+  '/src/assets/images/island_toan_violympic_1796612065696.jpg',
+]);
+
+export function resolveSubjectImageUrl(
+  cloudImageUrl: string | undefined,
+  fallbackImageUrl: string,
+): string {
+  const trimmed = cloudImageUrl?.trim();
+  if (!trimmed || LEGACY_BUILT_IN_IMAGE_URLS.has(trimmed)) {
+    return fallbackImageUrl;
   }
   return trimmed;
 }

@@ -1049,10 +1049,9 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                         alt="Thế giới Mini Game — Học vui kiến thức Lớp 4"
                         referrerPolicy="no-referrer"
                         onError={() => setMiniGameImgFailed(true)}
-                        className={`w-full h-full object-cover object-center animate-island-float group-hover:scale-[1.04] transition-transform duration-300 ${
+                        className={`w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300 ${
                           isLocked ? 'brightness-75 saturate-75' : ''
                         }`}
-                        style={{ animationDelay: '0.6s' }}
                       />
                     ) : (
                       <div className="w-full h-full group-hover:scale-[1.03] transition-transform duration-300">

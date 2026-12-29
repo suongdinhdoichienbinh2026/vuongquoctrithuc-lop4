@@ -274,10 +274,10 @@
    ============================================================================ */
 @keyframes islandFloat {
   0%, 100% {
-    transform: translateY(0px);
+    transform: translateY(0px) scale(1.02);
   }
   50% {
-    transform: translateY(-6px);
+    transform: translateY(-3px) scale(1.02);
   }
 }
 

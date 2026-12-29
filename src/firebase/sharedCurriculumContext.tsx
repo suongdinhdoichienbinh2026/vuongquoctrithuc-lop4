@@ -4,6 +4,7 @@ import { ALL_QUESTIONS } from '../data/questionBank';
 import {
   SUBJECTS,
   resolveSubjectDescription,
+  resolveSubjectImageUrl,
   resolveSubjectTagline,
 } from '../data/subjects';
 import {
@@ -303,7 +304,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
           islandName: cs.islandName || existing.islandName,
           tagline: resolveSubjectTagline(cs.tagline, existing.tagline),
           description: resolveSubjectDescription(cs.description, existing.description),
-          imageUrl: cs.imageUrl || existing.imageUrl,
+          imageUrl: resolveSubjectImageUrl(cs.imageUrl, existing.imageUrl),
         });
       } else {
         const pal = fallbackAccentPalettes[customSubjIdx % fallbackAccentPalettes.length];

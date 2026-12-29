@@ -87,22 +87,30 @@ export const SubjectIslandCard: React.FC<SubjectIslandCardProps> = ({
         isLocked ? 'border-amber-300/80' : ''
       } ${extraClassName}`}
     >
-      {/* Kingdom Artwork — Generous 65/35 Visual Ratio */}
+      {/* Kingdom Artwork — Exact 4:3 Fit for Core Sky-Islands, 16:9 for Compact Diorama Row */}
       <div
         className={`relative w-full overflow-hidden bg-sky-100 shrink-0 ${
-          compact ? 'aspect-[16/9]' : 'aspect-[16/10]'
+          compact ? 'aspect-[16/9]' : 'aspect-[4/3]'
         }`}
       >
         <img
           src={subject.imageUrl}
           alt={`Minh họa môn ${subject.name}`}
           referrerPolicy="no-referrer"
-          className={`w-full h-full object-cover object-center animate-island-float group-hover:scale-[1.04] transition-transform duration-300 ${
+          className={`w-full h-full object-cover object-center ${
+            subject.id === 'toan_violympic'
+              ? 'group-hover:scale-[1.03]'
+              : 'animate-island-float group-hover:scale-[1.05]'
+          } transition-transform duration-300 ${
             isLocked ? 'brightness-75 saturate-75' : ''
           }`}
-          style={{ animationDelay: `${idx * 0.45}s` }}
+          style={
+            subject.id === 'toan_violympic'
+              ? undefined
+              : { animationDelay: `${idx * 0.45}s` }
+          }
         />
-        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/80 via-slate-950/32 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-950/75 via-slate-950/25 to-transparent" />
 
         {isLocked && (
           <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-md">
