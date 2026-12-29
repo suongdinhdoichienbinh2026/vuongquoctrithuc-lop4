@@ -5,10 +5,14 @@
  * L2: IndexedDB (`vqtt_firestore_cache_v1`) — handles large datasets (10–100+ MB)
  *     without hitting localStorage's ~5 MB QuotaExceededError silent truncation.
  *
- * Also provides:
+ * Strategy features:
  * - Single-flight (in-flight) request deduplication so concurrent callers share 1 Firestore query.
  * - TTL & versionKey freshness validation.
- * - Write-through local patching so mutations update caches with 0 Firestore re-reads.
+ * - Stale-on-Error fallback: serves last known IndexedDB snapshot if offline or quota-exceeded.
+ * - Cross-tab synchronization via BroadcastChannel so multiple open tabs share writes/invalidations
+ *   with 0 extra Firestore reads.
+ * - Write-through local patching so mutations update L1 + IndexedDB in-place with 0 re-reads.
+ * - Automatic background pruning of stale entries (> 14 days) to keep mobile IndexedDB fast.
  */
 
 export interface PersistentCacheEnvelope<T = unknown> {
@@ -35,6 +39,11 @@ export interface FetchWithCacheOptions<T> {
   ttlMs: number;
   expectedVersion?: string;
   forceRefresh?: boolean;
+  /**
+   * When true (default), if the live Firestore fetch fails (e.g. offline or daily quota exceeded),
+   * falls back to the most recent stale IndexedDB entry instead of throwing or returning empty.
+   */
+  fallbackToStaleOnError?: boolean;
   /** Return false to skip persisting a result (e.g. transient empty fallback on offline error). */
   shouldCache?: (value: T) => boolean;
 }
@@ -42,10 +51,69 @@ export interface FetchWithCacheOptions<T> {
 const IDB_NAME = 'vqtt_firestore_cache_v1';
 const IDB_VERSION = 1;
 const IDB_STORE = 'entries';
+const BROADCAST_CHANNEL_NAME = 'vqtt_firestore_cache_sync_v1';
+const PRUNE_META_KEY = '__cache_meta__:last_pruned_ms';
+const DEFAULT_PRUNE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
+const PRUNE_INTERVAL_MS = 24 * 60 * 60 * 1000; // run background prune at most once per 24h
 
 const l1Cache = new Map<string, PersistentCacheEnvelope<unknown>>();
 const inflightMap = new Map<string, Promise<unknown>>();
 let idbOpenPromise: Promise<IDBDatabase | null> | null = null;
+let pruneScheduled = false;
+
+type CacheSyncMessage =
+  | { type: 'set'; key: string; envelope: PersistentCacheEnvelope<unknown> }
+  | { type: 'delete'; key: string }
+  | { type: 'delete_prefix'; prefix: string }
+  | { type: 'clear' };
+
+let syncChannel: BroadcastChannel | null = null;
+
+function ensureSyncChannel(): BroadcastChannel | null {
+  if (syncChannel) return syncChannel;
+  if (typeof BroadcastChannel === 'undefined') return null;
+  try {
+    syncChannel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+    syncChannel.onmessage = (event: MessageEvent<CacheSyncMessage>) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'set' && typeof msg.key === 'string' && msg.envelope) {
+        l1Cache.set(msg.key, msg.envelope);
+      } else if (msg.type === 'delete' && typeof msg.key === 'string') {
+        l1Cache.delete(msg.key);
+        inflightMap.delete(msg.key);
+      } else if (msg.type === 'delete_prefix' && typeof msg.prefix === 'string') {
+        for (const k of Array.from(l1Cache.keys())) {
+          if (k.startsWith(msg.prefix)) l1Cache.delete(k);
+        }
+        for (const k of Array.from(inflightMap.keys())) {
+          if (k.startsWith(msg.prefix)) inflightMap.delete(k);
+        }
+      } else if (msg.type === 'clear') {
+        l1Cache.clear();
+        inflightMap.clear();
+      }
+    };
+  } catch {
+    syncChannel = null;
+  }
+  return syncChannel;
+}
+
+function broadcastCacheSync(msg: CacheSyncMessage): void {
+  const ch = ensureSyncChannel();
+  if (!ch) return;
+  try {
+    ch.postMessage(msg);
+  } catch {
+    // Ignore non-cloneable payload or closed channel
+  }
+}
+
+// Initialize cross-tab listener eagerly in browser contexts
+if (typeof window !== 'undefined') {
+  ensureSyncChannel();
+}
 
 function hasIndexedDb(): boolean {
   return typeof indexedDB !== 'undefined' && indexedDB !== null;
@@ -70,6 +138,7 @@ function openCacheDb(): Promise<IDBDatabase | null> {
           db.close();
           idbOpenPromise = null;
         };
+        scheduleIdlePrune();
         resolve(db);
       };
       req.onerror = () => {
@@ -198,6 +267,86 @@ async function idbGetAllKeys(): Promise<string[]> {
   });
 }
 
+/**
+ * Removes expired IndexedDB entries older than `maxAgeMs` (default 14 days)
+ * to keep storage footprint lean on tablets & mobile devices.
+ */
+export async function pruneExpiredCacheEntries(
+  maxAgeMs = DEFAULT_PRUNE_MAX_AGE_MS,
+): Promise<number> {
+  const now = Date.now();
+  let removed = 0;
+
+  for (const [key, env] of Array.from(l1Cache.entries())) {
+    if (key.startsWith('__cache_meta__:')) continue;
+    if (now - env.fetchedAtMs > maxAgeMs) {
+      l1Cache.delete(key);
+      removed += 1;
+    }
+  }
+
+  const db = await openCacheDb();
+  if (!db) return removed;
+
+  return new Promise((resolve) => {
+    let idbRemoved = 0;
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) return;
+        const k = String(cursor.key);
+        const val = cursor.value as PersistentCacheEnvelope<unknown> | undefined;
+        if (
+          !k.startsWith('__cache_meta__:') &&
+          val &&
+          typeof val.fetchedAtMs === 'number' &&
+          now - val.fetchedAtMs > maxAgeMs
+        ) {
+          cursor.delete();
+          l1Cache.delete(k);
+          idbRemoved += 1;
+        }
+        cursor.continue();
+      };
+      tx.oncomplete = () => resolve(Math.max(removed, idbRemoved));
+      tx.onerror = () => resolve(removed);
+      tx.onabort = () => resolve(removed);
+    } catch {
+      resolve(removed);
+    }
+  });
+}
+
+function scheduleIdlePrune(): void {
+  if (pruneScheduled || typeof window === 'undefined') return;
+  pruneScheduled = true;
+  const run = () => {
+    void (async () => {
+      try {
+        const meta = await idbGet(PRUNE_META_KEY);
+        const lastPruned = meta ? Number(meta.data ?? 0) : 0;
+        if (Date.now() - lastPruned < PRUNE_INTERVAL_MS) return;
+        await pruneExpiredCacheEntries(DEFAULT_PRUNE_MAX_AGE_MS);
+        await idbPut({
+          key: PRUNE_META_KEY,
+          data: Date.now(),
+          fetchedAtMs: Date.now(),
+        });
+      } catch {
+        // Non-fatal background maintenance
+      }
+    })();
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(run, { timeout: 8000 });
+  } else {
+    window.setTimeout(run, 4000);
+  }
+}
+
 function isEnvelopeFresh(
   entry: PersistentCacheEnvelope<unknown> | null | undefined,
   options?: CacheReadOptions,
@@ -262,7 +411,7 @@ export async function getCachedValue<T>(
 }
 
 /**
- * Writes to L1 immediately and persists asynchronously to L2 IndexedDB.
+ * Writes to L1 immediately, persists to L2 IndexedDB, and syncs open browser tabs.
  */
 export async function setCachedEnvelope<T>(
   key: string,
@@ -278,12 +427,17 @@ export async function setCachedEnvelope<T>(
     versionKey: options?.versionKey,
   };
   l1Cache.set(key, envelope as PersistentCacheEnvelope<unknown>);
+  broadcastCacheSync({
+    type: 'set',
+    key,
+    envelope: envelope as PersistentCacheEnvelope<unknown>,
+  });
   await idbPut(envelope as PersistentCacheEnvelope<unknown>);
   return envelope;
 }
 
 /**
- * Synchronous L1 write + fire-and-forget L2 IndexedDB persistence.
+ * Synchronous L1 write + fire-and-forget L2 IndexedDB persistence + cross-tab broadcast.
  */
 export function setCachedEnvelopeSync<T>(
   key: string,
@@ -299,6 +453,11 @@ export function setCachedEnvelopeSync<T>(
     versionKey: options?.versionKey,
   };
   l1Cache.set(key, envelope as PersistentCacheEnvelope<unknown>);
+  broadcastCacheSync({
+    type: 'set',
+    key,
+    envelope: envelope as PersistentCacheEnvelope<unknown>,
+  });
   void idbPut(envelope as PersistentCacheEnvelope<unknown>);
   return envelope;
 }
@@ -324,6 +483,7 @@ export async function patchCachedValue<T>(
 export function deleteCachedEntry(key: string): void {
   l1Cache.delete(key);
   inflightMap.delete(key);
+  broadcastCacheSync({ type: 'delete', key });
   void idbDelete(key);
 }
 
@@ -334,25 +494,30 @@ export function deleteCachedEntriesByPrefix(prefix: string): void {
   for (const k of Array.from(inflightMap.keys())) {
     if (k.startsWith(prefix)) inflightMap.delete(k);
   }
+  broadcastCacheSync({ type: 'delete_prefix', prefix });
   void idbDeleteByPrefix(prefix);
 }
 
 export async function clearAllPersistentCaches(): Promise<void> {
   l1Cache.clear();
   inflightMap.clear();
+  broadcastCacheSync({ type: 'clear' });
   await idbClearAll();
 }
 
 /**
- * Unified Cache-Aside + Single-Flight Deduplication helper.
+ * Unified Cache-Aside + Single-Flight Deduplication + Stale-on-Error Fallback helper.
  * Guarantees that concurrent callers for the same cache key execute at most 1 Firestore query,
- * and subsequent visits/reloads within `ttlMs` hit L1/L2 IndexedDB with 0 Firestore reads.
+ * subsequent visits/reloads within `ttlMs` hit L1/L2 IndexedDB with 0 Firestore reads,
+ * and offline/quota errors gracefully serve the last cached IndexedDB snapshot.
  */
 export async function fetchWithPersistentCache<T>(
   key: string,
   fetcher: () => Promise<T>,
   options: FetchWithCacheOptions<T>,
 ): Promise<T> {
+  const fallbackToStale = options.fallbackToStaleOnError !== false;
+
   if (!options.forceRefresh) {
     const cached = await getCachedEnvelope<T>(key, {
       ttlMs: options.ttlMs,
@@ -368,14 +533,24 @@ export async function fetchWithPersistentCache<T>(
   }
 
   const req = (async () => {
-    const fresh = await fetcher();
-    const shouldPersist = options.shouldCache ? options.shouldCache(fresh) : true;
-    if (shouldPersist) {
-      await setCachedEnvelope<T>(key, fresh, {
-        versionKey: options.expectedVersion,
-      });
+    try {
+      const fresh = await fetcher();
+      const shouldPersist = options.shouldCache ? options.shouldCache(fresh) : true;
+      if (shouldPersist) {
+        await setCachedEnvelope<T>(key, fresh, {
+          versionKey: options.expectedVersion,
+        });
+      }
+      return fresh;
+    } catch (err) {
+      if (fallbackToStale) {
+        const stale = await getCachedEnvelope<T>(key, { allowStale: true });
+        if (stale) {
+          return stale.data;
+        }
+      }
+      throw err;
     }
-    return fresh;
   })().finally(() => {
     if (inflightMap.get(key) === req) {
       inflightMap.delete(key);
@@ -391,15 +566,21 @@ export interface PersistentCacheStats {
   idbEntryCount: number;
   keys: string[];
   indexedDbSupported: boolean;
+  crossTabSyncSupported: boolean;
 }
 
 export async function getPersistentCacheStats(): Promise<PersistentCacheStats> {
   const keys = await idbGetAllKeys();
-  const merged = Array.from(new Set([...Array.from(l1Cache.keys()), ...keys])).sort();
+  const visibleKeys = Array.from(
+    new Set([...Array.from(l1Cache.keys()), ...keys]),
+  )
+    .filter((k) => !k.startsWith('__cache_meta__:'))
+    .sort();
   return {
-    l1EntryCount: l1Cache.size,
-    idbEntryCount: keys.length,
-    keys: merged,
+    l1EntryCount: Array.from(l1Cache.keys()).filter((k) => !k.startsWith('__cache_meta__:')).length,
+    idbEntryCount: keys.filter((k) => !k.startsWith('__cache_meta__:')).length,
+    keys: visibleKeys,
     indexedDbSupported: hasIndexedDb(),
+    crossTabSyncSupported: typeof BroadcastChannel !== 'undefined',
   };
 }

@@ -48,23 +48,42 @@ export function sanitizeCloudQuestionSubjects(
 }
 
 /**
+ * Decides whether the client needs to download Cloud `/subjects`, `/topics`, `/lessons`, `/examSets`.
+ *
+ * When `appSettings.curriculumVersion` is unset (`'v0'`), the teacher has not published any
+ * post-baseline CMS curriculum edits — the bundled TypeScript curriculum is 100% authoritative,
+ * saving ~414 Firestore reads (and ~600-800 Enterprise billable read units) on every cold browser!
+ * As soon as Admin saves/publishes any CMS curriculum change, `bumpCurriculumVersion()` sets
+ * `curriculumVersion`, immediately enabling Cloud catalog sync for all learners.
+ */
+export function shouldFetchCloudCatalogMetadata(
+  appSettings?: Pick<AppSettingsRecord, 'curriculumVersion'> | null,
+): boolean {
+  if (!appSettings) return false;
+  return resolveCurriculumVersionKey(appSettings) !== DEFAULT_CURRICULUM_VERSION;
+}
+
+/**
  * Decides whether the client should query Firestore `/questions` on-demand for `subjectId`.
  *
  * - If `cloudQuestionSubjects` is explicitly known (`string[]`):
  *   - `[]` -> returns `false` (0 Firestore reads! Bundled baseline bank is authoritative).
  *   - `['*']` -> returns `true` (full bank was synced/seeded to Cloud).
  *   - `['toan', ...]` -> returns `true` ONLY for subjects actually modified on Cloud.
- * - If `cloudQuestionSubjects` is `undefined` (legacy `/appSettings/global` written before this upgrade):
- *   - Returns `true` so on-demand per-subject loading still discovers any pre-existing Cloud edits;
- *     the per-subject IndexedDB cache then stores even an empty `[]` result for 7 days.
+ * - If `cloudQuestionSubjects` is `undefined`:
+ *   - Only allows a legacy probe if `curriculumVersion` was explicitly set by a CMS edit;
+ *     otherwise returns `false` (0 reads!) so legacy `/appSettings/global` docs never trigger
+ *     unexpected 600-doc `/questions` scans on every subject click.
  */
 export function shouldFetchCloudQuestionsForSubject(
   subjectId: SubjectId | string,
-  appSettings?: Pick<AppSettingsRecord, 'cloudQuestionSubjects'> | null,
+  appSettings?: Pick<AppSettingsRecord, 'cloudQuestionSubjects' | 'curriculumVersion'> | null,
 ): boolean {
   if (!appSettings) return false;
   const list = appSettings.cloudQuestionSubjects;
-  if (list === undefined) return true;
+  if (list === undefined) {
+    return shouldFetchCloudCatalogMetadata(appSettings);
+  }
   if (list.length === 0) return false;
   return list.includes(ALL_SUBJECTS_WILDCARD) || list.includes(subjectId);
 }

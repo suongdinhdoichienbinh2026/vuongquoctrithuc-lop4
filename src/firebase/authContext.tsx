@@ -35,6 +35,8 @@ import {
   testConnection,
   ConnectionState,
 } from './config';
+import { getCachedEnvelope, setCachedEnvelopeSync } from './persistentCache';
+import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import { getOrCreateDeviceId, getOrCreateTabSessionId } from './deviceId';
 import {
   activateEnrollmentFromWhitelist,
@@ -258,62 +260,68 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       role: 'owner' | 'student',
       preferredName?: string,
       forceRefresh = false,
-    ) => {
+    ): Promise<UserProfileRecord | null> => {
       const uid = firebaseUser.uid;
-      const cacheKey = `vqtt_user_profile_cache_v1_${uid}`;
-      const PROFILE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+      const cacheKey = `vqtt_user_profile_cache_v2_${uid}`;
+      const legacyLsKey = `vqtt_user_profile_cache_v1_${uid}`;
+      const PROFILE_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (patched write-through on stats update)
 
-      const readCachedProfile = (): { data: UserProfileRecord; cloudConfirmed?: boolean } | null => {
-        if (typeof window === 'undefined') return null;
-        try {
-          const raw = window.localStorage.getItem(cacheKey);
-          if (!raw) return null;
-          const parsed = JSON.parse(raw) as {
-            fetchedAtMs: number;
-            cloudConfirmed?: boolean;
-            data: UserProfileRecord;
-          };
-          if (parsed && parsed.data && parsed.data.uid === uid) {
-            return { data: parsed.data, cloudConfirmed: parsed.cloudConfirmed };
+      const readCachedProfileAsync = async (
+        allowStale = false,
+      ): Promise<{ data: UserProfileRecord; cloudConfirmed?: boolean } | null> => {
+        const idbEnv = await getCachedEnvelope<{
+          data: UserProfileRecord;
+          cloudConfirmed?: boolean;
+        }>(cacheKey, allowStale ? { allowStale: true } : { ttlMs: PROFILE_CACHE_TTL_MS });
+        if (idbEnv?.data?.data?.uid === uid) {
+          return idbEnv.data;
+        }
+        if (typeof window !== 'undefined') {
+          try {
+            const raw = window.localStorage.getItem(legacyLsKey);
+            if (raw) {
+              const parsed = JSON.parse(raw) as {
+                fetchedAtMs: number;
+                cloudConfirmed?: boolean;
+                data: UserProfileRecord;
+              };
+              if (
+                parsed?.data?.uid === uid &&
+                (allowStale || Date.now() - parsed.fetchedAtMs < PROFILE_CACHE_TTL_MS)
+              ) {
+                setCachedEnvelopeSync(cacheKey, {
+                  data: parsed.data,
+                  cloudConfirmed: parsed.cloudConfirmed,
+                });
+                return { data: parsed.data, cloudConfirmed: parsed.cloudConfirmed };
+              }
+            }
+          } catch {
+            // Ignore storage errors
           }
-        } catch {
-          // Ignore storage errors
         }
         return null;
       };
 
       const writeCachedProfile = (rec: UserProfileRecord, cloudConfirmed = true) => {
-        if (typeof window === 'undefined') return;
-        try {
-          window.localStorage.setItem(
-            cacheKey,
-            JSON.stringify({ fetchedAtMs: Date.now(), cloudConfirmed, data: rec }),
-          );
-        } catch {
-          // Ignore storage errors
+        setCachedEnvelopeSync(cacheKey, { data: rec, cloudConfirmed });
+        if (typeof window !== 'undefined') {
+          try {
+            window.localStorage.setItem(
+              legacyLsKey,
+              JSON.stringify({ fetchedAtMs: Date.now(), cloudConfirmed, data: rec }),
+            );
+          } catch {
+            // Ignore storage errors
+          }
         }
       };
 
-      if (!forceRefresh && typeof window !== 'undefined') {
-        try {
-          const raw = window.localStorage.getItem(cacheKey);
-          if (raw) {
-            const parsed = JSON.parse(raw) as {
-              fetchedAtMs: number;
-              cloudConfirmed?: boolean;
-              data: UserProfileRecord;
-            };
-            if (
-              parsed?.data?.uid === uid &&
-              parsed.cloudConfirmed === true &&
-              Date.now() - parsed.fetchedAtMs < PROFILE_CACHE_TTL_MS
-            ) {
-              setProfile(parsed.data);
-              return;
-            }
-          }
-        } catch {
-          // Ignore
+      if (!forceRefresh) {
+        const cached = await readCachedProfileAsync(false);
+        if (cached?.data?.uid === uid && cached.cloudConfirmed === true) {
+          setProfile(cached.data);
+          return cached.data;
         }
       }
 
@@ -326,6 +334,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const userRef = doc(db, 'users', uid);
       try {
         const snap = await getDoc(userRef);
+        trackFirestoreRead('profile', 1, 'Tải hồ sơ người dùng');
         if (snap.exists()) {
           const data = snap.data();
           const loaded: UserProfileRecord = {
@@ -344,6 +353,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           };
           writeCachedProfile(loaded);
           setProfile(loaded);
+          return loaded;
         } else {
           const payload: Record<string, unknown> = {
             uid,
@@ -360,6 +370,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             payload.photoUrl = firebaseUser.photoURL;
           }
           await setDoc(userRef, payload);
+          trackFirestoreWrite('profile', 1, 'Khởi tạo hồ sơ người dùng');
           const created: UserProfileRecord = {
             uid,
             displayName: fallbackDisplayName,
@@ -372,10 +383,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           };
           writeCachedProfile(created, true);
           setProfile(created);
+          return created;
         }
       } catch (error) {
-        if (isQuotaExceededError(error)) {
-          const fallbackProfile: UserProfileRecord = readCachedProfile()?.data ?? {
+        const staleCached = await readCachedProfileAsync(true);
+        if (isQuotaExceededError(error) || staleCached?.data) {
+          const fallbackProfile: UserProfileRecord = staleCached?.data ?? {
             uid,
             displayName: fallbackDisplayName,
             photoUrl:
@@ -388,11 +401,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             completedSessions: 0,
             perfectSessions: 0,
           };
+          writeCachedProfile(fallbackProfile, Boolean(staleCached?.cloudConfirmed));
           setProfile(fallbackProfile);
           console.warn(
-            'Firestore daily quota reached; using cached/fallback user profile until quota resets.',
+            'Firestore unavailable or quota reached; using cached/fallback user profile.',
           );
-          return;
+          return fallbackProfile;
         }
         handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
       }
@@ -1106,26 +1120,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const userRef = doc(db, 'users', user.uid);
       let baseProfile = profile;
       if (!baseProfile) {
-        await ensureUserProfile(
+        baseProfile = await ensureUserProfile(
           user,
           isOwner ? 'owner' : 'student',
           enrollment?.studentName,
-          true,
+          false,
         );
-        const snap = await getDoc(userRef);
-        if (snap.exists()) {
-          const d = snap.data();
-          baseProfile = {
-            uid: user.uid,
-            displayName: String(d.displayName || enrollment?.studentName || user.displayName || 'Học sinh'),
-            photoUrl: typeof d.photoUrl === 'string' ? d.photoUrl : undefined,
-            role: d.role === 'owner' ? 'owner' : 'student',
-            gradeLevel: typeof d.gradeLevel === 'number' ? d.gradeLevel : 4,
-            totalXp: typeof d.totalXp === 'number' ? d.totalXp : 0,
-            completedSessions: typeof d.completedSessions === 'number' ? d.completedSessions : 0,
-            perfectSessions: typeof d.perfectSessions === 'number' ? d.perfectSessions : 0,
-          };
-        }
       }
       if (!baseProfile) return;
 
@@ -1140,8 +1140,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         perfectSessions: nextPerfect,
       };
 
-      // Always update local state & cache immediately (0 Firestore writes)
+      // Always update local state & IndexedDB cache immediately (0 Firestore writes)
       setProfile(nextProfile);
+      setCachedEnvelopeSync(`vqtt_user_profile_cache_v2_${user.uid}`, {
+        data: nextProfile,
+        cloudConfirmed: true,
+      });
       if (typeof window !== 'undefined') {
         try {
           window.localStorage.setItem(
@@ -1154,12 +1158,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       // Quota optimization: playerProfiles/{uid} already receives immediate authoritative XP/Stars sync.
-      // Throttle secondary mirror writes to users/{uid} to at most once every 15 minutes.
+      // Throttle secondary mirror writes to users/{uid} to at most once every 15 minutes (persisted in IndexedDB across reloads!).
+      const throttleKey = `vqtt_user_stats_write_ts_v1_${user.uid}`;
       const now = Date.now();
-      if (now - lastUserStatsCloudWriteRef.current < 15 * 60 * 1000) {
+      let lastWriteMs = lastUserStatsCloudWriteRef.current;
+      if (lastWriteMs === 0) {
+        const storedTs = await getCachedEnvelope<number>(throttleKey, {
+          ttlMs: 15 * 60 * 1000,
+        });
+        if (typeof storedTs?.data === 'number' && storedTs.data > 0) {
+          lastWriteMs = storedTs.data;
+          lastUserStatsCloudWriteRef.current = lastWriteMs;
+        }
+      }
+      if (now - lastWriteMs < 15 * 60 * 1000) {
         return;
       }
       lastUserStatsCloudWriteRef.current = now;
+      setCachedEnvelopeSync(throttleKey, now);
 
       try {
         await updateDoc(userRef, {
@@ -1168,6 +1184,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           perfectSessions: nextPerfect,
           updatedAt: serverTimestamp(),
         });
+        trackFirestoreWrite('profile', 1, 'Cập nhật thống kê users/{uid}');
       } catch (error) {
         if (isQuotaExceededError(error)) {
           console.warn(

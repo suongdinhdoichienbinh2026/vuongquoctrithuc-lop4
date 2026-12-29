@@ -52,8 +52,17 @@ const EMPTY_FORM: Omit<QuestDefinitionRecord, 'updatedAtIso'> = {
 
 export const AdminQuestManagerSection: React.FC = () => {
   const { subjects, exams, topics, lessons } = useSharedCurriculum();
-  const { adminQuestDefinitions, claims: localClaims, adminSaveQuest, adminDeleteQuest } =
-    useQuests();
+  const {
+    adminQuestDefinitions,
+    claims: localClaims,
+    adminSaveQuest,
+    adminDeleteQuest,
+    ensureQuestsCloudLoaded,
+  } = useQuests();
+
+  useEffect(() => {
+    ensureQuestsCloudLoaded('admin');
+  }, [ensureQuestsCloudLoaded]);
 
   const [activeSubTab, setActiveSubTab] = useState<'list' | 'editor' | 'stats'>('list');
   const [filterType, setFilterType] = useState<QuestType | 'all'>('all');
@@ -75,8 +84,9 @@ export const AdminQuestManagerSection: React.FC = () => {
   };
 
   useEffect(() => {
+    if (activeSubTab !== 'stats') return;
     void loadStats();
-  }, []);
+  }, [activeSubTab]);
 
   const filteredQuests = useMemo(() => {
     if (filterType === 'all') return adminQuestDefinitions;

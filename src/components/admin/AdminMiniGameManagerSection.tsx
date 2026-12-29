@@ -85,7 +85,12 @@ export const AdminMiniGameManagerSection: React.FC = () => {
     adminDeleteConfig,
     adminSetTemplateEnabled,
     finalizeMiniGameRun,
+    ensureMiniGamesCloudLoaded,
   } = useMiniGames();
+
+  useEffect(() => {
+    ensureMiniGamesCloudLoaded('admin');
+  }, [ensureMiniGamesCloudLoaded]);
 
   const [tab, setTab] = useState<'configs' | 'templates' | 'stats'>('configs');
   const [editing, setEditing] = useState<MiniGameConfigRecord | null>(null);

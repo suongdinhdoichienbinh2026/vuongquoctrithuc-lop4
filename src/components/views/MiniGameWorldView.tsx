@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Bell,
@@ -241,7 +241,12 @@ export const MiniGameWorldView: React.FC<MiniGameWorldViewProps> = ({
     recentRuns,
     persistActiveRun,
     finalizeMiniGameRun,
+    ensureMiniGamesCloudLoaded,
   } = useMiniGames();
+
+  useEffect(() => {
+    ensureMiniGamesCloudLoaded('student');
+  }, [ensureMiniGamesCloudLoaded]);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const visibleTemplates = useMemo(

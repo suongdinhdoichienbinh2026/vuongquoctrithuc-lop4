@@ -23,6 +23,7 @@ import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import {
   auth,
   db,
+  getDocsCacheFirst,
   handleFirestoreError,
   isQuotaExceededError,
   OperationType,
@@ -39,6 +40,7 @@ import {
   fetchWithPersistentCache,
   getCachedEnvelope,
   getCachedEnvelopeSync,
+  patchCachedValue,
   setCachedEnvelope,
   setCachedEnvelopeSync,
 } from './persistentCache';
@@ -47,6 +49,7 @@ import {
   mergeCloudQuestionSubjects,
   resolveCurriculumVersionKey,
   sanitizeCloudQuestionSubjects,
+  shouldFetchCloudCatalogMetadata,
   shouldFetchCloudQuestionsForSubject,
 } from '../utils/curriculumQuotaHelper';
 import {
@@ -276,8 +279,8 @@ export interface PublishedCloudSnapshot {
 const PUBLISHED_CACHE_STORAGE_KEY = 'vqtt_published_curriculum_cache_v2';
 const PUBLISHED_IDB_CACHE_KEY = 'vqtt_idb_published_curriculum_v4';
 const PUBLISHED_SUBJECT_QUESTIONS_IDB_PREFIX = 'vqtt_idb_pub_q_v1_';
-const PUBLISHED_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days (version-checked via appSettings.curriculumVersion)
-const PUBLISHED_PROBE_THROTTLE_MS = 2 * 60 * 60 * 1000; // Probe appSettings/global at most once every 2 hours
+const PUBLISHED_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days (version-checked via appSettings.curriculumVersion)
+const PUBLISHED_PROBE_THROTTLE_MS = 12 * 60 * 60 * 1000; // Probe appSettings/global at most once every 12 hours
 
 interface CachedPublishedCurriculum {
   versionKey: string;
@@ -412,6 +415,7 @@ function readFreshPublicAppSettings(): AppSettingsRecord | null {
 
 function writePublicAppSettingsCache(settings: AppSettingsRecord): void {
   cachedPublicAppSettingsMem = { fetchedAtMs: Date.now(), data: settings };
+  setCachedEnvelopeSync(PUBLIC_SETTINGS_CACHE_KEY, settings);
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(
@@ -473,13 +477,23 @@ export async function fetchPublicAppSettings(
   if (!forceRefresh) {
     const cached = readFreshPublicAppSettings();
     if (cached) return cached;
+    const idbCached = await getCachedEnvelope<AppSettingsRecord>(PUBLIC_SETTINGS_CACHE_KEY, {
+      ttlMs: PUBLIC_SETTINGS_CACHE_TTL_MS,
+    });
+    if (idbCached?.data) {
+      cachedPublicAppSettingsMem = {
+        fetchedAtMs: idbCached.fetchedAtMs,
+        data: idbCached.data,
+      };
+      return idbCached.data;
+    }
     if (inflightPublicSettingsFetch) return inflightPublicSettingsFetch;
   }
 
   const req = (async () => {
     try {
       const snap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
-      trackFirestoreRead('curriculum', 1);
+      trackFirestoreRead('curriculum', 1, 'Tải cài đặt công khai');
       if (!snap.exists()) return null;
       const mapped = mapAppSettingsDoc(snap.id, snap.data() as Record<string, unknown>);
       if (mapped.status !== 'published') return null;
@@ -487,7 +501,11 @@ export async function fetchPublicAppSettings(
       return mapped;
     } catch (err) {
       isQuotaExceededError(err);
-      return null;
+      // Stale-on-Error fallback: return last known IndexedDB appSettings when offline/quota exceeded
+      const stale = await getCachedEnvelope<AppSettingsRecord>(PUBLIC_SETTINGS_CACHE_KEY, {
+        allowStale: true,
+      });
+      return stale?.data ?? cachedPublicAppSettingsMem?.data ?? null;
     }
   })().finally(() => {
     if (inflightPublicSettingsFetch === req) {
@@ -541,8 +559,10 @@ export function subscribePublishedCurriculum(
               where('status', '==', 'published'),
               limit(batchLimit),
             );
-        const snap: QuerySnapshot<DocumentData> = await getDocs(q);
-        trackFirestoreRead('curriculum', Math.max(1, snap.size));
+        const { snap, fromLocalCache } = await getDocsCacheFirst(q);
+        if (!fromLocalCache) {
+          trackFirestoreRead('curriculum', Math.max(1, snap.size));
+        }
         for (const d of snap.docs) {
           collected.push(mapper(d.id, d.data() as Record<string, unknown>));
         }
@@ -636,10 +656,37 @@ export function subscribePublishedCurriculum(
       return null;
     }
 
-    // 3. Cold metadata load: one-time parallel getDocs for lightweight student-facing curriculum ONLY.
-    // Quota optimization:
+    // 2b. Zero-read baseline fast-path: if Admin has not bumped `curriculumVersion` (still 'v0'),
+    // the bundled TypeScript curriculum is 100% authoritative — skip the 414-doc cold collection dump!
+    if (!shouldFetchCloudCatalogMetadata(appSettings)) {
+      const lightweightSnapshot: PublishedCloudSnapshot = {
+        subjects: [],
+        chapters: [],
+        topics: [],
+        lessons: [],
+        knowledgeUnits: [],
+        examSets: [],
+        questions: [],
+        answerKeys: [],
+        scoringRubrics: [],
+        mediaAssets: [],
+        appSettings,
+      };
+      updateQuotaMonitorSettings({ cloudCurriculumDocCount: 0 });
+      const nowDone = Date.now();
+      writePublishedCurriculumCache({
+        versionKey,
+        fetchedAtMs: nowDone,
+        lastProbedAtMs: nowDone,
+        snapshot: lightweightSnapshot,
+      });
+      return lightweightSnapshot;
+    }
+
+    // 3. Cold metadata load (only when Admin published custom CMS overrides):
+    // one-time parallel cache-first queries for lightweight student-facing curriculum ONLY.
     // - NEVER scan 6,000+ /questions on app startup (loaded lazily per subject via fetchPublishedQuestionsForSubject).
-    // - Skip Admin-only collections (/chapters, /knowledgeUnits, /mediaAssets) on student boot (saves up to 700 reads/device).
+    // - Skip Admin-only collections (/chapters, /knowledgeUnits, /mediaAssets) on student boot.
     const [
       subjects,
       topics,
@@ -930,6 +977,7 @@ export const ALL_ADMIN_COLLECTION_GROUPS: AdminCollectionGroup[] = [
  */
 export function getRequiredAdminGroupsForSection(section: string): AdminCollectionGroup[] {
   switch (section) {
+    case 'overview':
     case 'students':
     case 'simulations':
     case 'learning_resources':
@@ -945,8 +993,6 @@ export function getRequiredAdminGroupsForSection(section: string): AdminCollecti
     case 'lessons':
     case 'knowledge_map':
       return ['curriculum_meta'];
-    case 'overview':
-      return ['curriculum_meta', 'moderation', 'student_activity'];
     case 'essay_grading':
       return ['student_activity'];
     case 'activity_logs':
@@ -966,7 +1012,7 @@ export function getRequiredAdminGroupsForSection(section: string): AdminCollecti
     case 'backup_restore':
       return [...ALL_ADMIN_COLLECTION_GROUPS];
     default:
-      return ['curriculum_meta'];
+      return [];
   }
 }
 
@@ -975,10 +1021,10 @@ const ADMIN_GROUP_CACHE_PREFIX = 'vqtt_admin_group_v1_';
 const ADMIN_GROUP_TTL_MS: Record<AdminCollectionGroup, number> = {
   curriculum_meta: 24 * 60 * 60 * 1000, // 24 hours (patched locally on every Admin write)
   questions: 24 * 60 * 60 * 1000, // 24 hours (huge collection; patched locally on every edit/import)
-  media: 12 * 60 * 60 * 1000, // 12 hours
-  moderation: 2 * 60 * 60 * 1000, // 2 hours
-  ops_logs: 30 * 60 * 1000, // 30 minutes
-  student_activity: 30 * 60 * 1000, // 30 minutes
+  media: 24 * 60 * 60 * 1000, // 24 hours
+  moderation: 6 * 60 * 60 * 1000, // 6 hours
+  ops_logs: 4 * 60 * 60 * 1000, // 4 hours (manual Refresh button still available)
+  student_activity: 4 * 60 * 60 * 1000, // 4 hours (manual Refresh button still available)
 };
 
 const EMPTY_ADMIN_COLLECTIONS: AdminCloudCollections = {
@@ -1261,7 +1307,7 @@ async function fetchAdminGroupFromFirestore(
     case 'media': {
       const allMediaAssets = await fetchAdminCollectionDocs<MediaAssetRecord>(
         SHARED_COLLECTIONS.mediaAssets,
-        200,
+        50,
         (id, d) => ({
           id: String(d.id || id),
           subjectId: d.subjectId as SubjectId,
@@ -1282,7 +1328,7 @@ async function fetchAdminGroupFromFirestore(
     case 'moderation': {
       const reviewQueue = await fetchAdminCollectionDocs<ReviewQueueRecord>(
         SHARED_COLLECTIONS.reviewQueue,
-        200,
+        50,
         (id, d) => ({
           id: String(d.id || id),
           questionId: String(d.questionId || id),
@@ -1299,7 +1345,7 @@ async function fetchAdminGroupFromFirestore(
 
     case 'ops_logs': {
       const [importJobsRaw, sourceDocumentsRaw, adminLogsRaw, backupsRaw] = await Promise.all([
-        fetchAdminCollectionDocs<ImportJobRecord>(SHARED_COLLECTIONS.importJobs, 60, (id, d) => ({
+        fetchAdminCollectionDocs<ImportJobRecord>(SHARED_COLLECTIONS.importJobs, 20, (id, d) => ({
           id: String(d.id || id),
           subjectId: d.subjectId as SubjectId,
           sourceDocumentId:
@@ -1317,7 +1363,7 @@ async function fetchAdminGroupFromFirestore(
         })),
         fetchAdminCollectionDocs<SourceDocumentRecord>(
           SHARED_COLLECTIONS.sourceDocuments,
-          60,
+          20,
           (id, d) => ({
             id: String(d.id || id),
             subjectId: d.subjectId as SubjectId,
@@ -1332,7 +1378,7 @@ async function fetchAdminGroupFromFirestore(
             updatedAtIso: timestampToIso(d.updatedAt),
           }),
         ),
-        fetchAdminCollectionDocs<AdminLogRecord>(SHARED_COLLECTIONS.adminLogs, 100, (id, d) => ({
+        fetchAdminCollectionDocs<AdminLogRecord>(SHARED_COLLECTIONS.adminLogs, 30, (id, d) => ({
           id: String(d.id || id),
           actorUid: String(d.actorUid || ''),
           actorEmail: String(d.actorEmail || ''),
@@ -1346,7 +1392,7 @@ async function fetchAdminGroupFromFirestore(
           createdAtIso: timestampToIso(d.createdAt),
           updatedAtIso: timestampToIso(d.updatedAt),
         })),
-        fetchAdminCollectionDocs<BackupRecord>(SHARED_COLLECTIONS.backups, 40, (id, d) => ({
+        fetchAdminCollectionDocs<BackupRecord>(SHARED_COLLECTIONS.backups, 15, (id, d) => ({
           id: String(d.id || id),
           createdBy: String(d.createdBy || ''),
           label: String(d.label || ''),
@@ -1373,7 +1419,7 @@ async function fetchAdminGroupFromFirestore(
       const [studentAttemptsRaw, studentAnswersRaw] = await Promise.all([
         fetchAdminCollectionDocs<StudentAttemptRecord>(
           SHARED_COLLECTIONS.studentAttempts,
-          100,
+          30,
           (id, d) => ({
             id: String(d.id || id),
             userId: String(d.userId || ''),
@@ -1398,7 +1444,7 @@ async function fetchAdminGroupFromFirestore(
         ),
         fetchAdminCollectionDocs<StudentAnswerRecord>(
           SHARED_COLLECTIONS.studentAnswers,
-          150,
+          40,
           (id, d) => ({
             id: String(d.id || id),
             attemptId: String(d.attemptId || ''),
@@ -3427,6 +3473,32 @@ export async function syncStudentAttemptAndAnswersToCloud(
         saveLocalIdSet(progressSubjCacheKey, syncedProgSet);
       }
 
+      // Write-through patch studentProgress IndexedDB cache so reloads/subject switches cost 0 reads
+      const nowIsoForCache = new Date().toISOString();
+      void patchCachedValue<StudentProgressRecord[]>(
+        `vqtt_student_progress_docs_v1_${sanitizeDocId(user.uid)}`,
+        (prev) => {
+          const existingIdx = prev.findIndex((p) => p.id === progressId);
+          const nextRec: StudentProgressRecord = {
+            id: progressId,
+            userId: user.uid,
+            subjectId: session.subjectId,
+            completedTargetIds,
+            bestPercent: Math.min(100, Math.max(0, Math.round(bestPercent))),
+            totalAttempts: Math.min(10000, Math.max(1, allCompletedInSubject.length)),
+            status: 'active',
+            createdAtIso: existingIdx >= 0 ? prev[existingIdx].createdAtIso : nowIsoForCache,
+            updatedAtIso: nowIsoForCache,
+          };
+          if (existingIdx >= 0) {
+            const copy = [...prev];
+            copy[existingIdx] = nextRec;
+            return copy;
+          }
+          return [nextRec, ...prev];
+        },
+      );
+
       // 4. /achievements/{uid}_{code} (Unlock milestones — skip already-synced codes via local cache!)
       const achCacheKey = `vqtt_synced_cloud_ach_v1_${user.uid}`;
       let syncedAchSet = new Set<string>();
@@ -3499,6 +3571,28 @@ export async function syncStudentAttemptAndAnswersToCloud(
         }
         syncedAchSet.add(achId);
         achCacheDirty = true;
+        // Write-through patch student achievements IndexedDB cache so 0 re-reads are needed
+        const unlockedNowIso = new Date().toISOString();
+        void patchCachedValue<AchievementRecord[]>(
+          `vqtt_student_achievements_v1_${sanitizeDocId(user.uid)}`,
+          (prev) => {
+            if (prev.some((item) => item.id === achId)) return prev;
+            return [
+              {
+                id: achId,
+                userId: user.uid,
+                subjectId: session.subjectId,
+                code: m.code.slice(0, 64),
+                title: m.title.slice(0, 160),
+                description: m.description.slice(0, 400),
+                status: 'unlocked',
+                createdAtIso: unlockedNowIso,
+                updatedAtIso: unlockedNowIso,
+              },
+              ...prev,
+            ];
+          },
+        );
       }
 
       if (achCacheDirty && typeof window !== 'undefined') {
@@ -3518,9 +3612,9 @@ export async function syncStudentAttemptAndAnswersToCloud(
   }
 }
 
-const STUDENT_ACHIEVEMENTS_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
-const STUDENT_PROGRESS_DOCS_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
-const MY_STUDENT_ANSWERS_TTL_MS = 30 * 60 * 1000; // 30 minutes (forceRefresh on manual refresh button)
+const STUDENT_ACHIEVEMENTS_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (patched write-through on unlock)
+const STUDENT_PROGRESS_DOCS_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours (patched write-through on completion)
+const MY_STUDENT_ANSWERS_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours (forceRefresh on manual refresh button)
 
 export function invalidateMyStudentAnswersCache(uid: string): void {
   if (!uid) return;

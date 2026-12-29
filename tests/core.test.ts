@@ -3187,13 +3187,13 @@ test('Firestore persistentCache: L1 hit, TTL expiry, versionKey invalidation, si
 test('Admin lazy collection group mapping prevents 3,400-read questions dump on Overview & non-CMS tabs', async () => {
   const { getRequiredAdminGroupsForSection } = await import('../src/firebase/sharedDbService');
 
-  // Overview must NOT eagerly pull the entire questions collection (3,000+ docs)
+  // Overview must NOT eagerly pull ANY Cloud collections (0 reads on Admin open!)
   const overviewGroups = getRequiredAdminGroupsForSection('overview');
-  assert.ok(
-    !overviewGroups.includes('questions'),
-    'Admin overview must never trigger full questions collection scan',
+  assert.deepEqual(
+    overviewGroups,
+    [],
+    'Admin overview must load 0 Cloud collection groups to eliminate idle admin read spikes',
   );
-  assert.ok(overviewGroups.includes('curriculum_meta'));
 
   // Non-CMS tabs must load ZERO shared admin CMS collection groups
   for (const section of [
@@ -4354,6 +4354,7 @@ test('Firestore quota optimization: decoupled curriculumVersion & per-subject Cl
     mergeCloudQuestionSubjects,
     resolveCurriculumVersionKey,
     sanitizeCloudQuestionSubjects,
+    shouldFetchCloudCatalogMetadata,
     shouldFetchCloudQuestionsForSubject,
   } = await import('../src/utils/curriculumQuotaHelper');
 
@@ -4364,10 +4365,14 @@ test('Firestore quota optimization: decoupled curriculumVersion & per-subject Cl
     curriculumVersion: undefined,
   };
   assert.equal(resolveCurriculumVersionKey(settingsOnlyUpdatedAt), DEFAULT_CURRICULUM_VERSION);
+  assert.equal(shouldFetchCloudCatalogMetadata(null), false);
+  assert.equal(shouldFetchCloudCatalogMetadata(settingsOnlyUpdatedAt), false);
+  assert.equal(shouldFetchCloudCatalogMetadata({ curriculumVersion: DEFAULT_CURRICULUM_VERSION }), false);
   const settingsV1 = {
     updatedAtIso: '2026-04-01T10:00:00Z',
     curriculumVersion: 'cv_1743500000000',
   };
+  assert.equal(shouldFetchCloudCatalogMetadata(settingsV1), true);
   const settingsV1AfterBannerEdit = {
     updatedAtIso: '2026-04-02T23:59:59Z',
     curriculumVersion: 'cv_1743500000000',
@@ -4395,8 +4400,13 @@ test('Firestore quota optimization: decoupled curriculumVersion & per-subject Cl
     }),
     true,
   );
-  // Legacy doc (cloudQuestionSubjects undefined) allows one-time check (result cached 7d in IndexedDB)
-  assert.equal(shouldFetchCloudQuestionsForSubject('toan', {}), true);
+  // Legacy doc with NO curriculumVersion (never edited via CMS) must skip Cloud question reads (0 reads!)
+  assert.equal(shouldFetchCloudQuestionsForSubject('toan', {}), false);
+  // Legacy doc WITH explicit curriculumVersion still allows one-time check (cached in IndexedDB)
+  assert.equal(
+    shouldFetchCloudQuestionsForSubject('toan', { curriculumVersion: 'cv_1743500000000' }),
+    true,
+  );
 
   // 3. Merging and sanitizing subject lists stays bounded & deduplicated
   assert.deepEqual(
@@ -4708,5 +4718,65 @@ test('Firestore Quota Helpers: server-confirmed empty caching, smart grading upl
   assert.equal(isConnectionCheckFresh(baseNow - CONNECTION_CHECK_TTL_MS, baseNow), false);
   assert.equal(isConnectionCheckFresh(baseNow + 5000, baseNow), false);
 });
+
+test('Firestore persistentCache resilience: Stale-on-Error offline/quota fallback and expired entry pruning', async () => {
+  const {
+    deleteCachedEntry,
+    fetchWithPersistentCache,
+    getCachedEnvelope,
+    pruneExpiredCacheEntries,
+    setCachedEnvelope,
+  } = await import('../src/firebase/persistentCache');
+
+  const staleKey = 'test_stale_fallback_v1';
+  const freshKey = 'test_prune_fresh_v1';
+  const oldKey = 'test_prune_old_v1';
+
+  // 1. Seed an expired entry (2 hours old) and verify Stale-on-Error serves it when network/quota fails
+  await setCachedEnvelope(staleKey, { score: 95, label: 'cached-offline' }, {
+    fetchedAtMs: Date.now() - 2 * 60 * 60 * 1000,
+  });
+  let fetchAttempts = 0;
+  const fallbackVal = await fetchWithPersistentCache(
+    staleKey,
+    async () => {
+      fetchAttempts += 1;
+      throw new Error('Quota exceeded for quota metric');
+    },
+    { ttlMs: 60 * 1000, fallbackToStaleOnError: true },
+  );
+  assert.equal(fetchAttempts, 1);
+  assert.deepEqual(fallbackVal, { score: 95, label: 'cached-offline' });
+
+  // Opt-out (fallbackToStaleOnError: false) still propagates the error cleanly
+  await assert.rejects(
+    () =>
+      fetchWithPersistentCache(
+        staleKey,
+        async () => {
+          throw new Error('strict network failure');
+        },
+        { ttlMs: 60 * 1000, fallbackToStaleOnError: false },
+      ),
+    /strict network failure/,
+  );
+
+  // 2. pruneExpiredCacheEntries removes entries older than maxAgeMs while keeping fresh entries intact
+  await setCachedEnvelope(oldKey, 'expired-value', {
+    fetchedAtMs: Date.now() - 20 * 24 * 60 * 60 * 1000, // 20 days ago
+  });
+  await setCachedEnvelope(freshKey, 'fresh-value', {
+    fetchedAtMs: Date.now(),
+  });
+  const prunedCount = await pruneExpiredCacheEntries(14 * 24 * 60 * 60 * 1000);
+  assert.ok(prunedCount >= 1, 'Expected at least 1 expired cache entry pruned');
+  assert.equal(await getCachedEnvelope(oldKey, { allowStale: true }), null);
+  assert.equal((await getCachedEnvelope<string>(freshKey, { allowStale: true }))?.data, 'fresh-value');
+
+  deleteCachedEntry(staleKey);
+  deleteCachedEntry(freshKey);
+  deleteCachedEntry(oldKey);
+});
+
 
 

@@ -52,7 +52,7 @@ function tsToIso(val: unknown): string {
 }
 
 const GAMIFICATION_CONFIG_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (invalidated immediately on admin edits)
-const PLAYER_PROFILE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (write-through updated on every sync)
+const PLAYER_PROFILE_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (write-through updated on every sync)
 const GAMIFICATION_AUDIT_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 const REWARD_SETTINGS_CACHE_KEY = 'vqtt_idb_reward_settings_v2';
@@ -466,7 +466,7 @@ export async function fetchMyCloudXpTransactions(
         const q = query(
           collection(db, GAMIFICATION_COLLECTIONS.xpTransactions),
           where('userId', '==', uid),
-          limit(120),
+          limit(25),
         );
         const snap = await getDocs(q);
         trackFirestoreRead('quests_games', Math.max(1, snap.size));
@@ -999,7 +999,7 @@ export async function fetchCloudGamificationAuditLogs(forceRefresh = false): Pro
           query(
             collection(db, GAMIFICATION_COLLECTIONS.xpTransactions),
             orderBy('createdAt', 'desc'),
-            limit(100),
+            limit(40),
           ),
         );
         trackFirestoreRead('quests_games', Math.max(1, txSnap.size));

@@ -21,7 +21,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import { getFirebaseProjectInfo } from '../../firebase/config';
+import { getFirebaseProjectInfo, getFirestorePersistenceMode } from '../../firebase/config';
 import {
   clearAllPersistentCaches,
   getPersistentCacheStats,
@@ -81,8 +81,8 @@ const CLASSROOM_PRESETS = [
 
 const SAFEGUARD_ITEMS = [
   {
-    title: 'Bộ nhớ đệm IndexedDB 100 MB & lưu cả kết quả rỗng',
-    desc: 'Lưu đệm bền vững 12–24 giờ (kể cả khi kho Cloud đang trống) và chống gọi trùng đồng thời (single-flight).',
+    title: 'Bộ nhớ đệm IndexedDB 2 tầng (100 MB + đồng bộ đa tab)',
+    desc: 'Kết hợp IndexedDB của Firestore SDK (ưu tiên đọc đệm trước) và bộ đệm ứng dụng 12–24 giờ, dự phòng khi ngoại tuyến, đồng bộ giữa các tab và tự dọn mục cũ.',
   },
   {
     title: 'Bỏ onSnapshot quản trị & vá đệm tại chỗ',
@@ -962,7 +962,13 @@ export const AdminQuotaMonitorSection: React.FC = () => {
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs tabular-nums">
                 <Database className="w-3.5 h-3.5 text-sky-600" />
                 <span>
-                  IndexedDB: <strong>{cacheStats.idbEntryCount}</strong> mục · RAM:{' '}
+                  IndexedDB (
+                  {getFirestorePersistenceMode() === 'multi-tab-indexeddb'
+                    ? 'Đa tab'
+                    : getFirestorePersistenceMode() === 'single-tab-indexeddb'
+                      ? 'Đơn tab'
+                      : 'RAM'}
+                  ): <strong>{cacheStats.idbEntryCount}</strong> mục · RAM:{' '}
                   <strong>{cacheStats.l1EntryCount}</strong>
                 </span>
               </span>

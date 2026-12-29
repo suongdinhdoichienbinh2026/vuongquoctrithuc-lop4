@@ -81,6 +81,8 @@ interface MiniGameContextValue {
     allSessions: SavedSession[];
     wrongBank: WrongQuestionBankMap;
   }) => MiniGameResultSummary;
+  /** Lazy-load Cloud mini-game configs and runs only when Mini Game World or Admin opens (0 reads on Home/Admin boot) */
+  ensureMiniGamesCloudLoaded: (mode?: 'student' | 'admin') => void;
   /** Owner Admin actions */
   adminSaveConfig: (cfg: MiniGameConfigRecord) => Promise<void>;
   adminDeleteConfig: (configId: string) => Promise<void>;
@@ -112,6 +114,15 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const hydratedRunsUidRef = useRef<string | null>(null);
+  const [cloudModeRequested, setCloudModeRequested] = useState<'none' | 'student' | 'admin'>('none');
+
+  const ensureMiniGamesCloudLoaded = useCallback((mode: 'student' | 'admin' = 'student') => {
+    setCloudModeRequested((prev) => {
+      if (prev === 'admin') return prev;
+      if (mode === 'admin') return 'admin';
+      return prev === 'none' ? 'student' : prev;
+    });
+  }, []);
 
   // Reload isolated per-account mini-game state whenever the signed-in user changes
   useEffect(() => {
@@ -122,10 +133,15 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [activeUid]);
 
-  // One-time-per-login Cloud miniGameRuns hydration (6-hour cached, 0 reads on reload)
+  // Lazy one-time-per-login Cloud miniGameRuns hydration — ONLY when Mini Game World opens and local runs are empty
   useEffect(() => {
+    if (cloudModeRequested === 'none') return;
     if (!isRegisteredMember || !user || !user.emailVerified) return;
     if (hydratedRunsUidRef.current === user.uid) return;
+    if (loadLocalMiniGameRuns(user.uid).length > 0) {
+      hydratedRunsUidRef.current = user.uid;
+      return;
+    }
     hydratedRunsUidRef.current = user.uid;
 
     let cancelled = false;
@@ -138,30 +154,32 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => {
       cancelled = true;
     };
-  }, [isRegisteredMember, user]);
+  }, [cloudModeRequested, isRegisteredMember, user]);
 
-  // Subscribe to published Mini Game configs for approved learners (Owner reuses admin subscription below -> 0 duplicate reads)
+  // Lazy published Mini Game configs — ONLY when Mini Game World opens (Owner reuses admin fetch below)
   useEffect(() => {
+    if (cloudModeRequested === 'none') return;
     if (!canAccessApp) return;
-    if (user && user.emailVerified && isOwner) return;
+    if (user && user.emailVerified && isOwner && cloudModeRequested === 'admin') return;
     const unsub = subscribePublishedMiniGameConfigs((list) => {
       setCloudPublishedConfigs(list);
     });
     return unsub;
-  }, [canAccessApp, isOwner, user]);
+  }, [canAccessApp, cloudModeRequested, isOwner, user]);
 
-  // Owner-only live subscription to all Mini Game configs (also populates published configs in-memory)
+  // Owner-only lazy fetch of all Mini Game configs — ONLY when Admin Mini Game Manager opens
   useEffect(() => {
     if (!user || !user.emailVerified || !isOwner) {
       setCloudAdminConfigs([]);
       return;
     }
+    if (cloudModeRequested !== 'admin') return;
     const unsub = subscribeAdminMiniGameConfigs((list) => {
       setCloudAdminConfigs(list);
       setCloudPublishedConfigs(list.filter((c) => c.status === 'published'));
     });
     return unsub;
-  }, [isOwner, user]);
+  }, [cloudModeRequested, isOwner, user]);
 
   // Merge cloud overrides with defaults cleanly
   const adminConfigs = useMemo(() => {
@@ -353,6 +371,7 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
       recentRuns,
       persistActiveRun,
       finalizeMiniGameRun,
+      ensureMiniGamesCloudLoaded,
       adminSaveConfig,
       adminDeleteConfig,
       adminSetTemplateEnabled,
@@ -363,6 +382,7 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
       adminDeleteConfig,
       adminSaveConfig,
       adminSetTemplateEnabled,
+      ensureMiniGamesCloudLoaded,
       finalizeMiniGameRun,
       persistActiveRun,
       publishedConfigs,

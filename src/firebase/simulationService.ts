@@ -11,9 +11,16 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
+import {
+  db,
+  getDocCacheFirst,
+  handleFirestoreError,
+  isQuotaExceededError,
+  OperationType,
+} from './config';
 import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import {
+  deleteCachedEntriesByPrefix,
   deleteCachedEntry,
   getCachedEnvelope,
   getCachedEnvelopeSync,
@@ -240,8 +247,8 @@ const PUBLISHED_SIMS_CACHE_KEY = 'vqtt_cache_published_simulations_v2';
 const PUBLISHED_SIMS_IDB_KEY = 'vqtt_idb_published_simulations_v3';
 const ADMIN_SIMS_IDB_KEY = 'vqtt_idb_admin_simulations_v3';
 const SIM_BODY_IDB_PREFIX = 'vqtt_idb_sim_body_v1_';
-const SIMS_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (patched write-through on every Admin edit)
-const SIM_BODY_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (version-checked by sim.updatedAtIso)
+const SIMS_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours (patched write-through on every Admin edit)
+const SIM_BODY_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days (invalidated immediately when sim.updatedAtIso changes)
 
 let publishedSimsMemCache: { fetchedAtMs: number; items: MathSimulationMeta[] } | null = null;
 let inflightPublishedSimsFetch: Promise<MathSimulationMeta[]> | null = null;
@@ -596,23 +603,31 @@ export async function fetchSimulationHtmlBody(sim: MathSimulationMeta): Promise<
   }
 
   try {
-    const snap = await getDoc(doc(db, 'mathSimulationBodies', sim.id));
-    trackFirestoreRead('simulations', 1);
+    // Check Firestore SDK's local IndexedDB cache first (0 server reads) before hitting network
+    const { snap, fromLocalCache } = await getDocCacheFirst(
+      doc(db, 'mathSimulationBodies', sim.id),
+    );
+    if (!fromLocalCache) {
+      trackFirestoreRead('simulations', 1, `Tải mã mô phỏng ${sim.title}`);
+    }
     if (!snap.exists()) {
       throw new Error('Không tìm thấy nội dung HTML của bài mô phỏng này.');
     }
     const data = snap.data() as Record<string, unknown>;
     const html = typeof data.htmlContent === 'string' ? data.htmlContent : '';
-    if (html) {
-      simulationBodyCache.set(sim.id, html);
-      setCachedEnvelopeSync(bodyCacheKey, html, { versionKey: sim.updatedAtIso });
-    }
     if (!html) {
       throw new Error('Nội dung bài mô phỏng đang trống.');
     }
     simulationBodyCache.set(sim.id, html);
+    setCachedEnvelopeSync(bodyCacheKey, html, { versionKey: sim.updatedAtIso });
     return html;
   } catch (error) {
+    // Offline / quota-exceeded fallback: serve stale IndexedDB simulation HTML if available
+    const staleBody = await getCachedEnvelope<string>(bodyCacheKey, { allowStale: true });
+    if (staleBody?.data) {
+      simulationBodyCache.set(sim.id, staleBody.data);
+      return staleBody.data;
+    }
     handleFirestoreError(error, OperationType.GET, `mathSimulationBodies/${sim.id}`);
   }
 }
@@ -620,8 +635,10 @@ export async function fetchSimulationHtmlBody(sim: MathSimulationMeta): Promise<
 export function clearSimulationBodyCache(simId?: string): void {
   if (simId) {
     simulationBodyCache.delete(simId);
+    deleteCachedEntry(`${SIM_BODY_IDB_PREFIX}${simId}`);
   } else {
     simulationBodyCache.clear();
+    deleteCachedEntriesByPrefix(SIM_BODY_IDB_PREFIX);
   }
 }
 

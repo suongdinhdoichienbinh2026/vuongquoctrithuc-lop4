@@ -1,13 +1,23 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
-  doc,
+  DocumentData,
+  DocumentReference,
+  DocumentSnapshot,
   Firestore,
+  Query,
+  QuerySnapshot,
+  doc,
+  getDoc,
+  getDocFromCache,
   getDocFromServer,
+  getDocs,
+  getDocsFromCache,
   getFirestore,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  persistentSingleTabManager,
 } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -20,21 +30,92 @@ const FIRESTORE_DATABASE_ID =
   (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId ||
   'ai-studio-a3cefcb0-264a-4a87-9b4a-74ed7738939d';
 
+export type FirestorePersistenceMode =
+  | 'multi-tab-indexeddb'
+  | 'single-tab-indexeddb'
+  | 'memory-fallback';
+
+let activePersistenceMode: FirestorePersistenceMode = 'memory-fallback';
+
 function createCachedFirestore(): Firestore {
+  const cacheSizeBytes = 100 * 1024 * 1024; // 100 MB bounded IndexedDB cache (safe for mobile & tablets)
   try {
-    return initializeFirestore(
+    const instance = initializeFirestore(
       app,
       {
         localCache: persistentLocalCache({
           tabManager: persistentMultipleTabManager(),
-          cacheSizeBytes: 100 * 1024 * 1024, // 100 MB persistent IndexedDB cache across browser tabs
+          cacheSizeBytes,
         }),
       },
       FIRESTORE_DATABASE_ID,
     );
+    activePersistenceMode = 'multi-tab-indexeddb';
+    return instance;
   } catch {
-    return getFirestore(app, FIRESTORE_DATABASE_ID);
+    try {
+      const instance = initializeFirestore(
+        app,
+        {
+          localCache: persistentLocalCache({
+            tabManager: persistentSingleTabManager({ forceOwnership: true }),
+            cacheSizeBytes,
+          }),
+        },
+        FIRESTORE_DATABASE_ID,
+      );
+      activePersistenceMode = 'single-tab-indexeddb';
+      return instance;
+    } catch {
+      activePersistenceMode = 'memory-fallback';
+      return getFirestore(app, FIRESTORE_DATABASE_ID);
+    }
   }
+}
+
+export function getFirestorePersistenceMode(): FirestorePersistenceMode {
+  return activePersistenceMode;
+}
+
+/**
+ * Cache-First Firestore Document Read:
+ * Attempts to serve directly from Firestore SDK's local IndexedDB cache (0 billable server reads)
+ * before falling back to a live server `getDoc()` on cache miss.
+ * Ideal for versioned or immutable documents (e.g., simulation HTML bodies).
+ */
+export async function getDocCacheFirst<T = DocumentData>(
+  ref: DocumentReference<T>,
+): Promise<{ snap: DocumentSnapshot<T>; fromLocalCache: boolean }> {
+  try {
+    const cached = await getDocFromCache(ref);
+    if (cached.exists()) {
+      return { snap: cached, fromLocalCache: true };
+    }
+  } catch {
+    // Cache miss or persistence unavailable — fall back to network read
+  }
+  const snap = await getDoc(ref);
+  return { snap, fromLocalCache: Boolean(snap.metadata?.fromCache) };
+}
+
+/**
+ * Cache-First Firestore Query Read:
+ * Serves non-empty results from Firestore SDK's local IndexedDB cache (0 billable server reads)
+ * before falling back to a live `getDocs()` query on cache miss.
+ */
+export async function getDocsCacheFirst<T = DocumentData>(
+  q: Query<T>,
+): Promise<{ snap: QuerySnapshot<T>; fromLocalCache: boolean }> {
+  try {
+    const cached = await getDocsFromCache(q);
+    if (!cached.empty) {
+      return { snap: cached, fromLocalCache: true };
+    }
+  } catch {
+    // Cache miss — fall back to network query
+  }
+  const snap = await getDocs(q);
+  return { snap, fromLocalCache: Boolean(snap.metadata?.fromCache) };
 }
 
 export const db = createCachedFirestore();

@@ -212,19 +212,38 @@ export function isEnrollmentExpired(expiresAtIso?: string): boolean {
 // STUDENT-SIDE OPERATIONS
 // ============================================================================
 
+const MY_WHITELIST_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes (forceRefresh on manual retry)
+
 export async function fetchMyWhitelistEntry(
   email: string,
+  forceRefresh = false,
 ): Promise<StudentWhitelistRecord | null> {
   const cleanEmail = email.trim().toLowerCase();
   if (!cleanEmail) return null;
   const emailKey = normalizeEmailKey(cleanEmail);
   const path = `${STUDENT_ACCESS_COLLECTIONS.whitelist}/${emailKey}`;
+  const cacheKey = `vqtt_my_whitelist_v1_${emailKey}`;
   try {
-    const snap = await getDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.whitelist, emailKey));
-    if (!snap.exists()) return null;
-    const rec = mapWhitelistDoc(snap.id, snap.data() as Record<string, unknown>);
-    if (!rec.active || rec.email !== cleanEmail) return null;
-    return rec;
+    const result = await fetchWithPersistentCache<{
+      found: boolean;
+      record: StudentWhitelistRecord | null;
+    }>(
+      cacheKey,
+      async () => {
+        const snap = await getDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.whitelist, emailKey));
+        trackFirestoreRead('students', 1, 'Kiểm tra danh sách phê duyệt email');
+        if (!snap.exists()) return { found: false, record: null };
+        const rec = mapWhitelistDoc(snap.id, snap.data() as Record<string, unknown>);
+        if (!rec.active || rec.email !== cleanEmail) return { found: false, record: null };
+        return { found: true, record: rec };
+      },
+      {
+        ttlMs: MY_WHITELIST_CACHE_TTL_MS,
+        forceRefresh,
+        fallbackToStaleOnError: true,
+      },
+    );
+    return result.found ? result.record : null;
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
   }

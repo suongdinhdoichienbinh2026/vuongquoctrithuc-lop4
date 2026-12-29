@@ -57,11 +57,16 @@ export const AdminGamificationSection: React.FC = () => {
     rewardSettings,
     levelDefinitions,
     achievementDefinitions,
+    ensureCloudRulesLoaded,
     adminSaveRewardSettings,
     adminSaveLevelDefinition,
     adminSaveAchievementDefinition,
     adminApplyManualAdjustment,
   } = useGamification();
+
+  useEffect(() => {
+    ensureCloudRulesLoaded();
+  }, [ensureCloudRulesLoaded]);
 
   const [tab, setTab] = useState<GamificationAdminTab>('xp_rules');
   const [draftSettings, setDraftSettings] = useState<RewardSettingsRecord>(rewardSettings);

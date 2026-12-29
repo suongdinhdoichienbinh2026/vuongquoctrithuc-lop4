@@ -375,7 +375,7 @@ export function subscribeMyQuestClaims(
       const q = query(
         collection(db, QUEST_COLLECTIONS.playerQuestClaims),
         where('userId', '==', uid),
-        limit(150),
+        limit(30),
       );
       const snap = await getDocs(q);
       trackFirestoreRead('quests_games', Math.max(1, snap.size));
@@ -431,7 +431,7 @@ export async function fetchAllCloudQuestClaimsForAdmin(
           query(
             collection(db, QUEST_COLLECTIONS.playerQuestClaims),
             orderBy('createdAt', 'desc'),
-            limit(300),
+            limit(60),
           ),
         );
         trackFirestoreRead('quests_games', Math.max(1, snap.size));

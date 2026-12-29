@@ -153,7 +153,7 @@ export function subscribePublishedMiniGameConfigs(
           const q = query(
             collection(db, MINIGAME_COLLECTIONS.configs),
             where('status', '==', 'published'),
-            limit(150),
+            limit(40),
           );
           const snap = await getDocs(q);
           trackFirestoreRead('quests_games', Math.max(1, snap.size));
@@ -190,7 +190,7 @@ export function subscribeAdminMiniGameConfigs(
   void fetchWithPersistentCache<MiniGameConfigRecord[]>(
     ADMIN_MINIGAMES_IDB_KEY,
     async () => {
-      const q = query(collection(db, MINIGAME_COLLECTIONS.configs), limit(250));
+      const q = query(collection(db, MINIGAME_COLLECTIONS.configs), limit(60));
       const snap = await getDocs(q);
       trackFirestoreRead('quests_games', Math.max(1, snap.size));
       const list = snap.docs
@@ -334,7 +334,7 @@ export async function fetchMyCloudMiniGameRuns(
         const q = query(
           collection(db, MINIGAME_COLLECTIONS.runs),
           where('userId', '==', uid),
-          limit(30),
+          limit(20),
         );
         const snap = await getDocs(q);
         trackFirestoreRead('quests_games', Math.max(1, snap.size));
@@ -455,7 +455,7 @@ export async function fetchAdminMiniGameRunStats(
     return await fetchWithPersistentCache<MiniGameRunRecord[]>(
       ADMIN_MINIGAME_RUN_STATS_IDB_KEY,
       async () => {
-        const q = query(collection(db, MINIGAME_COLLECTIONS.runs), limit(250));
+        const q = query(collection(db, MINIGAME_COLLECTIONS.runs), limit(60));
         const snap = await getDocs(q);
         trackFirestoreRead('quests_games', Math.max(1, snap.size));
         return snap.docs

@@ -59,6 +59,7 @@ import {
   OutfitVariant,
   PetSlot,
   RewardSettingsRecord,
+  XpTransactionRecord,
 } from './gamificationTypes';
 
 export interface SessionRewardReceipt {
@@ -82,6 +83,7 @@ interface GamificationContextValue {
   pendingAchievementToast: AchievementUnlockToastPayload | null;
   dismissLevelUp: () => void;
   dismissAchievementToast: () => void;
+  ensureCloudRulesLoaded: () => void;
   updateNickname: (nickname: string) => void;
   recordKingdomExplored: (subjectId: SubjectId) => void;
   recordMathLabInteraction: (questionId: string) => void;
@@ -317,9 +319,14 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
     hydratedProfileUidRef.current = user.uid;
 
     let cancelled = false;
+    // Quota optimization: on a returning device that ALREADY has local XP/transactions,
+    // skip the multi-doc `xpTransactions` collection query on boot (0 reads!) and only read
+    // the single compact `playerProfiles/{uid}` doc (cached 24h in IndexedDB).
+    const hasLocalProgress =
+      stateRef.current.profile.totalXp > 0 || stateRef.current.transactions.length > 0;
     void Promise.all([
       fetchCloudPlayerProfile(user.uid),
-      fetchMyCloudXpTransactions(user.uid),
+      hasLocalProgress ? Promise.resolve([] as XpTransactionRecord[]) : fetchMyCloudXpTransactions(user.uid),
     ]).then(([cloudProf, cloudTxs]) => {
       if (cancelled) return;
 
@@ -479,9 +486,15 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, [isRegisteredMember, levelDefinitions, user]);
 
-  // Live subscriptions to Owner-managed Gamification rules in Firestore (approved learners & owner only)
+  // Lazy on-demand loader for Owner-managed Gamification rules in Firestore.
+  // Default rewardSettings / levels / achievements are bundled locally (0 Firestore reads on boot!).
+  const [cloudRulesRequested, setCloudRulesRequested] = useState(false);
+  const ensureCloudRulesLoaded = useCallback(() => {
+    setCloudRulesRequested(true);
+  }, []);
+
   useEffect(() => {
-    if (!canAccessApp) return;
+    if (!canAccessApp || !cloudRulesRequested) return;
     const unsubSettings = subscribePublishedRewardSettings(setCloudSettings);
     const unsubLevels = subscribePublishedLevelDefinitions(setCloudLevels);
     const unsubAch = subscribePublishedAchievementDefinitions(setCloudAchievements);
@@ -490,7 +503,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       unsubLevels();
       unsubAch();
     };
-  }, [canAccessApp]);
+  }, [canAccessApp, cloudRulesRequested]);
 
   // Re-reconcile whenever cloud levels change
   useEffect(() => {
@@ -1451,6 +1464,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       pendingAchievementToast: achievementQueue[0] ?? null,
       dismissLevelUp: () => setPendingLevelUp(null),
       dismissAchievementToast: () => setAchievementQueue((prev) => prev.slice(1)),
+      ensureCloudRulesLoaded,
       updateNickname,
       recordKingdomExplored,
       recordMathLabInteraction,
@@ -1488,6 +1502,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
       awardSimulationExplored,
       claimQuestReward,
       computeMetrics,
+      ensureCloudRulesLoaded,
       equipCosmetic,
       getMissions,
       hasCompletedLearningResource,

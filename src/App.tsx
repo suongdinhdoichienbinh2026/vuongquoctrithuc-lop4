@@ -286,6 +286,15 @@ const AppShell: React.FC = () => {
 
     let cancelled = false;
     const uid = user.uid;
+    const existingLocalSnapshot = loadLocalSessions(uid);
+
+    // Quota optimization: on a returning device that ALREADY has local sessions saved,
+    // skip the eager Cloud `users/{uid}/progress` collection scan on boot (0 reads!).
+    // Blank devices (Device 2 / new browser) still auto-restore up to 20 sessions from Cloud,
+    // and students can manually sync anytime from ProgressView.
+    if (existingLocalSnapshot.length > 0) {
+      return;
+    }
 
     void fetchCloudSessions().then(async (cloudSessions) => {
       if (cancelled) return;
@@ -472,10 +481,10 @@ const AppShell: React.FC = () => {
       : selectedSubjectId;
 
   useEffect(() => {
-    if (!canAccessApp) return;
+    if (!canAccessApp || (route !== 'practice' && route !== 'summary')) return;
     const unsub = subscribePublishedSimulations(simulationSubjectId, setPublishedSimulations);
     return () => unsub();
-  }, [canAccessApp, simulationSubjectId, user?.uid, isRegisteredMember]);
+  }, [canAccessApp, route, simulationSubjectId, user?.uid, isRegisteredMember]);
 
   useEffect(() => {
     if (route !== 'practice' && route !== 'summary') {

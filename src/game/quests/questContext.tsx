@@ -75,6 +75,7 @@ interface QuestContextValue {
   claims: Record<string, PlayerQuestClaimRecord>;
   pendingCelebration: QuestClaimCelebrationPayload | null;
   dismissCelebration: () => void;
+  ensureQuestsCloudLoaded: (mode?: 'student' | 'admin') => void;
   evaluateQuests: (
     sessions: SavedSession[],
     wrongBank: WrongQuestionBankMap,
@@ -126,33 +127,44 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     claimingIdsRef.current.clear();
   }, [activeUid]);
 
-  // 1. Live published quest definitions for approved student devices (Owner reuses admin subscription below -> 0 duplicate reads)
-  useEffect(() => {
-    if (!canAccessApp) return;
-    if (user && user.emailVerified && isOwner) return;
-    return subscribePublishedQuestDefinitions(setCloudPublishedQuests);
-  }, [canAccessApp, isOwner, user]);
+  // Lazy on-demand Cloud hydration: bundled DEFAULT_QUEST_DEFINITIONS + localClaims serve
+  // Home/Catalog/Practice with 0 Firestore reads until user opens Quest Center or Admin Quests!
+  const [studentQuestsRequested, setStudentQuestsRequested] = useState(false);
+  const [adminQuestsRequested, setAdminQuestsRequested] = useState(false);
+  const ensureQuestsCloudLoaded = useCallback((mode: 'student' | 'admin' = 'student') => {
+    setStudentQuestsRequested(true);
+    if (mode === 'admin') {
+      setAdminQuestsRequested(true);
+    }
+  }, []);
 
-  // 2. Owner-only live subscription to all quest definitions (also populates published quests in-memory)
+  // 1. Published quest definitions (lazy: only when Quest Center opens)
   useEffect(() => {
-    if (!user || !user.emailVerified || !isOwner) {
-      setCloudAdminQuests([]);
+    if (!canAccessApp || !studentQuestsRequested) return;
+    if (user && user.emailVerified && isOwner && adminQuestsRequested) return;
+    return subscribePublishedQuestDefinitions(setCloudPublishedQuests);
+  }, [adminQuestsRequested, canAccessApp, isOwner, studentQuestsRequested, user]);
+
+  // 2. Owner-only admin quest definitions (lazy: only when Admin Quest Manager opens)
+  useEffect(() => {
+    if (!user || !user.emailVerified || !isOwner || !adminQuestsRequested) {
+      if (!isOwner) setCloudAdminQuests([]);
       return;
     }
     return subscribeAdminQuestDefinitions((allQuests) => {
       setCloudAdminQuests(allQuests);
       setCloudPublishedQuests(allQuests.filter((q) => q.status === 'published'));
     });
-  }, [isOwner, user]);
+  }, [adminQuestsRequested, isOwner, user]);
 
-  // 3. Authenticated & approved student's own quest claims from Firestore
+  // 3. Student's own quest claims from Firestore (lazy: only when Quest Center opens)
   useEffect(() => {
-    if (!isRegisteredMember || !user || !user.emailVerified) {
-      setCloudClaims({});
+    if (!isRegisteredMember || !user || !user.emailVerified || !studentQuestsRequested) {
+      if (!user) setCloudClaims({});
       return;
     }
     return subscribeMyQuestClaims(user.uid, setCloudClaims);
-  }, [isRegisteredMember, user]);
+  }, [isRegisteredMember, studentQuestsRequested, user]);
 
   const claims = useMemo<Record<string, PlayerQuestClaimRecord>>(
     () => ({ ...localClaims, ...cloudClaims }),
@@ -393,6 +405,7 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       claims,
       pendingCelebration,
       dismissCelebration: () => setPendingCelebration(null),
+      ensureQuestsCloudLoaded,
       evaluateQuests,
       getStudyRhythm,
       claimQuest,
@@ -405,6 +418,7 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       adminSaveQuest,
       claimQuest,
       claims,
+      ensureQuestsCloudLoaded,
       evaluateQuests,
       getStudyRhythm,
       pendingCelebration,

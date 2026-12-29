@@ -16,18 +16,27 @@ import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import {
   deleteCachedEntry,
   fetchWithPersistentCache,
+  getCachedEnvelope,
   patchCachedValue,
+  setCachedEnvelopeSync,
 } from './persistentCache';
 import { SavedSession, SubjectId } from '../types/curriculum';
 
 const LOCAL_SESSIONS_KEY = 'vqtt_sessions_v1';
 const LOCAL_SOUND_KEY = 'vqtt_sound_enabled_v1';
 const LOCAL_MOCK_TIMER_KEY = 'vqtt_mock_exam_timers_v1';
-const CLOUD_SESSIONS_CACHE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours (patched write-through on every save/delete)
+const CLOUD_SESSIONS_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (patched write-through on every save/delete)
+const SYNC_META_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+interface PersistedProgressSyncMeta {
+  knownIds: string[];
+  sigs: Record<string, string>;
+}
 
 const knownCloudSessionIdsByUid = new Map<string, Set<string>>();
 const lastSyncedSessionSigByKey = new Map<string, string>();
 const lastSyncedMasterySigByKey = new Map<string, string>();
+const hydratedSyncMetaUids = new Set<string>();
 
 function buildSessionSyncSignature(session: SavedSession, wrongIds: string[]): string {
   return [
@@ -43,6 +52,47 @@ function buildSessionSyncSignature(session: SavedSession, wrongIds: string[]): s
 
 function getCloudSessionsCacheKey(uid: string): string {
   return `vqtt_cloud_sessions_v1_${sanitizeId(uid)}`;
+}
+
+function getSyncMetaCacheKey(uid: string): string {
+  return `vqtt_progress_sync_meta_v1_${sanitizeId(uid)}`;
+}
+
+async function hydrateSyncMetaFromIndexedDb(uid: string): Promise<void> {
+  if (hydratedSyncMetaUids.has(uid)) return;
+  hydratedSyncMetaUids.add(uid);
+  const env = await getCachedEnvelope<PersistedProgressSyncMeta>(getSyncMetaCacheKey(uid), {
+    ttlMs: SYNC_META_TTL_MS,
+  });
+  if (!env?.data) return;
+  const known = knownCloudSessionIdsByUid.get(uid) ?? new Set<string>();
+  for (const id of env.data.knownIds ?? []) {
+    if (typeof id === 'string' && id) known.add(id);
+  }
+  knownCloudSessionIdsByUid.set(uid, known);
+  for (const [k, v] of Object.entries(env.data.sigs ?? {})) {
+    if (typeof v === 'string' && !lastSyncedSessionSigByKey.has(k)) {
+      lastSyncedSessionSigByKey.set(k, v);
+    }
+  }
+}
+
+function persistSyncMetaToIndexedDb(uid: string): void {
+  const known = Array.from(knownCloudSessionIdsByUid.get(uid) ?? []).slice(-120);
+  const sigs: Record<string, string> = {};
+  const prefix = `${uid}:`;
+  let count = 0;
+  for (const [k, v] of lastSyncedSessionSigByKey.entries()) {
+    if (k.startsWith(prefix)) {
+      sigs[k] = v;
+      count += 1;
+      if (count >= 120) break;
+    }
+  }
+  setCachedEnvelopeSync<PersistedProgressSyncMeta>(getSyncMetaCacheKey(uid), {
+    knownIds: known,
+    sigs,
+  });
 }
 
 function markCloudSessionKnown(uid: string, sessionId: string): void {
@@ -61,7 +111,9 @@ function isCloudSessionKnown(uid: string, sessionId: string): boolean {
 export function invalidateCloudSessionsCache(uid?: string): void {
   if (uid) {
     deleteCachedEntry(getCloudSessionsCacheKey(uid));
+    deleteCachedEntry(getSyncMetaCacheKey(uid));
     knownCloudSessionIdsByUid.delete(uid);
+    hydratedSyncMetaUids.delete(uid);
     for (const key of Array.from(lastSyncedSessionSigByKey.keys())) {
       if (key.startsWith(`${uid}:`)) lastSyncedSessionSigByKey.delete(key);
     }
@@ -72,7 +124,9 @@ export function invalidateCloudSessionsCache(uid?: string): void {
     const currentUid = auth.currentUser?.uid;
     if (currentUid) {
       deleteCachedEntry(getCloudSessionsCacheKey(currentUid));
+      deleteCachedEntry(getSyncMetaCacheKey(currentUid));
       knownCloudSessionIdsByUid.delete(currentUid);
+      hydratedSyncMetaUids.delete(currentUid);
     }
   }
 }
@@ -264,6 +318,7 @@ export async function syncSessionToCloud(
   if (!currentUser || !currentUser.emailVerified) return false;
 
   const uid = currentUser.uid;
+  await hydrateSyncMetaFromIndexedDb(uid);
   const sessionId = sanitizeId(session.sessionId);
   const path = `users/${uid}/progress/${sessionId}`;
   const docRef = doc(db, 'users', uid, 'progress', sessionId);
@@ -280,7 +335,7 @@ export async function syncSessionToCloud(
     return false;
   }
 
-  // Quota optimization: skip redundant write if this exact snapshot was already synced to Cloud
+  // Quota optimization: skip redundant write if this exact snapshot was already synced to Cloud (persisted across reloads!)
   const syncSigKey = `${uid}:${sessionId}`;
   const syncSig = buildSessionSyncSignature(session, wrongIds);
   if (lastSyncedSessionSigByKey.get(syncSigKey) === syncSig) {
@@ -326,6 +381,7 @@ export async function syncSessionToCloud(
   const patchCachedSessionsAfterSync = () => {
     markCloudSessionKnown(uid, sessionId);
     lastSyncedSessionSigByKey.set(syncSigKey, syncSig);
+    persistSyncMetaToIndexedDb(uid);
     void patchCachedValue<SavedSession[]>(getCloudSessionsCacheKey(uid), (prev) => {
       const normalized: SavedSession = { ...session, sessionId };
       return [normalized, ...prev.filter((s) => s.sessionId !== sessionId)]
@@ -484,7 +540,7 @@ export async function fetchCloudSessions(
         const q = query(
           collection(db, 'users', uid, 'progress'),
           where('userId', '==', uid),
-          limit(60),
+          limit(20),
         );
         const snap = await getDocs(q);
         trackFirestoreRead('progress', Math.max(1, snap.size));
@@ -545,7 +601,7 @@ export async function fetchCloudSessions(
           })
           .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
       },
-      { ttlMs: CLOUD_SESSIONS_CACHE_TTL_MS, forceRefresh },
+      { ttlMs: CLOUD_SESSIONS_CACHE_TTL_MS, forceRefresh, fallbackToStaleOnError: true },
     );
 
     for (const s of sessions) {
@@ -559,6 +615,9 @@ export async function fetchCloudSessions(
           ),
         );
       }
+    }
+    if (sessions.length > 0) {
+      persistSyncMetaToIndexedDb(uid);
     }
     return sessions;
   } catch (error) {

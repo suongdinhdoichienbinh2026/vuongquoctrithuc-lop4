@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -55,7 +55,11 @@ export const QuestCenterView: React.FC<QuestCenterViewProps> = ({
   const { subjects } = useSharedCurriculum();
   const { settings } = useGameSettings();
   const { state: gState } = useGamification();
-  const { evaluateQuests, getStudyRhythm, claimQuest } = useQuests();
+  const { evaluateQuests, getStudyRhythm, claimQuest, ensureQuestsCloudLoaded } = useQuests();
+
+  useEffect(() => {
+    ensureQuestsCloudLoaded('student');
+  }, [ensureQuestsCloudLoaded]);
 
   const [activeTab, setActiveTab] = useState<QuestCenterTab>('today');
   const [subjectFilter, setSubjectFilter] = useState<SubjectId | 'all'>('all');
