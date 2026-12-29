@@ -42,6 +42,12 @@ import {
   shouldShowMobileBottomNav,
 } from '../src/utils/mobileNavHelper';
 import {
+  computePersonalComparison,
+  computeSummaryStarTier,
+  computeWeakFormatHighlights,
+  formatSummaryDuration,
+} from '../src/utils/summaryInsightsHelper';
+import {
   getDueSrsQuestionIds,
   isRecordDueForSrs,
   recordSingleCheckIntoWrongBank,
@@ -4208,6 +4214,126 @@ test('37. Mobile Navigation Helper: builds up to 5 thumb-zone tabs, respects acc
   assert.equal(isMobileTabActive('catalog', 'summary'), true);
   assert.equal(isMobileTabActive('catalog', 'practice'), true);
   assert.equal(isMobileTabActive('valley', 'summary'), false);
+});
+
+test('38. Summary Insights Helper: personal record delta, star tiers, weak format highlights, and compact duration', () => {
+  const makeSession = (
+    id: string,
+    accuracyPercent: number,
+    updatedAtIso: string,
+    targetId = 'toan_b1',
+  ): SavedSession => ({
+    sessionId: id,
+    subjectId: 'toan',
+    mode: 'lesson',
+    studyMode: 'practice',
+    targetId,
+    targetTitle: 'Bài 1',
+    status: 'completed',
+    questionIds: ['q1', 'q2'],
+    shuffleOptions: false,
+    optionOrderMap: {},
+    currentIndex: 1,
+    answers: {},
+    checkedMap: {},
+    hintLevels: {},
+    score: accuracyPercent / 10,
+    maxScore: 10,
+    accuracyPercent,
+    elapsedSeconds: 95,
+    createdAtIso: updatedAtIso,
+    updatedAtIso,
+    wrongQuestionIds: [],
+  });
+
+  // First attempt -> neutral with no comparison label
+  const first = makeSession('s1', 70, '2026-03-01T10:00:00Z');
+  assert.equal(computePersonalComparison(first, [first]).label, null);
+
+  // New personal best -> celebrate tone & boost
+  const second = makeSession('s2', 90, '2026-03-02T10:00:00Z');
+  const bestComp = computePersonalComparison(second, [first, second]);
+  assert.equal(bestComp.isNewPersonalBest, true);
+  assert.equal(bestComp.tone, 'celebrate');
+  assert.equal(bestComp.deltaFromLast, 20);
+  assert.ok(bestComp.label?.includes('+20%'));
+
+  // Improvement over last attempt without beating all-time best -> improved tone
+  const dip = makeSession('s3', 60, '2026-03-03T10:00:00Z');
+  const rebound = makeSession('s4', 80, '2026-03-04T10:00:00Z');
+  const impComp = computePersonalComparison(rebound, [first, second, dip, rebound]);
+  assert.equal(impComp.isNewPersonalBest, false);
+  assert.equal(impComp.tone, 'improved');
+  assert.equal(impComp.deltaFromLast, 20);
+  assert.ok(impComp.label?.includes('60%'));
+
+  // Star tiers
+  assert.equal(computeSummaryStarTier(100, true).stars, 3);
+  assert.equal(computeSummaryStarTier(85, false).stars, 3);
+  assert.equal(computeSummaryStarTier(65, false).stars, 2);
+  assert.equal(computeSummaryStarTier(30, false).stars, 1);
+  assert.equal(computeSummaryStarTier(0, false).stars, 0);
+
+  // Weak format highlights (top 2 wrong/partial formats sorted by count)
+  const sampleQ = (id: string, type: MultipleChoiceQuestion['type']): MultipleChoiceQuestion => ({
+    id,
+    subjectId: 'toan',
+    topicId: 't1',
+    lessonId: 'l1',
+    examIds: [],
+    type,
+    difficulty: 'co_ban',
+    points: 1,
+    prompt: '1 + 1 = ?',
+    options: [{ id: 'A', text: '2' }],
+    correctOptionId: 'A',
+    explanation: '2',
+    hints: SAMPLE_HINTS,
+    rubricGuide: 'A',
+  });
+  const weakRows = [
+    {
+      question: sampleQ('w1', 'multiple_choice'),
+      grade: {
+        questionId: 'w1',
+        status: 'wrong' as const,
+        earnedPoints: 0,
+        maxPoints: 1,
+        items: [],
+        summaryFeedback: 'Chưa đúng',
+      },
+    },
+    {
+      question: sampleQ('w2', 'multiple_choice'),
+      grade: {
+        questionId: 'w2',
+        status: 'partial' as const,
+        earnedPoints: 0.5,
+        maxPoints: 1,
+        items: [],
+        summaryFeedback: 'Đạt một phần',
+      },
+    },
+    {
+      question: sampleQ('w3', 'multiple_choice'),
+      grade: {
+        questionId: 'w3',
+        status: 'correct' as const,
+        earnedPoints: 1,
+        maxPoints: 1,
+        items: [],
+        summaryFeedback: 'Đúng',
+      },
+    },
+  ];
+  const highlights = computeWeakFormatHighlights(weakRows, () => 'Trắc nghiệm');
+  assert.equal(highlights.length, 1);
+  assert.equal(highlights[0].count, 2);
+
+  // Duration formatting
+  assert.equal(formatSummaryDuration(135, false), '2 phút 15 giây');
+  assert.equal(formatSummaryDuration(135, true), '2p 15g');
+  assert.equal(formatSummaryDuration(42, true), '42 giây');
 });
 
 
