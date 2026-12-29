@@ -548,124 +548,132 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-3 mt-6">
-          {wrongOrPartialIds.length > 0 && (
-            <button
-              type="button"
-              onClick={() => onRetryWrongOnly(wrongOrPartialIds)}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-base font-bold game-btn-amber cursor-pointer"
-            >
-              <RotateCcw className="w-5 h-5" />
-              <span>Luyện lại {wrongOrPartialIds.length} câu sai ngay</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => onRetryAll(isMockExam ? 'mock_exam' : 'practice')}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-base font-bold game-btn-primary cursor-pointer"
-          >
-            {isMockExam ? (
-              <Trophy className="w-5 h-5" />
-            ) : (
-              <Award className="w-5 h-5" />
+        {/* Action Buttons — Clear 2-Tier Hierarchy (Primary vs Secondary) */}
+        <div className="mt-5 pt-5 border-t border-slate-200/80 space-y-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {wrongOrPartialIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onRetryWrongOnly(wrongOrPartialIds)}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-bold game-btn-amber cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4 shrink-0" />
+                <span>Luyện lại {wrongOrPartialIds.length} câu sai</span>
+              </button>
             )}
-            <span>{isMockExam ? 'Thi thử lại toàn bộ' : 'Làm lại toàn bộ'}</span>
-          </button>
-          {isMockExam ? (
             <button
               type="button"
-              onClick={() => onRetryAll('practice')}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white border-2 border-sky-300 hover:bg-sky-50 text-sky-900 text-base font-bold cursor-pointer"
-            >
-              <Sparkles className="w-5 h-5 text-sky-600" />
-              <span>Ôn toàn bộ (Chế độ luyện tập)</span>
-            </button>
-          ) : mockExamAccess !== 'hidden' ? (
-            <button
-              type="button"
-              onClick={() => onRetryAll('mock_exam')}
-              className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white border-2 text-base font-bold cursor-pointer ${
-                mockExamAccess === 'locked_member_only'
-                  ? 'border-amber-300 hover:bg-amber-50 text-amber-900'
-                  : 'border-amber-300 hover:bg-amber-50 text-amber-900'
+              onClick={() => onRetryAll(isMockExam ? 'mock_exam' : 'practice')}
+              className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl text-sm sm:text-base font-bold cursor-pointer ${
+                wrongOrPartialIds.length > 0
+                  ? 'bg-white border-2 border-sky-300 hover:bg-sky-50 text-sky-900'
+                  : 'bg-sky-600 hover:bg-sky-700 text-white game-btn-primary'
               }`}
             >
-              {mockExamAccess === 'locked_member_only' ? (
-                <Lock className="w-4 h-4 text-amber-600" />
+              {isMockExam ? (
+                <Trophy className="w-4 h-4 shrink-0" />
               ) : (
-                <Trophy className="w-5 h-5 text-amber-600" />
+                <Award className="w-4 h-4 shrink-0" />
               )}
-              <span>
-                {mockExamAccess === 'locked_member_only'
-                  ? 'Đấu trường thi thử (Thành viên)'
-                  : 'Thử sức Đấu trường thi thử'}
-              </span>
+              <span>{isMockExam ? 'Thi thử lại toàn bộ' : 'Làm lại toàn bộ'}</span>
             </button>
-          ) : null}
-          {valleyAccess !== 'hidden' && (
             <button
               type="button"
-              onClick={() => onOpenValley(session.subjectId)}
-              className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl border-2 text-base font-bold cursor-pointer ${
-                valleyAccess === 'locked_member_only'
-                  ? 'bg-amber-50 border-amber-300 hover:bg-amber-100 text-amber-950'
-                  : 'bg-emerald-50 border-emerald-300 hover:bg-emerald-100 text-emerald-950'
-              }`}
+              onClick={onBackToCatalog}
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl bg-white border-2 border-slate-200 hover:bg-slate-50 text-slate-800 text-sm sm:text-base font-bold cursor-pointer"
             >
-              {valleyAccess === 'locked_member_only' ? (
-                <Lock className="w-4 h-4 text-amber-700" />
-              ) : (
-                <Mountain className="w-5 h-5 text-emerald-700" />
-              )}
-              <span>
-                {valleyAccess === 'locked_member_only'
-                  ? 'Thung lũng Rèn luyện (Thành viên)'
-                  : 'Thung lũng Rèn luyện'}
-              </span>
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>Về môn {subject.name}</span>
             </button>
-          )}
-          {session.mode === 'lesson' &&
-            linkedSimulation &&
-            onOpenLinkedSimulation &&
-            simulationsAccess !== 'hidden' && (
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {isMockExam ? (
+              <button
+                type="button"
+                onClick={() => onRetryAll('practice')}
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-sky-50 hover:border-sky-300 text-slate-700 hover:text-sky-900 text-xs sm:text-sm font-bold cursor-pointer transition-colors"
+              >
+                <Sparkles className="w-4 h-4 text-sky-600 shrink-0" />
+                <span>Ôn toàn bộ (Luyện tập)</span>
+              </button>
+            ) : mockExamAccess !== 'hidden' ? (
+              <button
+                type="button"
+                onClick={() => onRetryAll('mock_exam')}
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-amber-50/70 border border-amber-200 hover:bg-amber-100 text-amber-900 text-xs sm:text-sm font-bold cursor-pointer transition-colors"
+              >
+                {mockExamAccess === 'locked_member_only' ? (
+                  <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                ) : (
+                  <Trophy className="w-4 h-4 text-amber-600 shrink-0" />
+                )}
+                <span>
+                  {mockExamAccess === 'locked_member_only'
+                    ? 'Thi thử (Thành viên)'
+                    : 'Thử sức Đấu trường thi thử'}
+                </span>
+              </button>
+            ) : null}
+
+            {valleyAccess !== 'hidden' && (
+              <button
+                type="button"
+                onClick={() => onOpenValley(session.subjectId)}
+                className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+                  valleyAccess === 'locked_member_only'
+                    ? 'bg-amber-50/70 border-amber-200 hover:bg-amber-100 text-amber-900'
+                    : 'bg-emerald-50/70 border-emerald-200 hover:bg-emerald-100 text-emerald-900'
+                }`}
+              >
+                {valleyAccess === 'locked_member_only' ? (
+                  <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                ) : (
+                  <Mountain className="w-4 h-4 text-emerald-700 shrink-0" />
+                )}
+                <span>
+                  {valleyAccess === 'locked_member_only'
+                    ? 'Thung lũng (Thành viên)'
+                    : 'Thung lũng Rèn luyện'}
+                </span>
+              </button>
+            )}
+
+            {session.mode === 'lesson' &&
+              linkedSimulation &&
+              onOpenLinkedSimulation &&
+              simulationsAccess !== 'hidden' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioManager.play('portal');
+                    onOpenLinkedSimulation(linkedSimulation);
+                  }}
+                  title={`Mở bài mô phỏng trực quan: ${linkedSimulation.title}`}
+                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+                    simulationsAccess === 'locked_member_only'
+                      ? 'bg-amber-50/70 border-amber-200 hover:bg-amber-100 text-amber-900'
+                      : 'bg-indigo-50/70 border-indigo-200 hover:bg-indigo-100 text-indigo-900'
+                  }`}
+                >
+                  {simulationsAccess === 'locked_member_only' ? (
+                    <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                  ) : (
+                    <FlaskConical className="w-4 h-4 text-indigo-700 shrink-0" />
+                  )}
+                  <span>Xem mô phỏng</span>
+                </button>
+              )}
+
             <button
               type="button"
-              onClick={() => {
-                audioManager.play('portal');
-                onOpenLinkedSimulation(linkedSimulation);
-              }}
-              title={`Mở bài mô phỏng trực quan: ${linkedSimulation.title}`}
-              className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl border-2 text-base font-bold cursor-pointer ${
-                simulationsAccess === 'locked_member_only'
-                  ? 'bg-amber-50 border-amber-300 hover:bg-amber-100 text-amber-950'
-                  : 'bg-indigo-50 border-indigo-300 hover:bg-indigo-100 text-indigo-950'
-              }`}
+              onClick={onBackToMap}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer transition-colors"
             >
-              {simulationsAccess === 'locked_member_only' ? (
-                <Lock className="w-4 h-4 text-amber-700" />
-              ) : (
-                <FlaskConical className="w-5 h-5 text-indigo-700" />
-              )}
-              <span>Xem mô phỏng bài học</span>
+              <Compass className="w-4 h-4 shrink-0" />
+              <span>Về bản đồ</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onBackToCatalog}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-900 text-base font-bold cursor-pointer"
-          >
-            <BookOpen className="w-5 h-5" />
-            <span>Về môn {subject.name}</span>
-          </button>
-          <button
-            type="button"
-            onClick={onBackToMap}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-900 text-base font-bold cursor-pointer"
-          >
-            <Compass className="w-5 h-5" />
-            <span>Về bản đồ</span>
-          </button>
+          </div>
         </div>
       </section>
 

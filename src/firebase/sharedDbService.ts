@@ -3086,35 +3086,81 @@ export async function syncStudentAttemptAndAnswersToCloud(
   if (!user || !user.emailVerified) return;
 
   const attemptId = sanitizeDocId(session.sessionId);
+  const attemptsCacheKey = `vqtt_synced_attempts_v1_${user.uid}`;
+  const progressSubjCacheKey = `vqtt_synced_progress_subj_v1_${user.uid}`;
+
+  const loadLocalIdSet = (key: string): Set<string> => {
+    if (typeof window === 'undefined') return new Set();
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return new Set();
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? new Set(arr.map(String)) : new Set();
+    } catch {
+      return new Set();
+    }
+  };
+  const saveLocalIdSet = (key: string, set: Set<string>): void => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(key, JSON.stringify(Array.from(set).slice(-250)));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
+  const syncedAttemptsSet = loadLocalIdSet(attemptsCacheKey);
+  const isAlreadySyncedAttempt = syncedAttemptsSet.has(attemptId);
 
   try {
-    // 1. /studentAttempts/{attemptId} (1 doc per completed session)
-    await upsertWithServerTimestamps(
-      SHARED_COLLECTIONS.studentAttempts,
-      attemptId,
-      {
-        id: attemptId,
-        userId: user.uid,
-        studentName: (user.displayName || 'Học sinh').slice(0, 100),
-        mode: session.mode,
-        studyMode: session.studyMode ?? 'practice',
-        subjectId: sanitizeDocId(session.subjectId, 64),
-        targetId: sanitizeDocId(session.targetId),
-        targetTitle: session.targetTitle.slice(0, 180) || 'Bài luyện tập',
-        questionIds: session.questionIds.map((id) => sanitizeDocId(id)).slice(0, 200),
-        wrongQuestionIds: session.wrongQuestionIds.map((id) => sanitizeDocId(id)).slice(0, 200),
-        score: Math.max(0, Math.min(1000, Number(session.score.toFixed(2)))),
-        maxScore: Math.max(0, Math.min(1000, Number(session.maxScore.toFixed(2)))),
-        accuracyPercent: Math.max(0, Math.min(100, Math.round(session.accuracyPercent))),
-        elapsedSeconds: Math.max(0, Math.min(86400, Math.round(session.elapsedSeconds))),
-        status: session.status,
-      },
-      ['wrongQuestionIds', 'score', 'maxScore', 'accuracyPercent', 'elapsedSeconds', 'status'],
-    );
+    // 1. /studentAttempts/{attemptId} (1 doc per completed session — 0 pre-read getDoc!)
+    const attemptPayload = {
+      id: attemptId,
+      userId: user.uid,
+      studentName: (user.displayName || 'Học sinh').slice(0, 100),
+      mode: session.mode,
+      studyMode: session.studyMode ?? 'practice',
+      subjectId: sanitizeDocId(session.subjectId, 64),
+      targetId: sanitizeDocId(session.targetId),
+      targetTitle: session.targetTitle.slice(0, 180) || 'Bài luyện tập',
+      questionIds: session.questionIds.map((id) => sanitizeDocId(id)).slice(0, 200),
+      wrongQuestionIds: session.wrongQuestionIds.map((id) => sanitizeDocId(id)).slice(0, 200),
+      score: Math.max(0, Math.min(1000, Number(session.score.toFixed(2)))),
+      maxScore: Math.max(0, Math.min(1000, Number(session.maxScore.toFixed(2)))),
+      accuracyPercent: Math.max(0, Math.min(100, Math.round(session.accuracyPercent))),
+      elapsedSeconds: Math.max(0, Math.min(86400, Math.round(session.elapsedSeconds))),
+      status: session.status,
+    };
+    const attemptUpdateKeys = [
+      'wrongQuestionIds',
+      'score',
+      'maxScore',
+      'accuracyPercent',
+      'elapsedSeconds',
+      'status',
+    ];
+    try {
+      await upsertWithServerTimestamps(
+        SHARED_COLLECTIONS.studentAttempts,
+        attemptId,
+        attemptPayload,
+        attemptUpdateKeys,
+        { knownMode: isAlreadySyncedAttempt ? 'update' : 'create' },
+      );
+    } catch (attemptErr) {
+      if (isQuotaExceededError(attemptErr)) throw attemptErr;
+      // Rare collision (e.g. session synced on another device) -> safe fallback once
+      await upsertWithServerTimestamps(
+        SHARED_COLLECTIONS.studentAttempts,
+        attemptId,
+        attemptPayload,
+        attemptUpdateKeys,
+      );
+    }
 
     // 2. /studentAnswers/{attemptId}_{questionId}
     // Quota optimization: ONLY upload essays, word problems, and convenient_calc answers
-    // needed by Admin Essay Grading (MCQ/True-False/Matching are already inside users/{uid}/progress).
+    // needed by Admin Essay Grading, using knownMode create/update (0 pre-read getDoc!).
     const essayEntries = Object.entries(session.answers)
       .filter(
         ([, ans]) =>
@@ -3128,27 +3174,45 @@ export async function syncStudentAttemptAndAnswersToCloud(
       const safeQId = sanitizeDocId(qId);
       const answerDocId = sanitizeDocId(`${attemptId}_${safeQId}`);
       const g = grades[qId];
-      await upsertWithServerTimestamps(
-        SHARED_COLLECTIONS.studentAnswers,
-        answerDocId,
-        {
-          id: answerDocId,
-          attemptId,
-          userId: user.uid,
-          questionId: safeQId,
-          subjectId: sanitizeDocId(session.subjectId, 64),
-          answerPayload: serializeUserAnswerToMap(ans),
-          autoScore: Math.max(0, Math.min(100, Number((g?.earnedPoints ?? 0).toFixed(2)))),
-          maxPoints: Math.max(0, Math.min(100, Number((g?.maxPoints ?? 1).toFixed(2)))),
-          status: ans.kind === 'essay' ? 'submitted' : 'auto_graded',
-        },
-        ['answerPayload', 'autoScore', 'status'],
-      );
+      const answerPayload = {
+        id: answerDocId,
+        attemptId,
+        userId: user.uid,
+        questionId: safeQId,
+        subjectId: sanitizeDocId(session.subjectId, 64),
+        answerPayload: serializeUserAnswerToMap(ans),
+        autoScore: Math.max(0, Math.min(100, Number((g?.earnedPoints ?? 0).toFixed(2)))),
+        maxPoints: Math.max(0, Math.min(100, Number((g?.maxPoints ?? 1).toFixed(2)))),
+        status: ans.kind === 'essay' ? 'submitted' : 'auto_graded',
+      };
+      try {
+        await upsertWithServerTimestamps(
+          SHARED_COLLECTIONS.studentAnswers,
+          answerDocId,
+          answerPayload,
+          ['answerPayload', 'autoScore', 'status'],
+          { knownMode: isAlreadySyncedAttempt ? 'update' : 'create' },
+        );
+      } catch (ansErr) {
+        if (isQuotaExceededError(ansErr)) throw ansErr;
+        await upsertWithServerTimestamps(
+          SHARED_COLLECTIONS.studentAnswers,
+          answerDocId,
+          answerPayload,
+          ['answerPayload', 'autoScore', 'status'],
+        );
+      }
+    }
+
+    if (!isAlreadySyncedAttempt) {
+      syncedAttemptsSet.add(attemptId);
+      saveLocalIdSet(attemptsCacheKey, syncedAttemptsSet);
     }
 
     // 3. /studentProgress/{uid}_{subjectId}
     if (session.status === 'completed') {
       const progressId = sanitizeDocId(`${user.uid}_${session.subjectId}`);
+      const syncedProgSet = loadLocalIdSet(progressSubjCacheKey);
       const completedTargetIds = Array.from(
         new Set(allCompletedInSubject.map((s) => sanitizeDocId(s.targetId))),
       ).slice(0, 200);
@@ -3170,7 +3234,12 @@ export async function syncStudentAttemptAndAnswersToCloud(
           status: 'active',
         },
         ['completedTargetIds', 'bestPercent', 'totalAttempts'],
+        syncedProgSet.has(progressId) ? { knownMode: 'update' } : undefined,
       );
+      if (!syncedProgSet.has(progressId)) {
+        syncedProgSet.add(progressId);
+        saveLocalIdSet(progressSubjCacheKey, syncedProgSet);
+      }
 
       // 4. /achievements/{uid}_{code} (Unlock milestones — skip already-synced codes via local cache!)
       const achCacheKey = `vqtt_synced_cloud_ach_v1_${user.uid}`;

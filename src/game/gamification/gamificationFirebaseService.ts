@@ -18,6 +18,7 @@ import {
   deleteCachedEntriesByPrefix,
   deleteCachedEntry,
   fetchWithPersistentCache,
+  getCachedEnvelope,
   patchCachedValue,
   setCachedEnvelopeSync,
 } from '../../firebase/persistentCache';
@@ -51,7 +52,7 @@ function tsToIso(val: unknown): string {
 }
 
 const GAMIFICATION_CONFIG_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (invalidated on admin edits)
-const PLAYER_PROFILE_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes (write-through updated on sync)
+const PLAYER_PROFILE_CACHE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours (write-through updated on sync)
 const GAMIFICATION_AUDIT_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 const REWARD_SETTINGS_CACHE_KEY = 'vqtt_idb_reward_settings_v2';
@@ -60,6 +61,60 @@ const ACH_DEFS_CACHE_KEY = 'vqtt_idb_ach_defs_v2';
 const PLAYER_PROFILE_CACHE_PREFIX = 'vqtt_idb_player_profile_v1_';
 const MY_XP_TXS_CACHE_PREFIX = 'vqtt_idb_my_xp_txs_v2_';
 const GAMIFICATION_AUDIT_CACHE_KEY = 'vqtt_idb_gamification_audit_v1';
+const SYNCED_TX_EVENTS_LS_PREFIX = 'vqtt_synced_xp_events_v1_';
+const SYNCED_PLAYER_ACH_LS_PREFIX = 'vqtt_synced_player_ach_v1_';
+
+function loadLocalSyncedSet(storageKey: string): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function markLocalSyncedId(storageKey: string, id: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const set = loadLocalSyncedSet(storageKey);
+    if (set.has(id)) return;
+    set.add(id);
+    const trimmed = Array.from(set).slice(-300);
+    window.localStorage.setItem(storageKey, JSON.stringify(trimmed));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function isAlreadyExistsOrImmutableError(err: unknown): boolean {
+  const code = String((err as { code?: unknown })?.code ?? '').toLowerCase();
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    code.includes('already-exists') ||
+    code.includes('permission-denied') ||
+    msg.includes('already exists') ||
+    msg.includes('missing or insufficient permissions')
+  );
+}
+
+function isNotFoundFirestoreErr(err: unknown): boolean {
+  const code = String((err as { code?: unknown })?.code ?? '').toLowerCase();
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return code === 'not-found' || msg.includes('no document to update') || msg.includes('not-found');
+}
+
+function sameStringArray(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  const left = a ?? [];
+  const right = b ?? [];
+  if (left.length !== right.length) return false;
+  for (let i = 0; i < left.length; i++) {
+    if (left[i] !== right[i]) return false;
+  }
+  return true;
+}
 
 interface SentinelCacheValue<T> {
   found: boolean;
@@ -457,44 +512,54 @@ export async function syncGamificationTransactionToCloud(
   if (!user || !user.emailVerified) return;
 
   const safeEventId = sanitizeRewardEventId(`${user.uid}_${tx.eventId}`);
+  const syncedKey = `${SYNCED_TX_EVENTS_LS_PREFIX}${user.uid}`;
+  if (loadLocalSyncedSet(syncedKey).has(safeEventId)) {
+    return;
+  }
+
   const txRef = doc(db, GAMIFICATION_COLLECTIONS.xpTransactions, safeEventId);
   const evtRef = doc(db, GAMIFICATION_COLLECTIONS.rewardEvents, safeEventId);
 
   try {
-    const existingTx = await getDoc(txRef);
-    trackFirestoreRead('quests_games', 1);
-    if (!existingTx.exists()) {
-      const txDoc: Record<string, unknown> = {
-        id: safeEventId,
-        eventId: sanitizeRewardEventId(tx.eventId),
-        userId: user.uid,
-        type: tx.type,
-        xpDelta: tx.xpDelta,
-        starDelta: tx.starDelta,
-        reason: tx.reason.slice(0, 220),
-        createdAt: serverTimestamp(),
-      };
-      if (tx.sourceId) txDoc.sourceId = tx.sourceId.slice(0, 128);
-      if (tx.subjectId) txDoc.subjectId = tx.subjectId.slice(0, 64);
-      if (tx.adminNote) txDoc.adminNote = tx.adminNote.slice(0, 400);
-      if (tx.actorEmail) txDoc.actorEmail = tx.actorEmail.slice(0, 160);
+    // Quota optimization: xpTransactions & rewardEvents are append-only (create-only in rules).
+    // Attempt direct create without pre-read getDoc (saves 2 Firestore reads per milestone reward).
+    const txDoc: Record<string, unknown> = {
+      id: safeEventId,
+      eventId: sanitizeRewardEventId(tx.eventId),
+      userId: user.uid,
+      type: tx.type,
+      xpDelta: tx.xpDelta,
+      starDelta: tx.starDelta,
+      reason: tx.reason.slice(0, 220),
+      createdAt: serverTimestamp(),
+    };
+    if (tx.sourceId) txDoc.sourceId = tx.sourceId.slice(0, 128);
+    if (tx.subjectId) txDoc.subjectId = tx.subjectId.slice(0, 64);
+    if (tx.adminNote) txDoc.adminNote = tx.adminNote.slice(0, 400);
+    if (tx.actorEmail) txDoc.actorEmail = tx.actorEmail.slice(0, 160);
+
+    try {
       await setDoc(txRef, txDoc);
       trackFirestoreWrite('quests_games', 1);
+    } catch (txErr) {
+      if (!isAlreadyExistsOrImmutableError(txErr)) {
+        throw txErr;
+      }
     }
 
     // Update persistent per-UID xpTransactions cache in-place so reloads cost 0 reads
     const cacheKey = getMyXpTransactionsCacheKey(user.uid);
     const normalizedEventId = sanitizeRewardEventId(tx.eventId);
-    void patchCachedValue<XpTransactionRecord[]>(cacheKey, (cachedTxs) => [
-      { ...tx, id: safeEventId, eventId: normalizedEventId, userId: user.uid },
-      ...cachedTxs.filter(
-        (item) => item.eventId !== normalizedEventId && item.eventId !== tx.eventId,
-      ),
-    ].slice(0, 120));
+    void patchCachedValue<XpTransactionRecord[]>(cacheKey, (cachedTxs) =>
+      [
+        { ...tx, id: safeEventId, eventId: normalizedEventId, userId: user.uid },
+        ...cachedTxs.filter(
+          (item) => item.eventId !== normalizedEventId && item.eventId !== tx.eventId,
+        ),
+      ].slice(0, 120),
+    );
 
-    const existingEvt = await getDoc(evtRef);
-    trackFirestoreRead('quests_games', 1);
-    if (!existingEvt.exists()) {
+    try {
       await setDoc(evtRef, {
         id: safeEventId,
         eventId: sanitizeRewardEventId(event.eventId),
@@ -507,7 +572,13 @@ export async function syncGamificationTransactionToCloud(
         createdAt: serverTimestamp(),
       });
       trackFirestoreWrite('quests_games', 1);
+    } catch (evtErr) {
+      if (!isAlreadyExistsOrImmutableError(evtErr)) {
+        throw evtErr;
+      }
     }
+
+    markLocalSyncedId(syncedKey, safeEventId);
   } catch (err) {
     console.warn('Gamification tx cloud sync skipped:', err);
   }
@@ -515,6 +586,8 @@ export async function syncGamificationTransactionToCloud(
 
 /**
  * Upsert private playerProfile ONCE per completed session/milestone batch.
+ * Uses warm persistent cache as merge baseline to avoid redundant pre-write getDoc reads
+ * and skips no-op writes when profile fields are unchanged.
  */
 export async function syncPlayerProfileToCloud(
   profile: PlayerProfileRecord,
@@ -523,11 +596,9 @@ export async function syncPlayerProfileToCloud(
   if (!user || !user.emailVerified) return false;
 
   const profRef = doc(db, GAMIFICATION_COLLECTIONS.playerProfiles, user.uid);
-  try {
-    const profSnap = await getDoc(profRef);
-    trackFirestoreRead('quests_games', 1);
-    const existing = profSnap.exists() ? profSnap.data() : null;
+  const cacheKey = getPlayerProfileCacheKey(user.uid);
 
+  const buildMergedPayload = (existing: Record<string, unknown> | Partial<PlayerProfileRecord> | null) => {
     const safeDisplayName = (
       profile.displayName?.trim() ||
       (typeof existing?.displayName === 'string' ? existing.displayName.trim() : '') ||
@@ -638,38 +709,118 @@ export async function syncPlayerProfileToCloud(
       ),
       updatedAt: serverTimestamp(),
     };
+
+    const isUnchanged =
+      existing !== null &&
+      existing.displayName === profPayload.displayName &&
+      existing.equippedOutfit === profPayload.equippedOutfit &&
+      existing.equippedAccessory === profPayload.equippedAccessory &&
+      existing.equippedPet === profPayload.equippedPet &&
+      existingXp === profPayload.totalXp &&
+      existingStars === profPayload.totalStarsEarned &&
+      existingSpent === profPayload.starsSpent &&
+      existingLevel === profPayload.currentLevel &&
+      existingCelebrated === profPayload.highestCelebratedLevel &&
+      existingAchCount === profPayload.unlockedAchievementCount &&
+      existingMathLab === profPayload.mathLabInteractions &&
+      existingSim === profPayload.simulationInteractions &&
+      existingRetried === profPayload.retriedWrongCount &&
+      sameStringArray(
+        Array.isArray(existing.unlockedCosmeticIds) ? (existing.unlockedCosmeticIds as string[]) : [],
+        profPayload.unlockedCosmeticIds,
+      ) &&
+      sameStringArray(
+        Array.isArray(existing.exploredKingdomIds) ? (existing.exploredKingdomIds as string[]) : [],
+        profPayload.exploredKingdomIds,
+      ) &&
+      sameStringArray(
+        Array.isArray(existing.activeStudyDates) ? (existing.activeStudyDates as string[]) : [],
+        profPayload.activeStudyDates,
+      );
+
+    return { profPayload, isUnchanged };
+  };
+
+  const persistCacheSnapshot = (profPayload: ReturnType<typeof buildMergedPayload>['profPayload']) => {
+    setCachedEnvelopeSync<SentinelCacheValue<Partial<PlayerProfileRecord>>>(cacheKey, {
+      found: true,
+      data: {
+        userId: user.uid,
+        displayName: profPayload.displayName,
+        equippedOutfit: profPayload.equippedOutfit,
+        equippedAccessory: profPayload.equippedAccessory,
+        equippedPet: profPayload.equippedPet,
+        unlockedCosmeticIds: profPayload.unlockedCosmeticIds,
+        totalXp: profPayload.totalXp,
+        totalStarsEarned: profPayload.totalStarsEarned,
+        starsSpent: profPayload.starsSpent,
+        currentLevel: profPayload.currentLevel,
+        highestCelebratedLevel: profPayload.highestCelebratedLevel,
+        unlockedAchievementCount: profPayload.unlockedAchievementCount,
+        mathLabInteractions: profPayload.mathLabInteractions,
+        simulationInteractions: profPayload.simulationInteractions,
+        exploredKingdomIds: profPayload.exploredKingdomIds,
+        activeStudyDates: profPayload.activeStudyDates,
+        retriedWrongCount: profPayload.retriedWrongCount,
+        updatedAtIso: new Date().toISOString(),
+      },
+    });
+  };
+
+  try {
+    // Fast path: reuse warm persistent cache baseline -> 0 reads, 1 write (or 0 writes if unchanged!)
+    const cachedEnv = await getCachedEnvelope<SentinelCacheValue<Partial<PlayerProfileRecord>>>(
+      cacheKey,
+      { ttlMs: 24 * 60 * 60 * 1000 },
+    );
+    if (cachedEnv?.data?.found && cachedEnv.data.data) {
+      const { profPayload, isUnchanged } = buildMergedPayload(cachedEnv.data.data);
+      if (isUnchanged) {
+        return true;
+      }
+      try {
+        await updateDoc(profRef, profPayload);
+        trackFirestoreWrite('quests_games', 1);
+        persistCacheSnapshot(profPayload);
+        return true;
+      } catch (updateErr) {
+        if (!isNotFoundFirestoreErr(updateErr)) {
+          throw updateErr;
+        }
+        // Document not yet created on Cloud — fall through to safe create path
+      }
+    } else if (cachedEnv?.data && !cachedEnv.data.found) {
+      // Cache already confirmed no Cloud profile doc yet -> direct create (0 reads, 1 write)
+      const { profPayload } = buildMergedPayload(null);
+      try {
+        await setDoc(profRef, { ...profPayload, createdAt: serverTimestamp() });
+        trackFirestoreWrite('quests_games', 1);
+        persistCacheSnapshot(profPayload);
+        return true;
+      } catch (createErr) {
+        if (!isAlreadyExistsOrImmutableError(createErr)) {
+          throw createErr;
+        }
+        // Race with another tab/device -> fall through to read-merge-update
+      }
+    }
+
+    // Fallback cold path: read once to merge safely
+    const profSnap = await getDoc(profRef);
+    trackFirestoreRead('quests_games', 1);
+    const existing = profSnap.exists() ? (profSnap.data() as Record<string, unknown>) : null;
+    const { profPayload, isUnchanged } = buildMergedPayload(existing);
+    if (profSnap.exists() && isUnchanged) {
+      persistCacheSnapshot(profPayload);
+      return true;
+    }
     if (profSnap.exists()) {
       await updateDoc(profRef, profPayload);
     } else {
       await setDoc(profRef, { ...profPayload, createdAt: serverTimestamp() });
     }
     trackFirestoreWrite('quests_games', 1);
-    setCachedEnvelopeSync<SentinelCacheValue<Partial<PlayerProfileRecord>>>(
-      getPlayerProfileCacheKey(user.uid),
-      {
-        found: true,
-        data: {
-          userId: user.uid,
-          displayName: safeDisplayName,
-          equippedOutfit: profPayload.equippedOutfit,
-          equippedAccessory: profPayload.equippedAccessory,
-          equippedPet: profPayload.equippedPet,
-          unlockedCosmeticIds: profPayload.unlockedCosmeticIds,
-          totalXp: profPayload.totalXp,
-          totalStarsEarned: profPayload.totalStarsEarned,
-          starsSpent: profPayload.starsSpent,
-          currentLevel: profPayload.currentLevel,
-          highestCelebratedLevel: profPayload.highestCelebratedLevel,
-          unlockedAchievementCount: profPayload.unlockedAchievementCount,
-          mathLabInteractions: profPayload.mathLabInteractions,
-          simulationInteractions: profPayload.simulationInteractions,
-          exploredKingdomIds: profPayload.exploredKingdomIds,
-          activeStudyDates: profPayload.activeStudyDates,
-          retriedWrongCount: profPayload.retriedWrongCount,
-          updatedAtIso: new Date().toISOString(),
-        },
-      },
-    );
+    persistCacheSnapshot(profPayload);
     return true;
   } catch (err) {
     console.warn('PlayerProfile cloud sync skipped:', err);
@@ -778,10 +929,12 @@ export async function syncPlayerAchievementToCloud(
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return;
   const safeId = sanitizeRewardEventId(`${user.uid}_${pa.achievementId}`);
+  const syncedKey = `${SYNCED_PLAYER_ACH_LS_PREFIX}${user.uid}`;
+  if (loadLocalSyncedSet(syncedKey).has(safeId)) return;
+
   const ref = doc(db, GAMIFICATION_COLLECTIONS.playerAchievements, safeId);
   try {
-    const snap = await getDoc(ref);
-    if (!snap.exists()) {
+    try {
       await setDoc(ref, {
         id: safeId,
         userId: user.uid,
@@ -792,7 +945,13 @@ export async function syncPlayerAchievementToCloud(
         rewardEventId: sanitizeRewardEventId(pa.rewardEventId),
         createdAt: serverTimestamp(),
       });
+      trackFirestoreWrite('quests_games', 1);
+    } catch (createErr) {
+      if (!isAlreadyExistsOrImmutableError(createErr)) {
+        throw createErr;
+      }
     }
+    markLocalSyncedId(syncedKey, safeId);
   } catch (err) {
     console.warn('PlayerAchievement cloud sync skipped:', err);
   }

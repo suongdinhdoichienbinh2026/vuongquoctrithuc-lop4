@@ -3834,5 +3834,62 @@ test('Daily self-study goal & streak tracker: multi-session accumulation, live s
   assert.equal(brokenSummary.remainingMinutes, 20);
 });
 
+test('Quota Monitor tracks local reads/writes, coalesces events, builds 7-day history, and computes post-optimization projections', async () => {
+  const {
+    buildQuotaSummaryText,
+    clearRecentQuotaEvents,
+    computeClassroomProjection,
+    getQuotaHealthSnapshot,
+    resetTodayLocalQuotaMetrics,
+    trackFirestoreRead,
+    trackFirestoreWrite,
+  } = await import('../src/firebase/quotaMonitor');
+
+  resetTodayLocalQuotaMetrics();
+  trackFirestoreRead('curriculum', 5);
+  trackFirestoreRead('curriculum', 3); // coalesces within 1.5s into 8
+  trackFirestoreWrite('progress', 2);
+
+  const snap = getQuotaHealthSnapshot();
+  assert.equal(snap.metrics.readsToday, 8);
+  assert.equal(snap.metrics.writesToday, 2);
+  assert.equal(snap.sessionReads, 8);
+  assert.equal(snap.sessionWrites, 2);
+  assert.equal(snap.topReadCategory?.category, 'curriculum');
+  assert.equal(snap.topReadCategory?.count, 8);
+  assert.equal(snap.topWriteCategory?.category, 'progress');
+  assert.equal(snap.historyLast7Days.length >= 1, true);
+  assert.equal(snap.recentEvents.length, 2);
+  assert.equal(snap.recentEvents[0].op, 'write');
+  assert.equal(snap.recentEvents[1].op, 'read');
+  assert.equal(snap.recentEvents[1].count, 8);
+
+  const proj = computeClassroomProjection({
+    warningPercent: 70,
+    criticalPercent: 90,
+    estimatedActiveStudents: 40,
+    avgLessonsPerStudentPerDay: 3,
+    estimatedNewStudentsToday: 2,
+    cloudCurriculumDocCount: 650,
+  });
+  assert.equal(proj.breakdown.perReturningReads, 8);
+  assert.equal(proj.breakdown.perReturningWrites, 13);
+  assert.equal(proj.breakdown.returningReads, 320);
+  assert.equal(proj.breakdown.coldReads, 1340);
+  assert.equal(proj.breakdown.teacherReads, 120);
+  assert.equal(proj.projectedReads, 1780);
+  assert.equal(proj.projectedWrites, 555);
+  assert.ok(proj.maxSafeDailyStudents > 2000);
+
+  const reportText = buildQuotaSummaryText(snap);
+  assert.ok(reportText.includes('Báo cáo hạn mức Firestore'));
+  assert.ok(reportText.includes('8 đọc'));
+
+  clearRecentQuotaEvents();
+  assert.equal(getQuotaHealthSnapshot().recentEvents.length, 0);
+  resetTodayLocalQuotaMetrics();
+});
+
+
 
 

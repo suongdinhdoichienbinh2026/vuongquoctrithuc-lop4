@@ -140,16 +140,17 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, [isRegisteredMember, user]);
 
-  // Subscribe to published Mini Game configs for approved learners & owner
+  // Subscribe to published Mini Game configs for approved learners (Owner reuses admin subscription below -> 0 duplicate reads)
   useEffect(() => {
     if (!canAccessApp) return;
+    if (user && user.emailVerified && isOwner) return;
     const unsub = subscribePublishedMiniGameConfigs((list) => {
       setCloudPublishedConfigs(list);
     });
     return unsub;
-  }, [canAccessApp]);
+  }, [canAccessApp, isOwner, user]);
 
-  // Owner-only live subscription to all Mini Game configs (draft/published/archived)
+  // Owner-only live subscription to all Mini Game configs (also populates published configs in-memory)
   useEffect(() => {
     if (!user || !user.emailVerified || !isOwner) {
       setCloudAdminConfigs([]);
@@ -157,6 +158,7 @@ export const MiniGameProvider: React.FC<{ children: React.ReactNode }> = ({
     }
     const unsub = subscribeAdminMiniGameConfigs((list) => {
       setCloudAdminConfigs(list);
+      setCloudPublishedConfigs(list.filter((c) => c.status === 'published'));
     });
     return unsub;
   }, [isOwner, user]);

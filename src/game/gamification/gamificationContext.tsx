@@ -281,13 +281,33 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [activeUid]);
 
   useEffect(() => {
+    const flushPendingProfileSync = () => {
+      if (profileSyncTimerRef.current !== null) {
+        clearTimeout(profileSyncTimerRef.current);
+        profileSyncTimerRef.current = null;
+        if (isRegisteredMember && user && user.emailVerified) {
+          void syncPlayerProfileToCloud(stateRef.current.profile);
+        }
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        flushPendingProfileSync();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
     return () => {
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
       if (profileSyncTimerRef.current !== null) {
         clearTimeout(profileSyncTimerRef.current);
         profileSyncTimerRef.current = null;
       }
     };
-  }, []);
+  }, [isRegisteredMember, user]);
 
   // One-time-per-login Cloud playerProfile + milestone xpTransactions hydration AND Local->Cloud backfill
   // so Device 2 restores Cloud progress AND any unsynced local XP/simulations/study days upload to Cloud automatically.
@@ -431,15 +451,14 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
         stateRef.current = reconciled;
         saveLocalGamificationState(reconciled, user.uid);
 
-        // Push to Cloud when student has no Cloud playerProfile yet OR local progress is ahead of Cloud
-        const cloudDatesCount = cloudProf?.activeStudyDates?.length ?? 0;
+        // Push to Cloud ONLY when student has no Cloud playerProfile yet OR real local progress is ahead of Cloud
+        // (do not waste a Firestore write solely from passively adding todayKey on Home screen load)
         const localAheadOfCloud =
           !cloudProf ||
           reconciled.profile.totalXp > (cloudProf.totalXp ?? 0) ||
           reconciled.profile.totalStarsEarned > (cloudProf.totalStarsEarned ?? 0) ||
           reconciled.profile.simulationInteractions > (cloudProf.simulationInteractions ?? 0) ||
           reconciled.profile.mathLabInteractions > (cloudProf.mathLabInteractions ?? 0) ||
-          reconciled.profile.activeStudyDates.length > cloudDatesCount ||
           reconciled.profile.exploredKingdomIds.length >
             (cloudProf.exploredKingdomIds?.length ?? 0);
 
@@ -543,10 +562,12 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
             if (profileSyncTimerRef.current !== null) {
               clearTimeout(profileSyncTimerRef.current);
             }
+            // Batch rapid per-question XP/interaction updates into 1 Cloud write every 30s
+            // (flushed immediately on milestone/session completion or tab hide).
             profileSyncTimerRef.current = setTimeout(() => {
               profileSyncTimerRef.current = null;
               void syncPlayerProfileToCloud(stateRef.current.profile);
-            }, 3500);
+            }, 30000);
           }
         }
       }

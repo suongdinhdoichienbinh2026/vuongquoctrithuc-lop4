@@ -1,9 +1,11 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { clearChunkReloadGuard, isDynamicImportError } from '../utils/lazyWithRetry';
 
 interface State {
   hasError: boolean;
   message: string;
+  isModuleFetchError: boolean;
 }
 
 export class ErrorBoundary extends React.Component<
@@ -12,13 +14,14 @@ export class ErrorBoundary extends React.Component<
 > {
   constructor(props: { children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false, message: '' };
+    this.state = { hasError: false, message: '', isModuleFetchError: false };
   }
 
   static getDerivedStateFromError(error: Error): State {
     return {
       hasError: true,
       message: error?.message || 'Đã xảy ra lỗi ngoài ý muốn.',
+      isModuleFetchError: isDynamicImportError(error),
     };
   }
 
@@ -27,7 +30,8 @@ export class ErrorBoundary extends React.Component<
   }
 
   handleReset = () => {
-    this.setState({ hasError: false, message: '' });
+    clearChunkReloadGuard();
+    this.setState({ hasError: false, message: '', isModuleFetchError: false });
     window.location.reload();
   };
 
@@ -40,10 +44,14 @@ export class ErrorBoundary extends React.Component<
               <AlertTriangle className="w-6 h-6" />
             </div>
             <h1 className="text-xl font-bold text-slate-900 mb-2">
-              Hệ thống tạm thời gián đoạn
+              {this.state.isModuleFetchError
+                ? 'Ứng dụng vừa được cập nhật'
+                : 'Hệ thống tạm thời gián đoạn'}
             </h1>
             <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-              Tiến độ học tập cục bộ của con vẫn được giữ an toàn. Vui lòng tải lại trang để tiếp tục.
+              {this.state.isModuleFetchError
+                ? 'Kết nối mạng vừa gián đoạn hoặc có phiên bản mới. Tiến độ học tập của con vẫn được giữ an toàn — vui lòng tải lại để mở trang mới nhất.'
+                : 'Tiến độ học tập cục bộ của con vẫn được giữ an toàn. Vui lòng tải lại trang để tiếp tục.'}
             </p>
             <button
               type="button"

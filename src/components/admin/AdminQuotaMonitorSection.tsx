@@ -1,14 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertOctagon,
   AlertTriangle,
   BellRing,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
+  Copy,
   Database,
   ExternalLink,
   Gauge,
+  History,
   Info,
   RefreshCw,
   RotateCcw,
@@ -23,7 +28,9 @@ import {
   PersistentCacheStats,
 } from '../../firebase/persistentCache';
 import {
+  buildQuotaSummaryText,
   clearQuotaExceededFlag,
+  clearRecentQuotaEvents,
   getNextQuotaResetInfo,
   QUOTA_CATEGORY_LABELS,
   QuotaCategory,
@@ -53,6 +60,7 @@ import {
 } from '../../game/gamification/gamificationFirebaseService';
 import { invalidateMiniGameConfigCache } from '../../game/minigames/miniGameFirebaseService';
 import { invalidateQuestDefinitionCache } from '../../game/quests/questFirebaseService';
+import { FreeNumberInput } from './FreeNumberInput';
 
 const ORDERED_CATEGORIES: QuotaCategory[] = [
   'curriculum',
@@ -65,32 +73,44 @@ const ORDERED_CATEGORIES: QuotaCategory[] = [
   'profile',
 ];
 
+const CLASSROOM_PRESETS = [
+  { label: '1 lớp · 35 HS', active: 35, lessons: 3, newToday: 1 },
+  { label: '2 lớp · 70 HS', active: 70, lessons: 3, newToday: 2 },
+  { label: 'Khối 4 · 150 HS', active: 150, lessons: 3, newToday: 4 },
+];
+
 const SAFEGUARD_ITEMS = [
   {
-    title: 'Bộ nhớ đệm IndexedDB 100 MB đa tab toàn hệ thống',
-    desc: 'Lưu đệm bền vững trên IndexedDB (không bị tràn 5 MB như localStorage) kết hợp chống gọi trùng đồng thời (single-flight).',
+    title: 'Bộ nhớ đệm IndexedDB 100 MB đa tab',
+    desc: 'Lưu đệm bền vững trên trình duyệt và chống gọi trùng đồng thời (single-flight) trên toàn hệ thống.',
   },
   {
-    title: 'Tải lười theo nhóm tab Quản trị (chặn tải ồ ạt 3.400 lượt đọc)',
-    desc: 'Tab Tổng quan và các mục độc lập không còn tải trước kho câu hỏi; mỗi nhóm dữ liệu lưu đệm IndexedDB 30 phút – 24 giờ và vá tại chỗ.',
+    title: 'Tải lười theo nhóm tab Quản trị',
+    desc: 'Chỉ tải đúng dữ liệu của tab đang mở, lưu đệm 30 phút – 24 giờ và vá tại chỗ sau khi sửa.',
   },
   {
-    title: 'Lưu đệm Tiến độ & Bài làm 2 giờ + cập nhật tại chỗ',
-    desc: 'Lịch sử phiên học, bài tự luận và hồ sơ XP tự lưu đệm IndexedDB theo tài khoản; chuyển tab hoặc tải lại trang tốn 0 lượt đọc.',
+    title: 'Gộp ghi hồ sơ 30 giây & bỏ qua nháp trống',
+    desc: 'Đồng bộ hồ sơ XP gộp mỗi 30 giây (tự lưu khi ẩn tab) và không ghi Cloud với bài chưa làm câu nào.',
   },
   {
-    title: 'Dùng chung bộ đệm Admin ↔ Học sinh cho Học liệu, Mô phỏng, Mini Game',
-    desc: 'Học liệu, mô phỏng HTML, nhiệm vụ và Mini Game lưu đệm 6–24 giờ và chia sẻ chéo giữa Admin và trang học (loại bỏ đọc kép 138 lượt).',
+    title: 'Ghi nhanh 0 lượt đọc trước & dùng chung đệm',
+    desc: 'Bỏ truy vấn kiểm tra trùng trước khi lưu bài/XP; Owner dùng chung bộ đệm nhiệm vụ và Mini Game.',
   },
   {
-    title: 'Ngân hàng câu hỏi lưu đệm 7 ngày + kiểm tra phiên bản 30 phút/lần',
-    desc: 'Học sinh tải lại trang trong 30 phút tốn 0 lượt đọc; chỉ đồng bộ lại khi giáo viên xuất bản chỉnh sửa mới.',
+    title: 'Kho câu hỏi lưu đệm 7 ngày + kiểm tra 30 phút/lần',
+    desc: 'Học sinh tải lại trang trong 30 phút tốn 0 lượt đọc; chỉ tải lại khi giáo viên xuất bản bản mới.',
   },
   {
-    title: 'Ghi gọn theo phiên & writeBatch (giảm 75–95% lượt ghi)',
-    desc: 'Chỉ gửi bài tự luận lên kho chấm bài Cloud, gộp đồng bộ XP theo phiên hoàn thành và dùng writeBatch cho thao tác câu hỏi.',
+    title: 'Đồng bộ gọn & ghi theo lô (writeBatch)',
+    desc: 'Chỉ đưa bài tự luận lên kho chấm bài Cloud, tự bỏ qua bản ghi không đổi và gom thao tác theo lô.',
   },
 ];
+
+function formatShortDateKey(dateKey: string): string {
+  const parts = dateKey.split('-');
+  if (parts.length !== 3) return dateKey;
+  return `${parts[2]}/${parts[1]}`;
+}
 
 export const AdminQuotaMonitorSection: React.FC = () => {
   const health = useQuotaMonitor();
@@ -100,7 +120,11 @@ export const AdminQuotaMonitorSection: React.FC = () => {
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
   const [cacheStats, setCacheStats] = useState<PersistentCacheStats | null>(null);
   const [clearingCache, setClearingCache] = useState(false);
+  const [confirmClearCache, setConfirmClearCache] = useState(false);
+  const [confirmResetCounters, setConfirmResetCounters] = useState(false);
   const [cacheFeedback, setCacheFeedback] = useState<string | null>(null);
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [showRecentLog, setShowRecentLog] = useState(false);
 
   useEffect(() => {
     void getPersistentCacheStats().then(setCacheStats);
@@ -114,6 +138,38 @@ export const AdminQuotaMonitorSection: React.FC = () => {
   const upgradeConsoleUrl = `https://console.firebase.google.com/project/${projectId}/firestore/databases/${databaseId}/data?openUpgradeDialog=true`;
   const pricingUrl = 'https://firebase.google.com/pricing#cloud-firestore';
 
+  const maxHistoryTotal = useMemo(() => {
+    const peak = health.historyLast7Days.reduce(
+      (maxVal, pt) => Math.max(maxVal, pt.reads + pt.writes),
+      0,
+    );
+    return Math.max(1, peak);
+  }, [health.historyLast7Days]);
+
+  const maxCategoryOps = useMemo(() => {
+    let peak = 0;
+    for (const cat of ORDERED_CATEGORIES) {
+      peak = Math.max(
+        peak,
+        (health.metrics.readsByCategory[cat] ?? 0) + (health.metrics.writesByCategory[cat] ?? 0),
+      );
+    }
+    return Math.max(1, peak);
+  }, [health.metrics.readsByCategory, health.metrics.writesByCategory]);
+
+  const handleCopySummary = async () => {
+    const text = buildQuotaSummaryText(health);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setCopiedSummary(true);
+        window.setTimeout(() => setCopiedSummary(false), 2500);
+      }
+    } catch {
+      // Ignore clipboard permission errors silently
+    }
+  };
+
   const handleSyncRealStudentCount = async () => {
     setSyncingStudents(true);
     setSyncFeedback(null);
@@ -126,7 +182,9 @@ export const AdminQuotaMonitorSection: React.FC = () => {
       } else {
         const effective = Math.max(1, count);
         updateQuotaMonitorSettings({ estimatedActiveStudents: effective });
-        setSyncFeedback(`Đã cập nhật sĩ số học sinh đã duyệt từ Cloud: ${count} học sinh (tốn 1 lượt đọc).`);
+        setSyncFeedback(
+          `Đã cập nhật sĩ số học sinh đã duyệt từ Cloud: ${count.toLocaleString('vi-VN')} học sinh (tốn 1 lượt đọc).`,
+        );
       }
     } finally {
       setSyncingStudents(false);
@@ -135,6 +193,7 @@ export const AdminQuotaMonitorSection: React.FC = () => {
 
   const handleClearPersistentCaches = async () => {
     setClearingCache(true);
+    setConfirmClearCache(false);
     setCacheFeedback(null);
     try {
       await clearAllPersistentCaches();
@@ -161,7 +220,7 @@ export const AdminQuotaMonitorSection: React.FC = () => {
 
   const statusStyles = {
     safe: {
-      card: 'bg-emerald-50 border-emerald-200',
+      card: 'bg-emerald-50/90 border-emerald-200',
       badge: 'bg-emerald-600 text-white',
       badgeLabel: 'AN TOÀN',
       title: 'text-emerald-950',
@@ -200,11 +259,7 @@ export const AdminQuotaMonitorSection: React.FC = () => {
 
   const StatusIcon = statusStyles.Icon;
 
-  const renderProgressBar = (
-    pct: number,
-    warningPct: number,
-    criticalPct: number,
-  ) => {
+  const renderProgressBar = (pct: number, warningPct: number, criticalPct: number) => {
     const clamped = Math.min(100, Math.max(0, pct));
     const barColor =
       pct >= criticalPct
@@ -214,7 +269,7 @@ export const AdminQuotaMonitorSection: React.FC = () => {
           : 'bg-emerald-600';
 
     return (
-      <div className="relative h-3 rounded-full bg-slate-100 border border-slate-200 overflow-hidden">
+      <div className="relative h-2.5 rounded-full bg-slate-100 border border-slate-200 overflow-hidden">
         <div
           className={`h-full transition-all duration-300 ${barColor}`}
           style={{ width: `${clamped}%` }}
@@ -233,6 +288,8 @@ export const AdminQuotaMonitorSection: React.FC = () => {
     );
   };
 
+  const { breakdown } = health.projection;
+
   return (
     <div className="space-y-6">
       {/* 1. Live Health Status & Countdown Banner */}
@@ -249,8 +306,9 @@ export const AdminQuotaMonitorSection: React.FC = () => {
                 >
                   {statusStyles.badgeLabel}
                 </span>
-                <span className="text-xs font-mono text-slate-600">
-                  Ngày hạn mức (Pacific): {health.metrics.pacificDateKey}
+                <span className="text-xs text-slate-600 tabular-nums">
+                  Ngày hạn mức (Pacific):{' '}
+                  <strong className="font-mono text-slate-800">{health.metrics.pacificDateKey}</strong>
                 </span>
               </div>
               <h2 className={`font-display text-lg font-bold ${statusStyles.title}`}>
@@ -260,25 +318,46 @@ export const AdminQuotaMonitorSection: React.FC = () => {
                 {health.alertDetail}
               </p>
               {health.metrics.lastQuotaExceededAtIso && (
-                <p className="text-xs font-mono text-rose-800 pt-1">
+                <p className="text-xs text-rose-800 pt-1 tabular-nums">
                   Ghi nhận vượt hạn mức gần nhất:{' '}
-                  {new Date(health.metrics.lastQuotaExceededAtIso).toLocaleString('vi-VN')} (
-                  {health.metrics.quotaExceededCountToday} lần hôm nay)
+                  <strong>
+                    {new Date(health.metrics.lastQuotaExceededAtIso).toLocaleString('vi-VN')}
+                  </strong>{' '}
+                  ({health.metrics.quotaExceededCountToday} lần hôm nay)
                 </p>
               )}
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div className="px-3.5 py-2 rounded-xl bg-white/90 border border-slate-200 text-xs">
+            <div className="px-3.5 py-2 rounded-xl bg-white/95 border border-slate-200 text-xs">
               <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
                 <Clock className="w-3.5 h-3.5 text-sky-600" />
                 <span>Đặt lại hạn mức sau</span>
               </div>
-              <p className="font-mono text-sm font-bold text-slate-950 mt-0.5 tabular-nums">
-                {resetInfo.hoursRemaining}g {resetInfo.minutesRemaining}p · {resetInfo.vietnamResetLabel}
+              <p className="text-sm font-bold text-slate-950 mt-0.5 tabular-nums">
+                {resetInfo.hoursRemaining}g {resetInfo.minutesRemaining}p ·{' '}
+                <span className="font-medium text-slate-600">{resetInfo.vietnamResetLabel}</span>
               </p>
             </div>
+
+            <button
+              type="button"
+              onClick={() => void handleCopySummary()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold cursor-pointer"
+            >
+              {copiedSummary ? (
+                <>
+                  <Check className="w-4 h-4 text-emerald-600" />
+                  <span className="text-emerald-700">Đã sao chép</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4 text-slate-500" />
+                  <span>Sao chép báo cáo</span>
+                </>
+              )}
+            </button>
 
             <a
               href={usageConsoleUrl}
@@ -287,7 +366,7 @@ export const AdminQuotaMonitorSection: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold"
             >
               <Activity className="w-4 h-4" />
-              <span>Xem số liệu thực trên Firebase</span>
+              <span>Xem Firebase Console</span>
               <ExternalLink className="w-3.5 h-3.5 opacity-80" />
             </a>
 
@@ -298,28 +377,28 @@ export const AdminQuotaMonitorSection: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-rose-300 hover:bg-rose-100 text-rose-800 text-xs font-semibold cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Xóa cờ đã chạm hạn mức</span>
+                <span>Xóa cờ cảnh báo</span>
               </button>
             )}
           </div>
         </div>
       </div>
 
-      {/* 2. Daily Read & Write Meters (Spark Enterprise Limits) */}
+      {/* 2. Daily Read & Write Meters (Spark Limits: Classroom Forecast vs Local Measured) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Read Units Card */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3.5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold text-slate-500">
-                Lượt đọc Firestore / ngày (Gói Spark)
+                Lượt đọc Firestore / ngày · Dự báo toàn lớp
               </p>
               <div className="flex items-baseline gap-2 mt-1">
                 <span className="font-mono text-2xl font-bold text-slate-950 tabular-nums">
                   {health.projection.projectedReads.toLocaleString('vi-VN')}
                 </span>
-                <span className="text-xs font-mono text-slate-500">
-                  / {SPARK_DAILY_READ_LIMIT.toLocaleString('vi-VN')} (dự báo lớp học)
+                <span className="text-xs text-slate-500 tabular-nums">
+                  / {SPARK_DAILY_READ_LIMIT.toLocaleString('vi-VN')} lượt (Spark)
                 </span>
               </div>
             </div>
@@ -342,33 +421,41 @@ export const AdminQuotaMonitorSection: React.FC = () => {
             health.settings.criticalPercent,
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-1">
-            <span>
-              Đo trực tiếp trên máy này hôm nay:{' '}
-              <strong className="font-mono text-slate-900 tabular-nums">
+          <p className="text-[11px] text-slate-500 tabular-nums">
+            HS học lại: <strong className="text-slate-700">{breakdown.returningReads.toLocaleString('vi-VN')}</strong>
+            {' · '}
+            Máy mới: <strong className="text-slate-700">{breakdown.coldReads.toLocaleString('vi-VN')}</strong>
+            {' · '}
+            Quản trị: <strong className="text-slate-700">{breakdown.teacherReads.toLocaleString('vi-VN')}</strong>
+          </p>
+
+          <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-slate-600">
+              Thực đo máy này hôm nay:{' '}
+              <strong className="font-mono text-slate-950 tabular-nums">
                 {health.metrics.readsToday.toLocaleString('vi-VN')}
               </strong>{' '}
-              ({health.localReadPercent.toFixed(2)}%)
+              <span className="text-slate-500 tabular-nums">({health.localReadPercent.toFixed(2)}%)</span>
             </span>
-            <span className="text-slate-500">
-              Vạch vàng: {health.settings.warningPercent}% · Vạch đỏ: {health.settings.criticalPercent}%
+            <span className="text-slate-500 tabular-nums">
+              Phiên này: <strong className="font-mono text-sky-700">+{health.sessionReads.toLocaleString('vi-VN')}</strong>
             </span>
           </div>
         </div>
 
         {/* Write Units Card */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3.5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold text-slate-500">
-                Lượt ghi Firestore / ngày (Gói Spark)
+                Lượt ghi Firestore / ngày · Dự báo toàn lớp
               </p>
               <div className="flex items-baseline gap-2 mt-1">
                 <span className="font-mono text-2xl font-bold text-slate-950 tabular-nums">
                   {health.projection.projectedWrites.toLocaleString('vi-VN')}
                 </span>
-                <span className="text-xs font-mono text-slate-500">
-                  / {SPARK_DAILY_WRITE_LIMIT.toLocaleString('vi-VN')} (dự báo lớp học)
+                <span className="text-xs text-slate-500 tabular-nums">
+                  / {SPARK_DAILY_WRITE_LIMIT.toLocaleString('vi-VN')} lượt (Spark)
                 </span>
               </div>
             </div>
@@ -391,32 +478,40 @@ export const AdminQuotaMonitorSection: React.FC = () => {
             health.settings.criticalPercent,
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-1">
-            <span>
-              Đo trực tiếp trên máy này hôm nay:{' '}
-              <strong className="font-mono text-slate-900 tabular-nums">
+          <p className="text-[11px] text-slate-500 tabular-nums">
+            HS nộp bài: <strong className="text-slate-700">{breakdown.returningWrites.toLocaleString('vi-VN')}</strong>
+            {' · '}
+            Máy mới: <strong className="text-slate-700">{breakdown.coldWrites.toLocaleString('vi-VN')}</strong>
+            {' · '}
+            Quản trị: <strong className="text-slate-700">{breakdown.teacherWrites.toLocaleString('vi-VN')}</strong>
+          </p>
+
+          <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-slate-600">
+              Thực đo máy này hôm nay:{' '}
+              <strong className="font-mono text-slate-950 tabular-nums">
                 {health.metrics.writesToday.toLocaleString('vi-VN')}
               </strong>{' '}
-              ({health.localWritePercent.toFixed(2)}%)
+              <span className="text-slate-500 tabular-nums">({health.localWritePercent.toFixed(2)}%)</span>
             </span>
-            <span className="text-slate-500">
-              Gói Spark Enterprise: 40.000 ghi/ngày
+            <span className="text-slate-500 tabular-nums">
+              Phiên này: <strong className="font-mono text-sky-700">+{health.sessionWrites.toLocaleString('vi-VN')}</strong>
             </span>
           </div>
         </div>
       </div>
 
-      {/* 3. Interactive Classroom Scale Simulator & Alert Thresholds */}
+      {/* 3. Interactive Classroom Scale Simulator & Local Measured Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="font-display text-base font-bold text-slate-950 flex items-center gap-2">
                 <Gauge className="w-4 h-4 text-sky-600" />
                 <span>Cấu hình sĩ số lớp & Ngưỡng cảnh báo sớm</span>
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Tự động tính tải dự báo toàn hệ thống và bật thanh cảnh báo ngay trên đầu trang Quản trị khi vượt ngưỡng.
+                Xử lý hoàn toàn cục bộ trên trình duyệt — tự bật thanh cảnh báo đầu trang Quản trị khi vượt ngưỡng.
               </p>
             </div>
             <button
@@ -428,6 +523,37 @@ export const AdminQuotaMonitorSection: React.FC = () => {
               <RefreshCw className={`w-3.5 h-3.5 ${syncingStudents ? 'animate-spin' : ''}`} />
               <span>Lấy sĩ số thật (1 lượt đọc)</span>
             </button>
+          </div>
+
+          {/* Quick Local Scale Presets (0 Cloud reads) */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-slate-500">Thử nhanh quy mô:</span>
+            {CLASSROOM_PRESETS.map((preset) => {
+              const isSelected =
+                health.settings.estimatedActiveStudents === preset.active &&
+                health.settings.avgLessonsPerStudentPerDay === preset.lessons &&
+                health.settings.estimatedNewStudentsToday === preset.newToday;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() =>
+                    updateQuotaMonitorSettings({
+                      estimatedActiveStudents: preset.active,
+                      avgLessonsPerStudentPerDay: preset.lessons,
+                      estimatedNewStudentsToday: preset.newToday,
+                    })
+                  }
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-sky-600 border-sky-600 text-white'
+                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
           </div>
 
           {syncFeedback && (
@@ -442,52 +568,46 @@ export const AdminQuotaMonitorSection: React.FC = () => {
                 <Users className="w-3.5 h-3.5 text-slate-400" />
                 <span>Số học sinh học trong ngày</span>
               </span>
-              <input
-                type="number"
+              <FreeNumberInput
                 min={1}
                 max={5000}
                 value={health.settings.estimatedActiveStudents}
-                onChange={(e) =>
-                  updateQuotaMonitorSettings({
-                    estimatedActiveStudents: Number(e.target.value) || 1,
-                  })
+                onChangeValue={(next) =>
+                  updateQuotaMonitorSettings({ estimatedActiveStudents: next })
                 }
+                ariaLabel="Số học sinh học trong ngày"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-sm font-semibold text-slate-900 focus:border-sky-600 focus:outline-none"
               />
             </label>
 
             <label className="space-y-1.5">
               <span className="text-xs font-semibold text-slate-700">
-                Số bài luyện tập trung bình / HS / ngày
+                Số bài luyện tập TB / HS / ngày
               </span>
-              <input
-                type="number"
+              <FreeNumberInput
                 min={1}
                 max={20}
                 value={health.settings.avgLessonsPerStudentPerDay}
-                onChange={(e) =>
-                  updateQuotaMonitorSettings({
-                    avgLessonsPerStudentPerDay: Number(e.target.value) || 1,
-                  })
+                onChangeValue={(next) =>
+                  updateQuotaMonitorSettings({ avgLessonsPerStudentPerDay: next })
                 }
+                ariaLabel="Số bài luyện tập trung bình mỗi học sinh mỗi ngày"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-sm font-semibold text-slate-900 focus:border-sky-600 focus:outline-none"
               />
             </label>
 
             <label className="space-y-1.5">
               <span className="text-xs font-semibold text-slate-700">
-                Số học sinh đăng nhập mới / máy mới hôm nay
+                Số học sinh mở máy mới hôm nay
               </span>
-              <input
-                type="number"
+              <FreeNumberInput
                 min={0}
                 max={500}
                 value={health.settings.estimatedNewStudentsToday}
-                onChange={(e) =>
-                  updateQuotaMonitorSettings({
-                    estimatedNewStudentsToday: Math.max(0, Number(e.target.value) || 0),
-                  })
+                onChangeValue={(next) =>
+                  updateQuotaMonitorSettings({ estimatedNewStudentsToday: next })
                 }
+                ariaLabel="Số học sinh đăng nhập máy mới hôm nay"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-sm font-semibold text-slate-900 focus:border-sky-600 focus:outline-none"
               />
             </label>
@@ -495,18 +615,16 @@ export const AdminQuotaMonitorSection: React.FC = () => {
             <label className="space-y-1.5">
               <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                 <Database className="w-3.5 h-3.5 text-slate-400" />
-                <span>Số tài liệu ngân hàng câu hỏi trên Cloud</span>
+                <span>Tài liệu kho câu hỏi trên Cloud</span>
               </span>
-              <input
-                type="number"
+              <FreeNumberInput
                 min={0}
                 max={10000}
                 value={health.settings.cloudCurriculumDocCount}
-                onChange={(e) =>
-                  updateQuotaMonitorSettings({
-                    cloudCurriculumDocCount: Math.max(0, Number(e.target.value) || 0),
-                  })
+                onChangeValue={(next) =>
+                  updateQuotaMonitorSettings({ cloudCurriculumDocCount: next })
                 }
+                ariaLabel="Số tài liệu ngân hàng câu hỏi trên Cloud"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-sm font-semibold text-slate-900 focus:border-sky-600 focus:outline-none"
               />
             </label>
@@ -519,7 +637,7 @@ export const AdminQuotaMonitorSection: React.FC = () => {
                   <BellRing className="w-3.5 h-3.5" />
                   <span>Ngưỡng cảnh báo sớm (Vàng)</span>
                 </span>
-                <span className="font-mono font-bold text-amber-800">
+                <span className="font-mono font-bold text-amber-800 tabular-nums">
                   {health.settings.warningPercent}%
                 </span>
               </div>
@@ -540,9 +658,9 @@ export const AdminQuotaMonitorSection: React.FC = () => {
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-rose-800 flex items-center gap-1.5">
                   <AlertOctagon className="w-3.5 h-3.5" />
-                  <span>Ngưỡng cảnh báo đỏ (Nghiêm trọng)</span>
+                  <span>Ngưỡng cảnh báo đỏ</span>
                 </span>
-                <span className="font-mono font-bold text-rose-800">
+                <span className="font-mono font-bold text-rose-800 tabular-nums">
                   {health.settings.criticalPercent}%
                 </span>
               </div>
@@ -567,10 +685,12 @@ export const AdminQuotaMonitorSection: React.FC = () => {
               </p>
               <p className="text-base font-bold text-slate-950">
                 Khoảng{' '}
-                <span className="font-mono text-emerald-700">
+                <span className="font-mono text-emerald-700 tabular-nums">
                   {health.projection.maxSafeDailyStudents.toLocaleString('vi-VN')} học sinh/ngày
                 </span>{' '}
-                (mỗi em làm {health.settings.avgLessonsPerStudentPerDay} bài/ngày)
+                <span className="text-xs font-normal text-slate-600">
+                  (~{breakdown.perReturningReads} đọc · ~{breakdown.perReturningWrites} ghi/HS)
+                </span>
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -580,7 +700,7 @@ export const AdminQuotaMonitorSection: React.FC = () => {
                 rel="noreferrer"
                 className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700"
               >
-                Bảng giá Spark
+                Bảng giá
               </a>
               <a
                 href={upgradeConsoleUrl}
@@ -594,26 +714,48 @@ export const AdminQuotaMonitorSection: React.FC = () => {
           </div>
         </div>
 
-        {/* Local Device Measured Breakdown */}
+        {/* Local Device Measured Breakdown + 7-Day Mini Trend + Recent Activity */}
         <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="font-display text-base font-bold text-slate-950">
-                  Chi tiết đọc/ghi trên trình duyệt này hôm nay
+                  Chi tiết đọc/ghi trên trình duyệt này
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Đo trực tiếp từng nhóm chức năng để phát hiện sớm điểm tiêu thụ bất thường.
+                  Đo cục bộ từng nhóm chức năng để phát hiện ngay điểm tiêu thụ cao.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={resetTodayLocalQuotaMetrics}
-                title="Đặt lại bộ đếm cục bộ hôm nay"
-                className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-500 hover:text-slate-800 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
+              {confirmResetCounters ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetTodayLocalQuotaMetrics();
+                      setConfirmResetCounters(false);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    Đặt lại
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetCounters(false)}
+                    className="px-2 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-semibold cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmResetCounters(true)}
+                  title="Đặt lại bộ đếm cục bộ hôm nay"
+                  className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-500 hover:text-slate-800 cursor-pointer shrink-0"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
             <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
@@ -625,31 +767,171 @@ export const AdminQuotaMonitorSection: React.FC = () => {
               {ORDERED_CATEGORIES.map((cat) => {
                 const reads = health.metrics.readsByCategory[cat] ?? 0;
                 const writes = health.metrics.writesByCategory[cat] ?? 0;
+                const total = reads + writes;
+                const barWidth = total > 0 ? Math.max(4, Math.round((total / maxCategoryOps) * 100)) : 0;
                 return (
-                  <div
-                    key={cat}
-                    className="grid grid-cols-12 items-center px-3.5 py-2.5 text-xs bg-white"
-                  >
-                    <span className="col-span-6 font-medium text-slate-800 truncate pr-2">
-                      {QUOTA_CATEGORY_LABELS[cat]}
-                    </span>
-                    <span className="col-span-3 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                      {reads.toLocaleString('vi-VN')}
-                    </span>
-                    <span className="col-span-3 text-right font-mono font-semibold text-slate-700 tabular-nums">
-                      {writes.toLocaleString('vi-VN')}
-                    </span>
+                  <div key={cat} className="px-3.5 py-2 bg-white space-y-1">
+                    <div className="grid grid-cols-12 items-center text-xs">
+                      <span className="col-span-6 font-medium text-slate-800 truncate pr-2">
+                        {QUOTA_CATEGORY_LABELS[cat]}
+                      </span>
+                      <span
+                        className={`col-span-3 text-right font-mono tabular-nums ${
+                          reads > 0 ? 'font-semibold text-slate-950' : 'text-slate-400'
+                        }`}
+                      >
+                        {reads.toLocaleString('vi-VN')}
+                      </span>
+                      <span
+                        className={`col-span-3 text-right font-mono tabular-nums ${
+                          writes > 0 ? 'font-semibold text-sky-700' : 'text-slate-400'
+                        }`}
+                      >
+                        {writes.toLocaleString('vi-VN')}
+                      </span>
+                    </div>
+                    {barWidth > 0 && (
+                      <div className="h-1 rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-sky-500/75"
+                          style={{ width: `${barWidth}%` }}
+                        />
+                      </div>
+                    )}
                   </div>
                 );
               })}
+            </div>
+
+            {/* 7-Day Local Usage Mini Trend (0 Cloud reads) */}
+            {health.historyLast7Days.length > 0 && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-700">
+                    Xu hướng {health.historyLast7Days.length} ngày gần nhất (máy này)
+                  </span>
+                  <span className="text-[11px] text-slate-500">Đọc (xanh đậm) · Ghi (xanh nhạt)</span>
+                </div>
+                <div className="grid grid-cols-7 gap-1.5 items-end h-16 pt-1">
+                  {health.historyLast7Days.map((pt) => {
+                    const total = pt.reads + pt.writes;
+                    const totalPct = total > 0 ? Math.max(12, Math.round((total / maxHistoryTotal) * 100)) : 4;
+                    const readShare = total > 0 ? Math.round((pt.reads / total) * 100) : 100;
+                    const isToday = pt.pacificDateKey === health.metrics.pacificDateKey;
+                    return (
+                      <div
+                        key={pt.pacificDateKey}
+                        title={`${pt.pacificDateKey}: ${pt.reads.toLocaleString('vi-VN')} đọc · ${pt.writes.toLocaleString('vi-VN')} ghi`}
+                        className="flex flex-col items-center justify-end h-full gap-1"
+                      >
+                        <div className="w-full max-w-[26px] flex-1 flex items-end">
+                          <div
+                            className="w-full rounded-t-md overflow-hidden flex flex-col justify-end bg-sky-200"
+                            style={{ height: `${totalPct}%` }}
+                          >
+                            <div
+                              className={`w-full ${isToday ? 'bg-sky-600' : 'bg-slate-600'}`}
+                              style={{ height: `${readShare}%` }}
+                            />
+                          </div>
+                        </div>
+                        <span
+                          className={`text-[10px] tabular-nums leading-none ${
+                            isToday ? 'font-bold text-sky-700' : 'text-slate-500'
+                          }`}
+                        >
+                          {isToday ? 'Nay' : formatShortDateKey(pt.pacificDateKey)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Collapsible Recent Local Operations Feed (0 Cloud reads) */}
+            <div className="border border-slate-200 rounded-xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowRecentLog((prev) => !prev)}
+                className="w-full px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100/80 flex items-center justify-between gap-2 text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Nhật ký đọc/ghi gần đây ({health.recentEvents.length})</span>
+                </span>
+                {showRecentLog ? (
+                  <ChevronUp className="w-4 h-4 text-slate-400" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-slate-400" />
+                )}
+              </button>
+
+              {showRecentLog && (
+                <div className="bg-white border-t border-slate-200">
+                  {health.recentEvents.length === 0 ? (
+                    <p className="px-3.5 py-4 text-xs text-slate-500 text-center">
+                      Chưa ghi nhận lượt đọc/ghi Cloud nào trong phiên gần đây (đang chạy từ bộ nhớ đệm).
+                    </p>
+                  ) : (
+                    <>
+                      <div className="max-h-52 overflow-y-auto divide-y divide-slate-100">
+                        {health.recentEvents.map((ev) => (
+                          <div
+                            key={ev.id}
+                            className="px-3.5 py-2 flex items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                                  ev.op === 'read'
+                                    ? 'bg-slate-100 text-slate-700'
+                                    : 'bg-sky-100 text-sky-800'
+                                }`}
+                              >
+                                {ev.op === 'read' ? 'Đọc' : 'Ghi'}
+                              </span>
+                              <span className="text-slate-700 truncate">
+                                {QUOTA_CATEGORY_LABELS[ev.category]}
+                                {ev.detail ? ` · ${ev.detail}` : ''}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                              <span className="font-mono font-bold text-slate-900">
+                                +{ev.count.toLocaleString('vi-VN')}
+                              </span>
+                              <span className="text-[11px] text-slate-400">
+                                {new Date(ev.timestampIso).toLocaleTimeString('vi-VN', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  second: '2-digit',
+                                })}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="px-3.5 py-2 bg-slate-50 border-t border-slate-100 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={clearRecentQuotaEvents}
+                          className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                        >
+                          Xóa danh sách nhật ký
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
           <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 leading-relaxed flex items-start gap-2.5">
             <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
             <span>
-              Trình duyệt chỉ đo được lượt đọc/ghi của chính máy này và ước tính tổng toàn lớp theo sĩ số. Để xem{' '}
-              <strong className="text-slate-900">số liệu tổng chính xác tuyệt đối</strong> của tất cả học sinh gộp lại, bấm{' '}
+              Trình duyệt chỉ đo được lượt đọc/ghi của máy này và ước tính toàn lớp theo sĩ số. Để xem{' '}
+              <strong className="text-slate-900">số liệu tổng chính xác tuyệt đối</strong>, mở{' '}
               <a
                 href={usageConsoleUrl}
                 target="_blank"
@@ -657,14 +939,14 @@ export const AdminQuotaMonitorSection: React.FC = () => {
                 className="font-semibold text-sky-700 underline"
               >
                 Firebase Console → Usage
-              </a>{' '}
-              (Dự án: <span className="font-mono">{projectId}</span>).
+              </a>
+              .
             </span>
           </div>
         </div>
       </div>
 
-      {/* 4. Active Anti-Quota-Leak Safeguards Checklist */}
+      {/* 4. Active Anti-Quota-Leak Safeguards & Safe Cache Controls */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -672,22 +954,23 @@ export const AdminQuotaMonitorSection: React.FC = () => {
               6 lớp bảo vệ & Caching Firestore đang bật toàn hệ thống
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Giúp hệ thống vận hành ổn định trên gói Spark miễn phí, triệt tiêu lượt đọc lặp khi chuyển tab hoặc tải lại trang.
+              Ưu tiên xử lý cục bộ trên trình duyệt để giữ lượt đọc/ghi ở mức tối thiểu trên gói Spark.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             {cacheStats && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-mono">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs tabular-nums">
                 <Database className="w-3.5 h-3.5 text-sky-600" />
                 <span>
-                  IndexedDB: {cacheStats.idbEntryCount} mục · RAM: {cacheStats.l1EntryCount}
+                  IndexedDB: <strong>{cacheStats.idbEntryCount}</strong> mục · RAM:{' '}
+                  <strong>{cacheStats.l1EntryCount}</strong>
                 </span>
               </span>
             )}
             <button
               type="button"
               disabled={clearingCache}
-              onClick={() => void handleClearPersistentCaches()}
+              onClick={() => setConfirmClearCache((prev) => !prev)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -695,10 +978,34 @@ export const AdminQuotaMonitorSection: React.FC = () => {
             </button>
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
               <CheckCircle2 className="w-4 h-4" />
-              <span>Đã kích hoạt (6/6)</span>
+              <span>Đang bật (6/6)</span>
             </span>
           </div>
         </div>
+
+        {confirmClearCache && (
+          <div className="rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950">
+            <span>
+              <strong>Lưu ý:</strong> Xóa bộ nhớ đệm cục bộ sẽ khiến lần tải lại tới phải đọc lại kho câu hỏi và dữ liệu từ Cloud. Bạn chắc chắn muốn xóa?
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleClearPersistentCaches()}
+                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer"
+              >
+                Xác nhận xóa đệm
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClearCache(false)}
+                className="px-3 py-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 font-semibold cursor-pointer"
+              >
+                Hủy
+              </button>
+            </div>
+          </div>
+        )}
 
         {cacheFeedback && (
           <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-medium text-emerald-900">

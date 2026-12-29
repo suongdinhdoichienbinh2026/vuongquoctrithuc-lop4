@@ -126,19 +126,23 @@ export const QuestProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     claimingIdsRef.current.clear();
   }, [activeUid]);
 
-  // 1. Live published quest definitions for approved student devices & owner
+  // 1. Live published quest definitions for approved student devices (Owner reuses admin subscription below -> 0 duplicate reads)
   useEffect(() => {
     if (!canAccessApp) return;
+    if (user && user.emailVerified && isOwner) return;
     return subscribePublishedQuestDefinitions(setCloudPublishedQuests);
-  }, [canAccessApp]);
+  }, [canAccessApp, isOwner, user]);
 
-  // 2. Owner-only live subscription to all quest definitions (including drafts/archived)
+  // 2. Owner-only live subscription to all quest definitions (also populates published quests in-memory)
   useEffect(() => {
     if (!user || !user.emailVerified || !isOwner) {
       setCloudAdminQuests([]);
       return;
     }
-    return subscribeAdminQuestDefinitions(setCloudAdminQuests);
+    return subscribeAdminQuestDefinitions((allQuests) => {
+      setCloudAdminQuests(allQuests);
+      setCloudPublishedQuests(allQuests.filter((q) => q.status === 'published'));
+    });
   }, [isOwner, user]);
 
   // 3. Authenticated & approved student's own quest claims from Firestore

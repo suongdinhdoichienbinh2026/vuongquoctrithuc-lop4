@@ -1046,9 +1046,9 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               </span>
             )}
 
-            {/* Global Quick Search (hidden on Students section which has its own dedicated student search) */}
-            {activeSection !== 'students' && (
-              <div className="relative hidden sm:block w-56 md:w-72">
+            {/* Global Quick Search (hidden on Students & Quota Monitor sections) */}
+            {activeSection !== 'students' && activeSection !== 'quota_monitor' && (
+              <div className="relative hidden sm:block w-52 md:w-64">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
@@ -1063,6 +1063,36 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
                   className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-600 focus:outline-none text-sm"
                 />
               </div>
+            )}
+
+            {/* Compact Live Quota Indicator (0 Cloud reads, 1-click jump to Quota Monitor) */}
+            {activeSection !== 'quota_monitor' && (
+              <button
+                type="button"
+                onClick={() => handleSelectSection('quota_monitor')}
+                title={`Hạn mức Firestore · Máy này hôm nay: ${quotaHealth.metrics.readsToday.toLocaleString('vi-VN')} đọc, ${quotaHealth.metrics.writesToday.toLocaleString('vi-VN')} ghi · Dự báo lớp: ${Math.max(quotaHealth.effectiveReadPercent, quotaHealth.effectiveWritePercent).toFixed(1)}%`}
+                className={`hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
+                  quotaHealth.alertLevel === 'safe'
+                    ? 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+                    : quotaHealth.alertLevel === 'warning'
+                      ? 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900'
+                      : 'border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-900'
+                }`}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    quotaHealth.alertLevel === 'safe'
+                      ? 'bg-emerald-500'
+                      : quotaHealth.alertLevel === 'warning'
+                        ? 'bg-amber-500'
+                        : 'bg-rose-600'
+                  }`}
+                />
+                <span>
+                  Đọc {quotaHealth.metrics.readsToday.toLocaleString('vi-VN')} · Ghi{' '}
+                  {quotaHealth.metrics.writesToday.toLocaleString('vi-VN')}
+                </span>
+              </button>
             )}
 
             <button

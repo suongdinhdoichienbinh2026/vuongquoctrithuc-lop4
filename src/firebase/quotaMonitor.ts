@@ -36,6 +36,22 @@ export interface DailyQuotaMetrics {
   updatedAtIso: string;
 }
 
+export interface DailyQuotaHistoryPoint {
+  pacificDateKey: string;
+  reads: number;
+  writes: number;
+  quotaExceededCount: number;
+}
+
+export interface QuotaActivityEvent {
+  id: string;
+  timestampIso: string;
+  op: 'read' | 'write';
+  category: QuotaCategory;
+  count: number;
+  detail?: string;
+}
+
 export interface QuotaMonitorSettings {
   warningPercent: number; // default 70%
   criticalPercent: number; // default 90%
@@ -47,12 +63,24 @@ export interface QuotaMonitorSettings {
 
 export type QuotaAlertLevel = 'safe' | 'warning' | 'critical' | 'exceeded';
 
+export interface ClassroomQuotaBreakdown {
+  perReturningReads: number;
+  perReturningWrites: number;
+  returningReads: number;
+  returningWrites: number;
+  coldReads: number;
+  coldWrites: number;
+  teacherReads: number;
+  teacherWrites: number;
+}
+
 export interface ClassroomQuotaProjection {
   projectedReads: number;
   projectedWrites: number;
   readPercent: number;
   writePercent: number;
   maxSafeDailyStudents: number;
+  breakdown: ClassroomQuotaBreakdown;
 }
 
 export interface QuotaHealthSnapshot {
@@ -60,6 +88,12 @@ export interface QuotaHealthSnapshot {
   settings: QuotaMonitorSettings;
   localReadPercent: number;
   localWritePercent: number;
+  sessionReads: number;
+  sessionWrites: number;
+  topReadCategory: { category: QuotaCategory; count: number } | null;
+  topWriteCategory: { category: QuotaCategory; count: number } | null;
+  historyLast7Days: DailyQuotaHistoryPoint[];
+  recentEvents: QuotaActivityEvent[];
   projection: ClassroomQuotaProjection;
   effectiveReadPercent: number;
   effectiveWritePercent: number;
@@ -70,6 +104,11 @@ export interface QuotaHealthSnapshot {
 
 const METRICS_STORAGE_KEY = 'vqtt_firestore_quota_metrics_v1';
 const SETTINGS_STORAGE_KEY = 'vqtt_firestore_quota_settings_v1';
+const HISTORY_STORAGE_KEY = 'vqtt_firestore_quota_history_v1';
+const EVENTS_STORAGE_KEY = 'vqtt_firestore_quota_events_v1';
+const MAX_HISTORY_DAYS = 7;
+const MAX_RECENT_EVENTS = 25;
+const COALESCE_WINDOW_MS = 1500;
 
 const DEFAULT_SETTINGS: QuotaMonitorSettings = {
   warningPercent: 70,
@@ -179,6 +218,10 @@ function createFreshMetrics(dateKey = getPacificDateKey()): DailyQuotaMetrics {
 
 let cachedMetrics: DailyQuotaMetrics | null = null;
 let cachedSettings: QuotaMonitorSettings | null = null;
+let cachedHistory: DailyQuotaHistoryPoint[] | null = null;
+let cachedRecentEvents: QuotaActivityEvent[] | null = null;
+let sessionReads = 0;
+let sessionWrites = 0;
 const listeners = new Set<() => void>();
 
 function notifyListeners(): void {
@@ -189,6 +232,159 @@ function notifyListeners(): void {
       // Ignore subscriber errors
     }
   }
+}
+
+function loadHistoryFromStorage(): DailyQuotaHistoryPoint[] {
+  if (cachedHistory) return cachedHistory;
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          cachedHistory = parsed
+            .filter(
+              (item): item is DailyQuotaHistoryPoint =>
+                Boolean(item) && typeof item.pacificDateKey === 'string',
+            )
+            .map((item) => ({
+              pacificDateKey: item.pacificDateKey,
+              reads: Math.max(0, Number(item.reads ?? 0)),
+              writes: Math.max(0, Number(item.writes ?? 0)),
+              quotaExceededCount: Math.max(0, Number(item.quotaExceededCount ?? 0)),
+            }))
+            .sort((a, b) => a.pacificDateKey.localeCompare(b.pacificDateKey))
+            .slice(-MAX_HISTORY_DAYS);
+          return cachedHistory;
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  cachedHistory = [];
+  return cachedHistory;
+}
+
+function syncTodayIntoHistory(metrics: DailyQuotaMetrics): void {
+  const existing = loadHistoryFromStorage();
+  const map = new Map<string, DailyQuotaHistoryPoint>();
+  for (const pt of existing) {
+    map.set(pt.pacificDateKey, pt);
+  }
+  map.set(metrics.pacificDateKey, {
+    pacificDateKey: metrics.pacificDateKey,
+    reads: metrics.readsToday,
+    writes: metrics.writesToday,
+    quotaExceededCount: metrics.quotaExceededCountToday,
+  });
+  const next = Array.from(map.values())
+    .sort((a, b) => a.pacificDateKey.localeCompare(b.pacificDateKey))
+    .slice(-MAX_HISTORY_DAYS);
+  cachedHistory = next;
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+}
+
+function loadRecentEventsFromStorage(): QuotaActivityEvent[] {
+  if (cachedRecentEvents) return cachedRecentEvents;
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(EVENTS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          cachedRecentEvents = parsed
+            .filter(
+              (item): item is QuotaActivityEvent =>
+                Boolean(item) &&
+                typeof item.id === 'string' &&
+                (item.op === 'read' || item.op === 'write') &&
+                typeof item.category === 'string',
+            )
+            .slice(0, MAX_RECENT_EVENTS);
+          return cachedRecentEvents;
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+  cachedRecentEvents = [];
+  return cachedRecentEvents;
+}
+
+function persistRecentEvents(events: QuotaActivityEvent[]): void {
+  cachedRecentEvents = events.slice(0, MAX_RECENT_EVENTS);
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(cachedRecentEvents));
+    } catch {
+      // Ignore
+    }
+  }
+}
+
+function recordQuotaActivity(
+  op: 'read' | 'write',
+  category: QuotaCategory,
+  count: number,
+  detail?: string,
+): void {
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const current = loadRecentEventsFromStorage();
+  const cleanDetail = detail?.trim() ? detail.trim().slice(0, 100) : undefined;
+  const head = current[0];
+
+  if (
+    head &&
+    head.op === op &&
+    head.category === category &&
+    head.detail === cleanDetail &&
+    now.getTime() - new Date(head.timestampIso).getTime() <= COALESCE_WINDOW_MS
+  ) {
+    const merged: QuotaActivityEvent = {
+      ...head,
+      count: head.count + count,
+      timestampIso: nowIso,
+    };
+    persistRecentEvents([merged, ...current.slice(1)]);
+    return;
+  }
+
+  const nextEvent: QuotaActivityEvent = {
+    id: `${op}_${now.getTime()}_${Math.random().toString(36).slice(2, 6)}`,
+    timestampIso: nowIso,
+    op,
+    category,
+    count,
+    ...(cleanDetail ? { detail: cleanDetail } : {}),
+  };
+  persistRecentEvents([nextEvent, ...current]);
+}
+
+export function getQuotaHistoryLast7Days(): DailyQuotaHistoryPoint[] {
+  const metrics = getDailyQuotaMetrics();
+  const list = loadHistoryFromStorage();
+  if (!list.some((item) => item.pacificDateKey === metrics.pacificDateKey)) {
+    syncTodayIntoHistory(metrics);
+  }
+  return cachedHistory ?? [];
+}
+
+export function getRecentQuotaEvents(): QuotaActivityEvent[] {
+  return loadRecentEventsFromStorage();
+}
+
+export function clearRecentQuotaEvents(): void {
+  persistRecentEvents([]);
+  notifyListeners();
 }
 
 export function getDailyQuotaMetrics(): DailyQuotaMetrics {
@@ -223,7 +419,18 @@ export function getDailyQuotaMetrics(): DailyQuotaMetrics {
                 ? parsed.updatedAtIso
                 : new Date().toISOString(),
           };
+          syncTodayIntoHistory(cachedMetrics);
           return cachedMetrics;
+        }
+        // Archive previous day's final metrics before rolling over to today
+        if (parsed && typeof parsed.pacificDateKey === 'string' && parsed.pacificDateKey !== todayKey) {
+          const prevMetrics: DailyQuotaMetrics = {
+            ...createFreshMetrics(parsed.pacificDateKey),
+            readsToday: Number(parsed.readsToday ?? 0),
+            writesToday: Number(parsed.writesToday ?? 0),
+            quotaExceededCountToday: Number(parsed.quotaExceededCountToday ?? 0),
+          };
+          syncTodayIntoHistory(prevMetrics);
         }
       }
     } catch {
@@ -245,6 +452,7 @@ function persistMetrics(metrics: DailyQuotaMetrics): void {
       // Ignore storage quota errors
     }
   }
+  syncTodayIntoHistory(metrics);
 }
 
 export function getQuotaMonitorSettings(): QuotaMonitorSettings {
@@ -360,9 +568,14 @@ export function updateQuotaMonitorSettings(
   return next;
 }
 
-export function trackFirestoreRead(category: QuotaCategory, count = 1): void {
+export function trackFirestoreRead(
+  category: QuotaCategory,
+  count = 1,
+  detail?: string,
+): void {
   const safeCount = Math.max(0, Math.round(count));
   if (safeCount === 0) return;
+  sessionReads += safeCount;
   const cur = getDailyQuotaMetrics();
   const next: DailyQuotaMetrics = {
     ...cur,
@@ -374,12 +587,18 @@ export function trackFirestoreRead(category: QuotaCategory, count = 1): void {
     updatedAtIso: new Date().toISOString(),
   };
   persistMetrics(next);
+  recordQuotaActivity('read', category, safeCount, detail);
   notifyListeners();
 }
 
-export function trackFirestoreWrite(category: QuotaCategory, count = 1): void {
+export function trackFirestoreWrite(
+  category: QuotaCategory,
+  count = 1,
+  detail?: string,
+): void {
   const safeCount = Math.max(0, Math.round(count));
   if (safeCount === 0) return;
+  sessionWrites += safeCount;
   const cur = getDailyQuotaMetrics();
   const next: DailyQuotaMetrics = {
     ...cur,
@@ -391,6 +610,7 @@ export function trackFirestoreWrite(category: QuotaCategory, count = 1): void {
     updatedAtIso: new Date().toISOString(),
   };
   persistMetrics(next);
+  recordQuotaActivity('write', category, safeCount, detail);
   notifyListeners();
 }
 
@@ -421,42 +641,49 @@ export function clearQuotaExceededFlag(): void {
 }
 
 export function resetTodayLocalQuotaMetrics(): void {
+  sessionReads = 0;
+  sessionWrites = 0;
   const fresh = createFreshMetrics();
   persistMetrics(fresh);
+  persistRecentEvents([]);
   notifyListeners();
 }
 
 /**
- * Computes estimated classroom-wide daily Firestore load using post-optimization unit costs:
- * - Returning student with 7-day cache: ~3 base reads + ~7 reads & ~8 writes per completed lesson.
- * - First-time cold-cache student login: cloudCurriculumDocCount + 25 reads + ~5 writes.
- * - Teacher admin session overhead: ~250 reads + ~30 writes.
+ * Computes estimated classroom-wide daily Firestore load using current post-optimization unit costs:
+ * - Returning student (warm IndexedDB cache, 30s profile debounce, 0-read fast-path writes, 0-answer draft skip):
+ *   ~2 base reads + ~2 reads & ~4 writes per completed lesson.
+ * - First-time cold-cache student/device login:
+ *   cloudCurriculumDocCount + 20 reads + ~5 writes.
+ * - Teacher admin session overhead (lazy per-group IndexedDB cache & Owner dedupe):
+ *   ~120 reads + ~25 writes.
  */
 export function computeClassroomProjection(
   settings: QuotaMonitorSettings,
 ): ClassroomQuotaProjection {
-  const perReturningReads = 3 + settings.avgLessonsPerStudentPerDay * 7;
-  const perReturningWrites = 1 + settings.avgLessonsPerStudentPerDay * 8;
+  const perReturningReads = 2 + settings.avgLessonsPerStudentPerDay * 2;
+  const perReturningWrites = 1 + settings.avgLessonsPerStudentPerDay * 4;
 
-  const coldReads = settings.estimatedNewStudentsToday * (settings.cloudCurriculumDocCount + 25);
+  const returningReads = settings.estimatedActiveStudents * perReturningReads;
+  const returningWrites = settings.estimatedActiveStudents * perReturningWrites;
+
+  const coldReads = settings.estimatedNewStudentsToday * (settings.cloudCurriculumDocCount + 20);
   const coldWrites = settings.estimatedNewStudentsToday * 5;
 
-  const teacherOverheadReads = 250;
-  const teacherOverheadWrites = 30;
+  const teacherReads = 120;
+  const teacherWrites = 25;
 
-  const projectedReads =
-    settings.estimatedActiveStudents * perReturningReads + coldReads + teacherOverheadReads;
-  const projectedWrites =
-    settings.estimatedActiveStudents * perReturningWrites + coldWrites + teacherOverheadWrites;
+  const projectedReads = returningReads + coldReads + teacherReads;
+  const projectedWrites = returningWrites + coldWrites + teacherWrites;
 
   const readPercent = Math.round((projectedReads / SPARK_DAILY_READ_LIMIT) * 1000) / 10;
   const writePercent = Math.round((projectedWrites / SPARK_DAILY_WRITE_LIMIT) * 1000) / 10;
 
   // How many returning students fit safely within 80% of Spark's daily cap (leaving 20% headroom)
-  const safeReadBudget = Math.max(0, SPARK_DAILY_READ_LIMIT * 0.8 - coldReads - teacherOverheadReads);
+  const safeReadBudget = Math.max(0, SPARK_DAILY_READ_LIMIT * 0.8 - coldReads - teacherReads);
   const safeWriteBudget = Math.max(
     0,
-    SPARK_DAILY_WRITE_LIMIT * 0.8 - coldWrites - teacherOverheadWrites,
+    SPARK_DAILY_WRITE_LIMIT * 0.8 - coldWrites - teacherWrites,
   );
   const maxSafeDailyStudents = Math.max(
     0,
@@ -469,13 +696,39 @@ export function computeClassroomProjection(
     readPercent,
     writePercent,
     maxSafeDailyStudents,
+    breakdown: {
+      perReturningReads,
+      perReturningWrites,
+      returningReads,
+      returningWrites,
+      coldReads,
+      coldWrites,
+      teacherReads,
+      teacherWrites,
+    },
   };
+}
+
+function getTopCategory(
+  map: Record<QuotaCategory, number>,
+): { category: QuotaCategory; count: number } | null {
+  let topCat: QuotaCategory | null = null;
+  let topVal = 0;
+  for (const [cat, val] of Object.entries(map) as [QuotaCategory, number][]) {
+    if (val > topVal) {
+      topVal = val;
+      topCat = cat;
+    }
+  }
+  return topCat ? { category: topCat, count: topVal } : null;
 }
 
 export function getQuotaHealthSnapshot(): QuotaHealthSnapshot {
   const metrics = getDailyQuotaMetrics();
   const settings = getQuotaMonitorSettings();
   const projection = computeClassroomProjection(settings);
+  const historyLast7Days = getQuotaHistoryLast7Days();
+  const recentEvents = getRecentQuotaEvents();
 
   const localReadPercent =
     Math.round((metrics.readsToday / SPARK_DAILY_READ_LIMIT) * 1000) / 10;
@@ -488,7 +741,7 @@ export function getQuotaHealthSnapshot(): QuotaHealthSnapshot {
 
   let alertLevel: QuotaAlertLevel = 'safe';
   let alertHeadline = 'Hạn mức Spark đang ở mức an toàn';
-  let alertDetail = `Ước tính tiêu thụ khoảng ${peakPercent.toFixed(1)}% hạn mức ngày — còn dư nhiều khoảng an toàn cho lớp học.`;
+  let alertDetail = `Dự báo toàn lớp khoảng ${peakPercent.toFixed(1)}% hạn mức ngày — còn dư rộng khoảng an toàn cho lớp học.`;
 
   if (metrics.quotaExceededCountToday > 0) {
     alertLevel = 'exceeded';
@@ -504,7 +757,7 @@ export function getQuotaHealthSnapshot(): QuotaHealthSnapshot {
     alertLevel = 'warning';
     alertHeadline = `Cảnh báo sớm: Đạt ${peakPercent.toFixed(1)}% hạn mức Spark`;
     alertDetail =
-      'Mức tiêu thụ đã vượt ngưỡng cảnh báo bạn đặt. Hãy hạn chế đồng bộ lại ngân hàng câu hỏi trong giờ cao điểm và theo dõi trên Firebase Console.';
+      'Mức tiêu thụ đã vượt ngưỡng cảnh báo đã đặt. Nên hạn chế làm mới ngân hàng câu hỏi trong giờ cao điểm và kiểm tra Firebase Console.';
   }
 
   return {
@@ -512,6 +765,12 @@ export function getQuotaHealthSnapshot(): QuotaHealthSnapshot {
     settings,
     localReadPercent,
     localWritePercent,
+    sessionReads,
+    sessionWrites,
+    topReadCategory: getTopCategory(metrics.readsByCategory),
+    topWriteCategory: getTopCategory(metrics.writesByCategory),
+    historyLast7Days,
+    recentEvents,
     projection,
     effectiveReadPercent,
     effectiveWritePercent,
@@ -519,6 +778,36 @@ export function getQuotaHealthSnapshot(): QuotaHealthSnapshot {
     alertHeadline,
     alertDetail,
   };
+}
+
+/**
+ * Generates a concise plain-text quota report (100% local, 0 Cloud reads)
+ * for quick pasting into teacher notes or troubleshooting messages.
+ */
+export function buildQuotaSummaryText(snapshot: QuotaHealthSnapshot): string {
+  const statusLabel = {
+    safe: 'An toàn',
+    warning: 'Cảnh báo sớm',
+    critical: 'Nguy cơ cao',
+    exceeded: 'Đã chạm hạn mức',
+  }[snapshot.alertLevel];
+
+  const lines = [
+    `Báo cáo hạn mức Firestore (${snapshot.metrics.pacificDateKey}) — Trạng thái: ${statusLabel}`,
+    `- Thực đo máy này hôm nay: ${snapshot.metrics.readsToday.toLocaleString('vi-VN')} đọc (${snapshot.localReadPercent.toFixed(2)}%) · ${snapshot.metrics.writesToday.toLocaleString('vi-VN')} ghi (${snapshot.localWritePercent.toFixed(2)}%)`,
+    `- Dự báo lớp (${snapshot.settings.estimatedActiveStudents} HS · ${snapshot.settings.avgLessonsPerStudentPerDay} bài/ngày · ${snapshot.settings.estimatedNewStudentsToday} máy mới): ${snapshot.projection.projectedReads.toLocaleString('vi-VN')}/${SPARK_DAILY_READ_LIMIT.toLocaleString('vi-VN')} đọc (${snapshot.projection.readPercent.toFixed(1)}%) · ${snapshot.projection.projectedWrites.toLocaleString('vi-VN')}/${SPARK_DAILY_WRITE_LIMIT.toLocaleString('vi-VN')} ghi (${snapshot.projection.writePercent.toFixed(1)}%)`,
+    `- Sức chịu tải an toàn tối đa (chừa 20%): ~${snapshot.projection.maxSafeDailyStudents.toLocaleString('vi-VN')} HS/ngày`,
+  ];
+
+  if (snapshot.topReadCategory) {
+    lines.push(
+      `- Nhóm đọc nhiều nhất trên máy này: ${QUOTA_CATEGORY_LABELS[snapshot.topReadCategory.category]} (${snapshot.topReadCategory.count.toLocaleString('vi-VN')} lượt)`,
+    );
+  }
+  if (snapshot.metrics.quotaExceededCountToday > 0) {
+    lines.push(`- Số lần ghi nhận chạm hạn mức hôm nay: ${snapshot.metrics.quotaExceededCountToday}`);
+  }
+  return lines.join('\n');
 }
 
 export function useQuotaMonitor(): QuotaHealthSnapshot {
@@ -529,9 +818,16 @@ export function useQuotaMonitor(): QuotaHealthSnapshot {
     listeners.add(sync);
 
     const onStorage = (e: StorageEvent) => {
-      if (e.key === METRICS_STORAGE_KEY || e.key === SETTINGS_STORAGE_KEY) {
+      if (
+        e.key === METRICS_STORAGE_KEY ||
+        e.key === SETTINGS_STORAGE_KEY ||
+        e.key === HISTORY_STORAGE_KEY ||
+        e.key === EVENTS_STORAGE_KEY
+      ) {
         cachedMetrics = null;
         cachedSettings = null;
+        cachedHistory = null;
+        cachedRecentEvents = null;
         sync();
       }
     };

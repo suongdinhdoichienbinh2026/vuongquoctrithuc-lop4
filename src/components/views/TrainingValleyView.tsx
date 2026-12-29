@@ -178,8 +178,15 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   }, [initialSubjectId, sortedSubjects, stats.bySubject, subjects]);
 
   const [activeSubjectId, setActiveSubjectId] = useState<SubjectId>(defaultSubjectId);
-  const [statusTab, setStatusTab] = useState<StatusTab>('due_srs');
+  const [statusTab, setStatusTab] = useState<StatusTab>(() => {
+    const initStats = stats.bySubject[defaultSubjectId];
+    if (initStats && initStats.dueNow === 0 && initStats.pending > 0) {
+      return 'needs_review';
+    }
+    return 'due_srs';
+  });
   const [selectedLessonFilterId, setSelectedLessonFilterId] = useState<string>('all');
+  const [noteFilter, setNoteFilter] = useState<'all' | 'has_note' | MistakeReasonTagId>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedQuestionIds, setSelectedQuestionIds] = useState<string[]>([]);
   const [expandedLessons, setExpandedLessons] = useState<Record<string, boolean>>({});
@@ -224,12 +231,23 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   // Reset filters & confirmations when switching subject or status tab
   useEffect(() => {
     setSelectedLessonFilterId('all');
+    setNoteFilter('all');
     setSearchQuery('');
     setSelectedQuestionIds([]);
     setExpandedLessons({});
     setConfirmClearMastered(false);
     setConfirmDeleteQuestionId(null);
   }, [activeSubjectId, statusTab]);
+
+  // Avoid landing on an empty "Đến hạn ôn (0)" tab when switching to a subject that has pending questions
+  useEffect(() => {
+    const sStats = stats.bySubject[activeSubjectId];
+    if (statusTab === 'due_srs' && sStats && sStats.dueNow === 0 && sStats.pending > 0) {
+      setStatusTab('needs_review');
+    }
+    // Only auto-adjust when switching subject or semester
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSubjectId, selectedSemester]);
 
   const activeSubject = getSubjectMetaById(activeSubjectId);
   const activeSubjectStats = stats.bySubject[activeSubjectId] ?? {
@@ -278,7 +296,22 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
     return list;
   }, [rawTopicGroups]);
 
-  // Apply lesson filter & keyword search
+  // Count personal mistake notes present in current activeSubject + statusTab
+  const notedCountInSubject = useMemo(() => {
+    let count = 0;
+    for (const tg of rawTopicGroups) {
+      for (const lg of tg.lessons) {
+        for (const entry of lg.entries) {
+          if (hasMistakeNoteContent(mistakeNotes[entry.question.id])) {
+            count += 1;
+          }
+        }
+      }
+    }
+    return count;
+  }, [mistakeNotes, rawTopicGroups]);
+
+  // Apply lesson filter, mistake-note filter & keyword search (also searches personal notes)
   const filteredTopicGroups = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return rawTopicGroups
@@ -289,14 +322,29 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
               selectedLessonFilterId === 'all' || lg.lessonId === selectedLessonFilterId,
           )
           .map((lg) => {
-            if (!q) return lg;
-            const matchedEntries = lg.entries.filter(
-              (entry) =>
+            if (!q && noteFilter === 'all') return lg;
+            const matchedEntries = lg.entries.filter((entry) => {
+              const noteRec = mistakeNotes[entry.question.id];
+              if (noteFilter === 'has_note' && !hasMistakeNoteContent(noteRec)) {
+                return false;
+              }
+              if (
+                noteFilter !== 'all' &&
+                noteFilter !== 'has_note' &&
+                !noteRec?.tags.includes(noteFilter)
+              ) {
+                return false;
+              }
+              if (!q) return true;
+              const noteText = noteRec?.note.toLowerCase() ?? '';
+              return (
                 entry.question.prompt.toLowerCase().includes(q) ||
                 lg.lessonTitle.toLowerCase().includes(q) ||
                 tg.topicTitle.toLowerCase().includes(q) ||
-                entry.record.lastSourceTitle.toLowerCase().includes(q),
-            );
+                entry.record.lastSourceTitle.toLowerCase().includes(q) ||
+                noteText.includes(q)
+              );
+            });
             return {
               ...lg,
               entries: matchedEntries,
@@ -316,7 +364,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
         };
       })
       .filter((tg) => tg.lessons.length > 0);
-  }, [rawTopicGroups, searchQuery, selectedLessonFilterId]);
+  }, [mistakeNotes, noteFilter, rawTopicGroups, searchQuery, selectedLessonFilterId]);
 
   // All visible question IDs in the current filtered view
   const visibleQuestionIds = useMemo(() => {
@@ -398,19 +446,22 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
     setExpandedHints((prev) => ({ ...prev, [questionId]: !prev[questionId] }));
   };
 
+  const QUICK_SPRINT_LIMIT = 10;
+  const quickDrillSourceIds =
+    activeSubjectDueSrsIds.length > 0 ? activeSubjectDueSrsIds : activeSubjectPendingIds;
+  const quickDrillSprintIds = quickDrillSourceIds.slice(0, QUICK_SPRINT_LIMIT);
+
   const launchSubjectRetry = () => {
-    const targetIds =
-      activeSubjectDueSrsIds.length > 0 ? activeSubjectDueSrsIds : activeSubjectPendingIds;
-    if (targetIds.length === 0) return;
+    if (quickDrillSprintIds.length === 0) return;
     onStartPractice({
       mode: 'topic',
       studyMode: 'practice',
       subjectId: activeSubjectId,
       targetId: buildSafeValleyTargetId('subject_srs', activeSubjectId),
       targetTitle: truncateTitle(
-        `Ôn SRS — ${activeSubject.name} (${targetIds.length} câu đến hạn)`,
+        `Ôn câu sai — ${activeSubject.name} (${quickDrillSprintIds.length} câu)`,
       ),
-      questionIds: targetIds,
+      questionIds: quickDrillSprintIds,
       shuffleQuestions: true,
       forceShuffleOptions: true,
     });
@@ -427,7 +478,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
       studyMode: 'practice',
       subjectId: activeSubjectId,
       targetId: buildSafeValleyTargetId('lesson', lessonId),
-      targetTitle: truncateTitle(`Thung lũng Rèn luyện — ${lessonTitle}`),
+      targetTitle: truncateTitle(`Ôn câu sai — ${lessonTitle}`),
       questionIds,
       shuffleQuestions: true,
       forceShuffleOptions: true,
@@ -445,7 +496,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
       studyMode: 'practice',
       subjectId: activeSubjectId,
       targetId: buildSafeValleyTargetId('topic', topicId),
-      targetTitle: truncateTitle(`Thung lũng Rèn luyện — ${topicTitle}`),
+      targetTitle: truncateTitle(`Ôn câu sai — ${topicTitle}`),
       questionIds,
       shuffleQuestions: true,
       forceShuffleOptions: true,
@@ -460,7 +511,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
       subjectId: activeSubjectId,
       targetId: buildSafeValleyTargetId('custom', activeSubjectId),
       targetTitle: truncateTitle(
-        `Thung lũng Rèn luyện — Tự chọn ${validSelectedIds.length} câu (${activeSubject.name})`,
+        `Ôn câu sai — Tự chọn ${validSelectedIds.length} câu (${activeSubject.name})`,
       ),
       questionIds: validSelectedIds,
       shuffleQuestions: true,
@@ -478,7 +529,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
       studyMode: 'practice',
       subjectId: activeSubjectId,
       targetId: buildSafeValleyTargetId('lesson', lessonId),
-      targetTitle: truncateTitle(`Thung lũng Rèn luyện — Ôn câu sai (${lessonTitle})`),
+      targetTitle: truncateTitle(`Ôn câu sai — ${lessonTitle}`),
       questionIds: [questionId],
       shuffleQuestions: true,
       forceShuffleOptions: true,
@@ -491,7 +542,10 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
       : 0;
 
   const showLessonFilter = availableLessonOptions.length > 1;
+  const showNoteFilter = notedCountInSubject > 0;
   const showSearchInput = activeSubjectStats.total > 6;
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) || selectedLessonFilterId !== 'all' || noteFilter !== 'all';
   const showBulkBar =
     validSelectedIds.length > 0 ||
     (activeSubjectStats.mastered > 0 && statusTab !== 'needs_review');
@@ -560,7 +614,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
             <div className="space-y-1 max-w-2xl">
               <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-200">
                 <Compass className="w-3.5 h-3.5 shrink-0" />
-                <span>Thung lũng Rèn luyện · Ngân hàng câu sai riêng của em</span>
+                <span>Thung lũng Ôn câu sai · Sổ lỗi sai riêng của con</span>
               </p>
               <h1
                 className="font-display text-xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight"
@@ -569,7 +623,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                 Luyện lại câu sai theo từng môn và bài học
               </h1>
               <p className="text-xs sm:text-sm text-emerald-50/95 font-medium">
-                Các câu chưa đúng được tự động lưu theo từng bài để em ôn lại đến khi làm vững.
+                Các câu chưa đúng được tự động lưu theo từng bài để con ôn lại đến khi làm vững.
               </p>
             </div>
 
@@ -579,14 +633,14 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                 <div className="min-w-[58px]">
                   <p className="text-[11px] font-bold text-emerald-100/90">Cần ôn</p>
                   <p className="font-display text-2xl font-extrabold text-rose-300 tabular-nums leading-tight">
-                    {stats.pendingCount}
+                    {stats.pendingCount.toLocaleString('vi-VN')}
                   </p>
                 </div>
                 <div className="h-8 w-px bg-white/15" aria-hidden="true" />
                 <div className="min-w-[58px]">
                   <p className="text-[11px] font-bold text-emerald-100/90">Đã vững</p>
                   <p className="font-display text-2xl font-extrabold text-emerald-300 tabular-nums leading-tight">
-                    {stats.masteredCount}
+                    {stats.masteredCount.toLocaleString('vi-VN')}
                   </p>
                 </div>
                 <div className="h-8 w-px bg-white/15" aria-hidden="true" />
@@ -622,13 +676,13 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
           <div className="max-w-lg mx-auto space-y-1.5">
             <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900">
               {selectedSemester === 'all'
-                ? 'Ngân hàng câu sai của em đang hoàn toàn trống!'
+                ? 'Sổ câu sai của con đang hoàn toàn trống!'
                 : `Chưa có câu sai nào trong ${selectedSemester === 'hk2' ? 'Học kì 2' : 'Học kì 1'}!`}
             </h2>
             <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
               {selectedSemester === 'all'
-                ? 'Chưa có câu hỏi nào làm sai. Khi em luyện tập hoặc thi thử, các câu chưa đúng sẽ tự động lưu tại đây theo từng môn và bài học để em ôn lại dễ dàng.'
-                : 'Em có thể chuyển sang "Cả năm" để xem toàn bộ ngân hàng câu sai hoặc chọn bài học mới để luyện tập.'}
+                ? 'Chưa có câu hỏi nào làm sai. Khi con luyện tập hoặc thi thử, các câu chưa đúng sẽ tự động lưu tại đây theo từng môn và bài học để con ôn lại dễ dàng.'
+                : 'Con có thể chuyển sang "Cả năm" để xem toàn bộ sổ câu sai hoặc chọn bài học mới để luyện tập.'}
             </p>
           </div>
           <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
@@ -683,11 +737,11 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                     key={subj.id}
                     type="button"
                     onClick={() => setActiveSubjectId(subj.id)}
-                    className={`w-full text-left rounded-xl px-3.5 py-2.5 border-2 transition-all cursor-pointer space-y-1.5 ${
+                    className={`w-full text-left rounded-xl px-3.5 py-2.5 border transition-all cursor-pointer space-y-1.5 ${
                       isActive
-                        ? 'bg-sky-50/90 border-sky-500 ring-2 ring-sky-100'
+                        ? 'bg-sky-50/90 border-sky-400 ring-1 ring-sky-200'
                         : sStats.pending > 0
-                          ? 'bg-white border-rose-200/80 hover:border-rose-300 hover:bg-rose-50/40'
+                          ? 'bg-white border-slate-200/90 hover:border-rose-300 hover:bg-rose-50/30'
                           : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -702,12 +756,12 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
 
                       <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
                         {sStats.pending > 0 ? (
-                          <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-xs font-extrabold">
-                            {sStats.pending} cần ôn
+                          <span className="text-xs font-extrabold text-rose-700">
+                            {sStats.pending.toLocaleString('vi-VN')} cần ôn
                           </span>
                         ) : sStats.mastered > 0 ? (
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-extrabold">
-                            {sStats.mastered} đã vững
+                          <span className="text-xs font-extrabold text-emerald-700">
+                            {sStats.mastered.toLocaleString('vi-VN')} đã vững
                           </span>
                         ) : (
                           <span className="text-xs font-semibold text-slate-400">
@@ -719,7 +773,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
 
                     {sStats.total > 0 && (
                       <div className="flex items-center gap-2">
-                        <div className="flex-1 h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
+                        <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
                               sStats.pending === 0 ? 'bg-emerald-500' : 'bg-sky-500'
@@ -755,7 +809,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                     [
                       {
                         id: 'due_srs' as const,
-                        label: `Đến hạn SRS (${activeSubjectStats.dueNow})`,
+                        label: `Đến hạn ôn (${activeSubjectStats.dueNow})`,
                       },
                       {
                         id: 'needs_review' as const,
@@ -786,21 +840,25 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                   ))}
                 </div>
 
-                {/* Single Primary CTA for the Active Subject */}
-                {activeSubjectDueSrsIds.length > 0 ? (
+                {/* Single Primary CTA for the Active Subject (Friendly 10-question sprint) */}
+                {quickDrillSprintIds.length > 0 ? (
                   <button
                     type="button"
                     onClick={launchSubjectRetry}
-                    className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold game-btn-amber whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold shadow-xs whitespace-nowrap cursor-pointer transition-colors"
                   >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>Ôn ngay ({activeSubjectDueSrsIds.length} câu đến hạn)</span>
+                    <RotateCcw className="w-4 h-4 shrink-0" />
+                    <span>
+                      {quickDrillSourceIds.length > QUICK_SPRINT_LIMIT
+                        ? `Ôn nhanh ${QUICK_SPRINT_LIMIT} câu`
+                        : `Ôn ngay (${quickDrillSprintIds.length} câu)`}
+                    </span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => onOpenCatalog(activeSubjectId)}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold game-btn-primary whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs whitespace-nowrap cursor-pointer transition-colors"
                   >
                     <BookOpen className="w-4 h-4" />
                     <span>Mở môn {activeSubject.name}</span>
@@ -808,8 +866,8 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                 )}
               </div>
 
-              {/* Conditional Lesson Filter & Search Row */}
-              {(showLessonFilter || showSearchInput) && (
+              {/* Conditional Lesson Filter, Mistake-Note Filter & Search Row */}
+              {(showLessonFilter || showNoteFilter || showSearchInput) && (
                 <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                   {showLessonFilter && (
                     <div className="flex-1 min-w-0">
@@ -834,14 +892,38 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                     </div>
                   )}
 
+                  {showNoteFilter && (
+                    <div className="sm:w-52 shrink-0">
+                      <label htmlFor="valley-note-filter" className="sr-only">
+                        Lọc theo ghi chú lỗi sai
+                      </label>
+                      <select
+                        id="valley-note-filter"
+                        value={noteFilter}
+                        onChange={(e) =>
+                          setNoteFilter(e.target.value as 'all' | 'has_note' | MistakeReasonTagId)
+                        }
+                        className="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/50 focus:bg-white text-xs sm:text-sm font-bold text-indigo-950 focus:outline-none focus:border-indigo-500"
+                      >
+                        <option value="all">Tất cả ghi chú</option>
+                        <option value="has_note">Có ghi chú ({notedCountInSubject})</option>
+                        {MISTAKE_REASON_TAGS.map((tag) => (
+                          <option key={tag.id} value={tag.id}>
+                            Lỗi: {tag.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
                   {showSearchInput && (
-                    <div className="sm:w-60 relative">
+                    <div className="sm:w-56 relative">
                       <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Tìm câu hỏi, bài học..."
+                        placeholder="Tìm câu hỏi, ghi chú..."
                         className="w-full min-h-[38px] pl-9 pr-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
                       />
                     </div>
@@ -926,34 +1008,49 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                 </div>
                 <div className="max-w-md mx-auto space-y-1">
                   <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                    {searchQuery.trim()
+                    {hasActiveFilters
                       ? 'Không tìm thấy câu hỏi phù hợp'
-                      : statusTab === 'needs_review'
-                        ? `Môn ${activeSubject.name} không còn câu cần ôn!`
-                        : statusTab === 'mastered'
-                          ? `Môn ${activeSubject.name} chưa có câu nào đã vững.`
-                          : `Môn ${activeSubject.name} chưa có câu sai nào.`}
+                      : statusTab === 'due_srs' && activeSubjectStats.pending > 0
+                        ? `Hôm nay chưa có câu đến lịch ôn nhắc lại`
+                        : statusTab === 'needs_review'
+                          ? `Môn ${activeSubject.name} không còn câu cần ôn!`
+                          : statusTab === 'mastered'
+                            ? `Môn ${activeSubject.name} chưa có câu nào đã vững.`
+                            : `Môn ${activeSubject.name} chưa có câu sai nào.`}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {searchQuery.trim()
-                      ? 'Thử xóa từ khóa hoặc chọn "Tất cả bài học" để xem lại danh sách.'
-                      : subjectsWithPending.some((s) => s.id !== activeSubjectId)
-                        ? 'Em có thể chuyển sang môn khác đang có câu cần ôn ở cột bên trái.'
-                        : 'Em có thể mở môn này để học thêm bài mới và làm bộ đề.'}
+                    {hasActiveFilters
+                      ? 'Thử xóa bộ lọc hoặc từ khóa để xem lại toàn bộ danh sách.'
+                      : statusTab === 'due_srs' && activeSubjectStats.pending > 0
+                        ? `Con vẫn còn ${activeSubjectStats.pending} câu đang chờ ôn ở môn ${activeSubject.name} nếu muốn luyện trước.`
+                        : subjectsWithPending.some((s) => s.id !== activeSubjectId)
+                          ? 'Con có thể chuyển sang môn khác đang có câu cần ôn ở cột bên trái.'
+                          : 'Con có thể mở môn này để học thêm bài mới và làm bộ đề.'}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  {searchQuery.trim() && (
+                  {hasActiveFilters && (
                     <button
                       type="button"
                       onClick={() => {
                         setSearchQuery('');
                         setSelectedLessonFilterId('all');
+                        setNoteFilter('all');
                       }}
                       className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-bold cursor-pointer"
                     >
                       Xóa bộ lọc
+                    </button>
+                  )}
+
+                  {statusTab === 'due_srs' && activeSubjectStats.pending > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setStatusTab('needs_review')}
+                      className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold cursor-pointer"
+                    >
+                      Xem {activeSubjectStats.pending} câu cần ôn
                     </button>
                   )}
 

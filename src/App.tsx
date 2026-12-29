@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { AlertTriangle, ArrowUpRight, Loader2, Lock, LogIn, Megaphone, UserPlus, X } from 'lucide-react';
 import { AuthProvider, useAuth } from './firebase/authContext';
 import {
@@ -79,40 +79,42 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { WorldMapHome } from './components/views/WorldMapHome';
 import { StudentAccessGate } from './components/auth/StudentAccessGate';
 
+import { lazyWithRetry } from './utils/lazyWithRetry';
+
 // Route-level code splitting keeps heavy Admin tools (docx/mammoth/pdfjs-dist)
 // and secondary views out of the initial student bundle.
-const QuestCenterView = lazy(() =>
+const QuestCenterView = lazyWithRetry(() =>
   import('./components/views/QuestCenterView').then((m) => ({ default: m.QuestCenterView })),
 );
-const MiniGameWorldView = lazy(() =>
+const MiniGameWorldView = lazyWithRetry(() =>
   import('./components/views/MiniGameWorldView').then((m) => ({ default: m.MiniGameWorldView })),
 );
-const CatalogView = lazy(() =>
+const CatalogView = lazyWithRetry(() =>
   import('./components/views/CatalogView').then((m) => ({ default: m.CatalogView })),
 );
-const TrainingValleyView = lazy(() =>
+const TrainingValleyView = lazyWithRetry(() =>
   import('./components/views/TrainingValleyView').then((m) => ({ default: m.TrainingValleyView })),
 );
-const PracticeArena = lazy(() =>
+const PracticeArena = lazyWithRetry(() =>
   import('./components/views/PracticeArena').then((m) => ({ default: m.PracticeArena })),
 );
-const SummaryView = lazy(() =>
+const SummaryView = lazyWithRetry(() =>
   import('./components/views/SummaryView').then((m) => ({ default: m.SummaryView })),
 );
-const ProgressView = lazy(() =>
+const ProgressView = lazyWithRetry(() =>
   import('./components/views/ProgressView').then((m) => ({ default: m.ProgressView })),
 );
-const MathSimulationViewer = lazy(() =>
+const MathSimulationViewer = lazyWithRetry(() =>
   import('./components/views/MathSimulationViewer').then((m) => ({
     default: m.MathSimulationViewer,
   })),
 );
-const AdminDashboardShell = lazy(() =>
+const AdminDashboardShell = lazyWithRetry(() =>
   import('./components/admin/AdminDashboardShell').then((m) => ({
     default: m.AdminDashboardShell,
   })),
 );
-const AdminLoginGate = lazy(() =>
+const AdminLoginGate = lazyWithRetry(() =>
   import('./components/admin/AdminLoginGate').then((m) => ({ default: m.AdminLoginGate })),
 );
 
@@ -313,7 +315,12 @@ const AppShell: React.FC = () => {
         .slice(0, 10);
 
       const unsyncedDrafts = localSnapshot
-        .filter((ls) => ls.status === 'in_progress' && !cloudById.has(ls.sessionId))
+        .filter(
+          (ls) =>
+            ls.status === 'in_progress' &&
+            Object.keys(ls.answers).length > 0 &&
+            !cloudById.has(ls.sessionId),
+        )
         .slice(0, 3);
 
       const toBackfill = [...unsyncedCompleted, ...unsyncedDrafts];
@@ -729,14 +736,16 @@ const AppShell: React.FC = () => {
       setActiveSession(snapshot);
 
       if (isRegisteredMember && user && user.emailVerified) {
-        try {
-          const alreadyCloud = Boolean(syncedSessionIds[snapshot.sessionId]);
-          const ok = await syncSessionToCloud(snapshot, alreadyCloud);
-          if (ok) {
-            setSyncedSessionIds((prev) => ({ ...prev, [snapshot.sessionId]: true }));
+        const alreadyCloud = Boolean(syncedSessionIds[snapshot.sessionId]);
+        if (alreadyCloud || Object.keys(snapshot.answers).length > 0) {
+          try {
+            const ok = await syncSessionToCloud(snapshot, alreadyCloud);
+            if (ok) {
+              setSyncedSessionIds((prev) => ({ ...prev, [snapshot.sessionId]: true }));
+            }
+          } catch (err) {
+            console.error('Cloud draft save failed (local backup preserved):', err);
           }
-        } catch (err) {
-          console.error('Cloud draft save failed (local backup preserved):', err);
         }
       }
       setRoute(getFeatureAccess('progress') === 'allowed' ? 'progress' : 'map');
@@ -1055,14 +1064,16 @@ const AppShell: React.FC = () => {
         setActiveSession(snapshot);
 
         if (isRegisteredMember && user && user.emailVerified) {
-          try {
-            const alreadyCloud = Boolean(syncedSessionIds[snapshot.sessionId]);
-            const ok = await syncSessionToCloud(snapshot, alreadyCloud);
-            if (ok) {
-              setSyncedSessionIds((prev) => ({ ...prev, [snapshot.sessionId]: true }));
+          const alreadyCloud = Boolean(syncedSessionIds[snapshot.sessionId]);
+          if (alreadyCloud || Object.keys(snapshot.answers).length > 0) {
+            try {
+              const ok = await syncSessionToCloud(snapshot, alreadyCloud);
+              if (ok) {
+                setSyncedSessionIds((prev) => ({ ...prev, [snapshot.sessionId]: true }));
+              }
+            } catch (err) {
+              console.error('Cloud draft save before leave failed (local backup preserved):', err);
             }
-          } catch (err) {
-            console.error('Cloud draft save before leave failed (local backup preserved):', err);
           }
         }
       }

@@ -29,6 +29,7 @@ import {
   Pencil,
   PanelRightClose,
   PanelRightOpen,
+  Zap,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import {
@@ -108,6 +109,26 @@ function formatTimer(seconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+const AUTO_NEXT_STORAGE_KEY = 'vqtt_practice_auto_next_v1';
+
+function loadAutoNextPreference(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(AUTO_NEXT_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveAutoNextPreference(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(AUTO_NEXT_STORAGE_KEY, enabled ? '1' : '0');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export const PracticeArena: React.FC<PracticeArenaProps> = ({
   session,
   soundEnabled,
@@ -140,15 +161,46 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   const [figureAspectRatio, setFigureAspectRatio] = useState<number | null>(null);
   const [figureLoadError, setFigureLoadError] = useState(false);
   const [passageExpanded, setPassageExpanded] = useState(false);
+  const [autoNextEnabled, setAutoNextEnabled] = useState<boolean>(() => loadAutoNextPreference());
+  const [autoAdvancePending, setAutoAdvancePending] = useState(false);
   const { settings } = useGameSettings();
 
   const hasAutoSubmittedRef = useRef(false);
   const warnedLowRef = useRef(false);
   const warnedCriticalRef = useRef(false);
+  const autoAdvanceTimerRef = useRef<number | null>(null);
+  const questionCardRef = useRef<HTMLDivElement | null>(null);
+  const latestSessionRef = useRef<SavedSession>(session);
+  latestSessionRef.current = session;
   const clockAnchorRef = useRef<{ baseElapsed: number; startedAtMs: number }>({
     baseElapsed: session.elapsedSeconds,
     startedAtMs: Date.now(),
   });
+
+  const cancelAutoAdvance = useCallback(() => {
+    if (autoAdvanceTimerRef.current !== null) {
+      window.clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
+    setAutoAdvancePending(false);
+  }, []);
+
+  const toggleAutoNext = useCallback(() => {
+    cancelAutoAdvance();
+    setAutoNextEnabled((prev) => {
+      const next = !prev;
+      saveAutoNextPreference(next);
+      return next;
+    });
+  }, [cancelAutoAdvance]);
+
+  useEffect(() => {
+    return () => {
+      if (autoAdvanceTimerRef.current !== null) {
+        window.clearTimeout(autoAdvanceTimerRef.current);
+      }
+    };
+  }, []);
 
   // Reset local timer/warning refs and wall-clock anchor if session changes
   useEffect(() => {
@@ -156,6 +208,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       baseElapsed: session.elapsedSeconds,
       startedAtMs: Date.now(),
     };
+    cancelAutoAdvance();
     setElapsed(session.elapsedSeconds);
     setShowSubmitConfirm(false);
     setShowNavigatorGrid(false);
@@ -302,9 +355,48 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     }
   }, [isMockExam, lowWarnThreshold, remainingSeconds, soundEnabled]);
 
+  const scrollQuestionIntoViewIfNeeded = useCallback(() => {
+    if (typeof window === 'undefined' || !questionCardRef.current) return;
+    const rect = questionCardRef.current.getBoundingClientRect();
+    if (rect.top < 12 || rect.top > window.innerHeight * 0.45) {
+      questionCardRef.current.scrollIntoView({
+        behavior: settings.reduceMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+  }, [settings.reduceMotion]);
+
+  const scheduleAutoAdvanceTo = useCallback(
+    (targetIdx: number, delayMs: number) => {
+      cancelAutoAdvance();
+      setAutoAdvancePending(true);
+      autoAdvanceTimerRef.current = window.setTimeout(() => {
+        autoAdvanceTimerRef.current = null;
+        setAutoAdvancePending(false);
+        const cur = latestSessionRef.current;
+        const clamped = Math.max(0, Math.min(questions.length - 1, targetIdx));
+        const nextQ = questions[clamped];
+        setShowSubmitConfirm(false);
+        setShowHintDrawer(nextQ ? (cur.hintLevels[nextQ.id] ?? 0) > 0 : false);
+        onUpdateSession({
+          ...cur,
+          currentIndex: clamped,
+          updatedAtIso: new Date().toISOString(),
+        });
+        window.requestAnimationFrame(() => scrollQuestionIntoViewIfNeeded());
+      }, delayMs);
+    },
+    [cancelAutoAdvance, onUpdateSession, questions, scrollQuestionIntoViewIfNeeded],
+  );
+
   const handleChangeAnswer = useCallback(
     (nextAnswer: UserAnswer) => {
       if (!currentQuestion || (!isMockExam && isCurrentChecked)) return;
+      cancelAutoAdvance();
+      const wasAttemptedBefore = hasAttemptedQuestion(
+        currentQuestion,
+        session.answers[currentQuestion.id],
+      );
       if (
         currentQuestion.angleDiagram ||
         currentQuestion.type === 'vertical_math' ||
@@ -322,14 +414,29 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       ) {
         onSimulationInteract?.(currentQuestion.id);
       }
-      onUpdateSession({
+      const updatedSession: SavedSession = {
         ...session,
         answers: { ...session.answers, [currentQuestion.id]: nextAnswer },
         elapsedSeconds: elapsed,
         updatedAtIso: new Date().toISOString(),
-      });
+      };
+      latestSessionRef.current = updatedSession;
+      onUpdateSession(updatedSession);
+
+      // Optional speed boost in Mock Exam: auto-advance on first MC choice (never on last question)
+      if (
+        autoNextEnabled &&
+        isMockExam &&
+        !wasAttemptedBefore &&
+        currentQuestion.type === 'multiple_choice' &&
+        session.currentIndex < questions.length - 1
+      ) {
+        scheduleAutoAdvanceTo(session.currentIndex + 1, 420);
+      }
     },
     [
+      autoNextEnabled,
+      cancelAutoAdvance,
       currentQuestion,
       elapsed,
       isCurrentChecked,
@@ -337,6 +444,8 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       onMathLabInteract,
       onSimulationInteract,
       onUpdateSession,
+      questions.length,
+      scheduleAutoAdvanceTo,
       session,
     ],
   );
@@ -359,6 +468,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
 
   const handleCheckCurrent = useCallback(() => {
     if (isMockExam || !currentQuestion || isCurrentChecked) return;
+    cancelAutoAdvance();
     const grade = gradeQuestion(currentQuestion, session.answers[currentQuestion.id]);
     if (grade.status === 'correct') {
       playCorrectSound(soundEnabled);
@@ -375,25 +485,41 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       grade,
     );
 
-    onUpdateSession({
+    const updatedSession: SavedSession = {
       ...session,
       checkedMap: { ...session.checkedMap, [currentQuestion.id]: true },
       elapsedSeconds: elapsed,
       updatedAtIso: new Date().toISOString(),
-    });
+    };
+    latestSessionRef.current = updatedSession;
+    onUpdateSession(updatedSession);
+
+    // Optional speed boost in Practice: advance smoothly only when 100% correct
+    if (
+      autoNextEnabled &&
+      grade.status === 'correct' &&
+      session.currentIndex < questions.length - 1
+    ) {
+      scheduleAutoAdvanceTo(session.currentIndex + 1, 900);
+    }
   }, [
+    autoNextEnabled,
+    cancelAutoAdvance,
     currentQuestion,
     elapsed,
     isCurrentChecked,
     isMockExam,
     onQuestionChecked,
     onUpdateSession,
+    questions.length,
+    scheduleAutoAdvanceTo,
     session,
     soundEnabled,
   ]);
 
   const handleUnlockNextHint = useCallback(() => {
     if (isMockExam || !currentQuestion || !canUnlockHint) return;
+    cancelAutoAdvance();
     const nextLevel = Math.min(3, currentHintLevel + 1);
     onUpdateSession({
       ...session,
@@ -403,6 +529,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     });
   }, [
     canUnlockHint,
+    cancelAutoAdvance,
     currentHintLevel,
     currentQuestion,
     elapsed,
@@ -413,6 +540,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
 
   const goToIndex = useCallback(
     (idx: number) => {
+      cancelAutoAdvance();
       const clamped = Math.max(0, Math.min(questions.length - 1, idx));
       setShowSubmitConfirm(false);
       const nextQ = questions[clamped];
@@ -423,8 +551,16 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         elapsedSeconds: elapsed,
         updatedAtIso: new Date().toISOString(),
       });
+      window.requestAnimationFrame(() => scrollQuestionIntoViewIfNeeded());
     },
-    [elapsed, onUpdateSession, questions, session],
+    [
+      cancelAutoAdvance,
+      elapsed,
+      onUpdateSession,
+      questions,
+      scrollQuestionIntoViewIfNeeded,
+      session,
+    ],
   );
 
   const handleFinishAll = useCallback(
@@ -490,8 +626,10 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   }, [handleFinishAll, isMockExam, questions.length, remainingSeconds]);
 
   const handleRequestSubmit = () => {
-    if (isMockExam) {
+    cancelAutoAdvance();
+    if (isMockExam || unansweredIndices.length > 0) {
       setShowSubmitConfirm(true);
+      window.scrollTo({ top: 0, behavior: settings.reduceMotion ? 'auto' : 'smooth' });
     } else {
       void handleFinishAll(false);
     }
@@ -569,6 +707,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         return;
       }
 
+      if (e.key === 'Escape') {
+        setShowShortcutsPopover(false);
+        setShowNavigatorGrid(false);
+        setShowSubmitConfirm(false);
+        return;
+      }
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         goToIndex(session.currentIndex + 1);
@@ -577,6 +721,16 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         goToIndex(session.currentIndex - 1);
+        return;
+      }
+      if (e.key.toLowerCase() === 'n' && unansweredIndices.length > 0) {
+        e.preventDefault();
+        jumpToNextUnanswered();
+        return;
+      }
+      if (e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        setScratchpadOpen((prev) => !prev);
         return;
       }
       if (isMockExam && e.key.toLowerCase() === 'f') {
@@ -656,9 +810,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     handleUnlockNextHint,
     isCurrentChecked,
     isMockExam,
+    jumpToNextUnanswered,
     questions.length,
     session.currentIndex,
     session.optionOrderMap,
+    unansweredIndices.length,
   ]);
 
   const wrongIndices = useMemo(() => {
@@ -1033,46 +1189,42 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   const useDesktopTwoColumn = desktopSidebarOpen && questions.length >= 2;
 
   return (
-    <div className="space-y-4 animate-page-reveal">
+    <div className="space-y-3.5 pb-20 lg:pb-0 animate-page-reveal">
       <GameControlPanelDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
-      {/* Top Bar — Clean & Compact */}
+      {/* Top Bar — Clean, Compact & Responsive */}
       <div
-        className={`game-surface rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
+        className={`game-surface rounded-2xl px-3.5 py-3 sm:px-5 sm:py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 ${
           isMockExam ? 'border-amber-400 bg-gradient-to-r from-amber-50/70 via-white to-white' : ''
         }`}
       >
         <div className="space-y-0.5 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
             <span
-              className={`inline-flex items-center gap-1.5 ${
+              className={`inline-flex items-center gap-1 ${
                 isMockExam ? 'text-amber-800' : 'text-sky-800'
               }`}
             >
               {isMockExam ? (
-                <Trophy className="w-4 h-4 text-amber-600" />
+                <Trophy className="w-3.5 h-3.5 text-amber-600 shrink-0" />
               ) : (
-                <Sparkles className="w-4 h-4 text-sky-600" />
+                <Sparkles className="w-3.5 h-3.5 text-sky-600 shrink-0" />
               )}
-              <span>{isMockExam ? 'Đấu trường thi thử' : 'Chế độ luyện tập'}</span>
+              <span>{isMockExam ? 'Đấu trường thi thử' : 'Luyện tập'}</span>
             </span>
-            <span className="text-slate-400">·</span>
-            <span className="text-slate-700">{subject.name}</span>
-            <span className="text-slate-400">·</span>
-            <span className="text-slate-600">
-              {session.shuffleOptions ? 'Đã đảo đáp án' : 'Thứ tự gốc'}
-            </span>
+            <span aria-hidden="true" className="text-slate-300">·</span>
+            <span className="text-slate-600">{subject.name}</span>
           </div>
-          <h1 className="font-display text-lg sm:text-xl font-extrabold text-slate-950 truncate">
+          <h1 className="font-display text-base sm:text-xl font-extrabold text-slate-950 truncate">
             {session.targetTitle}
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {/* Timer */}
           {isMockExam && remainingSeconds !== null ? (
             <div
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 font-mono text-sm sm:text-base font-extrabold tabular-nums transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-xl border-2 font-mono text-sm font-extrabold tabular-nums transition-colors ${
                 isCriticalTime
                   ? 'bg-rose-600 border-rose-700 text-white animate-pulse'
                   : isLowTime
@@ -1081,15 +1233,15 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               }`}
               title="Thời gian còn lại của bài thi thử"
             >
-              <Timer className="w-4 h-4" />
-              <span>Còn {formatTimer(remainingSeconds)}</span>
+              <Timer className="w-4 h-4 shrink-0" />
+              <span>{formatTimer(remainingSeconds)}</span>
             </div>
           ) : (
             <div
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-900 font-mono text-sm font-bold tabular-nums"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 font-mono text-xs sm:text-sm font-bold tabular-nums"
               title="Thời gian đã làm"
             >
-              <Clock className="w-4 h-4 text-sky-700" />
+              <Clock className="w-3.5 h-3.5 text-sky-700 shrink-0" />
               <span>{formatTimer(elapsed)}</span>
             </div>
           )}
@@ -1102,30 +1254,30 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 onOpenLinkedSimulation(linkedSimulation);
               }}
               title={`Mở bài mô phỏng trực quan: ${linkedSimulation.title}`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold whitespace-nowrap cursor-pointer shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer shadow-xs transition-colors"
             >
               <FlaskConical className="w-4 h-4 shrink-0" />
               <span>Mô phỏng</span>
             </button>
           )}
 
-          {/* Keyboard Shortcuts Popover Toggle */}
-          <div className="relative">
+          {/* Keyboard Shortcuts Popover Toggle (Desktop only) */}
+          <div className="relative hidden lg:block">
             <button
               type="button"
               onClick={() => setShowShortcutsPopover((prev) => !prev)}
               aria-label="Xem phím tắt bàn phím"
               title="Phím tắt bàn phím"
-              className={`inline-flex items-center justify-center w-10 h-10 rounded-xl border-2 transition-colors cursor-pointer ${
+              className={`inline-flex items-center justify-center w-9 h-9 rounded-xl border-2 transition-colors cursor-pointer ${
                 showShortcutsPopover
                   ? 'border-sky-500 bg-sky-50 text-sky-800'
-                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
               <Keyboard className="w-4 h-4" />
             </button>
             {showShortcutsPopover && (
-              <div className="absolute right-0 mt-2 w-64 rounded-2xl border-2 border-slate-200 bg-white shadow-xl p-4 z-40 space-y-2.5">
+              <div className="absolute right-0 mt-2 w-64 rounded-2xl border-2 border-slate-200 bg-white shadow-xl p-4 z-40 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-extrabold text-slate-900">Phím tắt bàn phím</span>
                   <button
@@ -1137,7 +1289,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                     <X className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="space-y-1.5 text-xs sm:text-sm text-slate-700">
+                <div className="space-y-1.5 text-xs text-slate-700">
                   <div className="flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5">
                     <span>Chọn đáp án</span>
                     <kbd className="font-mono font-bold text-slate-900">1–4 / A–D</kbd>
@@ -1149,6 +1301,14 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   <div className="flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5">
                     <span>{isMockExam ? 'Câu tiếp theo' : 'Kiểm tra / Tiếp'}</span>
                     <kbd className="font-mono font-bold text-slate-900">Enter</kbd>
+                  </div>
+                  <div className="flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5">
+                    <span>Đến câu chưa làm</span>
+                    <kbd className="font-mono font-bold text-slate-900">N</kbd>
+                  </div>
+                  <div className="flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5">
+                    <span>Mở / tắt bảng nháp</span>
+                    <kbd className="font-mono font-bold text-slate-900">S</kbd>
                   </div>
                   <div className="flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5">
                     <span>{isMockExam ? 'Đánh dấu xem lại' : 'Mở gợi ý'}</span>
@@ -1165,7 +1325,8 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             type="button"
             onClick={onToggleSound}
             aria-label={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-xl border-2 border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer"
+            title={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
+            className="inline-flex items-center justify-center w-9 h-9 rounded-xl border-2 border-slate-200 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer"
           >
             {soundEnabled ? (
               <Volume2 className="w-4 h-4 text-emerald-700" />
@@ -1182,7 +1343,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             }}
             aria-label="Tùy chỉnh âm thanh và đồ họa"
             title="Cài đặt âm thanh & đồ họa"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-xl border-2 border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer"
+            className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl border-2 border-slate-200 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4 text-sky-700" />
           </button>
@@ -1197,10 +1358,10 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   ? 'Thu gọn bản đồ câu bên phải để mở rộng khung đề'
                   : 'Mở bản đồ câu 2 cột bên phải'
               }
-              className={`hidden lg:inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+              className={`hidden lg:inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border-2 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
                 desktopSidebarOpen
-                  ? 'border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100'
-                  : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                  ? 'border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100'
+                  : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
               }`}
             >
               {desktopSidebarOpen ? (
@@ -1208,7 +1369,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               ) : (
                 <PanelRightOpen className="w-4 h-4 shrink-0" />
               )}
-              <span>{desktopSidebarOpen ? 'Ẩn bản đồ câu' : 'Hiện bản đồ câu'}</span>
+              <span>{desktopSidebarOpen ? 'Ẩn bản đồ' : 'Bản đồ câu'}</span>
             </button>
           )}
 
@@ -1216,27 +1377,27 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             type="button"
             disabled={isSaving}
             onClick={() => void handleSavePauseClick()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-60"
           >
-            <Save className="w-4 h-4" />
-            <span>Lưu & tạm dừng</span>
+            <Save className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline">Lưu & tạm dừng</span>
+            <span className="sm:hidden">Lưu</span>
           </button>
 
+          {/* Show Submit in Top Bar on mobile/tablet or when desktop sidebar is collapsed (avoid duplicate Submit on desktop) */}
           <button
             type="button"
             disabled={isSaving}
             onClick={handleRequestSubmit}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-60 ${
+            className={`${useDesktopTwoColumn ? 'lg:hidden ' : ''}inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl text-white text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-60 ${
               isMockExam
                 ? 'bg-amber-600 hover:bg-amber-700 game-btn-amber'
                 : 'bg-emerald-600 hover:bg-emerald-700 game-btn-emerald'
             }`}
           >
-            <Send className="w-4 h-4" />
+            <Send className="w-3.5 h-3.5 shrink-0" />
             <span>
-              {isMockExam
-                ? `Nộp bài thi (${answeredCount}/${questions.length})`
-                : `Nộp bài (${answeredCount}/${questions.length})`}
+              Nộp ({answeredCount}/{questions.length})
             </span>
           </button>
         </div>
@@ -1281,67 +1442,87 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         </div>
       )}
 
-      {/* Inline Submit Confirmation Panel (Mock Exam Only) */}
-      {isMockExam && showSubmitConfirm && (
+      {/* Inline Submit Confirmation Panel (Mock Exam OR Practice with Unanswered Questions) */}
+      {showSubmitConfirm && (
         <div
           role="region"
-          aria-label="Xác nhận nộp bài thi thử"
-          className="rounded-2xl bg-white border-2 border-amber-500 shadow-md p-5 space-y-4"
+          aria-label="Xác nhận nộp bài"
+          className="rounded-2xl bg-white border-2 border-amber-500 shadow-md p-4 sm:p-5 space-y-3.5"
         >
           <div className="flex items-start gap-3">
-            <ShieldAlert className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
+            <ShieldAlert className="w-5 h-5 sm:w-6 sm:h-6 text-amber-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                Xác nhận nộp bài Đấu trường thi thử?
+              <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-950">
+                {isMockExam ? 'Xác nhận nộp bài thi thử?' : 'Con vẫn còn câu chưa trả lời'}
               </h2>
-              <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-                Con đã trả lời{' '}
-                <strong className="text-slate-950">
+              <p className="text-sm text-slate-700 leading-relaxed">
+                Con đã làm{' '}
+                <strong className="text-slate-950 tabular-nums">
                   {answeredCount}/{questions.length}
                 </strong>{' '}
-                câu hỏi
+                câu
                 {unansweredIndices.length > 0 ? (
                   <>
                     , còn{' '}
-                    <strong className="text-rose-700">
+                    <strong className="text-rose-700 tabular-nums">
                       {unansweredIndices.length} câu chưa làm
                     </strong>
                   </>
                 ) : (
-                  ' (đã hoàn thành tất cả các câu)'
+                  ' (đã làm đủ tất cả các câu)'
                 )}
-                {flaggedIndices.length > 0 ? (
+                {isMockExam && flaggedIndices.length > 0 ? (
                   <>
                     {' '}
                     và{' '}
-                    <strong className="text-amber-700">
-                      {flaggedIndices.length} câu đang đánh dấu xem lại
+                    <strong className="text-amber-700 tabular-nums">
+                      {flaggedIndices.length} câu đánh dấu xem lại
                     </strong>
                   </>
                 ) : null}
-                {showPoints
-                  ? '. Sau khi nộp bài, hệ thống sẽ chấm điểm và công bố đáp án chi tiết.'
-                  : '. Sau khi nộp bài, hệ thống sẽ kiểm tra và công bố đáp án chi tiết.'}
+                .
               </p>
+
+              {/* Direct 1-click jump buttons to missed questions */}
+              {unansweredIndices.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
+                  <span className="text-xs font-semibold text-slate-500 mr-0.5">Mở nhanh:</span>
+                  {unansweredIndices.slice(0, 8).map((idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => goToIndex(idx)}
+                      className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 font-mono text-xs font-bold tabular-nums cursor-pointer"
+                    >
+                      Câu {idx + 1}
+                    </button>
+                  ))}
+                  {unansweredIndices.length > 8 && (
+                    <span className="text-xs font-semibold text-slate-500">
+                      +{unansweredIndices.length - 8} câu khác
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {unansweredIndices.length > 0 && (
               <button
                 type="button"
                 onClick={jumpToNextUnanswered}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-50 border-2 border-rose-300 hover:bg-rose-100 text-rose-900 text-sm font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-50 border-2 border-rose-300 hover:bg-rose-100 text-rose-900 text-xs sm:text-sm font-bold cursor-pointer"
               >
                 <HelpCircle className="w-4 h-4" />
-                <span>Quay lại câu chưa làm</span>
+                <span>Làm tiếp câu chưa làm</span>
               </button>
             )}
-            {flaggedIndices.length > 0 && (
+            {isMockExam && flaggedIndices.length > 0 && (
               <button
                 type="button"
                 onClick={jumpToNextFlagged}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-50 border-2 border-amber-300 hover:bg-amber-100 text-amber-900 text-sm font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-50 border-2 border-amber-300 hover:bg-amber-100 text-amber-900 text-xs sm:text-sm font-bold cursor-pointer"
               >
                 <Flag className="w-4 h-4" />
                 <span>Xem câu đánh dấu ({flaggedIndices.length})</span>
@@ -1350,18 +1531,18 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             <button
               type="button"
               onClick={() => setShowSubmitConfirm(false)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer"
             >
-              <span>Tiếp tục làm bài</span>
+              <span>Tiếp tục làm</span>
             </button>
             <button
               type="button"
               disabled={isSaving}
               onClick={() => void handleFinishAll(false)}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold game-btn-emerald cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold game-btn-emerald cursor-pointer disabled:opacity-60"
             >
               <Send className="w-4 h-4" />
-              <span>Xác nhận nộp bài ngay</span>
+              <span>Nộp bài ngay</span>
             </button>
           </div>
         </div>
@@ -1373,9 +1554,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         </div>
       )}
 
-      {/* Smart Question Navigator Bar + Expandable Filterable Drawer (Always visible on tablet portrait/mobile, or on desktop when sidebar is collapsed) */}
-      <div className={`space-y-2.5 ${useDesktopTwoColumn ? 'lg:hidden' : ''}`}>
-        <div className="flex items-center justify-between gap-2.5">
+      {/* Smart Question Navigator Bar + Slim Progress (Visible on mobile/tablet or when desktop sidebar is collapsed) */}
+      <div className={`space-y-2 ${useDesktopTwoColumn ? 'lg:hidden' : ''}`}>
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 flex-1 min-w-0">
             {windowedNavItems.map((item) => {
               if (item === 'ellipsis-left' || item === 'ellipsis-right') {
@@ -1395,21 +1576,26 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             })}
           </div>
 
-          {(useCompactNavigator || isMockExam) && (
-            <button
-              type="button"
-              onClick={() => setShowNavigatorGrid((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl border-2 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                showNavigatorGrid
-                  ? 'bg-sky-600 border-sky-700 text-white'
-                  : 'bg-white border-slate-300 text-slate-800 hover:border-sky-500'
-              }`}
-            >
-              <LayoutGrid className="w-4 h-4" />
-              <span>Danh sách ({answeredCount}/{questions.length})</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setShowNavigatorGrid((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl border-2 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              showNavigatorGrid
+                ? 'bg-sky-600 border-sky-700 text-white'
+                : 'bg-white border-slate-200 text-slate-800 hover:border-sky-500'
+            }`}
+          >
+            <LayoutGrid className="w-4 h-4" />
+            <span className="tabular-nums">
+              {answeredCount}/{questions.length}
+            </span>
+          </button>
         </div>
+
+        <GameProgressBar
+          percent={answeredPercent}
+          barClassName={isMockExam ? 'bg-amber-500' : 'bg-sky-600'}
+        />
 
         {/* Filterable Full Question Drawer */}
         {showNavigatorGrid && (
@@ -1421,7 +1607,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   { id: 'unanswered' as const, label: `Chưa làm (${unansweredIndices.length})` },
                   ...(isMockExam
                     ? [{ id: 'flagged' as const, label: `Đánh dấu (${flaggedIndices.length})` }]
-                    : [{ id: 'wrong' as const, label: `Cần xem lại (${wrongIndices.length})` }]),
+                    : [{ id: 'wrong' as const, label: `Cần xem (${wrongIndices.length})` }]),
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -1439,6 +1625,19 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               </div>
 
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleAutoNext}
+                  aria-pressed={autoNextEnabled}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer ${
+                    autoNextEnabled
+                      ? 'bg-sky-50 border-sky-300 text-sky-900'
+                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <Zap className={`w-3.5 h-3.5 ${autoNextEnabled ? 'text-sky-600' : 'text-slate-400'}`} />
+                  <span>{isMockExam ? 'Tự chuyển câu' : 'Tự chuyển khi đúng'}</span>
+                </button>
                 {unansweredIndices.length > 0 && (
                   <button
                     type="button"
@@ -1448,7 +1647,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                     }}
                     className="text-xs sm:text-sm font-bold text-sky-700 hover:text-sky-900 whitespace-nowrap cursor-pointer"
                   >
-                    Đến câu chưa làm →
+                    Câu chưa làm →
                   </button>
                 )}
                 <button
@@ -1484,99 +1683,105 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         }
       >
         <div className="min-w-0 space-y-4">
-      {/* Slim Companion + Progress + Hint/Status Action Strip */}
-      <div className="space-y-3">
-        <div className="game-surface rounded-2xl px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-gradient-to-r from-sky-50/75 via-white to-white">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="w-11 h-11 rounded-xl bg-sky-100/80 border border-sky-200 flex items-center justify-center shrink-0 overflow-hidden">
-              <CharacterAvatar
-                character={isMockExam ? 'robot_helper' : kingdomTheme.guideCharacter}
-                mood={companionMood}
-                size="xs"
-                animated={!settings.reduceMotion}
-                className="w-11 h-11"
-              />
-            </div>
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs sm:text-sm font-semibold text-slate-800 leading-snug">
-                  {companionMessage}
-                </p>
-                <span className="font-mono text-xs font-bold text-slate-600 tabular-nums shrink-0">
-                  {answeredCount}/{questions.length} câu ({answeredPercent}%)
+      {/* Main Spacious Question Stage (Prompt-First, Integrated Compact Toolbar) */}
+      <div
+        ref={questionCardRef}
+        className="game-surface rounded-3xl p-4 sm:p-7 space-y-4 sm:space-y-5 scroll-mt-4"
+      >
+        {/* Question Header Metadata & Single-Place Study Tools (No Duplication) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-bold text-slate-600">
+            <span className="text-slate-950 tabular-nums">
+              Câu {session.currentIndex + 1}/{questions.length}
+            </span>
+            {sectionTag && (
+              <>
+                <span aria-hidden="true" className="text-slate-300">·</span>
+                <span className="text-sky-800">{sectionTag}</span>
+              </>
+            )}
+            <span aria-hidden="true" className="text-slate-300">·</span>
+            <span>
+              {getQuestionTypeLabel(
+                currentQuestion.type,
+                currentQuestion.subjectId,
+                currentQuestion,
+              )}
+            </span>
+            {showPoints && (
+              <>
+                <span aria-hidden="true" className="text-slate-300">·</span>
+                <span className="font-mono font-extrabold text-sky-800 tabular-nums">
+                  {currentQuestion.points} đ
                 </span>
-              </div>
-              <GameProgressBar
-                percent={answeredPercent}
-                barClassName={isMockExam ? 'bg-amber-500' : 'bg-sky-600'}
-              />
-            </div>
+              </>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setScratchpadOpen((prev) => !prev)}
-              title="Mở bảng nháp vẽ tay / đặt tính tính toán"
-              className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+              title="Mở bảng nháp vẽ tay / đặt tính (phím S)"
+              className={`inline-flex items-center gap-1.5 min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
                 scratchpadOpen
                   ? 'bg-sky-600 border-sky-700 text-white'
                   : session.subjectId === 'toan' || session.subjectId === 'toan_violympic'
-                    ? 'bg-sky-50 border-sky-300 text-sky-900 hover:bg-sky-100'
-                    : 'bg-white border-slate-300 text-slate-800 hover:border-sky-400 hover:text-sky-900'
+                    ? 'bg-sky-50 border-sky-200 text-sky-900 hover:bg-sky-100'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-sky-400 hover:text-sky-900'
               }`}
             >
-              <Pencil className="w-4 h-4" />
-              <span>Bảng nháp</span>
+              <Pencil className="w-3.5 h-3.5 shrink-0" />
+              <span>Nháp</span>
             </button>
 
             {!isMockExam ? (
               <button
                 type="button"
-                onClick={() => setShowHintDrawer((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                onClick={() => {
+                  cancelAutoAdvance();
+                  setShowHintDrawer((prev) => !prev);
+                }}
+                className={`inline-flex items-center gap-1.5 min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
                   showHintDrawer
                     ? 'bg-amber-500 border-amber-600 text-white'
                     : currentHintLevel > 0
-                      ? 'bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100'
-                      : 'bg-white border-slate-300 text-slate-800 hover:border-amber-400 hover:text-amber-900'
+                      ? 'bg-amber-50 border-amber-300 text-amber-950 hover:bg-amber-100'
+                      : 'bg-white border-slate-200 text-slate-700 hover:border-amber-400 hover:text-amber-900'
                 }`}
               >
-                <Lightbulb className="w-4 h-4" />
+                <Lightbulb className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {aiTutorAllowed
                     ? `Gợi ý & AI (${currentHintLevel}/3)`
                     : `Gợi ý (${currentHintLevel}/3)`}
                 </span>
                 {showHintDrawer ? (
-                  <ChevronUp className="w-4 h-4" />
+                  <ChevronUp className="w-3.5 h-3.5" />
                 ) : (
-                  <ChevronDown className="w-4 h-4" />
+                  <ChevronDown className="w-3.5 h-3.5" />
                 )}
               </button>
             ) : (
-              <>
-                {unansweredIndices.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={jumpToNextUnanswered}
-                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
-                  >
-                    <HelpCircle className="w-4 h-4 text-sky-700" />
-                    <span>Chưa làm ({unansweredIndices.length})</span>
-                  </button>
-                )}
-                {flaggedIndices.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={jumpToNextFlagged}
-                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
-                  >
-                    <Flag className="w-4 h-4 text-amber-600" />
-                    <span>Xem lại ({flaggedIndices.length})</span>
-                  </button>
-                )}
-              </>
+              <button
+                type="button"
+                onClick={handleToggleFlagCurrent}
+                className={`inline-flex items-center gap-1.5 min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  isCurrentFlagged
+                    ? 'bg-amber-100 border-amber-500 text-amber-950'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-amber-400 hover:text-amber-900'
+                }`}
+              >
+                <Flag
+                  className={`w-3.5 h-3.5 ${
+                    isCurrentFlagged ? 'text-amber-600 fill-amber-500' : 'text-slate-500'
+                  }`}
+                />
+                <span className="hidden sm:inline">
+                  {isCurrentFlagged ? 'Đã đánh dấu' : 'Đánh dấu xem lại'}
+                </span>
+                <span className="sm:hidden">{isCurrentFlagged ? 'Đã dấu' : 'Xem lại'}</span>
+              </button>
             )}
           </div>
         </div>
@@ -1597,59 +1802,6 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             aiTutorAllowed={aiTutorAllowed}
           />
         )}
-      </div>
-
-      {/* Main Spacious Question Stage (Full Width, Prompt-First, Format-Adaptive) */}
-      <div className="game-surface rounded-3xl p-5 sm:p-7 space-y-5">
-        {/* Question Header Metadata — Clean Inline Typography (Zero Pills) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-slate-100">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-bold text-slate-600">
-            <span className="text-slate-900">
-              Câu {session.currentIndex + 1}/{questions.length}
-            </span>
-            {sectionTag && (
-              <>
-                <span aria-hidden="true" className="text-slate-400">·</span>
-                <span className="text-sky-800">{sectionTag}</span>
-              </>
-            )}
-            <span aria-hidden="true" className="text-slate-400">·</span>
-            <span>
-              {getQuestionTypeLabel(
-                currentQuestion.type,
-                currentQuestion.subjectId,
-                currentQuestion,
-              )}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {isMockExam && (
-              <button
-                type="button"
-                onClick={handleToggleFlagCurrent}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  isCurrentFlagged
-                    ? 'bg-amber-100 border-amber-500 text-amber-950'
-                    : 'bg-white border-slate-300 text-slate-700 hover:border-amber-400 hover:text-amber-900'
-                }`}
-              >
-                <Flag
-                  className={`w-3.5 h-3.5 ${
-                    isCurrentFlagged ? 'text-amber-600 fill-amber-500' : 'text-slate-500'
-                  }`}
-                />
-                <span>{isCurrentFlagged ? 'Đã đánh dấu xem lại' : 'Đánh dấu xem lại'}</span>
-              </button>
-            )}
-
-            {showPoints && (
-              <div className="font-mono text-sm sm:text-base font-extrabold text-sky-800 tabular-nums">
-                {currentQuestion.points} điểm
-              </div>
-            )}
-          </div>
-        </div>
 
         {/* Prompt ALWAYS First so students immediately read what is asked */}
         <MathPromptDisplay
@@ -1896,6 +2048,18 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   {showPoints ? ` (${currentGrade.earnedPoints}/${currentGrade.maxPoints} điểm)` : ''}
                 </p>
                 <p className="font-medium">{getGradeSummaryFeedback(currentGrade, showPoints)}</p>
+                {autoAdvancePending && (
+                  <div className="pt-1.5 flex items-center gap-2 text-xs font-bold text-emerald-800">
+                    <span>Đang tự chuyển sang câu tiếp theo...</span>
+                    <button
+                      type="button"
+                      onClick={cancelAutoAdvance}
+                      className="underline hover:text-emerald-950 cursor-pointer"
+                    >
+                      Ở lại câu này
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1981,24 +2145,24 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           </div>
         )}
 
-        {/* Action Footer Controls */}
-        <div className="pt-4 border-t-2 border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        {/* Action Footer Controls (Desktop & Tablet Landscape — Mobile uses Sticky Bottom Bar) */}
+        <div className="hidden lg:flex pt-4 border-t border-slate-200/80 flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             disabled={session.currentIndex === 0}
             onClick={() => goToIndex(session.currentIndex - 1)}
-            className="inline-flex items-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm sm:text-base font-bold disabled:opacity-40 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm sm:text-base font-bold disabled:opacity-40 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Câu trước</span>
           </button>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             {!isMockExam && !isCurrentChecked && (
               <button
                 type="button"
                 onClick={handleCheckCurrent}
-                className="inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm sm:text-base font-bold game-btn-primary cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm sm:text-base font-bold game-btn-primary cursor-pointer whitespace-nowrap"
               >
                 <CheckCircle2 className="w-5 h-5" />
                 <span>Kiểm tra câu này</span>
@@ -2009,29 +2173,45 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               <button
                 type="button"
                 onClick={() => goToIndex(session.currentIndex + 1)}
-                className="inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm sm:text-base font-bold cursor-pointer whitespace-nowrap"
+                className={`inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-xl text-white text-sm sm:text-base font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                  !isMockExam && isCurrentChecked
+                    ? 'bg-sky-600 hover:bg-sky-700 game-btn-primary'
+                    : 'bg-slate-900 hover:bg-slate-800'
+                }`}
               >
                 <span>Câu tiếp theo</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
-              <button
-                type="button"
-                disabled={isSaving}
-                onClick={handleRequestSubmit}
-                className={`inline-flex items-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl text-white text-sm sm:text-base font-bold cursor-pointer disabled:opacity-60 whitespace-nowrap ${
-                  isMockExam
-                    ? 'bg-amber-600 hover:bg-amber-700 game-btn-amber'
-                    : 'bg-emerald-600 hover:bg-emerald-700 game-btn-emerald'
-                }`}
-              >
-                <Send className="w-4 h-4" />
-                <span>
-                  {isMockExam
-                    ? 'Nộp bài & Công bố kết quả'
-                    : 'Hoàn thành & Xem tổng kết'}
-                </span>
-              </button>
+              <>
+                {unansweredIndices.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={jumpToNextUnanswered}
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl border-2 border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-900 text-sm font-bold cursor-pointer whitespace-nowrap"
+                  >
+                    <HelpCircle className="w-4 h-4" />
+                    <span>Câu chưa làm ({unansweredIndices.length})</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={handleRequestSubmit}
+                  className={`inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-xl text-white text-sm sm:text-base font-bold cursor-pointer disabled:opacity-60 whitespace-nowrap ${
+                    isMockExam
+                      ? 'bg-amber-600 hover:bg-amber-700 game-btn-amber'
+                      : 'bg-emerald-600 hover:bg-emerald-700 game-btn-emerald'
+                  }`}
+                >
+                  <Send className="w-4 h-4" />
+                  <span>
+                    {isMockExam
+                      ? 'Nộp bài & Công bố kết quả'
+                      : 'Hoàn thành & Xem tổng kết'}
+                  </span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -2146,45 +2326,62 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               )}
             </div>
 
-            {/* Quick Study Tools & Submit Card */}
-            <div className="game-surface rounded-2xl p-3.5 space-y-2.5">
+            {/* Companion + Speed Toggle & Primary Submit Card */}
+            <div className="game-surface rounded-2xl p-3.5 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-sky-100/80 border border-sky-200 flex items-center justify-center shrink-0 overflow-hidden">
+                  <CharacterAvatar
+                    character={isMockExam ? 'robot_helper' : kingdomTheme.guideCharacter}
+                    mood={companionMood}
+                    size="xs"
+                    animated={!settings.reduceMotion}
+                    className="w-10 h-10"
+                  />
+                </div>
+                <p className="text-xs font-semibold text-slate-700 leading-snug">
+                  {companionMessage}
+                </p>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setScratchpadOpen((prev) => !prev)}
-                className={`w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                  scratchpadOpen
-                    ? 'bg-sky-600 border-sky-700 text-white'
-                    : 'bg-white border-slate-300 text-slate-800 hover:border-sky-400 hover:bg-sky-50/50'
+                onClick={toggleAutoNext}
+                aria-pressed={autoNextEnabled}
+                title={
+                  isMockExam
+                    ? 'Tự chuyển sang câu tiếp theo ngay sau khi chọn đáp án trắc nghiệm'
+                    : 'Tự chuyển sang câu tiếp theo khi kiểm tra trả lời đúng hoàn toàn'
+                }
+                className={`w-full flex items-center justify-between gap-2 min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+                  autoNextEnabled
+                    ? 'bg-sky-50 border-sky-300 text-sky-950'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <Pencil className="w-4 h-4 shrink-0" />
-                <span>{scratchpadOpen ? 'Đang mở Bảng nháp' : 'Mở Bảng nháp điện tử'}</span>
-              </button>
-
-              {!isMockExam && (
-                <button
-                  type="button"
-                  onClick={() => setShowHintDrawer((prev) => !prev)}
-                  className={`w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl border-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                    showHintDrawer
-                      ? 'bg-amber-500 border-amber-600 text-white'
-                      : 'bg-amber-50/70 border-amber-300 text-amber-950 hover:bg-amber-100'
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <Zap
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      autoNextEnabled ? 'text-sky-600' : 'text-slate-400'
+                    }`}
+                  />
+                  <span className="truncate">
+                    {isMockExam ? 'Tự chuyển câu (Trắc nghiệm)' : 'Tự chuyển khi đúng'}
+                  </span>
+                </span>
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[11px] font-extrabold shrink-0 ${
+                    autoNextEnabled ? 'bg-sky-600 text-white' : 'bg-slate-200 text-slate-600'
                   }`}
                 >
-                  <Lightbulb className="w-4 h-4 shrink-0" />
-                  <span>
-                    {aiTutorAllowed
-                      ? `Gợi ý & AI (${currentHintLevel}/3)`
-                      : `Mở Gợi ý (${currentHintLevel}/3)`}
-                  </span>
-                </button>
-              )}
+                  {autoNextEnabled ? 'BẬT' : 'TẮT'}
+                </span>
+              </button>
 
               <button
                 type="button"
                 disabled={isSaving}
                 onClick={handleRequestSubmit}
-                className={`w-full inline-flex items-center justify-center gap-2 min-h-[46px] px-4 py-2.5 rounded-xl text-white text-sm font-extrabold whitespace-nowrap cursor-pointer disabled:opacity-60 ${
+                className={`w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl text-white text-sm font-extrabold whitespace-nowrap cursor-pointer disabled:opacity-60 ${
                   isMockExam
                     ? 'bg-amber-600 hover:bg-amber-700 game-btn-amber'
                     : 'bg-emerald-600 hover:bg-emerald-700 game-btn-emerald'
@@ -2200,6 +2397,94 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
             </div>
           </aside>
         )}
+      </div>
+
+      {/* Thumb-Friendly Sticky Mobile & Tablet Bottom Action Bar (< lg, compact <= 64px) */}
+      <div
+        role="navigation"
+        aria-label="Điều hướng làm bài nhanh"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      >
+        <div className="max-w-2xl mx-auto flex items-center gap-2">
+          <button
+            type="button"
+            disabled={session.currentIndex === 0}
+            onClick={() => goToIndex(session.currentIndex - 1)}
+            aria-label="Câu trước"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-xl border-2 border-slate-200 bg-white text-slate-800 disabled:opacity-35 shrink-0 cursor-pointer"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+
+          {!isMockExam && !isCurrentChecked ? (
+            <button
+              type="button"
+              onClick={handleCheckCurrent}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-extrabold game-btn-primary cursor-pointer whitespace-nowrap"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>Kiểm tra câu này</span>
+            </button>
+          ) : session.currentIndex < questions.length - 1 ? (
+            <button
+              type="button"
+              onClick={() => goToIndex(session.currentIndex + 1)}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl text-white text-sm font-extrabold cursor-pointer whitespace-nowrap ${
+                !isMockExam && isCurrentChecked
+                  ? 'bg-sky-600 hover:bg-sky-700 game-btn-primary'
+                  : 'bg-slate-900 hover:bg-slate-800'
+              }`}
+            >
+              <span>Câu tiếp theo</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={handleRequestSubmit}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl text-white text-sm font-extrabold cursor-pointer disabled:opacity-60 whitespace-nowrap ${
+                isMockExam
+                  ? 'bg-amber-600 hover:bg-amber-700 game-btn-amber'
+                  : 'bg-emerald-600 hover:bg-emerald-700 game-btn-emerald'
+              }`}
+            >
+              <Send className="w-4 h-4 shrink-0" />
+              <span>{isMockExam ? 'Nộp bài thi' : 'Hoàn thành bài'}</span>
+            </button>
+          )}
+
+          {session.currentIndex < questions.length - 1 && !isMockExam && !isCurrentChecked ? (
+            <button
+              type="button"
+              onClick={() => goToIndex(session.currentIndex + 1)}
+              aria-label="Câu tiếp theo"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-xl border-2 border-slate-200 bg-white text-slate-800 shrink-0 cursor-pointer"
+            >
+              <ArrowRight className="w-5 h-5" />
+            </button>
+          ) : unansweredIndices.length > 0 ? (
+            <button
+              type="button"
+              onClick={jumpToNextUnanswered}
+              aria-label={`Đến câu chưa làm (${unansweredIndices.length})`}
+              title={`Đến câu chưa làm (${unansweredIndices.length})`}
+              className="inline-flex items-center justify-center gap-1 min-w-[44px] h-11 px-2.5 rounded-xl border-2 border-sky-200 bg-sky-50 text-sky-900 text-xs font-extrabold tabular-nums shrink-0 cursor-pointer"
+            >
+              <HelpCircle className="w-4 h-4 text-sky-700 shrink-0" />
+              <span>{unansweredIndices.length}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowNavigatorGrid((prev) => !prev)}
+              aria-label="Mở danh sách câu hỏi"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-xl border-2 border-slate-200 bg-white text-slate-800 shrink-0 cursor-pointer"
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       <MathScratchpadDrawer

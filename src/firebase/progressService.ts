@@ -26,6 +26,20 @@ const LOCAL_MOCK_TIMER_KEY = 'vqtt_mock_exam_timers_v1';
 const CLOUD_SESSIONS_CACHE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours (patched write-through on every save/delete)
 
 const knownCloudSessionIdsByUid = new Map<string, Set<string>>();
+const lastSyncedSessionSigByKey = new Map<string, string>();
+const lastSyncedMasterySigByKey = new Map<string, string>();
+
+function buildSessionSyncSignature(session: SavedSession, wrongIds: string[]): string {
+  return [
+    session.status,
+    session.currentIndex,
+    Object.keys(session.answers).length,
+    session.score.toFixed(2),
+    Math.round(session.accuracyPercent),
+    wrongIds.length,
+    wrongIds.slice(0, 12).join(','),
+  ].join('|');
+}
 
 function getCloudSessionsCacheKey(uid: string): string {
   return `vqtt_cloud_sessions_v1_${sanitizeId(uid)}`;
@@ -48,6 +62,12 @@ export function invalidateCloudSessionsCache(uid?: string): void {
   if (uid) {
     deleteCachedEntry(getCloudSessionsCacheKey(uid));
     knownCloudSessionIdsByUid.delete(uid);
+    for (const key of Array.from(lastSyncedSessionSigByKey.keys())) {
+      if (key.startsWith(`${uid}:`)) lastSyncedSessionSigByKey.delete(key);
+    }
+    for (const key of Array.from(lastSyncedMasterySigByKey.keys())) {
+      if (key.startsWith(`${uid}:`)) lastSyncedMasterySigByKey.delete(key);
+    }
   } else {
     const currentUid = auth.currentUser?.uid;
     if (currentUid) {
@@ -252,12 +272,27 @@ export async function syncSessionToCloud(
     .map((id) => sanitizeId(id))
     .slice(0, 100);
 
+  const treatAsExisting = isExistingCloudDoc || isCloudSessionKnown(uid, sessionId);
+  const answeredCount = Object.keys(session.answers).length;
+
+  // Quota optimization: never create a Cloud draft doc when student hasn't answered any question yet
+  if (session.status === 'in_progress' && answeredCount === 0 && !treatAsExisting) {
+    return false;
+  }
+
+  // Quota optimization: skip redundant write if this exact snapshot was already synced to Cloud
+  const syncSigKey = `${uid}:${sessionId}`;
+  const syncSig = buildSessionSyncSignature(session, wrongIds);
+  if (lastSyncedSessionSigByKey.get(syncSigKey) === syncSig) {
+    return true;
+  }
+
   const answersMap = buildFirestoreAnswersMap(session);
 
   const updatePayload = {
     status: session.status,
     currentIndex: Math.min(200, Math.max(0, session.currentIndex)),
-    answeredCount: Math.min(200, Math.max(0, Object.keys(session.answers).length)),
+    answeredCount: Math.min(200, Math.max(0, answeredCount)),
     score: Math.min(1000, Math.max(0, Number(session.score.toFixed(2)))),
     maxScore: Math.min(1000, Math.max(0, Number(session.maxScore.toFixed(2)))),
     accuracyPercent: Math.min(100, Math.max(0, Math.round(session.accuracyPercent))),
@@ -276,7 +311,7 @@ export async function syncSessionToCloud(
     targetTitle: session.targetTitle.slice(0, 180) || 'Bài luyện tập',
     status: session.status,
     currentIndex: Math.min(200, Math.max(0, session.currentIndex)),
-    answeredCount: Math.min(200, Math.max(0, Object.keys(session.answers).length)),
+    answeredCount: Math.min(200, Math.max(0, answeredCount)),
     totalQuestions: Math.min(200, Math.max(1, session.questionIds.length)),
     score: Math.min(1000, Math.max(0, Number(session.score.toFixed(2)))),
     maxScore: Math.min(1000, Math.max(0, Number(session.maxScore.toFixed(2)))),
@@ -290,6 +325,7 @@ export async function syncSessionToCloud(
 
   const patchCachedSessionsAfterSync = () => {
     markCloudSessionKnown(uid, sessionId);
+    lastSyncedSessionSigByKey.set(syncSigKey, syncSig);
     void patchCachedValue<SavedSession[]>(getCloudSessionsCacheKey(uid), (prev) => {
       const normalized: SavedSession = { ...session, sessionId };
       return [normalized, ...prev.filter((s) => s.sessionId !== sessionId)]
@@ -297,8 +333,6 @@ export async function syncSessionToCloud(
         .slice(0, 60);
     });
   };
-
-  const treatAsExisting = isExistingCloudDoc || isCloudSessionKnown(uid, sessionId);
 
   try {
     if (treatAsExisting) {
@@ -370,15 +404,25 @@ export async function syncMasteryToCloud(
   const path = `users/${uid}/mastery/${safeSubject}`;
   const docRef = doc(db, 'users', uid, 'mastery', safeSubject);
 
+  const safeCompletedIds = completedIds.map((id) => sanitizeId(id)).slice(0, 200);
+  const safeBest = Math.min(100, Math.max(0, Math.round(bestPercent)));
+  const safeAttempts = Math.min(100000, Math.max(0, totalAttempts));
+  const masterySigKey = `${uid}:${safeSubject}`;
+  const masterySig = `${safeCompletedIds.length}|${safeBest}|${safeAttempts}|${safeCompletedIds.slice().sort().join(',')}`;
+  if (lastSyncedMasterySigByKey.get(masterySigKey) === masterySig) {
+    return;
+  }
+
   try {
     await setDoc(docRef, {
       userId: uid,
       subjectId: safeSubject,
-      completedIds: completedIds.map((id) => sanitizeId(id)).slice(0, 200),
-      bestPercent: Math.min(100, Math.max(0, Math.round(bestPercent))),
-      totalAttempts: Math.min(100000, Math.max(0, totalAttempts)),
+      completedIds: safeCompletedIds,
+      bestPercent: safeBest,
+      totalAttempts: safeAttempts,
       updatedAt: serverTimestamp(),
     });
+    lastSyncedMasterySigByKey.set(masterySigKey, masterySig);
     trackFirestoreWrite('progress', 1);
   } catch (error) {
     if (isQuotaExceededError(error)) {
@@ -488,6 +532,15 @@ export async function fetchCloudSessions(
 
     for (const s of sessions) {
       markCloudSessionKnown(uid, s.sessionId);
+      if (s.status === 'completed') {
+        lastSyncedSessionSigByKey.set(
+          `${uid}:${s.sessionId}`,
+          buildSessionSyncSignature(
+            s,
+            s.wrongQuestionIds.map((id) => sanitizeId(id)).slice(0, 100),
+          ),
+        );
+      }
     }
     return sessions;
   } catch (error) {

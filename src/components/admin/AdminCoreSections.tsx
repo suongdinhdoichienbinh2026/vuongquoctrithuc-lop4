@@ -27,6 +27,7 @@ import {
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { SUBJECTS as BASE_SUBJECTS } from '../../data/subjects';
 import { MockExamTimerConfig } from '../../firebase/progressService';
+import { useQuotaMonitor } from '../../firebase/quotaMonitor';
 import {
   AdminCloudCollections,
   publishImportedExamAndQuestionsToCloud,
@@ -118,6 +119,7 @@ export const AdminOverviewSection: React.FC<AdminSectionCommonProps> = ({
   sessions,
   onSelectSection,
 }) => {
+  const quotaHealth = useQuotaMonitor();
   const cloudCompletedAttempts = adminCloud.studentAttempts.filter(
     (a) => a.status === 'completed',
   );
@@ -141,6 +143,18 @@ export const AdminOverviewSection: React.FC<AdminSectionCommonProps> = ({
     (m) => m.status === 'pending' || m.status === 'needs_revision',
   ).length;
   const hiddenQuestionsCount = data.questions.filter((q) => !q.published).length;
+  const quotaStatusText = {
+    safe: 'An toàn',
+    warning: 'Cảnh báo sớm',
+    critical: 'Nguy cơ cao',
+    exceeded: 'Đã chạm hạn mức',
+  }[quotaHealth.alertLevel];
+  const quotaDotClass =
+    quotaHealth.alertLevel === 'safe'
+      ? 'bg-emerald-500'
+      : quotaHealth.alertLevel === 'warning'
+        ? 'bg-amber-500'
+        : 'bg-rose-600';
 
   return (
     <div className="space-y-6">
@@ -149,27 +163,28 @@ export const AdminOverviewSection: React.FC<AdminSectionCommonProps> = ({
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <p className="text-xs font-semibold text-slate-500">Tổng ngân hàng câu hỏi</p>
           <p className="font-mono text-3xl font-bold text-slate-950 tabular-nums mt-1.5">
-            {data.questions.length}
+            {data.questions.length.toLocaleString('vi-VN')}
           </p>
           <p className="text-xs text-slate-500 mt-1 tabular-nums">
-            {data.subjects.length} môn · {hiddenQuestionsCount} câu đang ẩn
+            {data.subjects.length} môn · {hiddenQuestionsCount.toLocaleString('vi-VN')} câu đang ẩn
           </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <p className="text-xs font-semibold text-slate-500">Bộ đề & Chương trình</p>
           <p className="font-mono text-3xl font-bold text-slate-950 tabular-nums mt-1.5">
-            {data.exams.length} đề
+            {data.exams.length.toLocaleString('vi-VN')} đề
           </p>
           <p className="text-xs text-slate-500 mt-1 tabular-nums">
-            {data.topics.length} chuyên đề · {data.lessons.length} bài học
+            {data.topics.length.toLocaleString('vi-VN')} chuyên đề ·{' '}
+            {data.lessons.length.toLocaleString('vi-VN')} bài học
           </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <p className="text-xs font-semibold text-slate-500">Kiểm duyệt nội dung</p>
           <p className="font-mono text-3xl font-bold text-slate-950 tabular-nums mt-1.5">
-            {pendingModCount}
+            {pendingModCount.toLocaleString('vi-VN')}
           </p>
           <p className="text-xs text-slate-500 mt-1">
             {pendingModCount > 0
@@ -181,7 +196,7 @@ export const AdminOverviewSection: React.FC<AdminSectionCommonProps> = ({
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <p className="text-xs font-semibold text-slate-500">Lượt làm bài ghi nhận</p>
           <p className="font-mono text-3xl font-bold text-slate-950 tabular-nums mt-1.5">
-            {totalRecordedCompleted}
+            {totalRecordedCompleted.toLocaleString('vi-VN')}
           </p>
           <p className="text-xs text-slate-500 mt-1 tabular-nums">
             {totalRecordedCompleted > 0
@@ -223,6 +238,29 @@ export const AdminOverviewSection: React.FC<AdminSectionCommonProps> = ({
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => onSelectSection('quota_monitor')}
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50/50 hover:border-sky-300 px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer group"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${quotaDotClass}`} />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-900 truncate">
+                  Hạn mức Spark: {quotaStatusText}
+                </p>
+                <p className="text-[11px] text-slate-500 tabular-nums truncate">
+                  Máy này hôm nay: {quotaHealth.metrics.readsToday.toLocaleString('vi-VN')} đọc ·{' '}
+                  {quotaHealth.metrics.writesToday.toLocaleString('vi-VN')} ghi
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 group-hover:text-sky-900 shrink-0">
+              <span>Theo dõi</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </button>
         </div>
 
         <div className="xl:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
@@ -256,7 +294,9 @@ export const AdminOverviewSection: React.FC<AdminSectionCommonProps> = ({
                     <span className="text-slate-600">{log.detail}</span>
                   </div>
                   <span className="font-mono text-xs text-slate-400 tabular-nums whitespace-nowrap">
-                    {new Date(log.timestampIso).toLocaleTimeString('vi-VN', {
+                    {new Date(log.timestampIso).toLocaleString('vi-VN', {
+                      day: '2-digit',
+                      month: '2-digit',
                       hour: '2-digit',
                       minute: '2-digit',
                     })}
