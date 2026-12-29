@@ -4,6 +4,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  ArrowUpDown,
   BookMarked,
   BookOpen,
   CheckCircle2,
@@ -30,6 +31,7 @@ import {
   Trophy,
   Video,
   X,
+  Zap,
   Calculator,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/authContext';
@@ -71,6 +73,13 @@ import {
   ALL_RESOURCE_CATEGORY_KEYS,
   LEARNING_RESOURCE_CATEGORY_DEFS,
 } from '../../utils/accessControl';
+import {
+  CatalogSortOption,
+  computeSubjectSmartRecommendation,
+  matchesVietnameseQuery,
+  QuickCatalogSearchItem,
+  sortCatalogEntries,
+} from '../../utils/catalogSmartHelper';
 import {
   isTntvExamId,
   TNTV_EXAM_DISPLAY_META,
@@ -199,6 +208,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     initialCatalogMode === 'adventure',
   );
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [quickSearchQuery, setQuickSearchQuery] = useState<string>('');
+  const [sortBy, setSortBy] = useState<CatalogSortOption>('default');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
+  const pickerSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const activeSubjectTabRef = useRef<HTMLButtonElement | null>(null);
   const [selectedTopicFilter, setSelectedTopicFilter] = useState<string>('all');
   const [mathTrackFilter, setMathTrackFilter] = useState<MathTrackFilter>('all');
   const [statusFilter, setStatusFilter] = useState<
@@ -396,6 +410,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   useEffect(() => {
     setSearchQuery('');
     setStatusFilter('all');
+    setSortBy('default');
+    setMobileFiltersOpen(false);
     if (preserveTopicFilterRef.current) {
       preserveTopicFilterRef.current = false;
     } else {
@@ -412,10 +428,21 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     setEnglishLessonTab('units');
     setMathTrackFilter('all');
     setStatusFilter('all');
+    setSortBy('default');
+    setQuickSearchQuery('');
     setExpandedSpecialistTopicIds({});
   }, [controlledSemester, selectedSubjectId]);
 
-  // Close picker modal cleanly on Escape key & prevent background scroll
+  // Keep the active subject tab centered on mobile/tablet horizontal strip
+  useEffect(() => {
+    activeSubjectTabRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    });
+  }, [selectedSubjectId]);
+
+  // Close picker modal cleanly on Escape & focus search on '/' shortcut
   useEffect(() => {
     if (!pickerMode) return;
     const prevOverflow = document.body.style.overflow;
@@ -423,6 +450,18 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setPickerMode(null);
+        return;
+      }
+      if (
+        e.key === '/' &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA' &&
+        document.activeElement?.tagName !== 'SELECT'
+      ) {
+        if (pickerSearchInputRef.current) {
+          e.preventDefault();
+          pickerSearchInputRef.current.focus();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -846,15 +885,16 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       if (!normalizedQuery) return true;
       const tntvMeta = TNTV_EXAM_DISPLAY_META[exam.id];
       return (
-        exam.title.toLowerCase().includes(normalizedQuery) ||
-        exam.code.toLowerCase().includes(normalizedQuery) ||
-        exam.description.toLowerCase().includes(normalizedQuery) ||
-        Boolean(tntvMeta?.shortTitle.toLowerCase().includes(normalizedQuery))
+        matchesVietnameseQuery(exam.title, searchQuery) ||
+        matchesVietnameseQuery(exam.code, searchQuery) ||
+        matchesVietnameseQuery(exam.description, searchQuery) ||
+        matchesVietnameseQuery(tntvMeta?.shortTitle, searchQuery)
       );
     });
   }, [
     normalizedQuery,
     pickerMode,
+    searchQuery,
     semesterExams,
     vietnameseExamBuckets,
     vnExamScope,
@@ -862,11 +902,32 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   ]);
 
   const filteredExams = useMemo(() => {
-    if (statusFilter === 'all') return preStatusFilteredExams;
-    return preStatusFilteredExams.filter((exam) =>
-      matchesStatusFilter('exam', exam.id, statusFilter),
-    );
-  }, [matchesStatusFilter, preStatusFilteredExams, statusFilter]);
+    const base =
+      statusFilter === 'all'
+        ? preStatusFilteredExams
+        : preStatusFilteredExams.filter((exam) =>
+            matchesStatusFilter('exam', exam.id, statusFilter),
+          );
+    return sortCatalogEntries(base, sortBy, (exam) => {
+      const rowMode: StudyMode = exam.defaultStudyMode === 'mock_exam' ? 'mock_exam' : studyMode;
+      const draft = findDraftForTarget('exam', exam.id, rowMode);
+      const best = findBestCompleted('exam', exam.id, rowMode);
+      return {
+        hasDraft: Boolean(draft),
+        needsReview: best !== null && best.accuracyPercent < 80,
+        isDone: best !== null && best.accuracyPercent >= 80,
+        questionCount: getQuestionsByExam(exam.id).length,
+      };
+    });
+  }, [
+    getQuestionsByExam,
+    matchesStatusFilter,
+    preStatusFilteredExams,
+    sessions,
+    sortBy,
+    statusFilter,
+    studyMode,
+  ]);
 
   const mathTrackSummary = useMemo(() => {
     if (!isMathSubject) return null;
@@ -912,18 +973,45 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       }
       if (!normalizedQuery) return true;
       return (
-        topic.title.toLowerCase().includes(normalizedQuery) ||
-        topic.description.toLowerCase().includes(normalizedQuery)
+        matchesVietnameseQuery(topic.title, searchQuery) ||
+        matchesVietnameseQuery(topic.description, searchQuery)
       );
     });
-  }, [effectiveMathTrackFilter, normalizedQuery, semesterTopics]);
+  }, [effectiveMathTrackFilter, normalizedQuery, searchQuery, semesterTopics]);
 
   const filteredTopics = useMemo(() => {
-    if (statusFilter === 'all') return preStatusFilteredTopics;
-    return preStatusFilteredTopics.filter((topic) =>
-      matchesStatusFilter('topic', topic.id, statusFilter),
-    );
-  }, [matchesStatusFilter, preStatusFilteredTopics, statusFilter]);
+    const base =
+      statusFilter === 'all'
+        ? preStatusFilteredTopics
+        : preStatusFilteredTopics.filter((topic) =>
+            matchesStatusFilter('topic', topic.id, statusFilter),
+          );
+    return sortCatalogEntries(base, sortBy, (topic) => {
+      const scopedId = isViolympicSubject
+        ? buildViolympicScopedTargetId(topic.id, selectedViolympicLevel)
+        : topic.id;
+      const draft = findDraftForTarget('topic', scopedId);
+      const best = findBestCompleted('topic', scopedId);
+      const hasWrong = activeWrongTargetSets.topicIds.has(topic.id);
+      return {
+        hasDraft: Boolean(draft),
+        needsReview: (best !== null && best.accuracyPercent < 80) || hasWrong,
+        isDone: best !== null && best.accuracyPercent >= 80 && !hasWrong,
+        questionCount: getScopedQuestionsByTopic(topic.id).length,
+      };
+    });
+  }, [
+    activeWrongTargetSets.topicIds,
+    getScopedQuestionsByTopic,
+    isViolympicSubject,
+    matchesStatusFilter,
+    preStatusFilteredTopics,
+    selectedViolympicLevel,
+    sessions,
+    sortBy,
+    statusFilter,
+    studyMode,
+  ]);
 
   // Independent of searchQuery so the Option A topic dropdown never disappears while typing
   const topicDropdownOptions = useMemo(() => {
@@ -980,9 +1068,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           }
           if (!normalizedQuery) return true;
           return (
-            lesson.title.toLowerCase().includes(normalizedQuery) ||
-            lesson.summary.toLowerCase().includes(normalizedQuery) ||
-            topic.title.toLowerCase().includes(normalizedQuery)
+            matchesVietnameseQuery(lesson.title, searchQuery) ||
+            matchesVietnameseQuery(lesson.summary, searchQuery) ||
+            matchesVietnameseQuery(topic.title, searchQuery)
           );
         });
         return { topic, lessons };
@@ -996,6 +1084,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     isEnglishSubject,
     isViolympicSubject,
     normalizedQuery,
+    searchQuery,
     selectedSemester,
     selectedTopicFilter,
     selectedViolympicLevel,
@@ -1003,16 +1092,49 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   ]);
 
   const filteredLessonGroups = useMemo(() => {
-    if (statusFilter === 'all') return preStatusLessonGroups;
-    return preStatusLessonGroups
-      .map((group) => ({
-        topic: group.topic,
-        lessons: group.lessons.filter((lesson) =>
-          matchesStatusFilter('lesson', lesson.id, statusFilter),
-        ),
-      }))
-      .filter((group) => group.lessons.length > 0);
-  }, [matchesStatusFilter, preStatusLessonGroups, statusFilter]);
+    const statusFiltered =
+      statusFilter === 'all'
+        ? preStatusLessonGroups
+        : preStatusLessonGroups
+            .map((group) => ({
+              topic: group.topic,
+              lessons: group.lessons.filter((lesson) =>
+                matchesStatusFilter('lesson', lesson.id, statusFilter),
+              ),
+            }))
+            .filter((group) => group.lessons.length > 0);
+
+    if (sortBy === 'default') return statusFiltered;
+
+    return statusFiltered.map((group) => ({
+      topic: group.topic,
+      lessons: sortCatalogEntries(group.lessons, sortBy, (lesson) => {
+        const scopedId = isViolympicSubject
+          ? buildViolympicScopedTargetId(lesson.id, selectedViolympicLevel)
+          : lesson.id;
+        const draft = findDraftForTarget('lesson', scopedId);
+        const best = findBestCompleted('lesson', scopedId);
+        const hasWrong = activeWrongTargetSets.lessonIds.has(lesson.id);
+        return {
+          hasDraft: Boolean(draft),
+          needsReview: (best !== null && best.accuracyPercent < 80) || hasWrong,
+          isDone: best !== null && best.accuracyPercent >= 80 && !hasWrong,
+          questionCount: getScopedQuestionsByLesson(lesson.id).length,
+        };
+      }),
+    }));
+  }, [
+    activeWrongTargetSets.lessonIds,
+    getScopedQuestionsByLesson,
+    isViolympicSubject,
+    matchesStatusFilter,
+    preStatusLessonGroups,
+    selectedViolympicLevel,
+    sessions,
+    sortBy,
+    statusFilter,
+    studyMode,
+  ]);
 
   const statusFilterCounts = useMemo(() => {
     const counts = { all: 0, todo: 0, needs_review: 0, in_progress: 0, done: 0 };
@@ -1394,8 +1516,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     const isLocked = lessonsAccess === 'locked_member_only';
     learningPathCards.push({
       id: 'lesson',
-      shortFlowLabel: 'Thực hành Bài tập theo từng Bài học',
-      title: 'Thực hành Bài tập theo từng Bài học',
+      shortFlowLabel: 'Bài tập theo Bài học',
+      title: 'Bài tập theo Bài học',
       countLabel:
         semesterLessons.length > 0
           ? isEnglishSubject && englishUnitTopicsCount > 0
@@ -1407,12 +1529,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           ? 'Học kì 1 (Units 1–10), mở từng Unit luyện đủ 5 kỹ năng.'
           : selectedSemester === 'hk2'
             ? 'Học kì 2 (Units 11–20), mở từng Unit luyện đủ 5 kỹ năng.'
-            : 'Chia rõ Học kì 1 (Units 1–10) và Học kì 2 (Units 11–20), mở từng Unit luyện đủ 5 kỹ năng.'
+            : 'Units 1–20 chia rõ theo học kì, luyện đủ 5 kỹ năng.'
         : isViolympicSubject
           ? selectedViolympicLevel === 'all'
-            ? 'Chọn đúng dạng bài trọng tâm xuyên suốt các cấp thi (Cấp trường, Cấp Phường/xã).'
+            ? 'Chọn đúng dạng bài trọng tâm xuyên suốt các cấp thi.'
             : `Luyện các dạng bài trọng tâm thuộc ${activeViolympicLevelLabel}.`
-          : 'Chọn đúng bài theo sách giáo khoa để luyện tập chắc từng phần kiến thức.',
+          : 'Luyện tập bám sát từng bài học để nắm chắc từng phần kiến thức.',
       ctaLabel: 'Chọn bài học',
       icon: BookOpen,
       tone: 'subject',
@@ -1421,7 +1543,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       onClick: () => {
         if (isLocked) {
           audioManager.play('click');
-          onRequireMember?.('Thực hành bài tập theo từng Bài học');
+          onRequireMember?.('Bài tập theo từng Bài học');
           return;
         }
         openPicker('lesson');
@@ -1433,16 +1555,16 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     const isLocked = topicsAccess === 'locked_member_only';
     learningPathCards.push({
       id: 'topic',
-      shortFlowLabel: 'Thực hành Bài tập theo Chuyên đề',
-      title: 'Thực hành Bài tập theo Chuyên đề',
+      shortFlowLabel: 'Bài tập theo Chuyên đề',
+      title: 'Bài tập theo Chuyên đề',
       countLabel: semesterTopics.length > 0 ? `${semesterTopics.length} chuyên đề` : 'Đang cập nhật',
       description: isEnglishSubject
-        ? 'Ôn tập trung theo Chuyên đề kỹ năng (Nghe hiểu, Xem giờ, Sắp xếp câu...) hoặc tổng hợp trọn bộ từng Unit.'
+        ? 'Ôn tập trung theo kỹ năng (Nghe hiểu, Xem giờ, Sắp xếp câu...) hoặc trọn bộ từng Unit.'
         : isViolympicSubject
           ? selectedViolympicLevel === 'all'
-            ? 'Ôn tổng hợp các chuyên đề tư duy Violympic theo từng mảng kiến thức.'
-            : `Ôn tổng hợp các chuyên đề Violympic thuộc ${activeViolympicLevelLabel}.`
-          : 'Ôn tổng hợp toàn bộ câu hỏi trọng tâm theo từng chủ đề của môn học.',
+            ? 'Ôn tổng hợp các chuyên đề tư duy theo từng mảng kiến thức.'
+            : `Ôn tổng hợp các chuyên đề thuộc ${activeViolympicLevelLabel}.`
+          : 'Ôn tổng hợp câu hỏi trọng tâm theo từng chủ đề của môn học.',
       ctaLabel: 'Chọn chuyên đề',
       icon: Layers,
       tone: 'subject',
@@ -1451,7 +1573,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       onClick: () => {
         if (isLocked) {
           audioManager.play('click');
-          onRequireMember?.('Thực hành bài tập theo Chuyên đề');
+          onRequireMember?.('Bài tập theo Chuyên đề');
           return;
         }
         openPicker('topic');
@@ -1472,9 +1594,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           ? `Đã xem ${exploredSimCount}/${semesterSimulations.length}`
           : undefined,
       description: isScienceSim
-        ? 'Thí nghiệm ảo trực quan từng bài Khoa học, trò chơi khám phá & phiếu A4.'
-        : 'Khám phá mô phỏng tương tác từng bài học, chơi thử thách & in phiếu A4.',
-      ctaLabel: 'Mở Xưởng mô phỏng trực quan',
+        ? 'Thí nghiệm ảo trực quan từng bài Khoa học, trò chơi & phiếu A4.'
+        : 'Mô phỏng tương tác từng bài học, chơi thử thách & in phiếu A4.',
+      ctaLabel: 'Mở Xưởng mô phỏng',
       icon: FlaskConical,
       tone: isScienceSim ? 'teal' : 'indigo',
       disabled: false,
@@ -1499,17 +1621,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       countLabel: semesterExams.length > 0 ? `${semesterExams.length} bộ đề` : 'Đang cập nhật',
       description: isEnglishSubject
         ? selectedSemester === 'hk1'
-          ? '5 Đề thi thử chuẩn 40 phút có bài nghe (HK1) kèm bộ đề Tổng ôn Review 1–2.'
+          ? '5 đề thi thử 40 phút có bài nghe (HK1) và bộ Tổng ôn Review 1–2.'
           : selectedSemester === 'hk2'
-            ? '5 Đề thi thử chuẩn 40 phút có bài nghe (HK2) kèm bộ đề Tổng ôn Review 3–4.'
-            : '10 Đề thi thử chuẩn 40 phút có bài nghe (5 HK1 · 5 HK2) kèm bộ đề Tổng ôn Review 1–4.'
+            ? '5 đề thi thử 40 phút có bài nghe (HK2) và bộ Tổng ôn Review 3–4.'
+            : '10 đề thi thử 40 phút có bài nghe và bộ Tổng ôn Review 1–4.'
         : isViolympicSubject
           ? selectedViolympicLevel === 'all'
-            ? 'Làm trọn bộ đề thi Violympic phân theo từng cấp: Cấp trường và Cấp Phường/xã.'
+            ? 'Làm trọn bộ đề thi Violympic phân theo từng cấp thi.'
             : `Làm trọn bộ đề thi Violympic thuộc ${activeViolympicLevelLabel}.`
           : isVietnameseSubject && vietnameseExamBuckets
-            ? 'Làm trọn vẹn các bộ đề kiểm tra định kì (HK1, HK2) và 12 bộ đề Trạng Nguyên Tiếng Việt chuẩn thang 300 điểm.'
-            : 'Làm trọn vẹn các bộ đề ôn tập và kiểm tra định kì chuẩn lớp 4.',
+            ? 'Bộ đề kiểm tra định kì (HK1, HK2) và 12 đề Trạng Nguyên Tiếng Việt.'
+            : 'Làm trọn vẹn các bộ đề ôn tập và kiểm tra định kì lớp 4.',
       ctaLabel: 'Chọn bộ đề',
       icon: FileSpreadsheet,
       tone: 'exam',
@@ -1526,6 +1648,191 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       },
     });
   }
+
+  // Client-side smart next-step recommendation (0 Firestore reads/writes)
+  const smartNextRecommendation = useMemo(() => {
+    if (latestSubjectDraft || showAdventureMap) return null;
+    return computeSubjectSmartRecommendation({
+      subjectId: subject.id,
+      subjectName: subject.name,
+      studyMode,
+      adminDurationOverride,
+      lessonsAllowed: lessonsAccess === 'allowed',
+      topicsAllowed: topicsAccess === 'allowed',
+      examsAllowed: examsAccess === 'allowed',
+      semesterLessons,
+      semesterTopics,
+      semesterExams,
+      sessions,
+      wrongBank,
+      getLessonQuestions: getScopedQuestionsByLesson,
+      getTopicQuestions: getScopedQuestionsByTopic,
+      getExamQuestions: getQuestionsByExam,
+      resolveScopedTargetId: (rawId) =>
+        isViolympicSubject ? buildViolympicScopedTargetId(rawId, selectedViolympicLevel) : rawId,
+      resolveScopedTitle: (rawTitle) =>
+        isViolympicSubject && selectedViolympicLevel !== 'all'
+          ? `${rawTitle} (${activeViolympicLevelLabel})`
+          : rawTitle,
+    });
+  }, [
+    activeViolympicLevelLabel,
+    adminDurationOverride,
+    examsAccess,
+    getQuestionsByExam,
+    getScopedQuestionsByLesson,
+    getScopedQuestionsByTopic,
+    isViolympicSubject,
+    latestSubjectDraft,
+    lessonsAccess,
+    selectedViolympicLevel,
+    semesterExams,
+    semesterLessons,
+    semesterTopics,
+    sessions,
+    showAdventureMap,
+    studyMode,
+    subject.id,
+    subject.name,
+    topicsAccess,
+    wrongBank,
+  ]);
+
+  // Cross-category quick search right on the Subject page (0 Firestore reads/writes)
+  const quickSearchResults = useMemo<QuickCatalogSearchItem[]>(() => {
+    const trimmed = quickSearchQuery.trim();
+    if (!trimmed) return [];
+    const results: QuickCatalogSearchItem[] = [];
+
+    if (lessonsAccess === 'allowed') {
+      for (const lesson of semesterLessons) {
+        if (
+          !matchesVietnameseQuery(lesson.title, trimmed) &&
+          !matchesVietnameseQuery(lesson.summary, trimmed)
+        ) {
+          continue;
+        }
+        const qs = getScopedQuestionsByLesson(lesson.id);
+        if (qs.length === 0) continue;
+        const scopedId = isViolympicSubject
+          ? buildViolympicScopedTargetId(lesson.id, selectedViolympicLevel)
+          : lesson.id;
+        const scopedTitle =
+          isViolympicSubject && selectedViolympicLevel !== 'all'
+            ? `${lesson.title} (${activeViolympicLevelLabel})`
+            : lesson.title;
+        const draft = findDraftForTarget('lesson', scopedId);
+        const best = findBestCompleted('lesson', scopedId);
+        results.push({
+          id: `lesson:${lesson.id}`,
+          mode: 'lesson',
+          modeLabel: 'Bài học',
+          title: lesson.title,
+          subtitle: `${qs.length} câu hỏi`,
+          questionCount: qs.length,
+          questionIds: qs.map((q) => q.id),
+          targetId: scopedId,
+          targetTitle: scopedTitle,
+          durationMinutes: adminDurationOverride ?? Math.max(5, lesson.estimatedMinutes),
+          hasDraft: Boolean(draft),
+          bestAccuracy: best?.accuracyPercent,
+        });
+        if (results.length >= 10) break;
+      }
+    }
+
+    if (examsAccess === 'allowed' && results.length < 10) {
+      for (const exam of semesterExams) {
+        const tntvMeta = TNTV_EXAM_DISPLAY_META[exam.id];
+        if (
+          !matchesVietnameseQuery(exam.title, trimmed) &&
+          !matchesVietnameseQuery(exam.code, trimmed) &&
+          !matchesVietnameseQuery(tntvMeta?.shortTitle, trimmed)
+        ) {
+          continue;
+        }
+        const qs = getQuestionsByExam(exam.id);
+        if (qs.length === 0) continue;
+        const rowStudyMode: StudyMode =
+          exam.defaultStudyMode === 'mock_exam' ? 'mock_exam' : studyMode;
+        const draft = findDraftForTarget('exam', exam.id, rowStudyMode);
+        const best = findBestCompleted('exam', exam.id, rowStudyMode);
+        results.push({
+          id: `exam:${exam.id}`,
+          mode: 'exam',
+          modeLabel: 'Bộ đề',
+          title: tntvMeta ? tntvMeta.shortTitle : exam.title,
+          subtitle: `${qs.length} câu hỏi · ${adminDurationOverride ?? exam.durationMinutes} phút`,
+          questionCount: qs.length,
+          questionIds: qs.map((q) => q.id),
+          targetId: exam.id,
+          targetTitle: exam.title,
+          durationMinutes: adminDurationOverride ?? exam.durationMinutes,
+          overrideStudyMode: rowStudyMode,
+          hasDraft: Boolean(draft),
+          bestAccuracy: best?.accuracyPercent,
+        });
+        if (results.length >= 10) break;
+      }
+    }
+
+    if (topicsAccess === 'allowed' && results.length < 10) {
+      for (const topic of semesterTopics) {
+        if (
+          !matchesVietnameseQuery(topic.title, trimmed) &&
+          !matchesVietnameseQuery(topic.description, trimmed)
+        ) {
+          continue;
+        }
+        const qs = getScopedQuestionsByTopic(topic.id);
+        if (qs.length === 0) continue;
+        const scopedId = isViolympicSubject
+          ? buildViolympicScopedTargetId(topic.id, selectedViolympicLevel)
+          : topic.id;
+        const scopedTitle =
+          isViolympicSubject && selectedViolympicLevel !== 'all'
+            ? `${topic.title} (${activeViolympicLevelLabel})`
+            : topic.title;
+        const draft = findDraftForTarget('topic', scopedId);
+        const best = findBestCompleted('topic', scopedId);
+        results.push({
+          id: `topic:${topic.id}`,
+          mode: 'topic',
+          modeLabel: 'Chuyên đề',
+          title: topic.title,
+          subtitle: `${qs.length} câu hỏi`,
+          questionCount: qs.length,
+          questionIds: qs.map((q) => q.id),
+          targetId: scopedId,
+          targetTitle: scopedTitle,
+          durationMinutes:
+            adminDurationOverride ?? Math.max(15, Math.min(60, Math.round(qs.length * 1.5))),
+          hasDraft: Boolean(draft),
+          bestAccuracy: best?.accuracyPercent,
+        });
+        if (results.length >= 10) break;
+      }
+    }
+
+    return results.slice(0, 8);
+  }, [
+    activeViolympicLevelLabel,
+    adminDurationOverride,
+    examsAccess,
+    getQuestionsByExam,
+    getScopedQuestionsByLesson,
+    getScopedQuestionsByTopic,
+    isViolympicSubject,
+    lessonsAccess,
+    quickSearchQuery,
+    selectedViolympicLevel,
+    semesterExams,
+    semesterLessons,
+    semesterTopics,
+    sessions,
+    studyMode,
+    topicsAccess,
+  ]);
 
   const isVietnameseTntvExamScope = Boolean(
     vietnameseExamBuckets && pickerMode === 'exam' && vnExamScope === 'tntv',
@@ -1572,14 +1879,23 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const hasActiveNarrowFilter =
     Boolean(normalizedQuery) ||
     statusFilter !== 'all' ||
+    sortBy !== 'default' ||
     (isVietnameseTntvExamScope && vnTntvDifficultyFilter !== 'all') ||
     (effectiveMathTrackFilter !== 'all' && (pickerMode === 'topic' || pickerMode === 'lesson')) ||
     (!isEnglishSubject && pickerMode === 'lesson' && selectedTopicFilter !== 'all');
+
+  const activeMobileFilterCount =
+    (statusFilter !== 'all' ? 1 : 0) +
+    (sortBy !== 'default' ? 1 : 0) +
+    (effectiveMathTrackFilter !== 'all' && (pickerMode === 'topic' || pickerMode === 'lesson') ? 1 : 0) +
+    (!isEnglishSubject && pickerMode === 'lesson' && selectedTopicFilter !== 'all' ? 1 : 0) +
+    (isVietnameseTntvExamScope && vnTntvDifficultyFilter !== 'all' ? 1 : 0);
 
   const resetNarrowFilters = () => {
     audioManager.play('click');
     setSearchQuery('');
     setStatusFilter('all');
+    setSortBy('default');
     setSelectedTopicFilter('all');
     setMathTrackFilter('all');
     setVnTntvDifficultyFilter('all');
@@ -1731,9 +2047,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   };
 
   return (
-    <div className="space-y-5 animate-page-reveal">
+    <div className="space-y-4 sm:space-y-5 animate-page-reveal">
       {/* Row 1: Unified Top Breadcrumb & Concise Preferences */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => {
@@ -1744,31 +2060,33 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               onBackToMap();
             }
           }}
-          className="inline-flex items-center gap-2 text-sm sm:text-base font-bold text-slate-700 hover:text-slate-950 cursor-pointer"
+          className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[40px] text-sm sm:text-base font-bold text-slate-700 hover:text-slate-950 cursor-pointer whitespace-nowrap"
         >
-          <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-          <span>
-            {showAdventureMap
-              ? 'Quay lại chọn cách học'
-              : 'Quay lại Bản đồ Vương quốc'}
+          <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+          <span className="sm:hidden">{showAdventureMap ? 'Cách học' : 'Bản đồ'}</span>
+          <span className="hidden sm:inline">
+            {showAdventureMap ? 'Quay lại chọn cách học' : 'Quay lại Bản đồ'}
           </span>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
+            aria-pressed={shuffleOptions}
+            title={shuffleOptions ? 'Đang bật đảo thứ tự đáp án A/B/C/D' : 'Đang giữ nguyên thứ tự đáp án'}
             onClick={() => {
               audioManager.play('click');
               onToggleShuffle();
             }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
               shuffleOptions
                 ? 'bg-sky-50 border-sky-300 text-sky-900'
                 : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
             }`}
           >
-            <Shuffle className="w-3.5 h-3.5" />
-            <span>Đảo đáp án: {shuffleOptions ? 'Bật' : 'Tắt'}</span>
+            <Shuffle className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">Đảo đáp án: {shuffleOptions ? 'Bật' : 'Tắt'}</span>
+            <span className="sm:hidden">{shuffleOptions ? 'Đảo: Bật' : 'Đảo: Tắt'}</span>
           </button>
 
           <button
@@ -1777,9 +2095,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               audioManager.play('click');
               setSettingsOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-sky-700" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-sky-700 shrink-0" />
             <span>Tùy chỉnh</span>
           </button>
         </div>
@@ -1787,11 +2105,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
       <GameControlPanelDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
-      {/* Row 2: Subject Switcher Tabs */}
+      {/* Row 2: Subject Switcher Tabs (Smooth horizontal scroll on mobile/tablet) */}
       <div
         role="tablist"
         aria-label="Chọn môn học"
-        className="flex items-center gap-2 overflow-x-auto pb-1"
+        className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 -mx-1 px-1 snap-x"
       >
         {SUBJECTS.map((s) => {
           const isSelected = s.id === subject.id;
@@ -1799,6 +2117,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           return (
             <button
               key={s.id}
+              ref={isSelected ? activeSubjectTabRef : null}
               type="button"
               role="tab"
               aria-selected={isSelected}
@@ -1810,7 +2129,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 }
                 onChangeSubject(s.id);
               }}
-              className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[15px] font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer border ${
+              className={`snap-center inline-flex items-center gap-1.5 min-h-[40px] px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-[15px] font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer border ${
                 isKingdomLocked
                   ? 'bg-slate-50 text-slate-500 border-amber-300/80 hover:bg-amber-50 hover:text-amber-800'
                   : isSelected
@@ -1850,43 +2169,28 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         onChangeStudyMode={onChangeStudyMode}
       />
 
-      {/* Conditional Quick Resume Strip (Warm tactile amber surface + progress bar + mode badge) */}
-      {latestSubjectDraft && !showAdventureMap && (() => {
+      {/* Row 4: Unified Quick Action Strip (Resume Draft OR Smart Next Recommendation — 0 server reads) */}
+      {latestSubjectDraft && !showAdventureMap ? (() => {
         const draftTotal = Math.max(1, latestSubjectDraft.questionIds.length);
         const draftStep = Math.min(latestSubjectDraft.currentIndex + 1, draftTotal);
         const draftPercent = Math.round((latestSubjectDraft.currentIndex / draftTotal) * 100);
         const isDraftMock = (latestSubjectDraft.studyMode ?? 'practice') === 'mock_exam';
 
         return (
-          <section className="rounded-2xl bg-gradient-to-r from-amber-50 via-amber-50/95 to-orange-50/85 border-2 border-amber-300 shadow-[0_4px_0_0_#fcd34d,0_10px_22px_-12px_rgba(180,83,9,0.18)] px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <section className="rounded-2xl bg-gradient-to-r from-amber-50 via-amber-50/95 to-orange-50/85 border border-amber-300 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold tabular-nums">
-                <span className="uppercase tracking-wide font-extrabold text-amber-800">
-                  Đang làm dở
-                </span>
-                <span className="text-amber-700">
-                  · {isDraftMock ? 'Thi thử' : 'Luyện tập'}
-                </span>
-                <span className="text-amber-700">
-                  · Câu {draftStep}/{draftTotal}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold tabular-nums text-amber-800">
+                <span className="font-extrabold">Đang làm dở</span>
+                <span aria-hidden="true">·</span>
+                <span>{isDraftMock ? 'Thi thử' : 'Luyện tập'}</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  Câu {draftStep}/{draftTotal} ({draftPercent}%)
                 </span>
               </div>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-                <p className="font-display text-sm sm:text-base font-extrabold text-amber-950 truncate">
-                  {latestSubjectDraft.targetTitle}
-                </p>
-                <div className="flex items-center gap-2 shrink-0 sm:w-36">
-                  <div className="flex-1 h-2 rounded-full bg-amber-200/90 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-amber-500 transition-all duration-300"
-                      style={{ width: `${Math.max(10, draftPercent)}%` }}
-                    />
-                  </div>
-                  <span className="text-[11px] font-extrabold text-amber-900 tabular-nums">
-                    {draftPercent}%
-                  </span>
-                </div>
-              </div>
+              <p className="font-display text-sm sm:text-base font-extrabold text-amber-950 truncate">
+                {latestSubjectDraft.targetTitle}
+              </p>
             </div>
             <button
               type="button"
@@ -1894,16 +2198,75 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 audioManager.play('click');
                 onResumeSession(latestSubjectDraft);
               }}
-              className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold game-btn-amber whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold game-btn-amber whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-4 h-4 shrink-0" />
               <span>Làm tiếp ngay</span>
             </button>
           </section>
         );
-      })()}
+      })() : smartNextRecommendation && !showAdventureMap ? (
+        <section
+          aria-label="Gợi ý học tiếp theo"
+          className={`rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            smartNextRecommendation.kind === 'wrong_review'
+              ? 'bg-rose-50/80 border-rose-200'
+              : 'bg-sky-50/80 border-sky-200'
+          }`}
+        >
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div
+              className={`flex items-center gap-1.5 text-xs font-extrabold ${
+                smartNextRecommendation.kind === 'wrong_review'
+                  ? 'text-rose-700'
+                  : 'text-sky-700'
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5 shrink-0" />
+              <span>{smartNextRecommendation.kicker}</span>
+            </div>
+            <p className="font-display text-sm sm:text-base font-extrabold text-slate-950 truncate">
+              {smartNextRecommendation.title}
+            </p>
+            <p className="text-xs font-medium text-slate-600 line-clamp-1 tabular-nums">
+              {smartNextRecommendation.subtitle}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              audioManager.play('portal');
+              if (
+                smartNextRecommendation.overrideStudyMode &&
+                smartNextRecommendation.overrideStudyMode !== studyMode
+              ) {
+                onChangeStudyMode(smartNextRecommendation.overrideStudyMode);
+              }
+              onStartPractice({
+                mode: smartNextRecommendation.mode,
+                studyMode: smartNextRecommendation.overrideStudyMode ?? studyMode,
+                durationMinutes: smartNextRecommendation.durationMinutes,
+                subjectId: subject.id,
+                targetId: smartNextRecommendation.targetId,
+                targetTitle: `${subject.name} — ${smartNextRecommendation.targetTitle}`,
+                questionIds: smartNextRecommendation.questionIds,
+                shuffleQuestions: smartNextRecommendation.shuffleQuestions,
+                forceShuffleOptions: smartNextRecommendation.forceShuffleOptions,
+              });
+            }}
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl text-white text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              smartNextRecommendation.kind === 'wrong_review'
+                ? 'bg-rose-600 hover:bg-rose-700'
+                : 'bg-sky-600 hover:bg-sky-700'
+            }`}
+          >
+            <span>{smartNextRecommendation.ctaLabel}</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </button>
+        </section>
+      ) : null}
 
-      {/* Main Content Area: Either Clean 3-Option Selector OR Optional Adventure Map */}
+      {/* Main Content Area: Either Clean Pathway Selector OR Optional Adventure Map */}
       {showAdventureMap ? (
         adventureMapData && adventureMapData.nodes.length > 0 ? (
           <KingdomAdventureMap
@@ -1937,18 +2300,18 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           renderEmptyIslandState('chặng hành trình')
         )
       ) : (
-        <section aria-label="Lộ trình học tập" className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section aria-label="Lộ trình học tập" className="space-y-3.5 sm:space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
             <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
               Lộ trình học môn {subject.name}
             </h2>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               {violympicHasMultipleLevels && (
                 <div
                   role="group"
                   aria-label="Lọc lộ trình Violympic theo cấp thi"
-                  className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-rose-200 shadow-xs"
+                  className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-rose-200 shadow-xs overflow-x-auto max-w-full"
                 >
                   <button
                     type="button"
@@ -1958,13 +2321,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       setSelectedViolympicLevel('all');
                       setSelectedTopicFilter('all');
                     }}
-                    className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                    className={`min-h-[34px] px-3 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                       selectedViolympicLevel === 'all'
                         ? 'bg-rose-600 text-white shadow-xs'
                         : 'text-slate-700 hover:text-slate-950 hover:bg-rose-50'
                     }`}
                   >
-                    Tất cả các cấp
+                    Tất cả
                   </button>
                   {availableViolympicLevels.map((lvl) => {
                     const active = selectedViolympicLevel === lvl.id;
@@ -1978,7 +2341,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           setSelectedViolympicLevel(lvl.id);
                           setSelectedTopicFilter('all');
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                        className={`min-h-[34px] px-3 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                           active
                             ? 'bg-rose-600 text-white shadow-xs'
                             : 'text-slate-700 hover:text-slate-950 hover:bg-rose-50'
@@ -2015,7 +2378,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           setSelectedSemester(sem.id);
                           setSelectedTopicFilter('all');
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                        className={`min-h-[34px] px-3 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
                           active
                             ? 'bg-sky-600 text-white shadow-xs'
                             : 'text-slate-700 hover:text-slate-950 hover:bg-slate-50'
@@ -2039,22 +2402,125 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     }
                     setShowAdventureMap(true);
                   }}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
                     adventureMapAccess === 'locked_member_only'
                       ? 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900'
                       : 'border-sky-300 bg-sky-50 hover:bg-sky-100 hover:border-sky-400 text-sky-900'
                   }`}
                 >
                   {adventureMapAccess === 'locked_member_only' ? (
-                    <Lock className="w-4 h-4 text-amber-600" />
+                    <Lock className="w-4 h-4 text-amber-600 shrink-0" />
                   ) : (
-                    <MapIcon className="w-4 h-4 text-sky-700" />
+                    <MapIcon className="w-4 h-4 text-sky-700 shrink-0" />
                   )}
-                  <span>Xem Bản đồ Hành trình</span>
+                  <span>Bản đồ Hành trình</span>
                 </button>
               )}
             </div>
           </div>
+
+          {/* Inline Cross-Category Quick Search (Vietnamese diacritic-insensitive, 0 server reads) */}
+          {(lessonsAccess === 'allowed' || examsAccess === 'allowed' || topicsAccess === 'allowed') &&
+            semesterQuestionsCount > 0 && (
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={quickSearchQuery}
+                  onChange={(e) => setQuickSearchQuery(e.target.value)}
+                  placeholder={`Tìm nhanh bài học, chuyên đề, bộ đề môn ${subject.name} (gõ không dấu được)...`}
+                  aria-label={`Tìm nhanh nội dung môn ${subject.name}`}
+                  className="w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 focus:border-sky-500 focus:outline-none text-sm font-medium text-slate-900 placeholder:text-slate-500 shadow-xs"
+                />
+                {quickSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setQuickSearchQuery('')}
+                    aria-label="Xóa từ khóa tìm nhanh"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+
+                {quickSearchQuery.trim() && (
+                  <div className="mt-2 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden divide-y divide-slate-100">
+                    {quickSearchResults.length > 0 ? (
+                      quickSearchResults.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            const draft = findDraftForTarget(
+                              item.mode,
+                              item.targetId,
+                              item.overrideStudyMode,
+                            );
+                            const best = findBestCompleted(
+                              item.mode,
+                              item.targetId,
+                              item.overrideStudyMode,
+                            );
+                            setQuickSearchQuery('');
+                            launchItem({
+                              mode: item.mode,
+                              durationMinutes: item.durationMinutes,
+                              targetId: item.targetId,
+                              targetTitle: item.targetTitle,
+                              questionIds: item.questionIds,
+                              draft,
+                              best,
+                              overrideStudyMode: item.overrideStudyMode,
+                            });
+                          }}
+                          className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-display text-sm sm:text-[15px] font-extrabold text-slate-950 truncate">
+                              {item.title}
+                            </p>
+                            <p className="text-xs font-medium text-slate-600 tabular-nums mt-0.5">
+                              <span className="font-bold text-sky-700">{item.modeLabel}</span>
+                              <span aria-hidden="true"> · </span>
+                              <span>{item.subtitle}</span>
+                              {item.hasDraft && (
+                                <>
+                                  <span aria-hidden="true"> · </span>
+                                  <span className="font-bold text-amber-700">Đang làm dở</span>
+                                </>
+                              )}
+                              {!item.hasDraft && typeof item.bestAccuracy === 'number' && (
+                                <>
+                                  <span aria-hidden="true"> · </span>
+                                  <span
+                                    className={
+                                      item.bestAccuracy >= 80
+                                        ? 'font-bold text-emerald-700'
+                                        : 'font-bold text-amber-700'
+                                    }
+                                  >
+                                    Cao nhất {item.bestAccuracy}%
+                                  </span>
+                                </>
+                              )}
+                            </p>
+                          </div>
+                          <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold text-sky-700 shrink-0 whitespace-nowrap">
+                            <span>{item.hasDraft ? 'Tiếp tục' : 'Vào học'}</span>
+                            <ChevronRight className="w-4 h-4" />
+                          </span>
+                        </button>
+                      ))
+                    ) : (
+                      <div className="px-4 py-4 text-center text-sm font-medium text-slate-600">
+                        Không tìm thấy bài phù hợp với "{quickSearchQuery.trim()}" trong{' '}
+                        {activeScopeLabel}.
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
           {/* Balanced Orphan-Free Learning Pathway Grid (5-card: 3 over 2 Bento | 4-card: 4 cols | 3-card: 3 cols) */}
           <div
@@ -2152,12 +2618,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   key={card.id}
                   type="button"
                   onClick={card.onClick}
-                  className={`group text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 cursor-pointer focus-visible:outline-2 ${bentoSpanClass} ${cardSurfaceClass}`}
+                  className={`group text-left rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 sm:gap-4 transition-all duration-200 cursor-pointer focus-visible:outline-2 ${bentoSpanClass} ${cardSurfaceClass}`}
                 >
-                  <div className="space-y-3">
+                  <div className="space-y-2.5 sm:space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div
-                        className={`w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-xs shrink-0 ${
+                        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-white shadow-xs shrink-0 ${
                           card.locked ? 'bg-amber-500' : iconBgClass
                         }`}
                       >
@@ -2166,8 +2632,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
                       <div className="text-right tabular-nums min-w-0">
                         {card.locked ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-extrabold">
-                            <Lock className="w-3 h-3" />
+                          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-800">
+                            <Lock className="w-3.5 h-3.5 shrink-0" />
                             <span>Thành viên</span>
                           </span>
                         ) : (
@@ -2201,24 +2667,24 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           card.locked ? 'text-amber-800' : stepKickerClass
                         }`}
                       >
-                        Bước {stepNumber}
+                        {String(stepNumber).padStart(2, '0')}
                         {card.locked
                           ? ' · Dành cho Thành viên'
                           : isHighlightedExam
                             ? ' · Ưu tiên ôn thi'
                             : ''}
                       </p>
-                      <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-950 leading-snug">
+                      <h3 className="font-display text-base sm:text-xl font-extrabold text-slate-950 leading-snug">
                         {card.title}
                       </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2">
                         {card.description}
                       </p>
                     </div>
                   </div>
 
                   <div
-                    className={`pt-3 border-t flex items-center justify-between gap-2 ${
+                    className={`pt-2.5 sm:pt-3 border-t flex items-center justify-between gap-2 ${
                       card.locked || isHighlightedExam ? 'border-amber-200' : 'border-slate-200'
                     }`}
                   >
@@ -2260,35 +2726,35 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="catalog-picker-title"
-            className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-slate-950/55 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-slate-950/55 backdrop-blur-[2px]"
             onClick={() => setPickerMode(null)}
           >
             <div
-              className="w-full max-w-4xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(90dvh,calc(100dvh-3rem))] rounded-3xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+              className="w-full max-w-4xl max-h-[92dvh] sm:max-h-[min(90dvh,calc(100dvh-3rem))] rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
             {/* Streamlined 2-Tier Modal Header */}
-            <div className="px-5 sm:px-6 pt-4 pb-3.5 border-b border-slate-200 space-y-2.5 shrink-0 bg-white">
+            <div className="px-4 sm:px-6 pt-3.5 sm:pt-4 pb-3 border-b border-slate-200 space-y-2.5 shrink-0 bg-white">
               {/* Tier 1: Title + Contextual Summary + Study Mode Toggle + Close */}
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-2.5 sm:gap-3">
                 <div className="min-w-0">
                   <h2
                     id="catalog-picker-title"
-                    className="font-display text-lg sm:text-2xl font-extrabold text-slate-950 leading-tight"
+                    className="font-display text-base sm:text-2xl font-extrabold text-slate-950 leading-tight truncate"
                   >
                     {pickerTitle}
                   </h2>
-                  <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5 tabular-nums">
+                  <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5 tabular-nums truncate">
                     {pickerSubtitle}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   {/* Inline Quick Toggle: Luyện tập <-> Thi thử */}
                   <div
                     role="group"
                     aria-label="Đổi chế độ làm bài"
-                    className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200"
+                    className="inline-flex items-center gap-0.5 sm:gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200"
                   >
                     <button
                       type="button"
@@ -2297,13 +2763,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         audioManager.play('click');
                         onChangeStudyMode('practice');
                       }}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
+                      className={`inline-flex items-center gap-1 min-h-[32px] px-2 sm:px-2.5 py-1 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                         !isMockMode
                           ? 'bg-sky-600 text-white shadow-xs'
                           : 'text-slate-600 hover:text-slate-950'
                       }`}
                     >
-                      <GraduationCap className="w-3.5 h-3.5" />
+                      <GraduationCap className="w-3.5 h-3.5 shrink-0" />
                       <span>Luyện tập</span>
                     </button>
                     {mockExamAccess !== 'hidden' && (
@@ -2318,7 +2784,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           }
                           onChangeStudyMode('mock_exam');
                         }}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
+                        className={`inline-flex items-center gap-1 min-h-[32px] px-2 sm:px-2.5 py-1 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                           mockExamAccess === 'locked_member_only'
                             ? 'text-amber-700 hover:bg-amber-50'
                             : isMockMode
@@ -2327,9 +2793,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         }`}
                       >
                         {mockExamAccess === 'locked_member_only' ? (
-                          <Lock className="w-3.5 h-3.5" />
+                          <Lock className="w-3.5 h-3.5 shrink-0" />
                         ) : (
-                          <Trophy className="w-3.5 h-3.5" />
+                          <Trophy className="w-3.5 h-3.5 shrink-0" />
                         )}
                         <span>Thi thử</span>
                       </button>
@@ -2340,29 +2806,29 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     type="button"
                     onClick={() => setPickerMode(null)}
                     aria-label="Đóng danh sách"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-950 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1"
+                    className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-950 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
               </div>
 
-              {/* Tier 2A: Mode Switcher (Semester-Synced Counts) + Unified Semester Filter */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+              {/* Tier 2A: Mode Switcher + Unified Semester/Level Filter (Horizontal scroll on mobile) */}
+              <div className="flex items-center justify-between gap-2 overflow-x-auto pb-0.5">
+                <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 shrink-0">
                   {(
                     [
                       {
                         id: 'lesson' as const,
                         label: `Bài học (${semesterLessons.length})`,
                         access: lessonsAccess,
-                        memberTitle: 'Thực hành bài tập theo từng Bài học',
+                        memberTitle: 'Bài tập theo từng Bài học',
                       },
                       {
                         id: 'topic' as const,
                         label: `Chuyên đề (${semesterTopics.length})`,
                         access: topicsAccess,
-                        memberTitle: 'Thực hành bài tập theo Chuyên đề',
+                        memberTitle: 'Bài tập theo Chuyên đề',
                       },
                       {
                         id: 'exam' as const,
@@ -2397,7 +2863,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             }
                             setPickerMode(tab.id);
                           }}
-                          className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
+                          className={`inline-flex items-center gap-1 min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                             pickerMode === tab.id
                               ? 'bg-white text-slate-950 shadow-xs'
                               : isLocked
@@ -2416,7 +2882,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   <div
                     role="group"
                     aria-label="Lọc theo cấp thi Violympic"
-                    className="inline-flex items-center gap-1 p-1 rounded-xl bg-rose-50/90 border border-rose-200 overflow-x-auto max-w-full"
+                    className="inline-flex items-center gap-1 p-1 rounded-xl bg-rose-50/90 border border-rose-200 shrink-0"
                   >
                     <button
                       type="button"
@@ -2426,7 +2892,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         setSelectedViolympicLevel('all');
                         setSelectedTopicFilter('all');
                       }}
-                      className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
+                      className={`min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
                         selectedViolympicLevel === 'all'
                           ? 'bg-rose-600 text-white shadow-xs'
                           : 'text-slate-700 hover:text-slate-950'
@@ -2444,7 +2910,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           setSelectedViolympicLevel(lvl.id);
                           setSelectedTopicFilter('all');
                         }}
-                        className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
+                        className={`min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
                           selectedViolympicLevel === lvl.id
                             ? 'bg-rose-600 text-white shadow-xs'
                             : 'text-slate-700 hover:text-slate-950'
@@ -2464,13 +2930,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         ? 'Lọc theo học kì hoặc Trạng Nguyên Tiếng Việt'
                         : 'Lọc theo học kì'
                     }
-                    className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 overflow-x-auto max-w-full"
+                    className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0"
                   >
                     {(
                       [
                         { id: 'all' as const, label: `Tất cả (${semesterCounts.all})` },
-                        { id: 'hk1' as const, label: `Học kì 1 (${semesterCounts.hk1})` },
-                        { id: 'hk2' as const, label: `Học kì 2 (${semesterCounts.hk2})` },
+                        { id: 'hk1' as const, label: `HK1 (${semesterCounts.hk1})` },
+                        { id: 'hk2' as const, label: `HK2 (${semesterCounts.hk2})` },
                       ] as const
                     ).map((sem) => {
                       const isActive = !isVietnameseTntvExamScope && selectedSemester === sem.id;
@@ -2487,7 +2953,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             setSelectedTopicFilter('all');
                             setMathTrackFilter('all');
                           }}
-                          className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
+                          className={`min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                             isActive
                               ? 'bg-sky-600 text-white shadow-xs'
                               : 'text-slate-700 hover:text-slate-950'
@@ -2506,7 +2972,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           setVnExamScope('tntv');
                           setVnTntvDifficultyFilter('all');
                         }}
-                        className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
+                        className={`min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
                           isVietnameseTntvExamScope
                             ? 'bg-rose-600 text-white shadow-xs'
                             : 'text-rose-700 hover:bg-rose-50 hover:text-rose-800'
@@ -2519,341 +2985,431 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 )}
               </div>
 
-              {/* Tier 2B: Unified Compact Filter Toolbar (Track/Topic + Learning Status + Search + 1-click Reset) */}
+              {/* Tier 2B: Search + Collapsible Mobile Filter Drawer + Smart Sort */}
               {(showMathTrackFilter ||
                 showTopicDropdown ||
                 (isEnglishSubject && pickerMode === 'lesson') ||
                 showVnTntvDifficultyFilter ||
                 showStatusFilter ||
-                showSearchInput) && (
-                <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 p-2 rounded-2xl bg-slate-50 border border-slate-200">
-                  {/* Compact Math Track Select (eliminates redundant extra row on desktop/tablet) */}
-                  {showMathTrackFilter && mathTrackSummary && (
-                    <div className="relative w-full sm:w-auto sm:min-w-[185px] shrink-0">
-                      <BookOpen className="w-4 h-4 text-sky-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <select
-                        value={effectiveMathTrackFilter}
-                        onChange={(e) => {
-                          audioManager.play('click');
-                          setMathTrackFilter(e.target.value as MathTrackFilter);
-                          setSelectedTopicFilter('all');
-                        }}
-                        aria-label="Lọc theo chương trình Toán 4"
-                        className="w-full appearance-none pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-500 focus:outline-none text-xs sm:text-sm font-bold text-slate-800 cursor-pointer truncate"
-                      >
-                        <option value="all">
-                          {pickerMode === 'lesson'
-                            ? `Tất cả Toán 4 (${mathTrackSummary.totalLessons})`
-                            : `Tất cả nhóm (${mathTrackSummary.totalTopics})`}
-                        </option>
-                        {(pickerMode === 'lesson'
-                          ? mathTrackSummary.lessonCounts.sgk > 0
-                          : mathTrackSummary.topicCounts.sgk > 0) && (
-                          <option value="sgk">
-                            SGK Kết nối tri thức (
-                            {pickerMode === 'lesson'
-                              ? mathTrackSummary.lessonCounts.sgk
-                              : mathTrackSummary.topicCounts.sgk}
-                            )
-                          </option>
-                        )}
-                        {(pickerMode === 'lesson'
-                          ? mathTrackSummary.lessonCounts.iq24 > 0
-                          : mathTrackSummary.topicCounts.iq24 > 0) && (
-                          <option value="iq24">
-                            Bồi dưỡng CĐ 1–24 (
-                            {pickerMode === 'lesson'
-                              ? mathTrackSummary.lessonCounts.iq24
-                              : mathTrackSummary.topicCounts.iq24}
-                            )
-                          </option>
-                        )}
-                        {(pickerMode === 'lesson'
-                          ? mathTrackSummary.lessonCounts.chon_loc > 0
-                          : mathTrackSummary.topicCounts.chon_loc > 0) && (
-                          <option value="chon_loc">
-                            Toán chọn lọc (
-                            {pickerMode === 'lesson'
-                              ? mathTrackSummary.lessonCounts.chon_loc
-                              : mathTrackSummary.topicCounts.chon_loc}
-                            )
-                          </option>
-                        )}
-                      </select>
-                      <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
-                  )}
+                showSearchInput) && (() => {
+                const hasSecondaryFilters =
+                  showMathTrackFilter ||
+                  showTopicDropdown ||
+                  (isEnglishSubject && pickerMode === 'lesson') ||
+                  showVnTntvDifficultyFilter ||
+                  showStatusFilter;
 
-                  {showTopicDropdown && (
-                    <div className="relative flex-1 min-w-[200px]">
-                      <Layers className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <select
-                        value={selectedTopicFilter}
-                        onChange={(e) => {
-                          audioManager.play('click');
-                          setSelectedTopicFilter(e.target.value);
-                        }}
-                        aria-label="Lọc theo chủ đề hoặc tuần"
-                        className="w-full appearance-none pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-500 focus:outline-none text-xs sm:text-sm font-bold text-slate-800 cursor-pointer truncate"
-                      >
-                        <option value="all">
-                          {isMathSubject
-                            ? `Tất cả chủ đề (${scopedDropdownLessonsTotal} bài)`
-                            : `Tất cả chủ đề / tuần (${scopedLessonsTotalInModal} bài)`}
-                        </option>
-                        {(() => {
-                          const renderOpt = (topic: TopicMeta, count: number) => {
-                            const semPrefix =
-                              selectedSemester === 'all' && subjectHasMultipleSemesters
-                                ? `[${(topic.semester ?? 'hk1') === 'hk1' ? 'HK1' : 'HK2'}] `
-                                : '';
-                            const unitText =
-                              topic.id === 'toan_hk2_cd_chon_loc' ? 'chủ đề' : 'bài';
-                            return (
-                              <option key={topic.id} value={topic.id}>
-                                {semPrefix}
-                                {topic.title} ({count} {unitText})
-                              </option>
-                            );
-                          };
-                          if (isMathSubject) {
-                            const sgkOpts = topicDropdownOptions.filter(
-                              (item) => getMathTrack(item.topic) === 'sgk',
-                            );
-                            const iqOpts = topicDropdownOptions.filter(
-                              (item) => getMathTrack(item.topic) === 'iq24',
-                            );
-                            const chonLocOpts = topicDropdownOptions.filter(
-                              (item) => getMathTrack(item.topic) === 'chon_loc',
-                            );
-                            const activeGroups = [sgkOpts, iqOpts, chonLocOpts].filter(
-                              (g) => g.length > 0,
-                            ).length;
-                            if (activeGroups > 1) {
-                              return (
-                                <>
-                                  {sgkOpts.length > 0 && (
-                                    <optgroup label="SGK Toán 4 – Kết nối tri thức">
-                                      {sgkOpts.map(({ topic, count }) => renderOpt(topic, count))}
-                                    </optgroup>
-                                  )}
-                                  {iqOpts.length > 0 && (
-                                    <optgroup label="Tuyển tập Bồi dưỡng Toán 4 (Chuyên đề 1–24)">
-                                      {iqOpts.map(({ topic, count }) => renderOpt(topic, count))}
-                                    </optgroup>
-                                  )}
-                                  {chonLocOpts.length > 0 && (
-                                    <optgroup label="Toán chọn lọc – nâng cao (216 bài)">
-                                      {chonLocOpts.map(({ topic, count }) =>
-                                        renderOpt(topic, count),
-                                      )}
-                                    </optgroup>
-                                  )}
-                                </>
-                              );
-                            }
-                          }
-                          if (isVietnameseSubject) {
-                            const specialistOpts = topicDropdownOptions.filter(
-                              (item) => item.topic.topicCategory === 'skill',
-                            );
-                            const regularOpts = topicDropdownOptions.filter(
-                              (item) => item.topic.topicCategory !== 'skill',
-                            );
-                            if (specialistOpts.length > 0 && regularOpts.length > 0) {
-                              return (
-                                <>
-                                  <optgroup label="Chuyên đề chuyên sâu">
-                                    {specialistOpts.map(({ topic, count }) =>
-                                      renderOpt(topic, count),
-                                    )}
-                                  </optgroup>
-                                  <optgroup label="Luyện tập theo Tuần SGK / Học kì">
-                                    {regularOpts.map(({ topic, count }) => renderOpt(topic, count))}
-                                  </optgroup>
-                                </>
-                              );
-                            }
-                          }
-                          return topicDropdownOptions.map(({ topic, count }) =>
-                            renderOpt(topic, count),
-                          );
-                        })()}
-                      </select>
-                      <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
-                  )}
-
-                  {showVnTntvDifficultyFilter && vietnameseExamBuckets && (
-                    <div
-                      role="group"
-                      aria-label="Lọc mức độ đề Trạng Nguyên Tiếng Việt"
-                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-rose-50 border border-rose-200 shrink-0"
-                    >
-                      {(
-                        [
-                          {
-                            id: 'all' as const,
-                            label: `Tất cả (${vietnameseExamBuckets.tntv.length})`,
-                          },
-                          {
-                            id: 'co_ban' as const,
-                            label: `Cơ bản (${vietnameseExamBuckets.tntvCoBanCount})`,
-                          },
-                          {
-                            id: 'nang_cao' as const,
-                            label: `Nâng cao (${vietnameseExamBuckets.tntvNangCaoCount})`,
-                          },
-                        ] as const
-                      ).map((item) => (
+                return (
+                  <div className="space-y-2">
+                    {/* Mobile Compact Row: Always-visible Search + Collapsible Bộ lọc button */}
+                    <div className="flex sm:hidden items-center gap-2">
+                      {showSearchInput && (
+                        <div className="relative flex-1 min-w-0">
+                          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Tìm nhanh (không dấu được)..."
+                            aria-label="Tìm kiếm trong danh sách"
+                            className="w-full min-h-[40px] pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white focus:border-sky-500 focus:outline-none text-sm font-medium text-slate-900 placeholder:text-slate-500"
+                          />
+                          {searchQuery && (
+                            <button
+                              type="button"
+                              onClick={() => setSearchQuery('')}
+                              aria-label="Xóa từ khóa tìm kiếm"
+                              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 p-1 cursor-pointer"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      {hasSecondaryFilters && (
                         <button
-                          key={item.id}
                           type="button"
-                          aria-pressed={vnTntvDifficultyFilter === item.id}
+                          aria-expanded={mobileFiltersOpen}
                           onClick={() => {
                             audioManager.play('click');
-                            setVnTntvDifficultyFilter(item.id);
+                            setMobileFiltersOpen((prev) => !prev);
                           }}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
-                            vnTntvDifficultyFilter === item.id
-                              ? 'bg-white text-rose-800 shadow-xs'
-                              : 'text-slate-600 hover:text-slate-950'
+                          className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl border text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                            mobileFiltersOpen || activeMobileFilterCount > 0
+                              ? 'bg-sky-50 border-sky-300 text-sky-900'
+                              : 'bg-white border-slate-300 text-slate-700'
                           }`}
                         >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {isEnglishSubject && pickerMode === 'lesson' && (
-                    <div
-                      role="group"
-                      aria-label="Cách hiển thị bài học Tiếng Anh"
-                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200 shrink-0"
-                    >
-                      <button
-                        type="button"
-                        aria-pressed={englishLessonTab === 'units'}
-                        onClick={() => {
-                          audioManager.play('click');
-                          setEnglishLessonTab('units');
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
-                          englishLessonTab === 'units'
-                            ? 'bg-sky-600 text-white shadow-xs'
-                            : 'text-slate-600 hover:text-slate-950'
-                        }`}
-                      >
-                        Theo Unit SGK
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={englishLessonTab === 'skills'}
-                        onClick={() => {
-                          audioManager.play('click');
-                          setEnglishLessonTab('skills');
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
-                          englishLessonTab === 'skills'
-                            ? 'bg-sky-600 text-white shadow-xs'
-                            : 'text-slate-600 hover:text-slate-950'
-                        }`}
-                      >
-                        Kỹ năng &amp; Nghe hiểu
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Learning Progress Status Filter */}
-                  {showStatusFilter && (
-                    <div className="relative w-full sm:w-auto sm:min-w-[175px] shrink-0">
-                      <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <select
-                        value={statusFilter}
-                        onChange={(e) => {
-                          audioManager.play('click');
-                          setStatusFilter(
-                            e.target.value as
-                              | 'all'
-                              | 'todo'
-                              | 'needs_review'
-                              | 'in_progress'
-                              | 'done',
-                          );
-                        }}
-                        aria-label="Lọc theo trạng thái hoàn thành"
-                        className={`w-full appearance-none pl-8 pr-8 py-2 rounded-xl border text-xs sm:text-sm font-bold cursor-pointer truncate focus:outline-none focus:border-sky-500 ${
-                          statusFilter !== 'all'
-                            ? 'bg-sky-50 border-sky-300 text-sky-900'
-                            : 'bg-white border-slate-300 text-slate-800 hover:border-slate-400'
-                        }`}
-                      >
-                        <option value="all">Tất cả trạng thái ({statusFilterCounts.all})</option>
-                        <option value="todo">Chưa làm ({statusFilterCounts.todo})</option>
-                        <option value="needs_review">
-                          Cần ôn lại ({statusFilterCounts.needs_review})
-                        </option>
-                        <option value="in_progress">
-                          Đang làm dở ({statusFilterCounts.in_progress})
-                        </option>
-                        <option value="done">Đã đạt ≥80% ({statusFilterCounts.done})</option>
-                      </select>
-                      <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    </div>
-                  )}
-
-                  {showSearchInput && (
-                    <div
-                      className={`relative ${
-                        showTopicDropdown || showMathTrackFilter
-                          ? 'w-full lg:w-52 shrink-0'
-                          : 'flex-1 min-w-[180px]'
-                      }`}
-                    >
-                      <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder={
-                          isVietnameseTntvExamScope
-                            ? 'Tìm đề theo số đề hoặc dạng bài...'
-                            : 'Tìm nhanh...'
-                        }
-                        aria-label="Tìm kiếm trong danh sách"
-                        className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white focus:border-sky-500 focus:outline-none text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-500"
-                      />
-                      {searchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => setSearchQuery('')}
-                          aria-label="Xóa từ khóa tìm kiếm"
-                          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 p-1 cursor-pointer"
-                        >
-                          <X className="w-4 h-4" />
+                          <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            Bộ lọc{activeMobileFilterCount > 0 ? ` (${activeMobileFilterCount})` : ''}
+                          </span>
                         </button>
                       )}
                     </div>
-                  )}
 
-                  {hasActiveNarrowFilter && (
-                    <button
-                      type="button"
-                      onClick={resetNarrowFilters}
-                      className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 hover:text-slate-950 whitespace-nowrap shrink-0 cursor-pointer"
+                    {/* Desktop/Tablet Always-Open Toolbar & Mobile Collapsible Drawer */}
+                    <div
+                      className={`${
+                        mobileFiltersOpen ? 'flex' : 'hidden sm:flex'
+                      } flex-wrap items-center gap-2 p-2 rounded-2xl bg-slate-50 border border-slate-200`}
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Đặt lại</span>
-                    </button>
-                  )}
-                </div>
-              )}
+                      {/* Compact Math Track Select */}
+                      {showMathTrackFilter && mathTrackSummary && (
+                        <div className="relative w-full sm:w-auto sm:min-w-[175px] shrink-0">
+                          <BookOpen className="w-4 h-4 text-sky-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <select
+                            value={effectiveMathTrackFilter}
+                            onChange={(e) => {
+                              audioManager.play('click');
+                              setMathTrackFilter(e.target.value as MathTrackFilter);
+                              setSelectedTopicFilter('all');
+                            }}
+                            aria-label="Lọc theo chương trình Toán 4"
+                            className="w-full min-h-[38px] appearance-none pl-9 pr-8 py-1.5 rounded-xl border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-500 focus:outline-none text-xs sm:text-sm font-bold text-slate-800 cursor-pointer truncate"
+                          >
+                            <option value="all">
+                              {pickerMode === 'lesson'
+                                ? `Tất cả Toán 4 (${mathTrackSummary.totalLessons})`
+                                : `Tất cả nhóm (${mathTrackSummary.totalTopics})`}
+                            </option>
+                            {(pickerMode === 'lesson'
+                              ? mathTrackSummary.lessonCounts.sgk > 0
+                              : mathTrackSummary.topicCounts.sgk > 0) && (
+                              <option value="sgk">
+                                SGK Toán 4 (
+                                {pickerMode === 'lesson'
+                                  ? mathTrackSummary.lessonCounts.sgk
+                                  : mathTrackSummary.topicCounts.sgk}
+                                )
+                              </option>
+                            )}
+                            {(pickerMode === 'lesson'
+                              ? mathTrackSummary.lessonCounts.iq24 > 0
+                              : mathTrackSummary.topicCounts.iq24 > 0) && (
+                              <option value="iq24">
+                                Bồi dưỡng CĐ 1–24 (
+                                {pickerMode === 'lesson'
+                                  ? mathTrackSummary.lessonCounts.iq24
+                                  : mathTrackSummary.topicCounts.iq24}
+                                )
+                              </option>
+                            )}
+                            {(pickerMode === 'lesson'
+                              ? mathTrackSummary.lessonCounts.chon_loc > 0
+                              : mathTrackSummary.topicCounts.chon_loc > 0) && (
+                              <option value="chon_loc">
+                                Toán chọn lọc (
+                                {pickerMode === 'lesson'
+                                  ? mathTrackSummary.lessonCounts.chon_loc
+                                  : mathTrackSummary.topicCounts.chon_loc}
+                                )
+                              </option>
+                            )}
+                          </select>
+                          <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        </div>
+                      )}
+
+                      {showTopicDropdown && (
+                        <div className="relative flex-1 min-w-[180px] w-full sm:w-auto">
+                          <Layers className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <select
+                            value={selectedTopicFilter}
+                            onChange={(e) => {
+                              audioManager.play('click');
+                              setSelectedTopicFilter(e.target.value);
+                            }}
+                            aria-label="Lọc theo chủ đề hoặc tuần"
+                            className="w-full min-h-[38px] appearance-none pl-9 pr-8 py-1.5 rounded-xl border border-slate-300 bg-white hover:border-slate-400 focus:border-sky-500 focus:outline-none text-xs sm:text-sm font-bold text-slate-800 cursor-pointer truncate"
+                          >
+                            <option value="all">
+                              {isMathSubject
+                                ? `Tất cả chủ đề (${scopedDropdownLessonsTotal} bài)`
+                                : `Tất cả chủ đề / tuần (${scopedLessonsTotalInModal} bài)`}
+                            </option>
+                            {(() => {
+                              const renderOpt = (topic: TopicMeta, count: number) => {
+                                const semPrefix =
+                                  selectedSemester === 'all' && subjectHasMultipleSemesters
+                                    ? `[${(topic.semester ?? 'hk1') === 'hk1' ? 'HK1' : 'HK2'}] `
+                                    : '';
+                                const unitText =
+                                  topic.id === 'toan_hk2_cd_chon_loc' ? 'chủ đề' : 'bài';
+                                return (
+                                  <option key={topic.id} value={topic.id}>
+                                    {semPrefix}
+                                    {topic.title} ({count} {unitText})
+                                  </option>
+                                );
+                              };
+                              if (isMathSubject) {
+                                const sgkOpts = topicDropdownOptions.filter(
+                                  (item) => getMathTrack(item.topic) === 'sgk',
+                                );
+                                const iqOpts = topicDropdownOptions.filter(
+                                  (item) => getMathTrack(item.topic) === 'iq24',
+                                );
+                                const chonLocOpts = topicDropdownOptions.filter(
+                                  (item) => getMathTrack(item.topic) === 'chon_loc',
+                                );
+                                const activeGroups = [sgkOpts, iqOpts, chonLocOpts].filter(
+                                  (g) => g.length > 0,
+                                ).length;
+                                if (activeGroups > 1) {
+                                  return (
+                                    <>
+                                      {sgkOpts.length > 0 && (
+                                        <optgroup label="Chương trình SGK Toán 4">
+                                          {sgkOpts.map(({ topic, count }) => renderOpt(topic, count))}
+                                        </optgroup>
+                                      )}
+                                      {iqOpts.length > 0 && (
+                                        <optgroup label="Tuyển tập Bồi dưỡng Toán 4 (Chuyên đề 1–24)">
+                                          {iqOpts.map(({ topic, count }) => renderOpt(topic, count))}
+                                        </optgroup>
+                                      )}
+                                      {chonLocOpts.length > 0 && (
+                                        <optgroup label="Toán chọn lọc – nâng cao (216 bài)">
+                                          {chonLocOpts.map(({ topic, count }) =>
+                                            renderOpt(topic, count),
+                                          )}
+                                        </optgroup>
+                                      )}
+                                    </>
+                                  );
+                                }
+                              }
+                              if (isVietnameseSubject) {
+                                const specialistOpts = topicDropdownOptions.filter(
+                                  (item) => item.topic.topicCategory === 'skill',
+                                );
+                                const regularOpts = topicDropdownOptions.filter(
+                                  (item) => item.topic.topicCategory !== 'skill',
+                                );
+                                if (specialistOpts.length > 0 && regularOpts.length > 0) {
+                                  return (
+                                    <>
+                                      <optgroup label="Chuyên đề chuyên sâu">
+                                        {specialistOpts.map(({ topic, count }) =>
+                                          renderOpt(topic, count),
+                                        )}
+                                      </optgroup>
+                                      <optgroup label="Luyện tập theo Tuần SGK / Học kì">
+                                        {regularOpts.map(({ topic, count }) => renderOpt(topic, count))}
+                                      </optgroup>
+                                    </>
+                                  );
+                                }
+                              }
+                              return topicDropdownOptions.map(({ topic, count }) =>
+                                renderOpt(topic, count),
+                              );
+                            })()}
+                          </select>
+                          <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        </div>
+                      )}
+
+                      {showVnTntvDifficultyFilter && vietnameseExamBuckets && (
+                        <div
+                          role="group"
+                          aria-label="Lọc mức độ đề Trạng Nguyên Tiếng Việt"
+                          className="inline-flex items-center gap-1 p-1 rounded-xl bg-rose-50 border border-rose-200 shrink-0"
+                        >
+                          {(
+                            [
+                              {
+                                id: 'all' as const,
+                                label: `Tất cả (${vietnameseExamBuckets.tntv.length})`,
+                              },
+                              {
+                                id: 'co_ban' as const,
+                                label: `Cơ bản (${vietnameseExamBuckets.tntvCoBanCount})`,
+                              },
+                              {
+                                id: 'nang_cao' as const,
+                                label: `Nâng cao (${vietnameseExamBuckets.tntvNangCaoCount})`,
+                              },
+                            ] as const
+                          ).map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              aria-pressed={vnTntvDifficultyFilter === item.id}
+                              onClick={() => {
+                                audioManager.play('click');
+                                setVnTntvDifficultyFilter(item.id);
+                              }}
+                              className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
+                                vnTntvDifficultyFilter === item.id
+                                  ? 'bg-white text-rose-800 shadow-xs'
+                                  : 'text-slate-600 hover:text-slate-950'
+                              }`}
+                            >
+                              {item.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {isEnglishSubject && pickerMode === 'lesson' && (
+                        <div
+                          role="group"
+                          aria-label="Cách hiển thị bài học Tiếng Anh"
+                          className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200 shrink-0"
+                        >
+                          <button
+                            type="button"
+                            aria-pressed={englishLessonTab === 'units'}
+                            onClick={() => {
+                              audioManager.play('click');
+                              setEnglishLessonTab('units');
+                            }}
+                            className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
+                              englishLessonTab === 'units'
+                                ? 'bg-sky-600 text-white shadow-xs'
+                                : 'text-slate-600 hover:text-slate-950'
+                            }`}
+                          >
+                            Theo Unit SGK
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={englishLessonTab === 'skills'}
+                            onClick={() => {
+                              audioManager.play('click');
+                              setEnglishLessonTab('skills');
+                            }}
+                            className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
+                              englishLessonTab === 'skills'
+                                ? 'bg-sky-600 text-white shadow-xs'
+                                : 'text-slate-600 hover:text-slate-950'
+                            }`}
+                          >
+                            Kỹ năng &amp; Nghe hiểu
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Learning Progress Status Filter */}
+                      {showStatusFilter && (
+                        <div className="relative w-full sm:w-auto sm:min-w-[165px] shrink-0">
+                          <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <select
+                            value={statusFilter}
+                            onChange={(e) => {
+                              audioManager.play('click');
+                              setStatusFilter(
+                                e.target.value as
+                                  | 'all'
+                                  | 'todo'
+                                  | 'needs_review'
+                                  | 'in_progress'
+                                  | 'done',
+                              );
+                            }}
+                            aria-label="Lọc theo trạng thái hoàn thành"
+                            className={`w-full min-h-[38px] appearance-none pl-8 pr-8 py-1.5 rounded-xl border text-xs sm:text-sm font-bold cursor-pointer truncate focus:outline-none focus:border-sky-500 ${
+                              statusFilter !== 'all'
+                                ? 'bg-sky-50 border-sky-300 text-sky-900'
+                                : 'bg-white border-slate-300 text-slate-800 hover:border-slate-400'
+                            }`}
+                          >
+                            <option value="all">Tất cả trạng thái ({statusFilterCounts.all})</option>
+                            <option value="todo">Chưa làm ({statusFilterCounts.todo})</option>
+                            <option value="needs_review">
+                              Cần ôn lại ({statusFilterCounts.needs_review})
+                            </option>
+                            <option value="in_progress">
+                              Đang làm dở ({statusFilterCounts.in_progress})
+                            </option>
+                            <option value="done">Đã đạt ≥80% ({statusFilterCounts.done})</option>
+                          </select>
+                          <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        </div>
+                      )}
+
+                      {/* Smart Sort Selector (0 server reads) */}
+                      {showStatusFilter && (
+                        <div className="relative w-full sm:w-auto sm:min-w-[155px] shrink-0">
+                          <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <select
+                            value={sortBy}
+                            onChange={(e) => {
+                              audioManager.play('click');
+                              setSortBy(e.target.value as CatalogSortOption);
+                            }}
+                            aria-label="Sắp xếp danh sách"
+                            className={`w-full min-h-[38px] appearance-none pl-8 pr-8 py-1.5 rounded-xl border text-xs sm:text-sm font-bold cursor-pointer truncate focus:outline-none focus:border-sky-500 ${
+                              sortBy !== 'default'
+                                ? 'bg-sky-50 border-sky-300 text-sky-900'
+                                : 'bg-white border-slate-300 text-slate-800 hover:border-slate-400'
+                            }`}
+                          >
+                            <option value="default">Thứ tự mặc định</option>
+                            <option value="priority_todo">Ưu tiên cần làm</option>
+                            <option value="shortest_first">Ít câu hỏi nhất</option>
+                          </select>
+                          <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        </div>
+                      )}
+
+                      {/* Desktop/Tablet Search Input (Hidden on mobile where dedicated top row is shown) */}
+                      {showSearchInput && (
+                        <div
+                          className={`relative hidden sm:block ${
+                            showTopicDropdown || showMathTrackFilter
+                              ? 'w-full lg:w-48 shrink-0'
+                              : 'flex-1 min-w-[170px]'
+                          }`}
+                        >
+                          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            ref={pickerSearchInputRef}
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder={
+                              isVietnameseTntvExamScope
+                                ? 'Tìm đề (gõ không dấu)...'
+                                : 'Tìm nhanh (/)...'
+                            }
+                            aria-label="Tìm kiếm trong danh sách"
+                            className="w-full min-h-[38px] pl-9 pr-8 py-1.5 rounded-xl border border-slate-300 bg-white focus:border-sky-500 focus:outline-none text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-500"
+                          />
+                          {searchQuery && (
+                            <button
+                              type="button"
+                              onClick={() => setSearchQuery('')}
+                              aria-label="Xóa từ khóa tìm kiếm"
+                              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 p-1 cursor-pointer"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {hasActiveNarrowFilter && (
+                        <button
+                          type="button"
+                          onClick={resetNarrowFilters}
+                          className="inline-flex items-center justify-center gap-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 hover:text-slate-950 whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Đặt lại</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Modal Scrollable List Body with Subtle Scroll-Bottom Fade */}
             <div className="relative flex-1 min-h-0 flex flex-col">
-              <div className="flex-1 overflow-y-auto px-5 sm:px-6 pt-4 pb-7 space-y-2.5 bg-slate-50/60">
+              <div className="flex-1 overflow-y-auto px-4 sm:px-6 pt-3.5 sm:pt-4 pb-7 space-y-2.5 bg-slate-50/60">
               {/* List 1: Bộ đề */}
               {pickerMode === 'exam' &&
                 (displayExams.length === 0 ? (
@@ -3516,67 +4072,67 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           {unitTopics.length > 0 && (
                             <div className="space-y-2.5">
                               <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
-                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                                  Tổng hợp trọn bộ theo Unit SGK (Global Success 4)
-                                </h3>
-                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                  {unitTopics.length} chủ đề
-                                </span>
-                              </div>
-                              {unitTopics.map((topic, idx) => renderTopicRow(topic, idx))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    }
-
-                    if (isMathSubject) {
-                      const sgkTopics = filteredTopics.filter((t) => getMathTrack(t) === 'sgk');
-                      const iqTopics = filteredTopics.filter((t) => getMathTrack(t) === 'iq24');
-                      const chonLocTopics = filteredTopics.filter(
-                        (t) => getMathTrack(t) === 'chon_loc',
-                      );
-                      const hk1Sgk = sgkTopics.filter((t) => (t.semester ?? 'hk1') === 'hk1');
-                      const hk2Sgk = sgkTopics.filter((t) => t.semester === 'hk2');
-                      const chonLocUnitCount = chonLocTopics.reduce(
-                        (sum, t) => sum + getLessonsByTopic(t.id).length,
-                        0,
-                      );
-
-                      return (
-                        <div className="space-y-5">
-                          {sgkTopics.length > 0 &&
-                            (selectedSemester === 'all' && hk1Sgk.length > 0 && hk2Sgk.length > 0 ? (
-                              <>
-                                <div className="space-y-2.5">
-                                  <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
-                                    <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
-                                      Học kì 1 · SGK Toán 4 – Kết nối tri thức
-                                    </h3>
-                                    <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                      {hk1Sgk.length} chủ đề
-                                    </span>
-                                  </div>
-                                  {hk1Sgk.map((topic, idx) => renderTopicRow(topic, idx))}
-                                </div>
-                                <div className="space-y-2.5">
-                                  <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
-                                    <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
-                                      Học kì 2 · SGK Toán 4 – Kết nối tri thức
-                                    </h3>
-                                    <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                      {hk2Sgk.length} chủ đề
-                                    </span>
-                                  </div>
-                                  {hk2Sgk.map((topic, idx) => renderTopicRow(topic, idx))}
-                                </div>
-                              </>
-                            ) : (
-                              <div className="space-y-2.5">
-                                <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
-                                  <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
-                                    Chương trình SGK Toán 4 – Kết nối tri thức
+                                  <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
+                                    Tổng hợp trọn bộ theo Unit SGK
                                   </h3>
+                                  <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                    {unitTopics.length} chủ đề
+                                  </span>
+                                </div>
+                                {unitTopics.map((topic, idx) => renderTopicRow(topic, idx))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      if (isMathSubject) {
+                        const sgkTopics = filteredTopics.filter((t) => getMathTrack(t) === 'sgk');
+                        const iqTopics = filteredTopics.filter((t) => getMathTrack(t) === 'iq24');
+                        const chonLocTopics = filteredTopics.filter(
+                          (t) => getMathTrack(t) === 'chon_loc',
+                        );
+                        const hk1Sgk = sgkTopics.filter((t) => (t.semester ?? 'hk1') === 'hk1');
+                        const hk2Sgk = sgkTopics.filter((t) => t.semester === 'hk2');
+                        const chonLocUnitCount = chonLocTopics.reduce(
+                          (sum, t) => sum + getLessonsByTopic(t.id).length,
+                          0,
+                        );
+
+                        return (
+                          <div className="space-y-5">
+                            {sgkTopics.length > 0 &&
+                              (selectedSemester === 'all' && hk1Sgk.length > 0 && hk2Sgk.length > 0 ? (
+                                <>
+                                  <div className="space-y-2.5">
+                                    <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                      <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                        Học kì 1 · SGK Toán 4
+                                      </h3>
+                                      <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                        {hk1Sgk.length} chủ đề
+                                      </span>
+                                    </div>
+                                    {hk1Sgk.map((topic, idx) => renderTopicRow(topic, idx))}
+                                  </div>
+                                  <div className="space-y-2.5">
+                                    <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                      <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                        Học kì 2 · SGK Toán 4
+                                      </h3>
+                                      <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                        {hk2Sgk.length} chủ đề
+                                      </span>
+                                    </div>
+                                    {hk2Sgk.map((topic, idx) => renderTopicRow(topic, idx))}
+                                  </div>
+                                </>
+                              ) : (
+                                <div className="space-y-2.5">
+                                  <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
+                                    <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                      Chương trình SGK Toán 4
+                                    </h3>
                                   <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
                                     {sgkTopics.length} chủ đề
                                   </span>
@@ -4271,7 +4827,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               {showSgkBanner && (
                                 <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
                                   <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
-                                    Chương trình SGK Toán 4 – Kết nối tri thức
+                                    Chương trình SGK Toán 4
                                   </h3>
                                   <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
                                     {sgkGroups.length} chủ đề · {sgkLessonTotal} bài học

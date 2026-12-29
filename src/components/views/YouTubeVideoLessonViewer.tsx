@@ -21,6 +21,7 @@ import { LearningResourceRecord } from '../../firebase/learningResourceService';
 import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
 import { SavedSession } from '../../types/curriculum';
+import { recordRecentLearningResource } from '../../utils/resourceLibraryHelper';
 import {
   extractYouTubeVideoId,
   getYouTubeEmbedUrl,
@@ -81,7 +82,10 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
   useEffect(() => {
     setIframeLoaded(false);
     setJustAwarded(null);
-  }, [resource.id, iframeKey]);
+    if (!isAdminPreview && resource.subjectId) {
+      recordRecentLearningResource(resource.subjectId, resource.id);
+    }
+  }, [isAdminPreview, resource.id, resource.subjectId, iframeKey]);
 
   // Active-tab watch timer: counts down only while the student keeps this tab visible
   useEffect(() => {
@@ -133,10 +137,27 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
     resource.xpReward,
   ]);
 
+  const currentIndex = allResources.findIndex((r) => r.id === resource.id);
+  const prevRes = currentIndex > 0 ? allResources[currentIndex - 1] : null;
+  const nextRes =
+    currentIndex >= 0 && currentIndex < allResources.length - 1
+      ? allResources[currentIndex + 1]
+      : null;
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.fullscreenElement) {
         onClose();
+        return;
+      }
+      if (e.altKey && e.key === 'ArrowLeft' && prevRes && onSelectResource) {
+        e.preventDefault();
+        audioManager.play('click');
+        onSelectResource(prevRes);
+      } else if (e.altKey && e.key === 'ArrowRight' && nextRes && onSelectResource) {
+        e.preventDefault();
+        audioManager.play('click');
+        onSelectResource(nextRes);
       }
     };
     const onFullscreenChange = () => {
@@ -148,7 +169,7 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('fullscreenchange', onFullscreenChange);
     };
-  }, [onClose]);
+  }, [nextRes, onClose, onSelectResource, prevRes]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -182,13 +203,6 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
     }
     onLaunchLinkedPractice(linkedPractice.lessonId);
   };
-
-  const currentIndex = allResources.findIndex((r) => r.id === resource.id);
-  const prevRes = currentIndex > 0 ? allResources[currentIndex - 1] : null;
-  const nextRes =
-    currentIndex >= 0 && currentIndex < allResources.length - 1
-      ? allResources[currentIndex + 1]
-      : null;
 
   const isCompletedNow = alreadyCompleted || Boolean(justAwarded);
   const canLaunchLinkedPractice =
@@ -303,12 +317,17 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
                   audioManager.play('click');
                   onSelectResource(prevRes);
                 }}
-                title={prevRes ? `Mục trước: ${prevRes.title}` : 'Đây là mục đầu tiên'}
+                title={prevRes ? `Mục trước: ${prevRes.title} (Alt + ←)` : 'Đây là mục đầu tiên'}
                 aria-label="Mục trước"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
+              {allResources.length > 1 && currentIndex >= 0 && (
+                <span className="hidden sm:inline-block text-[11px] font-bold text-slate-400 px-1 tabular-nums whitespace-nowrap">
+                  {currentIndex + 1}/{allResources.length}
+                </span>
+              )}
               <button
                 type="button"
                 disabled={!nextRes}
@@ -317,9 +336,9 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
                   audioManager.play('click');
                   onSelectResource(nextRes);
                 }}
-                title={nextRes ? `Mục tiếp theo: ${nextRes.title}` : 'Đây là mục cuối cùng'}
+                title={nextRes ? `Mục tiếp theo: ${nextRes.title} (Alt + →)` : 'Đây là mục cuối cùng'}
                 aria-label="Mục tiếp theo"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -347,7 +366,7 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
             }}
             title="Tải lại video"
             aria-label="Tải lại video"
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+            className="hidden sm:flex w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 items-center justify-center cursor-pointer transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -357,7 +376,7 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
             onClick={() => void toggleFullscreen()}
             title={isFullscreen ? 'Thoát toàn màn hình' : 'Mở toàn màn hình'}
             aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Mở toàn màn hình'}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+            className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
@@ -416,23 +435,11 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
               />
             </div>
 
-            {(resource.description || canLaunchLinkedPractice) && (
-              <div className="w-full max-w-6xl shrink-0 rounded-xl bg-slate-900/90 border border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs sm:text-sm text-slate-300 line-clamp-2 flex-1 min-w-[200px]">
-                  {resource.description
-                    ? resource.description
-                    : 'Xem hết video bài giảng rồi bấm "Làm bài tập" ngay để khắc sâu kiến thức nhé!'}
+            {resource.description && (
+              <div className="w-full max-w-6xl shrink-0 rounded-xl bg-slate-900/90 border border-slate-800 px-4 py-2.5">
+                <p className="text-xs sm:text-sm text-slate-300 line-clamp-2">
+                  {resource.description}
                 </p>
-                {canLaunchLinkedPractice && linkedPractice && (
-                  <button
-                    type="button"
-                    onClick={() => void handleLaunchPractice()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors"
-                  >
-                    <BookOpenCheck className="w-3.5 h-3.5 shrink-0" />
-                    <span>Thực hành ngay ({linkedPractice.questionCount} câu)</span>
-                  </button>
-                )}
               </div>
             )}
           </div>

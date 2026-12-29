@@ -20,6 +20,7 @@ import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
 import { SavedSession } from '../../types/curriculum';
 import { isSafeHeyzineEmbedUrl } from '../../utils/heyzineUrl';
+import { recordRecentLearningResource } from '../../utils/resourceLibraryHelper';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
 
 export interface LinkedResourcePractice {
@@ -79,9 +80,12 @@ export const HeyzineLessonViewer: React.FC<HeyzineLessonViewerProps> = ({
   useEffect(() => {
     setIframeLoaded(false);
     setJustAwarded(null);
-  }, [resource.id, iframeKey]);
+    if (!isAdminPreview && resource.subjectId) {
+      recordRecentLearningResource(resource.subjectId, resource.id);
+    }
+  }, [isAdminPreview, resource.id, resource.subjectId, iframeKey]);
 
-  // Auto-award XP & Star after reading Heyzine lesson/comic for 8 seconds (once per resource)
+  // Auto-award XP & Star after reading Heyzine lesson/comic for 8 active seconds (once per resource)
   useEffect(() => {
     if (isAdminPreview || !safeUrl) return;
     if (hasCompletedLearningResource(resource.id)) {
@@ -93,6 +97,9 @@ export const HeyzineLessonViewer: React.FC<HeyzineLessonViewerProps> = ({
     let remaining = READ_REWARD_DELAY_SECONDS;
 
     const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+        return;
+      }
       remaining -= 1;
       setSecondsLeft(Math.max(0, remaining));
       if (remaining <= 0) {
@@ -129,10 +136,27 @@ export const HeyzineLessonViewer: React.FC<HeyzineLessonViewerProps> = ({
     safeUrl,
   ]);
 
+  const currentIndex = allResources.findIndex((r) => r.id === resource.id);
+  const prevRes = currentIndex > 0 ? allResources[currentIndex - 1] : null;
+  const nextRes =
+    currentIndex >= 0 && currentIndex < allResources.length - 1
+      ? allResources[currentIndex + 1]
+      : null;
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.fullscreenElement) {
         onClose();
+        return;
+      }
+      if (e.altKey && e.key === 'ArrowLeft' && prevRes && onSelectResource) {
+        e.preventDefault();
+        audioManager.play('click');
+        onSelectResource(prevRes);
+      } else if (e.altKey && e.key === 'ArrowRight' && nextRes && onSelectResource) {
+        e.preventDefault();
+        audioManager.play('click');
+        onSelectResource(nextRes);
       }
     };
     const onFullscreenChange = () => {
@@ -144,7 +168,7 @@ export const HeyzineLessonViewer: React.FC<HeyzineLessonViewerProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('fullscreenchange', onFullscreenChange);
     };
-  }, [onClose]);
+  }, [nextRes, onClose, onSelectResource, prevRes]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -178,13 +202,6 @@ export const HeyzineLessonViewer: React.FC<HeyzineLessonViewerProps> = ({
     }
     onLaunchLinkedPractice(linkedPractice.lessonId);
   };
-
-  const currentIndex = allResources.findIndex((r) => r.id === resource.id);
-  const prevRes = currentIndex > 0 ? allResources[currentIndex - 1] : null;
-  const nextRes =
-    currentIndex >= 0 && currentIndex < allResources.length - 1
-      ? allResources[currentIndex + 1]
-      : null;
 
   const isCompletedNow = alreadyCompleted || Boolean(justAwarded);
   const canLaunchLinkedPractice =
@@ -288,12 +305,17 @@ export const HeyzineLessonViewer: React.FC<HeyzineLessonViewerProps> = ({
                   audioManager.play('click');
                   onSelectResource(prevRes);
                 }}
-                title={prevRes ? `Bài trước: ${prevRes.title}` : 'Đây là mục đầu tiên'}
+                title={prevRes ? `Bài trước: ${prevRes.title} (Alt + ←)` : 'Đây là mục đầu tiên'}
                 aria-label="Mục trước"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
+              {allResources.length > 1 && currentIndex >= 0 && (
+                <span className="hidden sm:inline-block text-[11px] font-bold text-slate-400 px-1 tabular-nums whitespace-nowrap">
+                  {currentIndex + 1}/{allResources.length}
+                </span>
+              )}
               <button
                 type="button"
                 disabled={!nextRes}
@@ -302,9 +324,9 @@ export const HeyzineLessonViewer: React.FC<HeyzineLessonViewerProps> = ({
                   audioManager.play('click');
                   onSelectResource(nextRes);
                 }}
-                title={nextRes ? `Mục tiếp theo: ${nextRes.title}` : 'Đây là mục cuối cùng'}
+                title={nextRes ? `Mục tiếp theo: ${nextRes.title} (Alt + →)` : 'Đây là mục cuối cùng'}
                 aria-label="Mục tiếp theo"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -332,7 +354,7 @@ export const HeyzineLessonViewer: React.FC<HeyzineLessonViewerProps> = ({
             }}
             title="Tải lại bài học"
             aria-label="Tải lại bài học"
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+            className="hidden sm:flex w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 items-center justify-center cursor-pointer transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -342,7 +364,7 @@ export const HeyzineLessonViewer: React.FC<HeyzineLessonViewerProps> = ({
             onClick={() => void toggleFullscreen()}
             title={isFullscreen ? 'Thoát toàn màn hình' : 'Mở toàn màn hình'}
             aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Mở toàn màn hình'}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+            className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
@@ -360,7 +382,7 @@ export const HeyzineLessonViewer: React.FC<HeyzineLessonViewerProps> = ({
                   Đường dẫn bài học chưa hợp lệ
                 </h3>
                 <p className="text-sm text-slate-300">
-                  Bài học này chưa có đường dẫn hợp lệ. Vui lòng báo Admin Đội chiến binh cập nhật lại đường dẫn.
+                  Bài học này chưa có đường dẫn hợp lệ. Vui lòng báo giáo viên cập nhật lại đường dẫn.
                 </p>
               </div>
               <button

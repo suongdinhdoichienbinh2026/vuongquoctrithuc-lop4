@@ -298,7 +298,7 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
   return (
     <section
       aria-label={`Tổng quan môn ${subject.name}`}
-      className="relative rounded-3xl overflow-hidden shadow-md border border-slate-300/80 min-h-[156px] sm:min-h-[176px]"
+      className="relative rounded-3xl overflow-hidden shadow-md border border-slate-300/80 min-h-[136px] sm:min-h-[168px]"
     >
       {/* Full-bleed Panoramic Subject Graphic Backdrop */}
       <div
@@ -325,20 +325,20 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/20 lg:hidden"
+        className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/20 lg:hidden"
       />
 
       {/* Compact Foreground Content Layout */}
-      <div className="relative z-10 px-5 py-4 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-h-[156px] sm:min-h-[176px]">
-        {/* Left Zone: Subject Identity & Concise Progress (No duplicate card counts) */}
-        <div className="min-w-0 max-w-xl space-y-3">
-          <div className="space-y-1">
+      <div className="relative z-10 px-4 py-3.5 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4 min-h-[136px] sm:min-h-[168px]">
+        {/* Left Zone: Subject Identity & Concise Progress */}
+        <div className="min-w-0 max-w-xl space-y-2.5 sm:space-y-3">
+          <div className="space-y-0.5 sm:space-y-1">
             <p
-              className={`text-xs font-extrabold tracking-wide ${palette.kickerClass} drop-shadow-xs leading-snug`}
+              className={`text-xs font-extrabold tracking-wide ${palette.kickerClass} drop-shadow-xs leading-snug line-clamp-1`}
             >
               {subject.tagline}
             </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight drop-shadow-sm">
+            <h1 className="font-display text-xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight drop-shadow-sm">
               Môn {subject.name}
             </h1>
             <p className="text-xs sm:text-sm font-semibold text-white/90 tabular-nums">
@@ -364,7 +364,7 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
 
         {/* Right Zone: Subject-Harmonized Smoked Glass Study Mode Panel */}
         <div
-          className={`lg:w-[296px] shrink-0 rounded-2xl backdrop-blur-md border ring-1 ring-white/10 p-3.5 space-y-2 transition-colors duration-200 ${palette.modePanelClass}`}
+          className={`lg:w-[292px] shrink-0 rounded-2xl backdrop-blur-md border ring-1 ring-white/10 p-3 sm:p-3.5 space-y-2 transition-colors duration-200 ${palette.modePanelClass}`}
         >
           <div className="flex items-center justify-between gap-2">
             <p className={`text-xs font-extrabold tracking-wide ${palette.modeLabelClass}`}>
@@ -391,7 +391,7 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
                 audioManager.play('click');
                 onChangeStudyMode('practice');
               }}
-              className={`inline-flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
                 !isMockMode
                   ? palette.practiceActiveClass
                   : 'text-white/85 hover:text-white hover:bg-white/10'
@@ -412,7 +412,7 @@ export const SubjectBannerCard: React.FC<SubjectBannerCardProps> = ({
                   }
                   onChangeStudyMode('mock_exam');
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+                className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
                   mockExamAccess === 'locked_member_only'
                     ? 'text-amber-200/90 hover:text-amber-100 hover:bg-white/10'
                     : isMockMode

@@ -8,11 +8,14 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Compass,
   Grid3X3,
+  History,
   Image as ImageIcon,
   Lock,
   Play,
   Search,
+  SlidersHorizontal,
   Star,
   Video,
   X,
@@ -26,6 +29,14 @@ import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
 import { cleanCrosswordDisplayTitle } from '../../utils/crosswordEngine';
+import {
+  getRecentLearningResourceId,
+  matchesLearningResourceSearch,
+  pickLibraryQuickSuggestion,
+  recordRecentLearningResource,
+  ResourceLibrarySortOption,
+  sortByCompletionPriority,
+} from '../../utils/resourceLibraryHelper';
 import { extractYouTubeVideoId, getYouTubeThumbnailUrl } from '../../utils/youtubeUrl';
 
 interface LearningResourcesLibraryModalProps {
@@ -101,15 +112,15 @@ const CATEGORY_SECTIONS: CategorySectionConfig[] = [
     tabActiveClass: 'bg-sky-600 text-white border border-sky-600 shadow-xs',
     tabInactiveClass: 'bg-white border border-slate-200 text-slate-700 hover:bg-sky-50 hover:border-sky-200 hover:text-sky-900',
     tabCountInactiveClass: 'text-sky-600',
-    zoneContainerClass: 'bg-sky-50/40 border-sky-200/80',
-    zoneDividerClass: 'border-sky-200/70',
+    zoneContainerClass: 'bg-slate-50/70 border-slate-200/90',
+    zoneDividerClass: 'border-slate-200/80',
     headerIconClass: 'bg-sky-600 text-white',
-    headerTitleClass: 'text-sky-950',
-    headerCountClass: 'text-sky-900/80',
+    headerTitleClass: 'text-slate-950',
+    headerCountClass: 'text-slate-600',
     cardHoverClass: 'bg-white border-slate-200/90 hover:border-sky-400 hover:shadow-xs',
     cardIconClass: 'bg-sky-100 text-sky-700',
     ctaButtonClass: 'bg-sky-600 text-white group-hover:bg-sky-700',
-    seeAllButtonClass: 'text-sky-700 hover:text-sky-900 hover:bg-sky-100/80',
+    seeAllButtonClass: 'text-sky-700 hover:text-sky-900 hover:bg-sky-50',
   },
   {
     id: 'video_lesson',
@@ -122,15 +133,15 @@ const CATEGORY_SECTIONS: CategorySectionConfig[] = [
     tabActiveClass: 'bg-violet-600 text-white border border-violet-600 shadow-xs',
     tabInactiveClass: 'bg-white border border-slate-200 text-slate-700 hover:bg-violet-50 hover:border-violet-200 hover:text-violet-900',
     tabCountInactiveClass: 'text-violet-600',
-    zoneContainerClass: 'bg-violet-50/40 border-violet-200/80',
-    zoneDividerClass: 'border-violet-200/70',
+    zoneContainerClass: 'bg-slate-50/70 border-slate-200/90',
+    zoneDividerClass: 'border-slate-200/80',
     headerIconClass: 'bg-violet-600 text-white',
-    headerTitleClass: 'text-violet-950',
-    headerCountClass: 'text-violet-900/80',
+    headerTitleClass: 'text-slate-950',
+    headerCountClass: 'text-slate-600',
     cardHoverClass: 'bg-white border-slate-200/90 hover:border-violet-400 hover:shadow-xs',
     cardIconClass: 'bg-violet-100 text-violet-700',
     ctaButtonClass: 'bg-violet-600 text-white group-hover:bg-violet-700',
-    seeAllButtonClass: 'text-violet-700 hover:text-violet-900 hover:bg-violet-100/80',
+    seeAllButtonClass: 'text-violet-700 hover:text-violet-900 hover:bg-violet-50',
   },
   {
     id: 'heyzine_comic',
@@ -143,15 +154,15 @@ const CATEGORY_SECTIONS: CategorySectionConfig[] = [
     tabActiveClass: 'bg-rose-600 text-white border border-rose-600 shadow-xs',
     tabInactiveClass: 'bg-white border border-slate-200 text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-900',
     tabCountInactiveClass: 'text-rose-600',
-    zoneContainerClass: 'bg-rose-50/40 border-rose-200/80',
-    zoneDividerClass: 'border-rose-200/70',
+    zoneContainerClass: 'bg-slate-50/70 border-slate-200/90',
+    zoneDividerClass: 'border-slate-200/80',
     headerIconClass: 'bg-rose-600 text-white',
-    headerTitleClass: 'text-rose-950',
-    headerCountClass: 'text-rose-900/80',
+    headerTitleClass: 'text-slate-950',
+    headerCountClass: 'text-slate-600',
     cardHoverClass: 'bg-white border-slate-200/90 hover:border-rose-400 hover:shadow-xs',
     cardIconClass: 'bg-rose-100 text-rose-700',
     ctaButtonClass: 'bg-rose-600 text-white group-hover:bg-rose-700',
-    seeAllButtonClass: 'text-rose-700 hover:text-rose-900 hover:bg-rose-100/80',
+    seeAllButtonClass: 'text-rose-700 hover:text-rose-900 hover:bg-rose-50',
   },
   {
     id: 'crossword',
@@ -164,15 +175,15 @@ const CATEGORY_SECTIONS: CategorySectionConfig[] = [
     tabActiveClass: 'bg-amber-500 text-slate-950 border border-amber-500 shadow-xs',
     tabInactiveClass: 'bg-white border border-slate-200 text-slate-700 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-950',
     tabCountInactiveClass: 'text-amber-700',
-    zoneContainerClass: 'bg-amber-50/45 border-amber-200/80',
-    zoneDividerClass: 'border-amber-200/80',
+    zoneContainerClass: 'bg-slate-50/70 border-slate-200/90',
+    zoneDividerClass: 'border-slate-200/80',
     headerIconClass: 'bg-amber-500 text-slate-950',
-    headerTitleClass: 'text-amber-950',
-    headerCountClass: 'text-amber-900/80',
+    headerTitleClass: 'text-slate-950',
+    headerCountClass: 'text-slate-600',
     cardHoverClass: 'bg-white border-slate-200/90 hover:border-amber-400 hover:shadow-xs',
     cardIconClass: 'bg-amber-100 text-amber-800',
     ctaButtonClass: 'bg-amber-400 text-slate-950 group-hover:bg-amber-500',
-    seeAllButtonClass: 'text-amber-800 hover:text-amber-950 hover:bg-amber-100/80',
+    seeAllButtonClass: 'text-amber-800 hover:text-amber-950 hover:bg-amber-50',
   },
 ];
 
@@ -297,12 +308,15 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
     onChangeSemester?.(next === 'all_filter' ? 'all' : next);
   };
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sortBy, setSortBy] = useState<ResourceLibrarySortOption>('default');
   const [searchQuery, setSearchQuery] = useState('');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [collapsedSemGroups, setCollapsedSemGroups] = useState<Record<string, boolean>>({});
   const [failedThumbIds, setFailedThumbIds] = useState<Record<string, boolean>>({});
 
   const initializedSubjectRef = useRef<string | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const savedScrollTopRef = useRef(0);
 
   const lessonsAccess = getFeatureAccess('catalog_lessons');
@@ -368,18 +382,32 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
       setLocalSemesterFilter(pickSmartDefaultSemester(visibleResources, hasCompletedLearningResource));
     }
     setStatusFilter('all');
+    setSortBy('default');
     setSearchQuery('');
+    setMobileFiltersOpen(false);
     setCollapsedSemGroups({});
     savedScrollTopRef.current = 0;
   }, [controlledSemester, hasCompletedLearningResource, open, subjectId, visibleResources]);
 
-  // Body scroll lock + Escape key handling
+  // Body scroll lock + Escape & "/" quick-search keyboard handling
   useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (
+        e.key === '/' &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA' &&
+        document.activeElement?.tagName !== 'SELECT'
+      ) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -444,7 +472,6 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
       : 0;
 
   const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     return semesterScopedResources.filter((res) => {
       if (categoryFilter !== 'all' && res.category !== categoryFilter) return false;
 
@@ -452,14 +479,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
       if (statusFilter === 'todo' && done) return false;
       if (statusFilter === 'done' && !done) return false;
 
-      if (!q) return true;
-      return (
-        res.title.toLowerCase().includes(q) ||
-        res.topicTitle.toLowerCase().includes(q) ||
-        (res.description?.toLowerCase().includes(q) ?? false) ||
-        (res.lessonNumber > 0 &&
-          (`bài ${res.lessonNumber}`.includes(q) || String(res.lessonNumber) === q))
-      );
+      return matchesLearningResourceSearch(res, searchQuery);
     });
   }, [
     categoryFilter,
@@ -472,7 +492,10 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
   const sections = useMemo(() => {
     return populatedCategorySections
       .map((cfg) => {
-        const items = sortResourcesWithinCategory(filtered.filter((r) => r.category === cfg.id));
+        const baseSorted = sortResourcesWithinCategory(
+          filtered.filter((r) => r.category === cfg.id),
+        );
+        const items = sortByCompletionPriority(baseSorted, sortBy, hasCompletedLearningResource);
         const doneCount = items.filter((r) => hasCompletedLearningResource(r.id)).length;
         return {
           config: cfg,
@@ -481,7 +504,34 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
         };
       })
       .filter((sec) => sec.items.length > 0);
-  }, [filtered, hasCompletedLearningResource, populatedCategorySections]);
+  }, [filtered, hasCompletedLearningResource, populatedCategorySections, sortBy]);
+
+  // Pure client-side quick suggestion (recent from localStorage or next unfinished item — 0 server reads)
+  const quickSuggestion = useMemo(() => {
+    if (!open || searchQuery.trim().length > 0 || statusFilter === 'done') return null;
+    const scopedPool = sections.flatMap((sec) => sec.items);
+    if (scopedPool.length <= 1) return null;
+    const recentId = getRecentLearningResourceId(subjectId);
+    return pickLibraryQuickSuggestion({
+      items: scopedPool,
+      recentId,
+      isLocked: (item) => getLearningResourceAccess(item) === 'locked_member_only',
+      isCompleted: hasCompletedLearningResource,
+    });
+  }, [
+    getLearningResourceAccess,
+    hasCompletedLearningResource,
+    open,
+    searchQuery,
+    sections,
+    statusFilter,
+    subjectId,
+  ]);
+
+  const activeMobileFilterCount =
+    (semesterStats.hasMultipleSemesters && semesterFilter !== 'all_filter' ? 1 : 0) +
+    (statusFilter !== 'all' ? 1 : 0) +
+    (sortBy !== 'default' ? 1 : 0);
 
   // In overview mode ("Tất cả" with 2+ sections and no search), cap visible items per section so all categories stay within easy scroll reach
   const isOverviewCappedMode =
@@ -489,12 +539,16 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
   const overviewCapPerSection = sections.length <= 2 ? 6 : 4;
 
   const hasResettableFilters =
-    categoryFilter !== 'all' || statusFilter !== 'all' || searchQuery.trim().length > 0;
+    categoryFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    sortBy !== 'default' ||
+    searchQuery.trim().length > 0;
 
   const resetFilters = () => {
     audioManager.play('click');
     setCategoryFilter('all');
     setStatusFilter('all');
+    setSortBy('default');
     setSearchQuery('');
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = 0;
@@ -552,6 +606,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
         onRequireMember?.(displayTitle);
         return;
       }
+      recordRecentLearningResource(subjectId, item.id);
       audioManager.play('portal');
       onOpenResource(item);
     };
@@ -688,7 +743,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                 onClose();
                 onLaunchLinkedLesson(resolvedPractice.lessonId);
               }}
-              className="inline-flex items-center gap-1 min-h-[32px] px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors tabular-nums"
+              className="inline-flex items-center gap-1 min-h-[36px] sm:min-h-[34px] px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors tabular-nums"
             >
               <BookOpen className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
               <span className="hidden sm:inline">Bài tập</span>
@@ -697,7 +752,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
           )}
 
           <span
-            className={`inline-flex items-center gap-1 min-h-[32px] px-2.5 sm:px-3 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center gap-1 min-h-[36px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
               isLocked
                 ? 'bg-amber-100 text-amber-950 border border-amber-300 group-hover:bg-amber-200'
                 : completed
@@ -726,12 +781,12 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Thư viện Học liệu trực quan — ${subjectName}`}
-      className="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4"
+      aria-label={`Thư viện học liệu — ${subjectName}`}
+      className="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[calc(100dvh-1.25rem)] sm:max-h-[min(92dvh,calc(100dvh-2rem))] flex flex-col overflow-hidden animate-page-reveal"
+        className="bg-white rounded-t-3xl sm:rounded-3xl border-t sm:border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[92dvh] sm:max-h-[min(92dvh,calc(100dvh-2rem))] flex flex-col overflow-hidden animate-page-reveal"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Slim Header + Inline Progress Meter */}
@@ -743,7 +798,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                 <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-950 leading-tight truncate">
-                  Thư viện Học liệu trực quan — {subjectName}
+                  Thư viện học liệu · {subjectName}
                 </h2>
                 <span className="text-xs font-semibold text-slate-500 tabular-nums whitespace-nowrap">
                   Đã xong{' '}
@@ -773,7 +828,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
             type="button"
             onClick={onClose}
             aria-label="Đóng thư viện bài học"
-            className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -837,14 +892,64 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
             </div>
           )}
 
-          {/* Row 2: Prominent Semester Segmented Toggle + Search + Status Select */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Mobile Compact Search + Collapsible Filter Toggle (< sm) */}
+          <div className="flex sm:hidden items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm tên bài, số bài (không dấu)..."
+                className="w-full min-h-[40px] pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer p-1"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.play('click');
+                setMobileFiltersOpen((v) => !v);
+              }}
+              aria-expanded={mobileFiltersOpen}
+              className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl border text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
+                mobileFiltersOpen || activeMobileFilterCount > 0
+                  ? 'bg-sky-50 border-sky-300 text-sky-900'
+                  : 'bg-white border-slate-300 text-slate-700'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span>Bộ lọc</span>
+              {activeMobileFilterCount > 0 && (
+                <span className="text-[11px] font-extrabold text-sky-700">
+                  ({activeMobileFilterCount})
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Row 2: Semester Segmented Toggle + Search (sm+) + Status + Sort (collapsible on < sm) */}
+          <div
+            className={`${
+              mobileFiltersOpen ? 'flex' : 'hidden'
+            } sm:flex flex-wrap items-center justify-between gap-2`}
+          >
             {/* Prominent Semester Switcher (shown whenever subject has both HK1 and HK2) */}
             {semesterStats.hasMultipleSemesters && (
               <div
                 role="tablist"
                 aria-label="Chọn học kì"
-                className="inline-flex items-center p-0.5 rounded-xl bg-slate-200/80 border border-slate-200/90 shrink-0"
+                className="inline-flex items-center p-0.5 rounded-xl bg-slate-200/80 border border-slate-200/90 shrink-0 max-w-full overflow-x-auto"
               >
                 {(
                   [
@@ -855,12 +960,12 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                     },
                     {
                       id: 'hk1' as SemesterFilter,
-                      label: 'Học kì 1',
+                      label: 'HK1',
                       count: semesterStats.hk1 + semesterStats.allYear,
                     },
                     {
                       id: 'hk2' as SemesterFilter,
-                      label: 'Học kì 2',
+                      label: 'HK2',
                       count: semesterStats.hk2 + semesterStats.allYear,
                     },
                   ] as const
@@ -896,14 +1001,15 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2 flex-1 justify-end min-w-[220px]">
-              <div className="relative flex-1 min-w-[160px] max-w-xs">
+            <div className="flex flex-wrap items-center gap-2 flex-1 justify-start sm:justify-end min-w-[200px]">
+              <div className="hidden sm:block relative flex-1 min-w-[170px] max-w-xs">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  ref={searchInputRef}
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm tên bài, số bài..."
+                  placeholder="Tìm tên bài, số bài... (nhấn /)"
                   className="w-full pl-8 pr-7 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                 />
                 {searchQuery && (
@@ -925,18 +1031,31 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                   audioManager.play('click');
                   setStatusFilter(e.target.value as StatusFilter);
                 }}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 cursor-pointer focus:outline-none focus:border-sky-500 shrink-0"
+                className="min-h-[36px] sm:min-h-[34px] px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 cursor-pointer focus:outline-none focus:border-sky-500 shrink-0"
               >
                 <option value="all">Mọi trạng thái</option>
                 <option value="todo">Chưa xong</option>
                 <option value="done">Đã xong</option>
               </select>
 
+              <select
+                aria-label="Sắp xếp học liệu"
+                value={sortBy}
+                onChange={(e) => {
+                  audioManager.play('click');
+                  setSortBy(e.target.value as ResourceLibrarySortOption);
+                }}
+                className="min-h-[36px] sm:min-h-[34px] px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 cursor-pointer focus:outline-none focus:border-sky-500 shrink-0"
+              >
+                <option value="default">Thứ tự bài học</option>
+                <option value="todo_first">Ưu tiên chưa xem</option>
+              </select>
+
               {hasResettableFilters && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="text-xs font-bold text-sky-700 hover:text-sky-900 hover:underline px-1 py-1 whitespace-nowrap cursor-pointer shrink-0"
+                  className="text-xs font-bold text-sky-700 hover:text-sky-900 hover:underline px-1.5 py-1 whitespace-nowrap cursor-pointer shrink-0"
                 >
                   Đặt lại
                 </button>
@@ -953,6 +1072,56 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
           }}
           className="overflow-y-auto p-3.5 sm:p-5 flex-1 bg-white space-y-4"
         >
+          {/* Single Focal Quick-Launch Strip (Recent or Next Unfinished — 0 server reads) */}
+          {quickSuggestion && (() => {
+            const sugItem = quickSuggestion.item;
+            const sugCfg =
+              CATEGORY_SECTIONS.find((c) => c.id === sugItem.category) ?? CATEGORY_SECTIONS[0];
+            const sugTitle =
+              sugItem.category === 'crossword'
+                ? cleanCrosswordDisplayTitle(sugItem.title)
+                : sugItem.title;
+            const sugDone = hasCompletedLearningResource(sugItem.id);
+            const isRecent = quickSuggestion.kind === 'recent';
+
+            return (
+              <div className="rounded-2xl border border-sky-200/90 bg-sky-50/55 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+                    {isRecent ? (
+                      <History className="w-4 h-4" />
+                    ) : (
+                      <Compass className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-extrabold text-sky-800 leading-tight">
+                      {quickSuggestion.kicker} · {sugCfg.shortTitle}
+                    </p>
+                    <p className="font-display text-sm font-extrabold text-slate-950 truncate leading-snug">
+                      {sugTitle}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (scrollContainerRef.current) {
+                      savedScrollTopRef.current = scrollContainerRef.current.scrollTop;
+                    }
+                    recordRecentLearningResource(subjectId, sugItem.id);
+                    audioManager.play('portal');
+                    onOpenResource(sugItem);
+                  }}
+                  className="inline-flex items-center gap-1 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                >
+                  <span>{sugDone ? sugCfg.replayLabel : sugCfg.actionLabel} ngay</span>
+                  <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              </div>
+            );
+          })()}
           {sections.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center space-y-2.5">
               <BookMarked className="w-8 h-8 text-slate-400 mx-auto" />
@@ -1062,9 +1231,9 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                         <button
                           type="button"
                           onClick={() => switchToCategory(config.id)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors ${config.seeAllButtonClass}`}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${config.seeAllButtonClass}`}
                         >
-                          <span>Xem tất cả</span>
+                          <span>Xem tất cả ({items.length})</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       )}
@@ -1121,34 +1290,17 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                       })}
                     </div>
                   ) : (
-                    <>
-                      <div
-                        className={`grid gap-2.5 ${
-                          displayedItems.length === 1
-                            ? 'grid-cols-1'
-                            : 'grid-cols-1 lg:grid-cols-2'
-                        }`}
-                      >
-                        {displayedItems.map((item) =>
-                          renderCompactResourceCard(item, config, showCardSemesterTag),
-                        )}
-                      </div>
-
-                      {isCapped && (
-                        <div className="pt-0.5 flex justify-center">
-                          <button
-                            type="button"
-                            onClick={() => switchToCategory(config.id)}
-                            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200/90 bg-white text-xs font-extrabold cursor-pointer transition-colors ${config.seeAllButtonClass}`}
-                          >
-                            <span>
-                              Xem toàn bộ {items.length} {config.title.toLowerCase()}
-                            </span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                    <div
+                      className={`grid gap-2.5 ${
+                        displayedItems.length === 1
+                          ? 'grid-cols-1'
+                          : 'grid-cols-1 lg:grid-cols-2'
+                      }`}
+                    >
+                      {displayedItems.map((item) =>
+                        renderCompactResourceCard(item, config, showCardSemesterTag),
                       )}
-                    </>
+                    </div>
                   )}
                 </section>
               );

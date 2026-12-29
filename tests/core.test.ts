@@ -3890,6 +3890,255 @@ test('Quota Monitor tracks local reads/writes, coalesces events, builds 7-day hi
   resetTodayLocalQuotaMetrics();
 });
 
+test('Catalog Smart Helper: Vietnamese diacritic-insensitive search, smart next recommendation priorities, and catalog sorting', async () => {
+  const {
+    computeSubjectSmartRecommendation,
+    matchesVietnameseQuery,
+    normalizeVietnameseSearch,
+    sortCatalogEntries,
+  } = await import('../src/utils/catalogSmartHelper');
+
+  // 1. Vietnamese diacritic-insensitive & multi-token AND search
+  assert.equal(normalizeVietnameseSearch('  Đề Ôn Tập   Phân Số  '), 'de on tap phan so');
+  assert.equal(matchesVietnameseQuery('Bài 53: Khái niệm phân số', 'phan so'), true);
+  assert.equal(matchesVietnameseQuery('Đề ôn tập Toán số 3', 'toan de 3'), true);
+  assert.equal(matchesVietnameseQuery('Đề ôn tập Toán số 3', 'toan de 9'), false);
+  assert.equal(matchesVietnameseQuery('Tuần 20 — Phép cộng', ''), true);
+
+  // Build lightweight test fixtures from real curriculum
+  const toanLessons = LESSONS.filter((l) => l.subjectId === 'toan').slice(0, 2);
+  const toanExams = EXAMS.filter((e) => e.subjectId === 'toan').slice(0, 1);
+  const toanTopics = TOPICS.filter((t) => t.subjectId === 'toan').slice(0, 1);
+  assert.ok(toanLessons.length >= 2 && toanExams.length >= 1 && toanTopics.length >= 1);
+
+  const l1Qs = ALL_QUESTIONS.filter((q) => q.lessonId === toanLessons[0].id);
+  const l2Qs = ALL_QUESTIONS.filter((q) => q.lessonId === toanLessons[1].id);
+  const ex1Qs = ALL_QUESTIONS.filter((q) => q.examIds.includes(toanExams[0].id));
+  const tp1Qs = ALL_QUESTIONS.filter((q) => q.topicId === toanTopics[0].id);
+  assert.ok(l1Qs.length > 0 && l2Qs.length > 0 && ex1Qs.length > 0 && tp1Qs.length > 0);
+
+  const nowIso = new Date().toISOString();
+  const baseParams = {
+    subjectId: 'toan' as const,
+    subjectName: 'Toán',
+    studyMode: 'practice' as const,
+    lessonsAllowed: true,
+    topicsAllowed: true,
+    examsAllowed: true,
+    semesterLessons: toanLessons,
+    semesterTopics: toanTopics,
+    semesterExams: toanExams,
+    getLessonQuestions: (id: string) => (id === toanLessons[0].id ? l1Qs : id === toanLessons[1].id ? l2Qs : []),
+    getTopicQuestions: (id: string) => (id === toanTopics[0].id ? tp1Qs : []),
+    getExamQuestions: (id: string) => (id === toanExams[0].id ? ex1Qs : []),
+  };
+
+  // Priority 1: Active wrong questions in subject -> targeted mistake review drill
+  const wrongBank: WrongQuestionBankMap = {
+    [l1Qs[0].id]: {
+      questionId: l1Qs[0].id,
+      subjectId: 'toan',
+      topicId: l1Qs[0].topicId,
+      lessonId: l1Qs[0].lessonId,
+      wrongCount: 2,
+      correctCount: 0,
+      status: 'needs_review',
+      srsLevel: 0,
+      nextReviewAtIso: nowIso,
+      firstWrongAtIso: nowIso,
+      lastWrongAtIso: nowIso,
+      lastSourceTitle: toanLessons[0].title,
+      lastEarnedPoints: 0,
+      maxPoints: l1Qs[0].points,
+      lastStatus: 'wrong',
+    },
+  };
+  const recWrong = computeSubjectSmartRecommendation({
+    ...baseParams,
+    sessions: [],
+    wrongBank,
+  });
+  assert.ok(recWrong);
+  assert.equal(recWrong.kind, 'wrong_review');
+  assert.deepEqual(recWrong.questionIds, [l1Qs[0].id]);
+
+  // Priority 2: Completed lesson < 80% accuracy -> low-score retry
+  const lowScoreSession: SavedSession = {
+    sessionId: 'sess_low',
+    mode: 'lesson',
+    studyMode: 'practice',
+    subjectId: 'toan',
+    targetId: toanLessons[0].id,
+    targetTitle: toanLessons[0].title,
+    questionIds: l1Qs.map((q) => q.id),
+    shuffleOptions: false,
+    optionOrderMap: {},
+    answers: {},
+    checkedMap: {},
+    hintLevels: {},
+    currentIndex: 0,
+    elapsedSeconds: 180,
+    status: 'completed',
+    score: 6,
+    maxScore: 10,
+    accuracyPercent: 60,
+    wrongQuestionIds: [],
+    createdAtIso: nowIso,
+    updatedAtIso: nowIso,
+  };
+  const recLow = computeSubjectSmartRecommendation({
+    ...baseParams,
+    sessions: [lowScoreSession],
+    wrongBank: {},
+  });
+  assert.ok(recLow);
+  assert.equal(recLow.kind, 'low_score_retry');
+  assert.equal(recLow.targetId, toanLessons[0].id);
+
+  // Priority 3: Lesson 1 passed (>= 80%), Lesson 2 uncompleted -> next lesson
+  const highScoreSession: SavedSession = { ...lowScoreSession, sessionId: 'sess_high', accuracyPercent: 90 };
+  const recNextLesson = computeSubjectSmartRecommendation({
+    ...baseParams,
+    sessions: [highScoreSession],
+    wrongBank: {},
+  });
+  assert.ok(recNextLesson);
+  assert.equal(recNextLesson.kind, 'next_lesson');
+  assert.equal(recNextLesson.targetId, toanLessons[1].id);
+
+  // Priority 4: All lessons completed >= 80% -> next uncompleted exam
+  const lesson2Done: SavedSession = {
+    ...highScoreSession,
+    sessionId: 'sess_l2',
+    targetId: toanLessons[1].id,
+    targetTitle: toanLessons[1].title,
+  };
+  const recNextExam = computeSubjectSmartRecommendation({
+    ...baseParams,
+    sessions: [highScoreSession, lesson2Done],
+    wrongBank: {},
+  });
+  assert.ok(recNextExam);
+  assert.equal(recNextExam.kind, 'next_exam');
+  assert.equal(recNextExam.targetId, toanExams[0].id);
+
+  // 3. Catalog sorting: priority_todo & shortest_first
+  const entries = [
+    { id: 'done', hasDraft: false, needsReview: false, isDone: true, questionCount: 5 },
+    { id: 'todo', hasDraft: false, needsReview: false, isDone: false, questionCount: 20 },
+    { id: 'review', hasDraft: false, needsReview: true, isDone: true, questionCount: 10 },
+    { id: 'draft', hasDraft: true, needsReview: false, isDone: false, questionCount: 15 },
+  ];
+  assert.deepEqual(
+    sortCatalogEntries(entries, 'priority_todo', (e) => e).map((e) => e.id),
+    ['draft', 'review', 'todo', 'done'],
+  );
+  assert.deepEqual(
+    sortCatalogEntries(entries, 'shortest_first', (e) => e).map((e) => e.id),
+    ['done', 'review', 'draft', 'todo'],
+  );
+  assert.deepEqual(
+    sortCatalogEntries(entries, 'default', (e) => e).map((e) => e.id),
+    ['done', 'todo', 'review', 'draft'],
+  );
+});
+
+test('Resource Library Helper: diacritic-insensitive search, quick-resume suggestion priority, and completion sorting', async () => {
+  const {
+    matchesLearningResourceSearch,
+    matchesMathSimulationSearch,
+    pickLibraryQuickSuggestion,
+    sortByCompletionPriority,
+  } = await import('../src/utils/resourceLibraryHelper');
+
+  const sampleResource = {
+    id: 'res_12',
+    subjectId: 'toan',
+    semester: 'hk2' as const,
+    category: 'video_lesson' as const,
+    lessonNumber: 53,
+    topicTitle: 'Phân số cơ bản',
+    title: 'Bài 53: Khái niệm phân số',
+    description: 'Hướng dẫn đọc và viết phân số trực quan',
+    xpReward: 20,
+    starReward: 1,
+    order: 1,
+    status: 'published' as const,
+  };
+  assert.equal(matchesLearningResourceSearch(sampleResource, 'phan so'), true);
+  assert.equal(matchesLearningResourceSearch(sampleResource, 'bai 53'), true);
+  assert.equal(matchesLearningResourceSearch(sampleResource, 'truc quan 53'), false);
+  assert.equal(matchesLearningResourceSearch(sampleResource, 'huong dan phan so'), true);
+  assert.equal(matchesLearningResourceSearch(sampleResource, 'hinh thoi'), false);
+
+  const sampleSim = {
+    id: 'sim_1',
+    subjectId: 'toan',
+    semester: 'hk1' as const,
+    lessonNumber: 12,
+    topicTitle: 'Góc và đơn vị đo góc',
+    title: 'Đo góc nhọn, góc tù, góc bẹt',
+    description: 'Thước đo góc tương tác',
+    fileName: 'goc.html',
+    fileSizeBytes: 12000,
+    xpReward: 25,
+    starReward: 1,
+    order: 1,
+    status: 'published' as const,
+  };
+  assert.equal(matchesMathSimulationSearch(sampleSim, 'goc tu'), true);
+  assert.equal(matchesMathSimulationSearch(sampleSim, 'bai 12'), true);
+  assert.equal(matchesMathSimulationSearch(sampleSim, 'thuoc do'), true);
+  assert.equal(matchesMathSimulationSearch(sampleSim, 'so tu nhien'), false);
+
+  const pool = [
+    { id: 'a', locked: false, done: true },
+    { id: 'b', locked: true, done: false },
+    { id: 'c', locked: false, done: false },
+    { id: 'd', locked: false, done: false },
+  ];
+
+  // Unfinished recent item 'd' wins over first todo 'c'
+  const sugRecent = pickLibraryQuickSuggestion({
+    items: pool,
+    recentId: 'd',
+    isLocked: (i) => i.locked,
+    isCompleted: (id) => pool.find((i) => i.id === id)?.done ?? false,
+  });
+  assert.equal(sugRecent?.kind, 'recent');
+  assert.equal(sugRecent?.item.id, 'd');
+
+  // If recent item 'a' is already completed, suggest next unlocked unfinished item 'c' (skipping locked 'b')
+  const sugNext = pickLibraryQuickSuggestion({
+    items: pool,
+    recentId: 'a',
+    isLocked: (i) => i.locked,
+    isCompleted: (id) => pool.find((i) => i.id === id)?.done ?? false,
+  });
+  assert.equal(sugNext?.kind, 'next_todo');
+  assert.equal(sugNext?.item.id, 'c');
+
+  // If all unlocked items are completed, offer quick revisit to recent item
+  const sugRevisit = pickLibraryQuickSuggestion({
+    items: pool,
+    recentId: 'a',
+    isLocked: (i) => i.locked,
+    isCompleted: () => true,
+  });
+  assert.equal(sugRevisit?.kind, 'recent');
+  assert.equal(sugRevisit?.item.id, 'a');
+
+  // Completion sorting brings unfinished items first while preserving relative order
+  assert.deepEqual(
+    sortByCompletionPriority(pool, 'todo_first', (id) => id === 'a' || id === 'c').map((i) => i.id),
+    ['b', 'd', 'a', 'c'],
+  );
+  assert.deepEqual(
+    sortByCompletionPriority(pool, 'default', (id) => id === 'a').map((i) => i.id),
+    ['a', 'b', 'c', 'd'],
+  );
+});
+
 
 
 

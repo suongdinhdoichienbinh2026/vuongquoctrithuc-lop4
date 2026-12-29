@@ -21,6 +21,7 @@ import {
 import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
 import { SavedSession } from '../../types/curriculum';
+import { recordRecentMathSimulation } from '../../utils/resourceLibraryHelper';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
 
 export interface LinkedSimulationPractice {
@@ -66,6 +67,7 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
   const [htmlContent, setHtmlContent] = useState<string>(preloadedHtml ?? '');
   const [loading, setLoading] = useState<boolean>(!preloadedHtml);
   const [error, setError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState<number>(0);
   const [iframeKey, setIframeKey] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
@@ -86,6 +88,10 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
     let cancelled = false;
     setJustAwarded(null);
     setError(null);
+
+    if (!isAdminPreview && simulation.subjectId) {
+      recordRecentMathSimulation(simulation.subjectId, simulation.id);
+    }
 
     if (preloadedHtml) {
       setHtmlContent(preloadedHtml);
@@ -117,7 +123,7 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [preloadedHtml, simulation]);
+  }, [isAdminPreview, preloadedHtml, retryNonce, simulation]);
 
   // Exploration reward timer: auto-awards XP & Star once student explores for 8 seconds
   useEffect(() => {
@@ -131,6 +137,9 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
     let remaining = EXPLORE_REWARD_DELAY_SECONDS;
 
     const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+        return;
+      }
       remaining -= 1;
       setSecondsLeft(Math.max(0, remaining));
       if (remaining <= 0) {
@@ -169,11 +178,28 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
     simulation.xpReward,
   ]);
 
-  // Close on Escape (only when not in browser fullscreen)
+  const currentIndex = allSimulations.findIndex((s) => s.id === simulation.id);
+  const prevSim = currentIndex > 0 ? allSimulations[currentIndex - 1] : null;
+  const nextSim =
+    currentIndex >= 0 && currentIndex < allSimulations.length - 1
+      ? allSimulations[currentIndex + 1]
+      : null;
+
+  // Close on Escape + Alt+Arrow prev/next navigation
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.fullscreenElement) {
         onClose();
+        return;
+      }
+      if (e.altKey && e.key === 'ArrowLeft' && prevSim && onSelectSimulation) {
+        e.preventDefault();
+        audioManager.play('click');
+        onSelectSimulation(prevSim);
+      } else if (e.altKey && e.key === 'ArrowRight' && nextSim && onSelectSimulation) {
+        e.preventDefault();
+        audioManager.play('click');
+        onSelectSimulation(nextSim);
       }
     };
     const onFullscreenChange = () => {
@@ -185,7 +211,7 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('fullscreenchange', onFullscreenChange);
     };
-  }, [onClose]);
+  }, [nextSim, onClose, onSelectSimulation, prevSim]);
 
   const toggleFullscreen = async () => {
     try {
@@ -198,13 +224,6 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
       // Fullscreen may be restricted inside nested preview iframes — ignore gracefully
     }
   };
-
-  const currentIndex = allSimulations.findIndex((s) => s.id === simulation.id);
-  const prevSim = currentIndex > 0 ? allSimulations[currentIndex - 1] : null;
-  const nextSim =
-    currentIndex >= 0 && currentIndex < allSimulations.length - 1
-      ? allSimulations[currentIndex + 1]
-      : null;
 
   const isExploredNow = alreadyExplored || Boolean(justAwarded);
   const parsedLinkedTitleNumber = (() => {
@@ -355,12 +374,17 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
                   audioManager.play('click');
                   onSelectSimulation(prevSim);
                 }}
-                title={prevSim ? `Bài trước: ${prevSim.title}` : 'Đây là bài đầu tiên'}
+                title={prevSim ? `Bài trước: ${prevSim.title} (Alt + ←)` : 'Đây là bài đầu tiên'}
                 aria-label={prevSim ? `Bài trước: ${prevSim.title}` : 'Bài đầu tiên'}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
+              {allSimulations.length > 1 && currentIndex >= 0 && (
+                <span className="hidden sm:inline-block text-[11px] font-bold text-slate-400 px-1 tabular-nums whitespace-nowrap">
+                  {currentIndex + 1}/{allSimulations.length}
+                </span>
+              )}
               <button
                 type="button"
                 disabled={!nextSim}
@@ -369,9 +393,9 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
                   audioManager.play('click');
                   onSelectSimulation(nextSim);
                 }}
-                title={nextSim ? `Bài tiếp theo: ${nextSim.title}` : 'Đây là bài cuối cùng'}
+                title={nextSim ? `Bài tiếp theo: ${nextSim.title} (Alt + →)` : 'Đây là bài cuối cùng'}
                 aria-label={nextSim ? `Bài tiếp theo: ${nextSim.title}` : 'Bài cuối cùng'}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -387,7 +411,7 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
             }}
             title="Làm mới bài mô phỏng"
             aria-label="Làm mới bài mô phỏng"
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+            className="hidden sm:flex w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 items-center justify-center cursor-pointer transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -397,7 +421,7 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
             onClick={() => void toggleFullscreen()}
             title={isFullscreen ? 'Thoát toàn màn hình' : 'Mở toàn màn hình'}
             aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Mở toàn màn hình'}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+            className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
           >
             {isFullscreen ? (
               <Minimize2 className="w-4 h-4" />
@@ -413,7 +437,7 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
         {loading ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-slate-200 p-6">
             <Loader2 className="w-8 h-8 animate-spin text-sky-400" />
-            <p className="text-sm font-semibold">Đang mở Xưởng mô phỏng...</p>
+            <p className="text-sm font-semibold">Đang mở mô phỏng trực quan...</p>
           </div>
         ) : error ? (
           <div className="absolute inset-0 flex items-center justify-center p-6">
@@ -425,13 +449,26 @@ export const MathSimulationViewer: React.FC<MathSimulationViewerProps> = ({
                 </h3>
                 <p className="text-sm text-slate-300">{error}</p>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold cursor-pointer"
-              >
-                Quay lại danh sách
-              </button>
+              <div className="flex items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioManager.play('click');
+                    setRetryNonce((n) => n + 1);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold cursor-pointer transition-colors"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Thử lại</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-bold cursor-pointer transition-colors"
+                >
+                  Quay lại danh sách
+                </button>
+              </div>
             </div>
           </div>
         ) : (
