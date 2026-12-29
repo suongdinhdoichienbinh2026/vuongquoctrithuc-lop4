@@ -4336,6 +4336,81 @@ test('38. Summary Insights Helper: personal record delta, star tiers, weak forma
   assert.equal(formatSummaryDuration(42, true), '42 giây');
 });
 
+test('Firestore quota optimization: decoupled curriculumVersion & per-subject Cloud question gating', async () => {
+  const {
+    ALL_SUBJECTS_WILDCARD,
+    DEFAULT_CURRICULUM_VERSION,
+    generateNextCurriculumVersion,
+    mergeCloudQuestionSubjects,
+    resolveCurriculumVersionKey,
+    sanitizeCloudQuestionSubjects,
+    shouldFetchCloudQuestionsForSubject,
+  } = await import('../src/utils/curriculumQuotaHelper');
 
+  // 1. Settings updatedAtIso changes must NEVER alter curriculumVersion cache key
+  assert.equal(resolveCurriculumVersionKey(null), DEFAULT_CURRICULUM_VERSION);
+  const settingsOnlyUpdatedAt = {
+    updatedAtIso: '2026-04-01T10:00:00Z',
+    curriculumVersion: undefined,
+  };
+  assert.equal(resolveCurriculumVersionKey(settingsOnlyUpdatedAt), DEFAULT_CURRICULUM_VERSION);
+  const settingsV1 = {
+    updatedAtIso: '2026-04-01T10:00:00Z',
+    curriculumVersion: 'cv_1743500000000',
+  };
+  const settingsV1AfterBannerEdit = {
+    updatedAtIso: '2026-04-02T23:59:59Z',
+    curriculumVersion: 'cv_1743500000000',
+  };
+  assert.equal(resolveCurriculumVersionKey(settingsV1), 'cv_1743500000000');
+  assert.equal(resolveCurriculumVersionKey(settingsV1AfterBannerEdit), 'cv_1743500000000');
 
+  // 2. Per-subject Cloud question fetch gating (0 reads when excluded or empty)
+  assert.equal(shouldFetchCloudQuestionsForSubject('toan', null), false);
+  assert.equal(
+    shouldFetchCloudQuestionsForSubject('toan', { cloudQuestionSubjects: [] }),
+    false,
+  );
+  assert.equal(
+    shouldFetchCloudQuestionsForSubject('toan', { cloudQuestionSubjects: ['tieng_viet'] }),
+    false,
+  );
+  assert.equal(
+    shouldFetchCloudQuestionsForSubject('toan', { cloudQuestionSubjects: ['tieng_viet', 'toan'] }),
+    true,
+  );
+  assert.equal(
+    shouldFetchCloudQuestionsForSubject('khoa_hoc', {
+      cloudQuestionSubjects: [ALL_SUBJECTS_WILDCARD],
+    }),
+    true,
+  );
+  // Legacy doc (cloudQuestionSubjects undefined) allows one-time check (result cached 7d in IndexedDB)
+  assert.equal(shouldFetchCloudQuestionsForSubject('toan', {}), true);
 
+  // 3. Merging and sanitizing subject lists stays bounded & deduplicated
+  assert.deepEqual(
+    mergeCloudQuestionSubjects(['toan'], ['tieng_viet', 'toan']),
+    ['toan', 'tieng_viet'],
+  );
+  assert.deepEqual(
+    mergeCloudQuestionSubjects(['toan'], [], true),
+    [ALL_SUBJECTS_WILDCARD],
+  );
+  assert.deepEqual(
+    mergeCloudQuestionSubjects([ALL_SUBJECTS_WILDCARD], ['tieng_anh']),
+    [ALL_SUBJECTS_WILDCARD],
+  );
+  const boundedSubjects = sanitizeCloudQuestionSubjects(
+    Array.from({ length: 50 }, (_, i) => `subj_${i}`),
+  );
+  assert.equal(boundedSubjects?.length, 30);
+  assert.equal(
+    generateNextCurriculumVersion(1743500000000),
+    `cv_${(1743500000000).toString(36)}`,
+  );
+  assert.notEqual(
+    generateNextCurriculumVersion(1743500000000),
+    generateNextCurriculumVersion(1743500001000),
+  );
+});

@@ -485,6 +485,8 @@
         "announcementBanner": { "type": "string", "maxLength": 400 },
         "hiddenBaselineIds": { "type": "object" },
         "accessControl": { "type": "object", "description": "Role-based, global, and per-subject visibility controls for kingdoms, features, learning resource categories/items (including hiddenResourceCategoriesBySubject), and mini-games." },
+        "curriculumVersion": { "type": "string", "maxLength": 64, "description": "Version token bumped ONLY when published curriculum content changes, decoupled from general settings updatedAt." },
+        "cloudQuestionSubjects": { "type": "array", "description": "Bounded list of subject IDs (or ['*']) that have teacher-authored or edited published questions in Firestore; empty array skips Cloud question reads." },
         "status": { "type": "string", "enum": ["published", "draft"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }

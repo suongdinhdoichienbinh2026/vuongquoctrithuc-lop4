@@ -42,6 +42,13 @@ import {
   setCachedEnvelope,
   setCachedEnvelopeSync,
 } from './persistentCache';
+import {
+  generateNextCurriculumVersion,
+  mergeCloudQuestionSubjects,
+  resolveCurriculumVersionKey,
+  sanitizeCloudQuestionSubjects,
+  shouldFetchCloudQuestionsForSubject,
+} from '../utils/curriculumQuotaHelper';
 import { normalizeQuestionForDisplay } from '../utils/questionDisplayNormalizer';
 import {
   AchievementRecord,
@@ -263,8 +270,9 @@ export interface PublishedCloudSnapshot {
 }
 
 const PUBLISHED_CACHE_STORAGE_KEY = 'vqtt_published_curriculum_cache_v2';
-const PUBLISHED_IDB_CACHE_KEY = 'vqtt_idb_published_curriculum_v3';
-const PUBLISHED_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days (version-checked via appSettings/global)
+const PUBLISHED_IDB_CACHE_KEY = 'vqtt_idb_published_curriculum_v4';
+const PUBLISHED_SUBJECT_QUESTIONS_IDB_PREFIX = 'vqtt_idb_pub_q_v1_';
+const PUBLISHED_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days (version-checked via appSettings.curriculumVersion)
 const PUBLISHED_PROBE_THROTTLE_MS = 30 * 60 * 1000; // Probe appSettings/global at most once every 30 minutes
 
 interface CachedPublishedCurriculum {
@@ -274,8 +282,16 @@ interface CachedPublishedCurriculum {
   snapshot: PublishedCloudSnapshot;
 }
 
+interface CachedSubjectQuestions {
+  versionKey: string;
+  fetchedAtMs: number;
+  questions: QuestionRecord[];
+}
+
 let inMemoryPublishedCache: CachedPublishedCurriculum | null = null;
 let inflightPublishedFetch: Promise<PublishedCloudSnapshot | null> | null = null;
+const inMemorySubjectQuestionsCache = new Map<string, CachedSubjectQuestions>();
+const inflightSubjectQuestionsFetch = new Map<string, Promise<QuestionRecord[]>>();
 
 async function readPublishedCurriculumCacheAsync(): Promise<CachedPublishedCurriculum | null> {
   if (inMemoryPublishedCache) return inMemoryPublishedCache;
@@ -336,10 +352,25 @@ function writePublishedCurriculumCache(entry: CachedPublishedCurriculum): void {
   }
 }
 
+export function invalidatePublishedSubjectQuestionsCache(subjectIds?: SubjectId[]): void {
+  if (subjectIds && subjectIds.length > 0) {
+    for (const sid of subjectIds) {
+      inMemorySubjectQuestionsCache.delete(sid);
+      inflightSubjectQuestionsFetch.delete(sid);
+      deleteCachedEntry(`${PUBLISHED_SUBJECT_QUESTIONS_IDB_PREFIX}${sid}`);
+    }
+    return;
+  }
+  inMemorySubjectQuestionsCache.clear();
+  inflightSubjectQuestionsFetch.clear();
+  deleteCachedEntriesByPrefix(PUBLISHED_SUBJECT_QUESTIONS_IDB_PREFIX);
+}
+
 export function invalidatePublishedCurriculumCache(): void {
   inMemoryPublishedCache = null;
   inflightPublishedFetch = null;
   deleteCachedEntry(PUBLISHED_IDB_CACHE_KEY);
+  invalidatePublishedSubjectQuestionsCache();
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(PUBLISHED_CACHE_STORAGE_KEY);
@@ -417,6 +448,11 @@ function mapAppSettingsDoc(id: string, d: Record<string, unknown>): AppSettingsR
     announcementBanner: typeof d.announcementBanner === 'string' ? d.announcementBanner : '',
     hiddenBaselineIds,
     accessControl,
+    curriculumVersion:
+      typeof d.curriculumVersion === 'string' && d.curriculumVersion.trim()
+        ? d.curriculumVersion.trim().slice(0, 64)
+        : undefined,
+    cloudQuestionSubjects: sanitizeCloudQuestionSubjects(d.cloudQuestionSubjects),
     status: (d.status as 'published' | 'draft') || 'published',
     createdAtIso: timestampToIso(d.createdAt),
     updatedAtIso: timestampToIso(d.updatedAt),
@@ -536,18 +572,18 @@ export function subscribePublishedCurriculum(
     }
 
     let appSettings: AppSettingsRecord | null = cached?.snapshot.appSettings ?? null;
-    let versionKey = 'none';
+    let versionKey = resolveCurriculumVersionKey(appSettings);
     let settingsReadFailed = false;
 
     // 1. Cheap 1-read freshness probe against appSettings/global (reuses recent public settings fetch if < 10 min old)
     const recentPublicSettings = readFreshPublicAppSettings();
     if (recentPublicSettings && recentPublicSettings.status === 'published') {
       appSettings = recentPublicSettings;
-      versionKey = recentPublicSettings.updatedAtIso || 'published';
+      versionKey = resolveCurriculumVersionKey(recentPublicSettings);
     } else {
       try {
         const settingsSnap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
-        trackFirestoreRead('curriculum', 1);
+        trackFirestoreRead('curriculum', 1, 'Kiểm tra phiên bản cài đặt & nội dung');
         if (settingsSnap.exists()) {
           const mapped = mapAppSettingsDoc(
             settingsSnap.id,
@@ -555,7 +591,7 @@ export function subscribePublishedCurriculum(
           );
           if (mapped.status === 'published') {
             appSettings = mapped;
-            versionKey = mapped.updatedAtIso || 'published';
+            versionKey = resolveCurriculumVersionKey(mapped);
             writePublicAppSettingsCache(mapped);
           }
         }
@@ -569,7 +605,7 @@ export function subscribePublishedCurriculum(
       }
     }
 
-    // 2. Serve cached snapshot immediately if still valid (or if Firestore quota/network failed)
+    // 2. Serve cached curriculum metadata immediately if curriculumVersion matches (decoupled from settings updatedAt!)
     const cacheFresh =
       cached &&
       (settingsReadFailed ||
@@ -596,8 +632,9 @@ export function subscribePublishedCurriculum(
       return null;
     }
 
-    // 3. Cold load: one-time parallel getDocs (skips redundant answerKeys & scoringRubrics since
-    // /questions already contains full points, hints, and payload — cuts cold-load reads by ~65%!)
+    // 3. Cold metadata load: one-time parallel getDocs for lightweight curriculum structure ONLY.
+    // Quota optimization: NEVER scan 6,000+ /questions on app startup! Cloud question overrides are
+    // loaded lazily per subject via fetchPublishedQuestionsForSubject() only when needed.
     const [
       subjects,
       chapters,
@@ -605,7 +642,6 @@ export function subscribePublishedCurriculum(
       lessons,
       knowledgeUnits,
       examSets,
-      questions,
       mediaAssets,
     ] = await Promise.all([
       fetchPublishedCollection<SubjectRecord>(SHARED_COLLECTIONS.subjects, 20, (id, d) => ({
@@ -687,30 +723,6 @@ export function subscribePublishedCurriculum(
         createdAtIso: timestampToIso(d.createdAt),
         updatedAtIso: timestampToIso(d.updatedAt),
       })),
-      fetchPublishedCollection<QuestionRecord>(
-        SHARED_COLLECTIONS.questions,
-        6000,
-        (id, d) => ({
-          id: String(d.id || id),
-          subjectId: d.subjectId as SubjectId,
-          topicId: String(d.topicId || ''),
-          lessonId: String(d.lessonId || ''),
-          knowledgeUnitId: typeof d.knowledgeUnitId === 'string' ? d.knowledgeUnitId : undefined,
-          examSetIds: Array.isArray(d.examSetIds) ? (d.examSetIds as string[]) : [],
-          mediaAssetId: typeof d.mediaAssetId === 'string' ? d.mediaAssetId : undefined,
-          activeVersionId: typeof d.activeVersionId === 'string' ? d.activeVersionId : undefined,
-          type: d.type as QuestionRecord['type'],
-          difficulty: (d.difficulty as QuestionRecord['difficulty']) || 'co_ban',
-          points: Number(d.points ?? 1),
-          prompt: String(d.prompt || ''),
-          hints: (d.hints as QuestionRecord['hints']) || { step1: '', step2: '', step3: '' },
-          payload: (d.payload as Record<string, unknown>) || {},
-          status: (d.status as ContentStatus) || 'published',
-          createdAtIso: timestampToIso(d.createdAt),
-          updatedAtIso: timestampToIso(d.updatedAt),
-        }),
-        { pageSize: 1200 },
-      ),
       fetchPublishedCollection<MediaAssetRecord>(SHARED_COLLECTIONS.mediaAssets, 300, (id, d) => ({
         id: String(d.id || id),
         subjectId: d.subjectId as SubjectId,
@@ -725,6 +737,7 @@ export function subscribePublishedCurriculum(
         updatedAtIso: timestampToIso(d.updatedAt),
       })),
     ]);
+    const questions: QuestionRecord[] = [];
     const answerKeys: AnswerKeyRecord[] = [];
     const scoringRubrics: ScoringRubricRecord[] = [];
 
@@ -749,9 +762,6 @@ export function subscribePublishedCurriculum(
       lessons.length +
       knowledgeUnits.length +
       examSets.length +
-      questions.length +
-      answerKeys.length +
-      scoringRubrics.length +
       mediaAssets.length;
     updateQuotaMonitorSettings({ cloudCurriculumDocCount: totalCloudDocs });
 
@@ -781,6 +791,132 @@ export function subscribePublishedCurriculum(
   return () => {
     cancelled = true;
   };
+}
+
+/**
+ * Quota-optimized on-demand loader for published Cloud questions of a single subject.
+ * - Skips Firestore completely (0 reads) if `appSettings.cloudQuestionSubjects` excludes this subject.
+ * - Serves from 7-day IndexedDB cache keyed by `appSettings.curriculumVersion` (0 reads).
+ * - Only queries Firestore `/questions` filtered by `status == 'published'` & `subjectId == subjectId`
+ *   when the student actually opens that subject AND Cloud overrides exist (or on a one-time legacy probe).
+ */
+export async function fetchPublishedQuestionsForSubject(
+  subjectId: SubjectId,
+  appSettings: AppSettingsRecord | null,
+): Promise<QuestionRecord[]> {
+  if (!shouldFetchCloudQuestionsForSubject(subjectId, appSettings)) {
+    return [];
+  }
+
+  const versionKey = resolveCurriculumVersionKey(appSettings);
+  const now = Date.now();
+
+  const mem = inMemorySubjectQuestionsCache.get(subjectId);
+  if (
+    mem &&
+    mem.versionKey === versionKey &&
+    now - mem.fetchedAtMs < PUBLISHED_CACHE_TTL_MS
+  ) {
+    return mem.questions;
+  }
+
+  const existingInflight = inflightSubjectQuestionsFetch.get(subjectId);
+  if (existingInflight) return existingInflight;
+
+  const req = (async (): Promise<QuestionRecord[]> => {
+    const idbKey = `${PUBLISHED_SUBJECT_QUESTIONS_IDB_PREFIX}${subjectId}`;
+    const idbEnv = await getCachedEnvelope<CachedSubjectQuestions>(idbKey, {
+      allowStale: true,
+    });
+    if (
+      idbEnv?.data &&
+      idbEnv.data.versionKey === versionKey &&
+      Date.now() - idbEnv.data.fetchedAtMs < PUBLISHED_CACHE_TTL_MS
+    ) {
+      inMemorySubjectQuestionsCache.set(subjectId, idbEnv.data);
+      return idbEnv.data.questions;
+    }
+
+    try {
+      const maxDocs = 1500;
+      const pageSize = 600;
+      const collected: QuestionRecord[] = [];
+      let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+
+      while (collected.length < maxDocs) {
+        const remaining = maxDocs - collected.length;
+        const batchLimit = Math.min(pageSize, remaining);
+        const q: Query<DocumentData> = cursor
+          ? query(
+              collection(db, SHARED_COLLECTIONS.questions),
+              where('status', '==', 'published'),
+              where('subjectId', '==', subjectId),
+              startAfter(cursor),
+              limit(batchLimit),
+            )
+          : query(
+              collection(db, SHARED_COLLECTIONS.questions),
+              where('status', '==', 'published'),
+              where('subjectId', '==', subjectId),
+              limit(batchLimit),
+            );
+        const snap: QuerySnapshot<DocumentData> = await getDocs(q);
+        trackFirestoreRead('curriculum', Math.max(1, snap.size), `Câu hỏi Cloud môn ${subjectId}`);
+        for (const d of snap.docs) {
+          const data = d.data() as Record<string, unknown>;
+          collected.push({
+            id: String(data.id || d.id),
+            subjectId: data.subjectId as SubjectId,
+            topicId: String(data.topicId || ''),
+            lessonId: String(data.lessonId || ''),
+            knowledgeUnitId:
+              typeof data.knowledgeUnitId === 'string' ? data.knowledgeUnitId : undefined,
+            examSetIds: Array.isArray(data.examSetIds) ? (data.examSetIds as string[]) : [],
+            mediaAssetId: typeof data.mediaAssetId === 'string' ? data.mediaAssetId : undefined,
+            activeVersionId:
+              typeof data.activeVersionId === 'string' ? data.activeVersionId : undefined,
+            type: data.type as QuestionRecord['type'],
+            difficulty: (data.difficulty as QuestionRecord['difficulty']) || 'co_ban',
+            points: Number(data.points ?? 1),
+            prompt: String(data.prompt || ''),
+            hints: (data.hints as QuestionRecord['hints']) || { step1: '', step2: '', step3: '' },
+            payload: (data.payload as Record<string, unknown>) || {},
+            status: (data.status as ContentStatus) || 'published',
+            createdAtIso: timestampToIso(data.createdAt),
+            updatedAtIso: timestampToIso(data.updatedAt),
+          });
+        }
+        if (snap.docs.length < batchLimit) break;
+        cursor = snap.docs[snap.docs.length - 1];
+      }
+
+      const entry: CachedSubjectQuestions = {
+        versionKey,
+        fetchedAtMs: Date.now(),
+        questions: collected,
+      };
+      inMemorySubjectQuestionsCache.set(subjectId, entry);
+      setCachedEnvelopeSync(idbKey, entry, {
+        fetchedAtMs: entry.fetchedAtMs,
+        versionKey: entry.versionKey,
+      });
+      return collected;
+    } catch (err) {
+      isQuotaExceededError(err);
+      console.warn(
+        `Published subject questions fetch warning (${subjectId}):`,
+        err instanceof Error ? err.message : err,
+      );
+      return idbEnv?.data?.questions ?? [];
+    }
+  })().finally(() => {
+    if (inflightSubjectQuestionsFetch.get(subjectId) === req) {
+      inflightSubjectQuestionsFetch.delete(subjectId);
+    }
+  });
+
+  inflightSubjectQuestionsFetch.set(subjectId, req);
+  return req;
 }
 
 // ============================================================================
@@ -2171,9 +2307,13 @@ export async function publishImportedExamAndQuestionsToCloud(params: {
     };
   });
 
-  invalidatePublishedCurriculumCache();
+  invalidatePublishedSubjectQuestionsCache([params.subjectId]);
   if (params.publishImmediately) {
-    void touchPublishedCurriculumVersion();
+    invalidatePublishedCurriculumCache();
+    void touchPublishedCurriculumVersion({
+      force: true,
+      touchedQuestionSubjects: [params.subjectId],
+    });
   }
 
   return {
@@ -2293,7 +2433,13 @@ export async function saveAppSettingsToCloud(params: {
 
   let existingData: Record<string, unknown> | null = null;
   let resolvedHidden = sanitizeHiddenBaselineIds(params.hiddenBaselineIds);
-  if (!resolvedHidden || !params.accessControl || params.aiTutorEnabled === undefined) {
+  const cachedSettingsForPreserve = readFreshPublicAppSettings();
+  if (
+    !resolvedHidden ||
+    !params.accessControl ||
+    params.aiTutorEnabled === undefined ||
+    !cachedSettingsForPreserve
+  ) {
     try {
       const existingSnap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
       trackFirestoreRead('admin', 1);
@@ -2309,6 +2455,15 @@ export async function saveAppSettingsToCloud(params: {
       // ignore read miss
     }
   }
+
+  const preservedCurriculumVersion =
+    typeof existingData?.curriculumVersion === 'string' && existingData.curriculumVersion.trim()
+      ? existingData.curriculumVersion.trim().slice(0, 64)
+      : cachedSettingsForPreserve?.curriculumVersion;
+  const preservedCloudQuestionSubjects =
+    existingData && 'cloudQuestionSubjects' in existingData
+      ? sanitizeCloudQuestionSubjects(existingData.cloudQuestionSubjects)
+      : cachedSettingsForPreserve?.cloudQuestionSubjects;
 
   const rawAccessControl =
     params.accessControl ??
@@ -2342,36 +2497,47 @@ export async function saveAppSettingsToCloud(params: {
   );
   const announcementBanner = params.announcementBanner.slice(0, 400);
 
+  const upsertPayload: Record<string, unknown> = {
+    id: 'global',
+    appDisplayName,
+    defaultShuffleOptions: Boolean(params.defaultShuffleOptions),
+    defaultSoundEnabled: Boolean(params.defaultSoundEnabled),
+    allowGuestPractice: allowGuest,
+    aiTutorEnabled: resolvedAiTutorEnabled,
+    mockExamLowTimePercent,
+    mockExamTimers: cleanTimers,
+    announcementBanner,
+    hiddenBaselineIds: syncedHidden,
+    accessControl: cleanAccessControl,
+    status: 'published',
+  };
+  const updateFields = [
+    'appDisplayName',
+    'defaultShuffleOptions',
+    'defaultSoundEnabled',
+    'allowGuestPractice',
+    'aiTutorEnabled',
+    'mockExamLowTimePercent',
+    'mockExamTimers',
+    'announcementBanner',
+    'hiddenBaselineIds',
+    'accessControl',
+    'status',
+  ];
+  if (preservedCurriculumVersion) {
+    upsertPayload.curriculumVersion = preservedCurriculumVersion;
+    updateFields.push('curriculumVersion');
+  }
+  if (preservedCloudQuestionSubjects !== undefined) {
+    upsertPayload.cloudQuestionSubjects = preservedCloudQuestionSubjects;
+    updateFields.push('cloudQuestionSubjects');
+  }
+
   await upsertWithServerTimestamps(
     SHARED_COLLECTIONS.appSettings,
     'global',
-    {
-      id: 'global',
-      appDisplayName,
-      defaultShuffleOptions: Boolean(params.defaultShuffleOptions),
-      defaultSoundEnabled: Boolean(params.defaultSoundEnabled),
-      allowGuestPractice: allowGuest,
-      aiTutorEnabled: resolvedAiTutorEnabled,
-      mockExamLowTimePercent,
-      mockExamTimers: cleanTimers,
-      announcementBanner,
-      hiddenBaselineIds: syncedHidden,
-      accessControl: cleanAccessControl,
-      status: 'published',
-    },
-    [
-      'appDisplayName',
-      'defaultShuffleOptions',
-      'defaultSoundEnabled',
-      'allowGuestPractice',
-      'aiTutorEnabled',
-      'mockExamLowTimePercent',
-      'mockExamTimers',
-      'announcementBanner',
-      'hiddenBaselineIds',
-      'accessControl',
-      'status',
-    ],
+    upsertPayload,
+    updateFields,
     existingData ? { knownMode: 'update' } : undefined,
   );
 
@@ -2388,6 +2554,8 @@ export async function saveAppSettingsToCloud(params: {
     announcementBanner,
     hiddenBaselineIds: syncedHidden,
     accessControl: cleanAccessControl,
+    curriculumVersion: preservedCurriculumVersion,
+    cloudQuestionSubjects: preservedCloudQuestionSubjects,
     status: 'published',
     createdAtIso: timestampToIso(existingData?.createdAt ?? nowIso),
     updatedAtIso: nowIso,
@@ -2396,9 +2564,9 @@ export async function saveAppSettingsToCloud(params: {
   writePublicAppSettingsCache(savedRecord);
   const cachedPub = await readPublishedCurriculumCacheAsync();
   if (cachedPub) {
+    // Keep cachedPub.versionKey (curriculumVersion) untouched so saving settings NEVER invalidates curriculum cache!
     writePublishedCurriculumCache({
       ...cachedPub,
-      versionKey: nowIso,
       lastProbedAtMs: Date.now(),
       snapshot: {
         ...cachedPub.snapshot,
@@ -2460,21 +2628,77 @@ export async function saveGlobalAiTutorSettingToCloud(
 let lastCurriculumTouchMs = 0;
 const CURRICULUM_TOUCH_THROTTLE_MS = 60 * 1000; // At most 1 version bump per 60 seconds
 
+export interface TouchCurriculumVersionOptions {
+  force?: boolean;
+  touchedQuestionSubjects?: SubjectId[];
+  markAllSubjects?: boolean;
+}
+
 /**
- * Bumps appSettings/global.updatedAt when Owner publishes curriculum changes so
- * student devices using the 7-day local cache know to refresh on their next probe.
- * Quota-optimized: direct updateDoc (0 reads) throttled to once per 60s.
+ * Bumps appSettings/global.curriculumVersion (separate from general settings updatedAt)
+ * ONLY when Owner publishes curriculum changes so student devices refresh curriculum caches
+ * without being invalidated by banner/timer/permission changes.
+ * Also merges any touched question subject IDs into `cloudQuestionSubjects`.
  */
-export async function touchPublishedCurriculumVersion(force = false): Promise<void> {
+export async function touchPublishedCurriculumVersion(
+  options: boolean | TouchCurriculumVersionOptions = false,
+): Promise<void> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return;
+  const opts: TouchCurriculumVersionOptions =
+    typeof options === 'boolean' ? { force: options } : options;
+  const hasSubjectUpdate =
+    Boolean(opts.markAllSubjects) ||
+    Boolean(opts.touchedQuestionSubjects && opts.touchedQuestionSubjects.length > 0);
   const now = Date.now();
-  if (!force && now - lastCurriculumTouchMs < CURRICULUM_TOUCH_THROTTLE_MS) return;
+  if (!opts.force && !hasSubjectUpdate && now - lastCurriculumTouchMs < CURRICULUM_TOUCH_THROTTLE_MS) {
+    return;
+  }
   lastCurriculumTouchMs = now;
+  const nextVersion = generateNextCurriculumVersion(now);
   try {
     const refDoc = doc(db, SHARED_COLLECTIONS.appSettings, 'global');
-    await updateDoc(refDoc, { updatedAt: serverTimestamp() });
-    trackFirestoreWrite('admin', 1);
+    const patch: Record<string, unknown> = {
+      curriculumVersion: nextVersion,
+      updatedAt: serverTimestamp(),
+    };
+    let nextSubjects: string[] | undefined;
+    if (hasSubjectUpdate) {
+      const existingCached = readFreshPublicAppSettings();
+      let existingList = existingCached?.cloudQuestionSubjects;
+      if (existingList === undefined && !opts.markAllSubjects) {
+        try {
+          const snap = await getDoc(refDoc);
+          trackFirestoreRead('admin', 1);
+          if (snap.exists()) {
+            existingList = sanitizeCloudQuestionSubjects(
+              (snap.data() as Record<string, unknown>).cloudQuestionSubjects,
+            );
+          }
+        } catch {
+          // Proceed with adding touched subjects
+        }
+      }
+      nextSubjects = mergeCloudQuestionSubjects(
+        existingList,
+        opts.touchedQuestionSubjects ?? [],
+        Boolean(opts.markAllSubjects),
+      );
+      patch.cloudQuestionSubjects = nextSubjects;
+    }
+
+    await updateDoc(refDoc, patch);
+    trackFirestoreWrite('admin', 1, 'Cập nhật phiên bản nội dung học');
+
+    const cachedSettings = readFreshPublicAppSettings();
+    if (cachedSettings) {
+      writePublicAppSettingsCache({
+        ...cachedSettings,
+        curriculumVersion: nextVersion,
+        ...(nextSubjects !== undefined ? { cloudQuestionSubjects: nextSubjects } : {}),
+        updatedAtIso: new Date(now).toISOString(),
+      });
+    }
   } catch {
     // Non-critical version bump (e.g., global doc not initialized yet)
   }
@@ -3055,6 +3279,7 @@ export async function seedBaselineCurriculumToCloud(
     };
   });
   invalidatePublishedCurriculumCache();
+  void touchPublishedCurriculumVersion({ force: true, markAllSubjects: true });
 
   return {
     totalWritten: written,

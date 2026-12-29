@@ -177,6 +177,7 @@ const AppShell: React.FC = () => {
     getSubjectMetaById,
     getLessonsBySubject,
     getQuestionsByLesson,
+    ensureSubjectCloudQuestionsLoaded,
   } = useSharedCurriculum();
   const { isSoundEffectivelyOn, toggleMuteAll } = useGameSettings();
   const {
@@ -418,6 +419,32 @@ const AppShell: React.FC = () => {
       exitGuestMode();
     }
   }, [accessControl.guestModeEnabled, appSettings, exitGuestMode, isGuestMode, isRegisteredMember]);
+
+  // On-demand per-subject Cloud question hydration (0 Firestore reads if subject has no Cloud overrides or is cached 7 days in IndexedDB)
+  useEffect(() => {
+    if (!canAccessApp) return;
+    if (
+      route === 'catalog' ||
+      route === 'practice' ||
+      route === 'summary' ||
+      route === 'valley'
+    ) {
+      void ensureSubjectCloudQuestionsLoaded(selectedSubjectId);
+    }
+    if (activeSession?.subjectId) {
+      void ensureSubjectCloudQuestionsLoaded(activeSession.subjectId);
+    }
+    if (route === 'valley' && valleyFocusSubjectId) {
+      void ensureSubjectCloudQuestionsLoaded(valleyFocusSubjectId);
+    }
+  }, [
+    activeSession?.subjectId,
+    canAccessApp,
+    ensureSubjectCloudQuestionsLoaded,
+    route,
+    selectedSubjectId,
+    valleyFocusSubjectId,
+  ]);
 
   // Enforce live route access if Admin hides/restricts the currently active screen
   useEffect(() => {

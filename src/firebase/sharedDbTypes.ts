@@ -291,5 +291,9 @@ export interface AppSettingsRecord extends BaseSharedRecord {
   announcementBanner?: string;
   hiddenBaselineIds?: HiddenBaselineIds;
   accessControl?: AccessControlConfig;
+  /** Bumped ONLY when published curriculum content changes (decoupled from settings updatedAt) */
+  curriculumVersion?: string;
+  /** Subject IDs (or ['*']) with published teacher-authored/edited Cloud questions; empty [] skips Cloud question reads */
+  cloudQuestionSubjects?: string[];
   status: 'published' | 'draft';
 }

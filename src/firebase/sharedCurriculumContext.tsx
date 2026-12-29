@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { EXAMS, LESSONS, TOPICS } from '../data/curriculumMeta';
 import { ALL_QUESTIONS } from '../data/questionBank';
 import {
@@ -27,11 +27,13 @@ import {
   ViewerRole,
 } from '../utils/accessControl';
 import { LearningResourceCategory } from './learningResourceService';
+import { resolveCurriculumVersionKey } from '../utils/curriculumQuotaHelper';
 import { compareQuestionIdsNaturally } from '../utils/questionDisplayNormalizer';
 import { MockExamTimerConfig } from './progressService';
 import { useAuth } from './authContext';
 import {
   fetchPublicAppSettings,
+  fetchPublishedQuestionsForSubject,
   PublishedCloudSnapshot,
   questionRecordToQuestion,
   subscribePublishedCurriculum,
@@ -42,6 +44,7 @@ import {
   ChapterRecord,
   KnowledgeUnitRecord,
   MediaAssetRecord,
+  QuestionRecord,
   ScoringRubricRecord,
 } from './sharedDbTypes';
 
@@ -94,6 +97,7 @@ interface SharedCurriculumContextValue {
   isFeatureAllowed: (featureKey: AppFeatureKey) => boolean;
   isKingdomAllowed: (subjectId: SubjectId | string) => boolean;
   patchAppSettingsLocally: (next: AppSettingsRecord) => void;
+  ensureSubjectCloudQuestionsLoaded: (subjectId: SubjectId) => Promise<void>;
   cloudMockTimerConfig: MockExamTimerConfig;
   getSubjectMetaById: (subjectId: SubjectId) => SubjectMeta;
   getExamsBySubject: (subjectId: SubjectId) => ExamMeta[];
@@ -127,8 +131,14 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
 }) => {
   const { canAccessApp, isGuestMode, isRegisteredMember } = useAuth();
   const [cloud, setCloud] = useState<PublishedCloudSnapshot>(EMPTY_SNAPSHOT);
+  const [cloudQuestionsBySubject, setCloudQuestionsBySubject] = useState<
+    Partial<Record<SubjectId, QuestionRecord[]>>
+  >({});
   const [isCloudLoading, setIsCloudLoading] = useState(false);
   const [publicSettingsLoaded, setPublicSettingsLoaded] = useState(false);
+
+  const requestedSubjectsRef = useRef<Set<SubjectId>>(new Set());
+  const loadedVersionBySubjectRef = useRef<Partial<Record<SubjectId, string>>>({});
 
   const patchAppSettingsLocally = useCallback((next: AppSettingsRecord) => {
     setCloud((prev) => ({
@@ -136,6 +146,39 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
       appSettings: next,
     }));
   }, []);
+
+  const ensureSubjectCloudQuestionsLoaded = useCallback(
+    async (subjectId: SubjectId): Promise<void> => {
+      if (!subjectId) return;
+      requestedSubjectsRef.current.add(subjectId);
+      if (!canAccessApp || isCloudLoading) return;
+
+      const versionKey = resolveCurriculumVersionKey(cloud.appSettings);
+      const subjectSig = `${versionKey}:${(cloud.appSettings?.cloudQuestionSubjects ?? ['legacy']).join(',')}`;
+      if (loadedVersionBySubjectRef.current[subjectId] === subjectSig) {
+        return;
+      }
+
+      loadedVersionBySubjectRef.current[subjectId] = subjectSig;
+      const records = await fetchPublishedQuestionsForSubject(subjectId, cloud.appSettings);
+      setCloudQuestionsBySubject((prev) => {
+        const existing = prev[subjectId];
+        if (existing && existing.length === 0 && records.length === 0) return prev;
+        return {
+          ...prev,
+          [subjectId]: records,
+        };
+      });
+    },
+    [canAccessApp, cloud.appSettings, isCloudLoading],
+  );
+
+  useEffect(() => {
+    if (!canAccessApp || isCloudLoading) return;
+    for (const subjectId of Array.from(requestedSubjectsRef.current)) {
+      void ensureSubjectCloudQuestionsLoaded(subjectId);
+    }
+  }, [canAccessApp, ensureSubjectCloudQuestionsLoaded, isCloudLoading]);
 
   useEffect(() => {
     if (!canAccessApp) {
@@ -391,7 +434,12 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
       rubricsByQuestionId[rb.questionId] = rb;
     }
 
-    // 6. Questions merged by ID (with cloud AnswerKeys & ScoringRubrics applied)
+    // 6. Questions merged by ID: bundled ALL_QUESTIONS + lazily-loaded per-subject Cloud overrides
+    const allLoadedCloudQuestions: QuestionRecord[] = [
+      ...cloud.questions,
+      ...Object.values(cloudQuestionsBySubject).flatMap((list) => list ?? []),
+    ];
+
     const questionById = new Map<string, Question>();
     if (!isFullCloudBankSeeded) {
       for (const q of ALL_QUESTIONS) {
@@ -400,7 +448,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         }
       }
     }
-    for (const cq of cloud.questions) {
+    for (const cq of allLoadedCloudQuestions) {
       if (hiddenQuestions.has(cq.id) || !visibleSubjectIds.has(cq.subjectId)) continue;
       const hydrated = questionRecordToQuestion(cq);
       const ak = answerKeysByQuestionId[hydrated.id];
@@ -490,7 +538,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         lessons: cloud.lessons.length,
         knowledgeUnits: cloud.knowledgeUnits.length,
         examSets: cloud.examSets.length,
-        questions: cloud.questions.length,
+        questions: allLoadedCloudQuestions.length,
         answerKeys: cloud.answerKeys.length,
         scoringRubrics: cloud.scoringRubrics.length,
         mediaAssets: cloud.mediaAssets.length,
@@ -520,6 +568,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
       isFeatureAllowed,
       isKingdomAllowed,
       patchAppSettingsLocally,
+      ensureSubjectCloudQuestionsLoaded,
       cloudMockTimerConfig,
       getSubjectMetaById,
       getExamsBySubject,
@@ -531,7 +580,15 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
       getQuestionsByTopic,
       getQuestionsByLesson,
     };
-  }, [cloud, isCloudLoading, patchAppSettingsLocally, viewerRole]);
+  }, [
+    cloud,
+    cloudQuestionsBySubject,
+    ensureSubjectCloudQuestionsLoaded,
+    isCloudLoading,
+    patchAppSettingsLocally,
+    publicSettingsLoaded,
+    viewerRole,
+  ]);
 
   return (
     <SharedCurriculumContext.Provider value={value}>

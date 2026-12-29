@@ -602,7 +602,8 @@ service cloud.firestore {
       return data.keys().hasOnly([
           'id', 'appDisplayName', 'defaultShuffleOptions', 'defaultSoundEnabled',
           'allowGuestPractice', 'aiTutorEnabled', 'mockExamLowTimePercent', 'mockExamTimers',
-          'announcementBanner', 'hiddenBaselineIds', 'accessControl', 'status',
+          'announcementBanner', 'hiddenBaselineIds', 'accessControl',
+          'curriculumVersion', 'cloudQuestionSubjects', 'status',
           'createdAt', 'updatedAt'
         ])
         && data.id == settingId
@@ -617,6 +618,8 @@ service cloud.firestore {
         && isValidOptString(data, 'announcementBanner', 400)
         && (!('hiddenBaselineIds' in data) || isValidHiddenBaselineIds(data.hiddenBaselineIds))
         && (!('accessControl' in data) || isValidAccessControl(data.accessControl))
+        && isValidOptString(data, 'curriculumVersion', 64)
+        && (!('cloudQuestionSubjects' in data) || isValidStringList(data.cloudQuestionSubjects, 30))
         && data.status in ['published', 'draft']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -630,7 +633,8 @@ service cloud.firestore {
         && data.diff(oldData).affectedKeys().hasOnly([
           'appDisplayName', 'defaultShuffleOptions', 'defaultSoundEnabled',
           'allowGuestPractice', 'aiTutorEnabled', 'mockExamLowTimePercent', 'mockExamTimers',
-          'announcementBanner', 'hiddenBaselineIds', 'accessControl', 'status', 'updatedAt'
+          'announcementBanner', 'hiddenBaselineIds', 'accessControl',
+          'curriculumVersion', 'cloudQuestionSubjects', 'status', 'updatedAt'
         ]);
     }
 

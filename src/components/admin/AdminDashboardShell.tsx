@@ -288,7 +288,6 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
 
         const existingCloudQuestionIds = new Set(adminCloud.allQuestions.map((q) => q.id));
         const existingCloudReviewIds = new Set(adminCloud.reviewQueue.map((r) => r.questionId));
-        let updatedAppSettingsDirectly = false;
 
         // 1. Subjects: Add, Edit, Hide/Show, Delete
         const prevCustomSubjIds = new Set((cms.customSubjects ?? []).map((s) => s.id));
@@ -752,11 +751,10 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           }
         }
 
-        // 8. System settings -> /appSettings/global
+        // 8. System settings -> /appSettings/global (does NOT bump curriculumVersion or invalidate student caches)
         if (
           JSON.stringify(nextCms.systemSettings) !== JSON.stringify(cms.systemSettings)
         ) {
-          updatedAppSettingsDirectly = true;
           tasks.push(
             saveAppSettingsToCloud({
               ...nextCms.systemSettings,
@@ -768,14 +766,24 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         }
 
         // 9. Sync hiddenBaselineIds ONLY when visibility actually changed or an item was deleted
-        let hiddenSyncTouchedSettings = false;
         if (hiddenSyncOps.length > 0) {
-          tasks.push(
-            syncHiddenBaselineIdsInCloud(hiddenSyncOps).then((didUpdate) => {
-              hiddenSyncTouchedSettings = didUpdate;
-            }),
-          );
+          tasks.push(syncHiddenBaselineIdsInCloud(hiddenSyncOps));
         }
+
+        const hasCurriculumMutation =
+          patchedSubjects.length > 0 ||
+          patchedExams.length > 0 ||
+          patchedTopics.length > 0 ||
+          patchedLessons.length > 0 ||
+          patchedQuestions.length > 0;
+        const touchedQuestionSubjects = Array.from(
+          new Set(
+            patchedQuestions
+              .filter((q) => q.status === 'published')
+              .map((q) => q.subjectId)
+              .filter(Boolean),
+          ),
+        );
 
         const hasActualMutations = tasks.length > 0;
         let optimisticLog: AdminLogRecord | null = null;
@@ -803,9 +811,12 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
 
         await Promise.all(tasks);
 
-        // Bump appSettings/global.updatedAt ONLY if not already updated by settings/hiddenSync (throttled 60s)
-        if (hasActualMutations && !updatedAppSettingsDirectly && !hiddenSyncTouchedSettings) {
-          void touchPublishedCurriculumVersion();
+        // Bump appSettings/global.curriculumVersion ONLY when curriculum content changed (NEVER for Settings/Moderation/Essay grading!)
+        if (hasCurriculumMutation) {
+          void touchPublishedCurriculumVersion({
+            force: touchedQuestionSubjects.length > 0,
+            touchedQuestionSubjects,
+          });
         }
 
         // Patch local Admin state + 30-min cache directly in memory (0 Firestore re-reads!)
@@ -831,7 +842,9 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
 
         const patchedCache = patchAdminCollectionsCache(applyLocalPatch);
         setAdminCloud((prev) => patchedCache ?? applyLocalPatch(prev));
-        invalidatePublishedCurriculumCache();
+        if (hasCurriculumMutation) {
+          invalidatePublishedCurriculumCache();
+        }
         setCloudWriteState('idle');
       } catch (err) {
         console.error('Cloud Firestore admin write failed:', err);
