@@ -1158,20 +1158,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       // Quota optimization: playerProfiles/{uid} already receives immediate authoritative XP/Stars sync.
-      // Throttle secondary mirror writes to users/{uid} to at most once every 15 minutes (persisted in IndexedDB across reloads!).
+      // Throttle secondary mirror writes to users/{uid} to at most once every 6 hours (persisted in IndexedDB across reloads!).
+      const USER_STATS_MIRROR_TTL_MS = 6 * 60 * 60 * 1000;
       const throttleKey = `vqtt_user_stats_write_ts_v1_${user.uid}`;
       const now = Date.now();
       let lastWriteMs = lastUserStatsCloudWriteRef.current;
       if (lastWriteMs === 0) {
         const storedTs = await getCachedEnvelope<number>(throttleKey, {
-          ttlMs: 15 * 60 * 1000,
+          ttlMs: USER_STATS_MIRROR_TTL_MS,
         });
         if (typeof storedTs?.data === 'number' && storedTs.data > 0) {
           lastWriteMs = storedTs.data;
           lastUserStatsCloudWriteRef.current = lastWriteMs;
         }
       }
-      if (now - lastWriteMs < 15 * 60 * 1000) {
+      if (now - lastWriteMs < USER_STATS_MIRROR_TTL_MS) {
         return;
       }
       lastUserStatsCloudWriteRef.current = now;

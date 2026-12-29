@@ -16,7 +16,14 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
+import {
+  auth,
+  db,
+  getDocsCacheFirst,
+  handleFirestoreError,
+  isQuotaExceededError,
+  OperationType,
+} from './config';
 import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import {
   deleteCachedEntry,
@@ -591,8 +598,8 @@ export async function bindDeviceAndClaimSession(
 // OWNER / ADMIN MANAGEMENT OPERATIONS
 // ============================================================================
 
-const STUDENT_COUNT_TTL_MS = 10 * 60 * 1000; // 10 minutes
-const ADMIN_STUDENTS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes (write-through patched on every Admin action)
+const STUDENT_COUNT_TTL_MS = 60 * 60 * 1000; // 60 minutes (invalidated on approve/delete)
+const ADMIN_STUDENTS_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (write-through patched on every Admin action)
 const ADMIN_ENROLLMENTS_IDB_KEY = 'vqtt_idb_admin_student_enrollments_v1';
 const ADMIN_WHITELIST_IDB_KEY = 'vqtt_idb_admin_student_whitelist_v1';
 
@@ -717,8 +724,12 @@ export function subscribeAllStudentEnrollments(
         collection(db, STUDENT_ACCESS_COLLECTIONS.enrollments),
         limit(500),
       );
-      const snap = await getDocs(q);
-      trackFirestoreRead('students', Math.max(1, snap.size), 'Danh sách hồ sơ học sinh');
+      const { snap, fromLocalCache } = options?.forceRefresh
+        ? { snap: await getDocs(q), fromLocalCache: false }
+        : await getDocsCacheFirst(q);
+      if (!fromLocalCache) {
+        trackFirestoreRead('students', Math.max(1, snap.size), 'Danh sách hồ sơ học sinh');
+      }
       return snap.docs
         .map((d) => mapEnrollmentDoc(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
@@ -764,8 +775,12 @@ export function subscribeAllStudentWhitelist(
         collection(db, STUDENT_ACCESS_COLLECTIONS.whitelist),
         limit(500),
       );
-      const snap = await getDocs(q);
-      trackFirestoreRead('students', Math.max(1, snap.size), 'Danh sách Gmail duyệt sẵn');
+      const { snap, fromLocalCache } = options?.forceRefresh
+        ? { snap: await getDocs(q), fromLocalCache: false }
+        : await getDocsCacheFirst(q);
+      if (!fromLocalCache) {
+        trackFirestoreRead('students', Math.max(1, snap.size), 'Danh sách Gmail duyệt sẵn');
+      }
       return snap.docs
         .map((d) => mapWhitelistDoc(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));

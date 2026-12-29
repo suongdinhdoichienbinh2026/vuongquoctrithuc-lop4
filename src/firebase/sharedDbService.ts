@@ -873,8 +873,10 @@ export async function fetchPublishedQuestionsForSubject(
               where('subjectId', '==', subjectId),
               limit(batchLimit),
             );
-        const snap: QuerySnapshot<DocumentData> = await getDocs(q);
-        trackFirestoreRead('curriculum', Math.max(1, snap.size), `Câu hỏi Cloud môn ${subjectId}`);
+        const { snap, fromLocalCache } = await getDocsCacheFirst(q);
+        if (!fromLocalCache) {
+          trackFirestoreRead('curriculum', Math.max(1, snap.size), `Câu hỏi Cloud môn ${subjectId}`);
+        }
         for (const d of snap.docs) {
           const data = d.data() as Record<string, unknown>;
           collected.push({
@@ -1139,7 +1141,7 @@ async function fetchAdminCollectionDocs<T>(
   colName: string,
   maxDocs: number,
   mapper: (id: string, data: Record<string, unknown>) => T,
-  options?: { pageSize?: number },
+  options?: { pageSize?: number; forceRefresh?: boolean },
 ): Promise<T[]> {
   try {
     const pageSize = Math.min(options?.pageSize ?? maxDocs, maxDocs);
@@ -1152,8 +1154,18 @@ async function fetchAdminCollectionDocs<T>(
       const q: Query<DocumentData> = cursor
         ? query(collection(db, colName), startAfter(cursor), limit(batchLimit))
         : query(collection(db, colName), limit(batchLimit));
-      const snap: QuerySnapshot<DocumentData> = await getDocs(q);
-      trackFirestoreRead('admin', Math.max(1, snap.size));
+      let snap: QuerySnapshot<DocumentData>;
+      let fromLocalCache = false;
+      if (options?.forceRefresh) {
+        snap = await getDocs(q);
+      } else {
+        const res = await getDocsCacheFirst(q);
+        snap = res.snap;
+        fromLocalCache = res.fromLocalCache;
+      }
+      if (!fromLocalCache) {
+        trackFirestoreRead('admin', Math.max(1, snap.size));
+      }
       for (const d of snap.docs) {
         collected.push(mapper(d.id, d.data() as Record<string, unknown>));
       }
@@ -1494,8 +1506,11 @@ export function subscribeAdminCollections(
   }
 
   let cancelled = false;
+  if (options?.groups !== undefined && options.groups.length === 0) {
+    return () => {};
+  }
   const targetGroups =
-    options?.groups && options.groups.length > 0 ? options.groups : ALL_ADMIN_COLLECTION_GROUPS;
+    options?.groups !== undefined ? options.groups : ALL_ADMIN_COLLECTION_GROUPS;
   const forceRefresh = Boolean(options?.forceRefresh);
 
   void (async () => {
@@ -2717,6 +2732,39 @@ export async function touchPublishedCurriculumVersion(
 }
 
 /**
+ * Resets `appSettings/global.curriculumVersion` to `'v0'` and `cloudQuestionSubjects` to `[]`
+ * so ALL student browsers & new devices serve the bundled TypeScript curriculum directly
+ * with 0 Cloud catalog/question reads (eliminates the 414–550 cold-load read spike caused by
+ * previously seeded baseline documents in Firestore).
+ */
+export async function resetCurriculumToBaselineOnlyInCloud(): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    throw new Error('Cần đăng nhập tài khoản Chủ sở hữu đã xác minh để bật chế độ Học liệu Gốc 0-Read.');
+  }
+  const refDoc = doc(db, SHARED_COLLECTIONS.appSettings, 'global');
+  await updateDoc(refDoc, {
+    curriculumVersion: 'v0',
+    cloudQuestionSubjects: [],
+    updatedAt: serverTimestamp(),
+  });
+  trackFirestoreWrite('admin', 1, 'Bật chế độ Học liệu Gốc 0-Read');
+
+  const nowIso = new Date().toISOString();
+  const cachedSettings = readFreshPublicAppSettings();
+  if (cachedSettings) {
+    writePublicAppSettingsCache({
+      ...cachedSettings,
+      curriculumVersion: 'v0',
+      cloudQuestionSubjects: [],
+      updatedAtIso: nowIso,
+    });
+  }
+  invalidatePublishedCurriculumCache();
+  updateQuotaMonitorSettings({ cloudCurriculumDocCount: 0 });
+}
+
+/**
  * Syncs hidden/deleted IDs into /appSettings/global so hiding or deleting
  * any baseline or cloud item takes effect immediately on every student device.
  * Quota-optimized: skips writing if hiddenBaselineIds did not actually change;
@@ -3346,8 +3394,15 @@ export async function syncStudentAttemptAndAnswersToCloud(
     }
   };
 
+  const completedAttemptsCacheKey = `vqtt_synced_completed_attempts_v1_${user.uid}`;
   const syncedAttemptsSet = loadLocalIdSet(attemptsCacheKey);
+  const syncedCompletedAttemptsSet = loadLocalIdSet(completedAttemptsCacheKey);
   const isAlreadySyncedAttempt = syncedAttemptsSet.has(attemptId);
+
+  // Quota optimization: never re-write an already-synced completed attempt (saves 3–15 write units!)
+  if (session.status === 'completed' && syncedCompletedAttemptsSet.has(attemptId)) {
+    return;
+  }
 
   try {
     // 1. /studentAttempts/{attemptId} (1 doc per completed session — 0 pre-read getDoc!)
@@ -3439,6 +3494,10 @@ export async function syncStudentAttemptAndAnswersToCloud(
     if (!isAlreadySyncedAttempt) {
       syncedAttemptsSet.add(attemptId);
       saveLocalIdSet(attemptsCacheKey, syncedAttemptsSet);
+    }
+    if (session.status === 'completed') {
+      syncedCompletedAttemptsSet.add(attemptId);
+      saveLocalIdSet(completedAttemptsCacheKey, syncedCompletedAttemptsSet);
     }
 
     // 3. /studentProgress/{uid}_{subjectId}

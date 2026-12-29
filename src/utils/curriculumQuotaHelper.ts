@@ -70,10 +70,10 @@ export function shouldFetchCloudCatalogMetadata(
  *   - `[]` -> returns `false` (0 Firestore reads! Bundled baseline bank is authoritative).
  *   - `['*']` -> returns `true` (full bank was synced/seeded to Cloud).
  *   - `['toan', ...]` -> returns `true` ONLY for subjects actually modified on Cloud.
- * - If `cloudQuestionSubjects` is `undefined`:
- *   - Only allows a legacy probe if `curriculumVersion` was explicitly set by a CMS edit;
- *     otherwise returns `false` (0 reads!) so legacy `/appSettings/global` docs never trigger
- *     unexpected 600-doc `/questions` scans on every subject click.
+ * - If `cloudQuestionSubjects` is `undefined` (legacy `/appSettings/global` doc):
+ *   - Returns `false` (0 reads!) so legacy docs NEVER trigger surprise 600–1,500-doc `/questions`
+ *     scans on student subject clicks. Any new CMS question edit automatically populates
+ *     `cloudQuestionSubjects` via `touchPublishedCurriculumVersion`.
  */
 export function shouldFetchCloudQuestionsForSubject(
   subjectId: SubjectId | string,
@@ -81,10 +81,7 @@ export function shouldFetchCloudQuestionsForSubject(
 ): boolean {
   if (!appSettings) return false;
   const list = appSettings.cloudQuestionSubjects;
-  if (list === undefined) {
-    return shouldFetchCloudCatalogMetadata(appSettings);
-  }
-  if (list.length === 0) return false;
+  if (!list || list.length === 0) return false;
   return list.includes(ALL_SUBJECTS_WILDCARD) || list.includes(subjectId);
 }
 

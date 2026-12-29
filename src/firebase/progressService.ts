@@ -298,9 +298,10 @@ export function mergeLocalAndCloudSessions(
 function buildFirestoreAnswersMap(session: SavedSession): Record<string, string> {
   const result: Record<string, string> = {};
   const entries = Object.entries(session.answers).slice(0, 95);
+  const perEntryCap = session.status === 'completed' ? 600 : 1000;
   for (const [qId, ans] of entries) {
     const safeKey = qId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
-    result[safeKey] = JSON.stringify(ans).slice(0, 1200);
+    result[safeKey] = JSON.stringify(ans).slice(0, perEntryCap);
   }
   return result;
 }

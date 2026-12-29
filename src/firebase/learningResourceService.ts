@@ -13,7 +13,13 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
+import {
+  db,
+  getDocsCacheFirst,
+  handleFirestoreError,
+  isQuotaExceededError,
+  OperationType,
+} from './config';
 import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import {
   deleteCachedEntry,
@@ -246,7 +252,7 @@ let inflightPublishedFetch: Promise<LearningResourceRecord[]> | null = null;
 
 const PUBLISHED_RESOURCES_IDB_KEY = 'vqtt_idb_published_learning_resources_v3';
 const ADMIN_RESOURCES_IDB_KEY = 'vqtt_idb_admin_learning_resources_v3';
-const RESOURCES_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (patched write-through on every Admin edit)
+const RESOURCES_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (patched write-through on every Admin edit)
 
 let adminResourcesCache: { fetchedAtMs: number; items: LearningResourceRecord[] } | null = null;
 let inflightAdminResourcesFetch: Promise<LearningResourceRecord[]> | null = null;
@@ -266,7 +272,6 @@ function notifyAdminResourcesListeners(items: LearningResourceRecord[]): void {
 function readPublishedResourcesSync(): LearningResourceRecord[] | null {
   if (
     publishedResourcesMemCache &&
-    publishedResourcesMemCache.items.length > 0 &&
     Date.now() - publishedResourcesMemCache.fetchedAtMs < RESOURCES_CACHE_TTL_MS
   ) {
     return publishedResourcesMemCache.items;
@@ -280,7 +285,7 @@ function readPublishedResourcesSync(): LearningResourceRecord[] | null {
   const env = getCachedEnvelopeSync<LearningResourceRecord[]>(PUBLISHED_RESOURCES_IDB_KEY, {
     ttlMs: RESOURCES_CACHE_TTL_MS,
   });
-  if (env?.data && env.data.length > 0) {
+  if (env && Array.isArray(env.data)) {
     publishedResourcesMemCache = { fetchedAtMs: env.fetchedAtMs, items: env.data };
     return env.data;
   }
@@ -289,13 +294,13 @@ function readPublishedResourcesSync(): LearningResourceRecord[] | null {
 
 async function readPublishedResourcesAsync(): Promise<LearningResourceRecord[] | null> {
   const syncHit = readPublishedResourcesSync();
-  if (syncHit) return syncHit;
+  if (syncHit !== null) return syncHit;
 
   // Check IndexedDB published cache first
   const pubEnv = await getCachedEnvelope<LearningResourceRecord[]>(PUBLISHED_RESOURCES_IDB_KEY, {
     ttlMs: RESOURCES_CACHE_TTL_MS,
   });
-  if (pubEnv?.data && pubEnv.data.length > 0) {
+  if (pubEnv && Array.isArray(pubEnv.data)) {
     publishedResourcesMemCache = { fetchedAtMs: pubEnv.fetchedAtMs, items: pubEnv.data };
     return pubEnv.data;
   }
@@ -304,13 +309,11 @@ async function readPublishedResourcesAsync(): Promise<LearningResourceRecord[] |
   const adminEnv = await getCachedEnvelope<LearningResourceRecord[]>(ADMIN_RESOURCES_IDB_KEY, {
     ttlMs: RESOURCES_CACHE_TTL_MS,
   });
-  if (adminEnv?.data && adminEnv.data.length > 0) {
+  if (adminEnv && Array.isArray(adminEnv.data)) {
     adminResourcesCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: adminEnv.data };
     const pub = adminEnv.data.filter((r) => r.status === 'published');
-    if (pub.length > 0) {
-      publishedResourcesMemCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: pub };
-      return pub;
-    }
+    publishedResourcesMemCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: pub };
+    return pub;
   }
 
   // Clean up legacy localStorage copies to keep localStorage fast & small
@@ -326,10 +329,6 @@ async function readPublishedResourcesAsync(): Promise<LearningResourceRecord[] |
 }
 
 function writePublishedResourcesCache(items: LearningResourceRecord[]): void {
-  if (items.length === 0) {
-    publishedResourcesMemCache = null;
-    return;
-  }
   const now = Date.now();
   publishedResourcesMemCache = { fetchedAtMs: now, items };
   setCachedEnvelopeSync(PUBLISHED_RESOURCES_IDB_KEY, items, { fetchedAtMs: now });
@@ -342,9 +341,7 @@ function writeAdminResourcesCache(items: LearningResourceRecord[]): void {
   setCachedEnvelopeSync(ADMIN_RESOURCES_IDB_KEY, sorted, { fetchedAtMs: now });
   // Cross-populate published cache simultaneously so student/catalog views need 0 extra reads!
   const published = sorted.filter((r) => r.status === 'published');
-  if (published.length > 0) {
-    writePublishedResourcesCache(published);
-  }
+  writePublishedResourcesCache(published);
 }
 
 export function invalidatePublishedLearningResourcesCache(): void {
@@ -440,11 +437,12 @@ async function fetchAllPublishedResourcesOnce(): Promise<LearningResourceRecord[
   const q = query(
     collection(db, 'learningResources'),
     where('status', '==', 'published'),
-    limit(250),
+    limit(80),
   );
 
   inflightPublishedFetch = (async () => {
-    let snapshot = await getDocs(q);
+    const { snap: initialSnap, fromLocalCache } = await getDocsCacheFirst(q);
+    let snapshot = initialSnap;
     let serverConfirmed = !snapshot.metadata.fromCache;
     if (snapshot.empty && snapshot.metadata.fromCache) {
       try {
@@ -454,7 +452,9 @@ async function fetchAllPublishedResourcesOnce(): Promise<LearningResourceRecord[
         // Keep empty result without caching if genuinely offline
       }
     }
-    trackFirestoreRead('learning_resources', Math.max(1, snapshot.size));
+    if (!fromLocalCache || (snapshot.empty && serverConfirmed)) {
+      trackFirestoreRead('learning_resources', Math.max(1, snapshot.size));
+    }
     const cloudItems = snapshot.docs.map((d) =>
       mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),
     );
@@ -523,10 +523,15 @@ async function fetchAllAdminResourcesOnce(forceRefresh = false): Promise<Learnin
     }
   }
 
-  const q = query(collection(db, 'learningResources'), limit(300));
-  const req = getDocs(q)
-    .then((snapshot) => {
-      trackFirestoreRead('learning_resources', Math.max(1, snapshot.size));
+  const q = query(collection(db, 'learningResources'), limit(120));
+  const req = (forceRefresh
+    ? getDocs(q).then((snapshot) => ({ snap: snapshot, fromLocalCache: false }))
+    : getDocsCacheFirst(q)
+  )
+    .then(({ snap: snapshot, fromLocalCache }) => {
+      if (!fromLocalCache) {
+        trackFirestoreRead('learning_resources', Math.max(1, snapshot.size));
+      }
       const sorted = sortLearningResources(
         snapshot.docs.map((d) =>
           mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),

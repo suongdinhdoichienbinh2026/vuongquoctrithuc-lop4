@@ -185,7 +185,7 @@ export function resolveAnswerQuestionType(rawPayload: unknown, fallbackType?: un
 }
 
 const ADMIN_STUDENT_PROGRESS_IDB_PREFIX = 'vqtt_admin_student_progress_v1_';
-const PERSISTENT_PROGRESS_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes across reloads
+const PERSISTENT_PROGRESS_CACHE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours across reloads
 
 export function clearAdminStudentProgressCache(uid?: string): void {
   if (uid) {
@@ -248,7 +248,6 @@ export async function fetchStudentProgressSnapshotForAdmin(
       attemptsRes,
       answersRes,
       miniGamesRes,
-      userProgressRes,
     ] = await Promise.allSettled([
       getDoc(doc(db, 'playerProfiles', trimmedUid)),
       getDocs(
@@ -262,24 +261,23 @@ export async function fetchStudentProgressSnapshotForAdmin(
         query(
           collection(db, 'studentAttempts'),
           where('userId', '==', trimmedUid),
-          limit(30),
+          limit(15),
         ),
       ),
       getDocs(
         query(
           collection(db, 'studentAnswers'),
           where('userId', '==', trimmedUid),
-          limit(20),
+          limit(15),
         ),
       ),
       getDocs(
         query(
           collection(db, 'miniGameRuns'),
           where('userId', '==', trimmedUid),
-          limit(15),
+          limit(10),
         ),
       ),
-      getDocs(query(collection(db, 'users', trimmedUid, 'progress'), limit(30))),
     ]);
 
     const allFailed = [
@@ -288,7 +286,6 @@ export async function fetchStudentProgressSnapshotForAdmin(
       attemptsRes,
       answersRes,
       miniGamesRes,
-      userProgressRes,
     ].every((r) => r.status === 'rejected');
 
     if (allFailed) {
@@ -302,22 +299,27 @@ export async function fetchStudentProgressSnapshotForAdmin(
     const attemptsSnap = attemptsRes.status === 'fulfilled' ? attemptsRes.value : null;
     const answersSnap = answersRes.status === 'fulfilled' ? answersRes.value : null;
     const miniGamesSnap = miniGamesRes.status === 'fulfilled' ? miniGamesRes.value : null;
-    const userProgressSnap =
-      userProgressRes.status === 'fulfilled' ? userProgressRes.value : null;
 
-    // Quota optimization: ONLY read legacy users/{uid} or users/{uid}/mastery if primary collections are empty
+    // Quota optimization: ONLY read legacy users/{uid}, users/{uid}/mastery, or heavy users/{uid}/progress
+    // when primary collections are empty (saves 30–90 Enterprise read units per student inspection!)
     const needLegacyUserDoc = !profileSnap || !profileSnap.exists();
     const needLegacyMastery = !progressSnap || progressSnap.empty;
-    const [userDocRes, userMasteryRes] = await Promise.allSettled([
+    const needLegacyProgress = !attemptsSnap || attemptsSnap.empty;
+    const [userDocRes, userMasteryRes, userProgressRes] = await Promise.allSettled([
       needLegacyUserDoc ? getDoc(doc(db, 'users', trimmedUid)) : Promise.resolve(null),
       needLegacyMastery
         ? getDocs(query(collection(db, 'users', trimmedUid, 'mastery'), limit(15)))
+        : Promise.resolve(null),
+      needLegacyProgress
+        ? getDocs(query(collection(db, 'users', trimmedUid, 'progress'), limit(15)))
         : Promise.resolve(null),
     ]);
 
     const userDocSnap = userDocRes.status === 'fulfilled' ? userDocRes.value : null;
     const userMasterySnap =
       userMasteryRes.status === 'fulfilled' ? userMasteryRes.value : null;
+    const userProgressSnap =
+      userProgressRes.status === 'fulfilled' ? userProgressRes.value : null;
 
     const totalReads =
       1 +
@@ -326,7 +328,7 @@ export async function fetchStudentProgressSnapshotForAdmin(
       Math.max(1, attemptsSnap?.size ?? 0) +
       Math.max(1, answersSnap?.size ?? 0) +
       Math.max(1, miniGamesSnap?.size ?? 0) +
-      Math.max(1, userProgressSnap?.size ?? 0) +
+      (needLegacyProgress ? Math.max(1, userProgressSnap?.size ?? 0) : 0) +
       (needLegacyMastery ? Math.max(1, userMasterySnap?.size ?? 0) : 0);
     trackFirestoreRead('admin', totalReads);
 

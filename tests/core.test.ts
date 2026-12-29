@@ -4400,12 +4400,11 @@ test('Firestore quota optimization: decoupled curriculumVersion & per-subject Cl
     }),
     true,
   );
-  // Legacy doc with NO curriculumVersion (never edited via CMS) must skip Cloud question reads (0 reads!)
+  // Legacy doc with undefined cloudQuestionSubjects must NEVER trigger surprise 600-doc /questions scans (0 reads!)
   assert.equal(shouldFetchCloudQuestionsForSubject('toan', {}), false);
-  // Legacy doc WITH explicit curriculumVersion still allows one-time check (cached in IndexedDB)
   assert.equal(
     shouldFetchCloudQuestionsForSubject('toan', { curriculumVersion: 'cv_1743500000000' }),
-    true,
+    false,
   );
 
   // 3. Merging and sanitizing subject lists stays bounded & deduplicated

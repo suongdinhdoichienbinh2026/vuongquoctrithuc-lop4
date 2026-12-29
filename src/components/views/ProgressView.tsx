@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Cloud,
@@ -395,6 +395,22 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     }
   };
 
+  const essaysLoadedForUidRef = useRef<string | null>(null);
+
+  const loadEssaysLazy = async (forceRefresh = false) => {
+    if (!user || !user.emailVerified) return;
+    setLoadingEssays(true);
+    try {
+      const essays = await fetchMyStudentAnswers(user.uid, forceRefresh);
+      setMyEssayAnswers(essays);
+      essaysLoadedForUidRef.current = user.uid;
+    } catch {
+      // keep existing state on transient error
+    } finally {
+      setLoadingEssays(false);
+    }
+  };
+
   const refreshCloud = async (forceRefresh = false) => {
     if (!user || !user.emailVerified) return;
     setIsRefreshingCloud(true);
@@ -406,6 +422,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       ]);
       setCloudCount(list.length);
       setMyEssayAnswers(essays);
+      essaysLoadedForUidRef.current = user.uid;
     } catch {
       setCloudCount(null);
     } finally {
@@ -414,15 +431,40 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     }
   };
 
+  // ZERO-READ MOUNT: If sessions are already hydrated locally (IndexedDB / localStorage),
+  // reuse them directly instead of querying Firestore on every visit to ProgressView.
+  // Only fetch from Firestore when the device has 0 local sessions.
   useEffect(() => {
     if (user && user.emailVerified) {
-      void refreshCloud(false);
+      if (sessions.length > 0) {
+        setCloudCount(sessions.length);
+      } else {
+        setIsRefreshingCloud(true);
+        void fetchCloudSessions(false)
+          .then((list) => setCloudCount(list.length))
+          .catch(() => setCloudCount(null))
+          .finally(() => setIsRefreshingCloud(false));
+      }
     } else {
       setCloudCount(null);
       setMyEssayAnswers([]);
+      essaysLoadedForUidRef.current = null;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, user?.emailVerified]);
+
+  // LAZY ESSAYS: Only read studentAnswers when the student actually opens the Essay Feedback tab.
+  useEffect(() => {
+    if (
+      activeTab === 'essay_feedback' &&
+      user &&
+      user.emailVerified &&
+      essaysLoadedForUidRef.current !== user.uid
+    ) {
+      void loadEssaysLazy(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, user?.uid, user?.emailVerified]);
 
   const handleSaveNickname = (e: React.FormEvent) => {
     e.preventDefault();

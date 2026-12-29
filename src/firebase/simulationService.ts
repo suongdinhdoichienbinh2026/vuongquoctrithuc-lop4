@@ -14,6 +14,7 @@ import {
 import {
   db,
   getDocCacheFirst,
+  getDocsCacheFirst,
   handleFirestoreError,
   isQuotaExceededError,
   OperationType,
@@ -271,7 +272,6 @@ function notifyAdminSimsListeners(items: MathSimulationMeta[]): void {
 function readPublishedSimsSync(): MathSimulationMeta[] | null {
   if (
     publishedSimsMemCache &&
-    publishedSimsMemCache.items.length > 0 &&
     Date.now() - publishedSimsMemCache.fetchedAtMs < SIMS_CACHE_TTL_MS
   ) {
     return publishedSimsMemCache.items;
@@ -282,7 +282,7 @@ function readPublishedSimsSync(): MathSimulationMeta[] | null {
   const env = getCachedEnvelopeSync<MathSimulationMeta[]>(PUBLISHED_SIMS_IDB_KEY, {
     ttlMs: SIMS_CACHE_TTL_MS,
   });
-  if (env?.data && env.data.length > 0) {
+  if (env && Array.isArray(env.data)) {
     publishedSimsMemCache = { fetchedAtMs: env.fetchedAtMs, items: env.data };
     return env.data;
   }
@@ -291,12 +291,12 @@ function readPublishedSimsSync(): MathSimulationMeta[] | null {
 
 async function readPublishedSimsAsync(): Promise<MathSimulationMeta[] | null> {
   const syncHit = readPublishedSimsSync();
-  if (syncHit) return syncHit;
+  if (syncHit !== null) return syncHit;
 
   const pubEnv = await getCachedEnvelope<MathSimulationMeta[]>(PUBLISHED_SIMS_IDB_KEY, {
     ttlMs: SIMS_CACHE_TTL_MS,
   });
-  if (pubEnv?.data && pubEnv.data.length > 0) {
+  if (pubEnv && Array.isArray(pubEnv.data)) {
     publishedSimsMemCache = { fetchedAtMs: pubEnv.fetchedAtMs, items: pubEnv.data };
     return pubEnv.data;
   }
@@ -304,13 +304,11 @@ async function readPublishedSimsAsync(): Promise<MathSimulationMeta[] | null> {
   const adminEnv = await getCachedEnvelope<MathSimulationMeta[]>(ADMIN_SIMS_IDB_KEY, {
     ttlMs: SIMS_CACHE_TTL_MS,
   });
-  if (adminEnv?.data && adminEnv.data.length > 0) {
+  if (adminEnv && Array.isArray(adminEnv.data)) {
     adminSimsCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: adminEnv.data };
     const pub = adminEnv.data.filter((s) => s.status === 'published');
-    if (pub.length > 0) {
-      publishedSimsMemCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: pub };
-      return pub;
-    }
+    publishedSimsMemCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: pub };
+    return pub;
   }
 
   if (typeof window !== 'undefined') {
@@ -325,10 +323,6 @@ async function readPublishedSimsAsync(): Promise<MathSimulationMeta[] | null> {
 }
 
 function writePublishedSimsCache(items: MathSimulationMeta[]): void {
-  if (items.length === 0) {
-    publishedSimsMemCache = null;
-    return;
-  }
   const now = Date.now();
   publishedSimsMemCache = { fetchedAtMs: now, items };
   setCachedEnvelopeSync(PUBLISHED_SIMS_IDB_KEY, items, { fetchedAtMs: now });
@@ -340,9 +334,7 @@ function writeAdminSimsCache(items: MathSimulationMeta[]): void {
   adminSimsCache = { fetchedAtMs: now, items: sorted };
   setCachedEnvelopeSync(ADMIN_SIMS_IDB_KEY, sorted, { fetchedAtMs: now });
   const pub = sorted.filter((s) => s.status === 'published');
-  if (pub.length > 0) {
-    writePublishedSimsCache(pub);
-  }
+  writePublishedSimsCache(pub);
 }
 
 export function invalidatePublishedSimulationsCache(): void {
@@ -431,11 +423,12 @@ async function fetchAllPublishedSimulationsOnce(): Promise<MathSimulationMeta[]>
   const q = query(
     collection(db, 'mathSimulations'),
     where('status', '==', 'published'),
-    limit(200),
+    limit(60),
   );
 
   inflightPublishedSimsFetch = (async () => {
-    let snapshot = await getDocs(q);
+    const { snap: initialSnap, fromLocalCache } = await getDocsCacheFirst(q);
+    let snapshot = initialSnap;
     let serverConfirmed = !snapshot.metadata.fromCache;
     if (snapshot.empty && snapshot.metadata.fromCache) {
       try {
@@ -445,7 +438,9 @@ async function fetchAllPublishedSimulationsOnce(): Promise<MathSimulationMeta[]>
         // Keep empty result without caching if genuinely offline
       }
     }
-    trackFirestoreRead('simulations', Math.max(1, snapshot.size));
+    if (!fromLocalCache || (snapshot.empty && serverConfirmed)) {
+      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
+    }
     const cloudItems = snapshot.docs.map((d) =>
       mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
     );
@@ -512,10 +507,15 @@ async function fetchAllAdminSimulationsOnce(forceRefresh = false): Promise<MathS
     }
   }
 
-  const q = query(collection(db, 'mathSimulations'), limit(300));
-  const req = getDocs(q)
-    .then((snapshot) => {
-      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
+  const q = query(collection(db, 'mathSimulations'), limit(100));
+  const req = (forceRefresh
+    ? getDocs(q).then((snapshot) => ({ snap: snapshot, fromLocalCache: false }))
+    : getDocsCacheFirst(q)
+  )
+    .then(({ snap: snapshot, fromLocalCache }) => {
+      if (!fromLocalCache) {
+        trackFirestoreRead('simulations', Math.max(1, snapshot.size));
+      }
       const sorted = sortSimulations(
         snapshot.docs.map((d) => mapSimulationDoc(d.id, d.data() as Record<string, unknown>)),
       );

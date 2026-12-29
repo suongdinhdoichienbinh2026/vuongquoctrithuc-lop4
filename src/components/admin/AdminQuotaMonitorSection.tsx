@@ -48,6 +48,7 @@ import { invalidateCloudSessionsCache } from '../../firebase/progressService';
 import {
   invalidateAdminCollectionsCache,
   invalidatePublishedCurriculumCache,
+  resetCurriculumToBaselineOnlyInCloud,
 } from '../../firebase/sharedDbService';
 import { invalidatePublishedSimulationsCache } from '../../firebase/simulationService';
 import {
@@ -122,6 +123,7 @@ export const AdminQuotaMonitorSection: React.FC = () => {
   const [clearingCache, setClearingCache] = useState(false);
   const [confirmClearCache, setConfirmClearCache] = useState(false);
   const [confirmResetCounters, setConfirmResetCounters] = useState(false);
+  const [enablingZeroReadMode, setEnablingZeroReadMode] = useState(false);
   const [cacheFeedback, setCacheFeedback] = useState<string | null>(null);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [showRecentLog, setShowRecentLog] = useState(false);
@@ -215,6 +217,25 @@ export const AdminQuotaMonitorSection: React.FC = () => {
       );
     } finally {
       setClearingCache(false);
+    }
+  };
+
+  const handleEnableZeroReadBaselineMode = async () => {
+    setEnablingZeroReadMode(true);
+    setCacheFeedback(null);
+    try {
+      await resetCurriculumToBaselineOnlyInCloud();
+      setCacheFeedback(
+        'Đã bật Chế độ Học liệu Gốc 0-Read trên Cloud (tốn 1 lượt ghi). Từ nay mọi học sinh mở trình duyệt mới sẽ dùng bộ học liệu gốc tích hợp sẵn với 0 lượt đọc Cloud Catalog.',
+      );
+    } catch (err) {
+      setCacheFeedback(
+        err instanceof Error
+          ? err.message
+          : 'Không thể cập nhật chế độ Học liệu Gốc 0-Read lúc này.',
+      );
+    } finally {
+      setEnablingZeroReadMode(false);
     }
   };
 
@@ -973,6 +994,18 @@ export const AdminQuotaMonitorSection: React.FC = () => {
                 </span>
               </span>
             )}
+            <button
+              type="button"
+              disabled={enablingZeroReadMode}
+              onClick={() => void handleEnableZeroReadBaselineMode()}
+              title="Đặt lại cờ đồng bộ học liệu trên Cloud để học sinh dùng thẳng kho gốc (0 lượt đọc 414 mục Catalog cũ)"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer disabled:opacity-50"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>
+                {enablingZeroReadMode ? 'Đang kích hoạt...' : 'Chế độ 0-Read Học liệu Gốc'}
+              </span>
+            </button>
             <button
               type="button"
               disabled={clearingCache}
