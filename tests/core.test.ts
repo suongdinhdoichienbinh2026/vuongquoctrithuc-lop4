@@ -54,6 +54,16 @@ import {
   SRS_INTERVAL_DAYS,
   WrongQuestionBankMap,
 } from '../src/utils/wrongQuestionBank';
+import {
+  computeTopMistakePattern,
+  computeValleyMilestone,
+  computeValleySemesterCounts,
+  getValleySprintChoices,
+  groupValleySubjects,
+  matchesValleySearch,
+  normalizeVietnameseSearch,
+} from '../src/utils/valleyInsightsHelper';
+import { buildSemesterLookupMaps } from '../src/utils/semesterUtils';
 
 const SAMPLE_HINTS: HintSteps = {
   step1: 'Đọc kỹ yêu cầu đề bài và xác định dữ kiện chính.',
@@ -4414,3 +4424,191 @@ test('Firestore quota optimization: decoupled curriculumVersion & per-subject Cl
     generateNextCurriculumVersion(1743500001000),
   );
 });
+
+test('Training Valley Insights: diacritic-insensitive search, conquest milestones, mistake patterns, and sprint sizes', () => {
+  // 1. Diacritic-insensitive Vietnamese normalization & multi-token search
+  assert.equal(normalizeVietnameseSearch('  Phân Số & Đường Thẳng Đẹp '), 'phan so & duong thang dep');
+  assert.equal(matchesValleySearch('', ['Bất kỳ câu nào']), true);
+  assert.equal(
+    matchesValleySearch('phan so', ['Tính giá trị của phân số thập phân', 'Bài 12']),
+    true,
+  );
+  assert.equal(
+    matchesValleySearch('duong thang vuong goc', ['Hai đường thẳng vuông góc trong hình học']),
+    true,
+  );
+  assert.equal(
+    matchesValleySearch('phan so hon so', ['Tính giá trị của phân số thập phân']),
+    false,
+  );
+
+  // 2. Conquest milestone rank progression, near-goal nudge, due prompt, and all-clear state
+  const emptyMilestone = computeValleyMilestone(0, 0, 0);
+  assert.equal(emptyMilestone.rankLabel, 'Người khởi hành');
+  assert.equal(emptyMilestone.isAllClear, false);
+  assert.equal(emptyMilestone.nextGoal, 5);
+
+  const nearGoalMilestone = computeValleyMilestone(8, 6, 4);
+  assert.equal(nearGoalMilestone.rankLabel, 'Tân binh Chăm chỉ');
+  assert.equal(nearGoalMilestone.nextGoal, 10);
+  assert.equal(nearGoalMilestone.remainingToGoal, 2);
+  assert.ok(nearGoalMilestone.encouragementText.includes('2 câu nữa'));
+
+  const dueMilestone = computeValleyMilestone(20, 15, 7);
+  assert.equal(dueMilestone.rankLabel, 'Thợ săn Lỗi sai');
+  assert.equal(dueMilestone.nextGoal, 35);
+  assert.ok(dueMilestone.encouragementText.includes('5 câu'));
+
+  const allClearMaster = computeValleyMilestone(24, 0, 0);
+  assert.equal(allClearMaster.isAllClear, true);
+  assert.equal(allClearMaster.progressPercent, 100);
+  assert.equal(allClearMaster.rankLabel, 'Bậc thầy chinh phục');
+
+  // 3. Top mistake pattern scoped strictly to currently visible subject/question IDs
+  const sampleNotes = {
+    q1: { questionId: 'q1', tags: ['calc_error' as const], note: 'Cộng nhầm nhớ 1', updatedAtIso: '2026-01-01T00:00:00Z' },
+    q2: { questionId: 'q2', tags: ['calc_error' as const, 'missed_detail' as const], note: '', updatedAtIso: '2026-01-01T00:00:00Z' },
+    q3: { questionId: 'q3', tags: ['forgot_rule' as const], note: '', updatedAtIso: '2026-01-01T00:00:00Z' },
+    q4: { questionId: 'q4', tags: ['forgot_rule' as const], note: '', updatedAtIso: '2026-01-01T00:00:00Z' },
+    q5: { questionId: 'q5', tags: ['forgot_rule' as const], note: '', updatedAtIso: '2026-01-01T00:00:00Z' },
+  };
+  assert.equal(computeTopMistakePattern(sampleNotes, []), null);
+  assert.equal(computeTopMistakePattern({}, ['q1', 'q2']), null);
+
+  // Scoped only to q1, q2, q3 -> calc_error wins (2 vs 1), ignoring q4 & q5 outside scope
+  const scopedTop = computeTopMistakePattern(sampleNotes, ['q1', 'q2', 'q3']);
+  assert.ok(scopedTop !== null);
+  assert.equal(scopedTop.tagId, 'calc_error');
+  assert.equal(scopedTop.count, 2);
+  assert.ok(scopedTop.tip.length > 10);
+
+  // 4. Bite-sized sprint choices
+  assert.deepEqual(getValleySprintChoices(0), []);
+  assert.deepEqual(getValleySprintChoices(3), [3]);
+  assert.deepEqual(getValleySprintChoices(5), [5]);
+  assert.deepEqual(getValleySprintChoices(8), [5, 8]);
+  assert.deepEqual(getValleySprintChoices(25), [5, 10]);
+
+  // 5. Semester quick counts across HK1, HK2, and Cả năm (all)
+  const semLookup = buildSemesterLookupMaps({
+    lessons: [
+      { id: 'l_hk1', topicId: 't_hk1', subjectId: 'toan', title: 'Bài HK1', summary: '', order: 1, estimatedMinutes: 10, semester: 'hk1' },
+      { id: 'l_hk2', topicId: 't_hk2', subjectId: 'toan', title: 'Bài HK2', summary: '', order: 2, estimatedMinutes: 10, semester: 'hk2' },
+    ],
+  });
+  const nowIso = '2026-05-10T00:00:00.000Z';
+  const nowMs = Date.parse(nowIso);
+  const makeMockQuestion = (
+    id: string,
+    subjectId: 'toan' | 'tieng_viet' | 'tieng_anh',
+    topicId: string,
+    lessonId: string,
+  ): MultipleChoiceQuestion => ({
+    id,
+    subjectId,
+    topicId,
+    lessonId,
+    examIds: [],
+    type: 'multiple_choice',
+    difficulty: 'co_ban',
+    points: 1,
+    prompt: id,
+    options: [
+      { id: 'a', text: 'A' },
+      { id: 'b', text: 'B' },
+    ],
+    correctOptionId: 'a',
+    hints: SAMPLE_HINTS,
+    explanation: 'Giải thích mẫu',
+    rubricGuide: 'Chọn đáp án đúng.',
+  });
+  const mockQuestionMap: Record<string, MultipleChoiceQuestion> = {
+    q_hk1_pending: makeMockQuestion('q_hk1_pending', 'toan', 't_hk1', 'l_hk1'),
+    q_hk2_pending: makeMockQuestion('q_hk2_pending', 'tieng_viet', 't_hk2', 'l_hk2'),
+    q_hk2_mastered: makeMockQuestion('q_hk2_mastered', 'tieng_anh', 't_hk2', 'l_hk2'),
+  };
+  const mockBank: WrongQuestionBankMap = {
+    q_hk1_pending: {
+      questionId: 'q_hk1_pending',
+      subjectId: 'toan',
+      topicId: 't_hk1',
+      lessonId: 'l_hk1',
+      wrongCount: 2,
+      correctCount: 0,
+      status: 'needs_review',
+      firstWrongAtIso: nowIso,
+      lastWrongAtIso: nowIso,
+      lastSourceTitle: 'Bài HK1',
+      lastEarnedPoints: 0,
+      maxPoints: 1,
+      lastStatus: 'wrong',
+    },
+    q_hk2_pending: {
+      questionId: 'q_hk2_pending',
+      subjectId: 'tieng_viet',
+      topicId: 't_hk2',
+      lessonId: 'l_hk2',
+      wrongCount: 1,
+      correctCount: 0,
+      status: 'needs_review',
+      firstWrongAtIso: nowIso,
+      lastWrongAtIso: nowIso,
+      lastSourceTitle: 'Bài HK2',
+      lastEarnedPoints: 0,
+      maxPoints: 1,
+      lastStatus: 'wrong',
+    },
+    q_hk2_mastered: {
+      questionId: 'q_hk2_mastered',
+      subjectId: 'tieng_anh',
+      topicId: 't_hk2',
+      lessonId: 'l_hk2',
+      wrongCount: 1,
+      correctCount: 2,
+      status: 'mastered',
+      srsLevel: 4,
+      firstWrongAtIso: nowIso,
+      lastWrongAtIso: nowIso,
+      lastMasteredAtIso: nowIso,
+      lastSourceTitle: 'Bài HK2',
+      lastEarnedPoints: 1,
+      maxPoints: 1,
+      lastStatus: 'correct',
+    },
+  };
+  const semCounts = computeValleySemesterCounts(mockBank, mockQuestionMap, semLookup, nowMs);
+  assert.deepEqual(semCounts.all, { pending: 2, mastered: 1, dueNow: 2, total: 3 });
+  assert.deepEqual(semCounts.hk1, { pending: 1, mastered: 0, dueNow: 1, total: 1 });
+  assert.deepEqual(semCounts.hk2, { pending: 1, mastered: 1, dueNow: 1, total: 2 });
+
+  // 6. Clean subject grouping (needsReview priority, masteredOnly, empty)
+  const grouped = groupValleySubjects(
+    [
+      { id: 'khoa_hoc', name: 'Khoa học' },
+      { id: 'tieng_viet', name: 'Tiếng Việt' },
+      { id: 'toan', name: 'Toán' },
+      { id: 'tieng_anh', name: 'Tiếng Anh' },
+    ],
+    {
+      toan: { pending: 8, mastered: 2, dueNow: 5, total: 10 },
+      tieng_viet: { pending: 3, mastered: 1, dueNow: 3, total: 4 },
+      tieng_anh: { pending: 0, mastered: 4, dueNow: 0, total: 4 },
+    },
+  );
+  assert.deepEqual(
+    grouped.needsReview.map((s) => s.id),
+    ['toan', 'tieng_viet'],
+  );
+  assert.deepEqual(
+    grouped.masteredOnly.map((s) => s.id),
+    ['tieng_anh'],
+  );
+  assert.deepEqual(
+    grouped.empty.map((s) => s.id),
+    ['khoa_hoc'],
+  );
+  assert.equal(grouped.totalPendingQuestions, 11);
+  assert.equal(grouped.totalDueQuestions, 8);
+  assert.equal(grouped.totalMasteredQuestions, 7);
+});
+

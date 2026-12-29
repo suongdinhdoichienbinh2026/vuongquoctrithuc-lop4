@@ -1,23 +1,27 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Compass,
+  Lightbulb,
   Play,
   RotateCcw,
   Search,
   Trash2,
   Trophy,
+  Undo2,
   Volume2,
   Image as ImageIcon,
   AlertCircle,
   Layers,
   StickyNote,
+  X,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { TRAINING_VALLEY_HERO_URL } from '../../data/subjects';
@@ -31,13 +35,13 @@ import {
   groupWrongQuestionsByTopicAndLesson,
   WrongQuestionBankMap,
 } from '../../utils/wrongQuestionBank';
+import { audioManager } from '../../game/audioManager';
 import { useGameSettings } from '../../game/gameSettingsContext';
 import { CharacterAvatar } from '../../game/svg/CharacterAvatar';
 import {
   buildSemesterLookupMaps,
   matchesSemesterFilter,
   ReportSemesterFilter,
-  resolveAttemptSemester,
 } from '../../utils/semesterUtils';
 import { MathText } from '../practice/MathText';
 import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
@@ -54,6 +58,15 @@ import {
   toggleMistakeReasonTag,
   upsertMistakeNote,
 } from '../../utils/mistakeNotes';
+import {
+  computeTopMistakePattern,
+  computeValleyMilestone,
+  computeValleySemesterCounts,
+  getValleySprintChoices,
+  groupValleySubjects,
+  matchesValleySearch,
+  resolveWrongRecordSemester,
+} from '../../utils/valleyInsightsHelper';
 
 interface TrainingValleyViewProps {
   wrongBank: WrongQuestionBankMap;
@@ -112,33 +125,18 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
     [exams, topics, lessons],
   );
 
+  const semesterCounts = useMemo(
+    () => computeValleySemesterCounts(wrongBank, questionMap, semesterLookup),
+    [questionMap, semesterLookup, wrongBank],
+  );
+
   const scopedWrongBank = useMemo<WrongQuestionBankMap>(() => {
     if (selectedSemester === 'all') return wrongBank;
     const filtered: WrongQuestionBankMap = {};
     for (const [qId, record] of Object.entries(wrongBank)) {
       const q = questionMap[qId];
       if (!q) continue;
-      let resolved = resolveAttemptSemester(
-        {
-          targetId: q.lessonId || q.topicId || q.examIds?.[0],
-          targetType: q.lessonId ? 'lesson' : q.topicId ? 'topic' : 'exam',
-          title: record.lastSourceTitle,
-        },
-        semesterLookup,
-      );
-      if (resolved === 'unknown' && q.topicId) {
-        resolved = resolveAttemptSemester(
-          { targetId: q.topicId, targetType: 'topic', title: record.lastSourceTitle },
-          semesterLookup,
-        );
-      }
-      if (resolved === 'unknown' && q.examIds?.length) {
-        resolved = resolveAttemptSemester(
-          { targetId: q.examIds[0], targetType: 'exam', title: record.lastSourceTitle },
-          semesterLookup,
-        );
-      }
-      const effectiveSem = resolved === 'unknown' ? 'hk1' : resolved;
+      const effectiveSem = resolveWrongRecordSemester(record, q, semesterLookup);
       if (matchesSemesterFilter(effectiveSem, selectedSemester)) {
         filtered[qId] = record;
       }
@@ -151,16 +149,20 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
     [scopedWrongBank, questionMap],
   );
 
-  // Rank subjects so those needing review appear first (most pending -> most mastered -> empty)
-  const sortedSubjects = useMemo(() => {
-    return subjects.slice().sort((a, b) => {
-      const aStats = stats.bySubject[a.id] ?? { pending: 0, mastered: 0, total: 0 };
-      const bStats = stats.bySubject[b.id] ?? { pending: 0, mastered: 0, total: 0 };
-      if (bStats.pending !== aStats.pending) return bStats.pending - aStats.pending;
-      if (bStats.mastered !== aStats.mastered) return bStats.mastered - aStats.mastered;
-      return bStats.total - aStats.total;
-    });
-  }, [stats.bySubject, subjects]);
+  // Group subjects cleanly into needsReview (priority), masteredOnly, and empty (0 records)
+  const subjectGroups = useMemo(
+    () => groupValleySubjects(subjects, stats.bySubject),
+    [stats.bySubject, subjects],
+  );
+
+  const sortedSubjects = useMemo(
+    () => [
+      ...subjectGroups.needsReview,
+      ...subjectGroups.masteredOnly,
+      ...subjectGroups.empty,
+    ],
+    [subjectGroups],
+  );
 
   // Pick smart default subject: initialSubjectId if it has records, else top prioritized subject
   const defaultSubjectId = useMemo<SubjectId>(() => {
@@ -178,6 +180,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   }, [initialSubjectId, sortedSubjects, stats.bySubject, subjects]);
 
   const [activeSubjectId, setActiveSubjectId] = useState<SubjectId>(defaultSubjectId);
+  const [showEmptySubjects, setShowEmptySubjects] = useState(false);
   const [statusTab, setStatusTab] = useState<StatusTab>(() => {
     const initStats = stats.bySubject[defaultSubjectId];
     if (initStats && initStats.dueNow === 0 && initStats.pending > 0) {
@@ -196,6 +199,68 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [mistakeNotes, setMistakeNotes] = useState<MistakeNoteMap>(() => loadMistakeNotes());
   const [editingNoteQuestionId, setEditingNoteQuestionId] = useState<string | null>(null);
+  const [sprintSize, setSprintSize] = useState<5 | 10>(10);
+  const [actionFeedback, setActionFeedback] = useState<{
+    message: string;
+    tone: 'emerald' | 'sky';
+    undoQuestionId?: string;
+    undoAction?: 'requeue' | 'master';
+  } | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  const showFeedback = (
+    message: string,
+    tone: 'emerald' | 'sky' = 'emerald',
+    undo?: { questionId: string; action: 'requeue' | 'master' },
+  ) => {
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    setActionFeedback({
+      message,
+      tone,
+      undoQuestionId: undo?.questionId,
+      undoAction: undo?.action,
+    });
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setActionFeedback(null);
+      feedbackTimerRef.current = null;
+    }, 4500);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleMarkQuestionMastered = (questionId: string) => {
+    audioManager.play('correct');
+    onMarkMastered(questionId);
+    const nextMastered = stats.masteredCount + 1;
+    const nextMilestone = computeValleyMilestone(
+      nextMastered,
+      Math.max(0, stats.pendingCount - 1),
+      Math.max(0, stats.dueNowCount - 1),
+    );
+    const message = nextMilestone.isAllClear
+      ? 'Xuất sắc! Con đã làm vững toàn bộ câu sai trong phạm vi này!'
+      : nextMilestone.remainingToGoal <= 3
+        ? `Tuyệt vời! Chỉ còn ${nextMilestone.remainingToGoal} câu nữa là đạt mốc ${nextMilestone.nextGoal} câu vững!`
+        : `Tuyệt vời! Con vừa chinh phục thêm 1 câu (${nextMastered} câu đã vững).`;
+    showFeedback(message, 'emerald', { questionId, action: 'requeue' });
+  };
+
+  const handleRequeueQuestionWithFeedback = (questionId: string) => {
+    audioManager.play('click');
+    onRequeueQuestion(questionId);
+    showFeedback('Đã đưa câu hỏi trở lại danh sách cần ôn.', 'sky', {
+      questionId,
+      action: 'master',
+    });
+  };
 
   const handleToggleMistakeTag = (questionId: string, tagId: MistakeReasonTagId) => {
     setMistakeNotes((prev) => {
@@ -219,6 +284,10 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
       saveMistakeNotes(next);
       return next;
     });
+    if (editingNoteQuestionId === questionId) {
+      setEditingNoteQuestionId(null);
+    }
+    showFeedback('Đã xóa ghi chú lỗi sai.', 'sky');
   };
 
   // Keep activeSubjectId valid if subjects change
@@ -239,8 +308,13 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
     setConfirmDeleteQuestionId(null);
   }, [activeSubjectId, statusTab]);
 
-  // Avoid landing on an empty "Đến hạn ôn (0)" tab when switching to a subject that has pending questions
+  // Avoid landing on an empty subject or empty "Đến hạn ôn (0)" tab when switching semester/subject
   useEffect(() => {
+    const currentTotal = stats.bySubject[activeSubjectId]?.total ?? 0;
+    if (currentTotal === 0 && (stats.bySubject[defaultSubjectId]?.total ?? 0) > 0) {
+      setActiveSubjectId(defaultSubjectId);
+      return;
+    }
     const sStats = stats.bySubject[activeSubjectId];
     if (statusTab === 'due_srs' && sStats && sStats.dueNow === 0 && sStats.pending > 0) {
       setStatusTab('needs_review');
@@ -296,24 +370,31 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
     return list;
   }, [rawTopicGroups]);
 
-  // Count personal mistake notes present in current activeSubject + statusTab
-  const notedCountInSubject = useMemo(() => {
+  // Count personal mistake notes & top mistake pattern in current activeSubject + statusTab
+  const { notedCountInSubject, subjectRawQuestionIds } = useMemo(() => {
     let count = 0;
+    const ids: string[] = [];
     for (const tg of rawTopicGroups) {
       for (const lg of tg.lessons) {
         for (const entry of lg.entries) {
+          ids.push(entry.question.id);
           if (hasMistakeNoteContent(mistakeNotes[entry.question.id])) {
             count += 1;
           }
         }
       }
     }
-    return count;
+    return { notedCountInSubject: count, subjectRawQuestionIds: ids };
   }, [mistakeNotes, rawTopicGroups]);
 
-  // Apply lesson filter, mistake-note filter & keyword search (also searches personal notes)
+  const topMistakePattern = useMemo(
+    () => computeTopMistakePattern(mistakeNotes, subjectRawQuestionIds),
+    [mistakeNotes, subjectRawQuestionIds],
+  );
+
+  // Apply lesson filter, mistake-note filter & diacritic-insensitive keyword search
   const filteredTopicGroups = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim();
     return rawTopicGroups
       .map((tg) => {
         const filteredLessons = tg.lessons
@@ -336,14 +417,13 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                 return false;
               }
               if (!q) return true;
-              const noteText = noteRec?.note.toLowerCase() ?? '';
-              return (
-                entry.question.prompt.toLowerCase().includes(q) ||
-                lg.lessonTitle.toLowerCase().includes(q) ||
-                tg.topicTitle.toLowerCase().includes(q) ||
-                entry.record.lastSourceTitle.toLowerCase().includes(q) ||
-                noteText.includes(q)
-              );
+              return matchesValleySearch(q, [
+                entry.question.prompt,
+                lg.lessonTitle,
+                tg.topicTitle,
+                entry.record.lastSourceTitle,
+                noteRec?.note,
+              ]);
             });
             return {
               ...lg,
@@ -446,22 +526,51 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
     setExpandedHints((prev) => ({ ...prev, [questionId]: !prev[questionId] }));
   };
 
-  const QUICK_SPRINT_LIMIT = 10;
   const quickDrillSourceIds =
     activeSubjectDueSrsIds.length > 0 ? activeSubjectDueSrsIds : activeSubjectPendingIds;
-  const quickDrillSprintIds = quickDrillSourceIds.slice(0, QUICK_SPRINT_LIMIT);
+  const sprintChoices = useMemo(
+    () => getValleySprintChoices(quickDrillSourceIds.length),
+    [quickDrillSourceIds.length],
+  );
+  const effectiveSprintCount =
+    sprintChoices.length === 0
+      ? 0
+      : sprintChoices.includes(sprintSize)
+        ? sprintSize
+        : sprintChoices[sprintChoices.length - 1];
+  const quickDrillSprintIds = quickDrillSourceIds.slice(0, effectiveSprintCount);
 
-  const launchSubjectRetry = () => {
-    if (quickDrillSprintIds.length === 0) return;
+  const launchSubjectRetry = (customLimit?: number) => {
+    const targetIds = quickDrillSourceIds.slice(0, customLimit ?? effectiveSprintCount);
+    if (targetIds.length === 0) return;
     onStartPractice({
       mode: 'topic',
       studyMode: 'practice',
       subjectId: activeSubjectId,
       targetId: buildSafeValleyTargetId('subject_srs', activeSubjectId),
       targetTitle: truncateTitle(
-        `Ôn câu sai — ${activeSubject.name} (${quickDrillSprintIds.length} câu)`,
+        `Ôn câu sai — ${activeSubject.name} (${targetIds.length} câu)`,
       ),
-      questionIds: quickDrillSprintIds,
+      questionIds: targetIds,
+      shuffleQuestions: true,
+      forceShuffleOptions: true,
+    });
+  };
+
+  const launchTaggedMistakeRetry = (tagId: MistakeReasonTagId, label: string) => {
+    const taggedIds = subjectRawQuestionIds.filter((qId) =>
+      mistakeNotes[qId]?.tags.includes(tagId),
+    );
+    if (taggedIds.length === 0) return;
+    onStartPractice({
+      mode: 'topic',
+      studyMode: 'practice',
+      subjectId: activeSubjectId,
+      targetId: buildSafeValleyTargetId(`note_${tagId}`, activeSubjectId),
+      targetTitle: truncateTitle(
+        `Ôn lỗi "${label}" — ${activeSubject.name} (${taggedIds.length} câu)`,
+      ),
+      questionIds: taggedIds.slice(0, 15),
       shuffleQuestions: true,
       forceShuffleOptions: true,
     });
@@ -540,63 +649,109 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
     stats.totalRecords > 0
       ? Math.round((stats.masteredCount / stats.totalRecords) * 100)
       : 0;
+  const valleyMilestone = useMemo(
+    () =>
+      computeValleyMilestone(
+        stats.masteredCount,
+        stats.pendingCount,
+        stats.dueNowCount,
+      ),
+    [stats.dueNowCount, stats.masteredCount, stats.pendingCount],
+  );
 
   const showLessonFilter = availableLessonOptions.length > 1;
   const showNoteFilter = notedCountInSubject > 0;
-  const showSearchInput = activeSubjectStats.total > 6;
+  const showSearchInput = activeSubjectStats.total > 4;
   const hasActiveFilters =
     Boolean(searchQuery.trim()) || selectedLessonFilterId !== 'all' || noteFilter !== 'all';
   const showBulkBar =
     validSelectedIds.length > 0 ||
     (activeSubjectStats.mastered > 0 && statusTab !== 'needs_review');
 
+  const semesterOptions: Array<{
+    id: ReportSemesterFilter;
+    label: string;
+    shortLabel: string;
+  }> = [
+    { id: 'all', label: 'Cả năm', shortLabel: 'Cả năm' },
+    { id: 'hk1', label: 'Học kì 1', shortLabel: 'HK1' },
+    { id: 'hk2', label: 'Học kì 2', shortLabel: 'HK2' },
+  ];
+
+  const activeSubjectIsEmpty = subjectGroups.empty.some((s) => s.id === activeSubjectId);
+  const emptySubjectsExpanded = showEmptySubjects || activeSubjectIsEmpty;
+  const activeSemesterCounts = semesterCounts[selectedSemester];
+
+  const renderSemesterQuickBadge = (
+    semId: ReportSemesterFilter,
+    isActive: boolean,
+  ) => {
+    const c = semesterCounts[semId];
+    if (c.pending > 0) {
+      return (
+        <span
+          className={`text-[11px] font-extrabold tabular-nums ${
+            isActive ? 'text-emerald-100' : 'text-rose-700'
+          }`}
+        >
+          {c.pending.toLocaleString('vi-VN')}
+        </span>
+      );
+    }
+    if (c.mastered > 0) {
+      return (
+        <span
+          className={`inline-flex items-center gap-0.5 text-[11px] font-extrabold tabular-nums ${
+            isActive ? 'text-emerald-100' : 'text-emerald-700'
+          }`}
+        >
+          <Check className="w-3 h-3 shrink-0" />
+          <span>{c.mastered.toLocaleString('vi-VN')}</span>
+        </span>
+      );
+    }
+    return (
+      <span
+        className={`text-[11px] font-bold tabular-nums ${
+          isActive ? 'text-emerald-100/80' : 'text-slate-400'
+        }`}
+      >
+        0
+      </span>
+    );
+  };
+
   return (
-    <div className="space-y-5 animate-page-reveal">
-      {/* Unified Top Return Breadcrumb + HK1/HK2 Semester Filter */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4 sm:space-y-5 animate-page-reveal">
+      {/* Clean Top Return Breadcrumb + Scope Summary */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <button
           type="button"
           onClick={onBackToMap}
-          className="inline-flex items-center gap-2 text-sm sm:text-base font-bold text-slate-700 hover:text-slate-950 cursor-pointer"
+          className="inline-flex items-center gap-2 min-h-[40px] text-sm sm:text-base font-bold text-slate-700 hover:text-slate-950 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
           <span>Quay lại Bản đồ Vương quốc</span>
         </button>
 
-        <div
-          className="inline-flex items-center p-1 rounded-xl bg-white border border-slate-200 shadow-xs"
-          role="group"
-          aria-label="Lọc câu sai theo học kì"
-        >
-          {(
-            [
-              { id: 'all' as const, label: 'Cả năm' },
-              { id: 'hk1' as const, label: 'Học kì 1' },
-              { id: 'hk2' as const, label: 'Học kì 2' },
-            ] as const
-          ).map((opt) => {
-            const isActive = selectedSemester === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => onSelectSemester(opt.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  isActive
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-950 hover:bg-slate-50'
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
+        {semesterCounts.all.total > 0 && (
+          <p className="text-xs sm:text-sm font-bold text-slate-500 tabular-nums">
+            {selectedSemester === 'all'
+              ? 'Phạm vi: Cả năm'
+              : selectedSemester === 'hk1'
+                ? 'Phạm vi: Học kì 1'
+                : 'Phạm vi: Học kì 2'}
+            <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+            <span className="text-slate-700">
+              {subjectGroups.needsReview.length} môn cần ôn
+            </span>
+          </p>
+        )}
       </div>
 
-      {/* 1. Compact Hero Banner (~145px) with Merged Smoked-Glass Stats & Robot Companion */}
+      {/* 1. Compact Hero Banner with Conquest Milestone & Smoked-Glass Stats */}
       <section className="relative rounded-3xl overflow-hidden game-hero-frame border-emerald-300 bg-emerald-950 text-white">
-        <div className="relative min-h-[140px] sm:min-h-[155px] flex items-center">
+        <div className="relative min-h-[144px] sm:min-h-[160px] flex items-center">
           {!heroImgFailed ? (
             <img
               src={TRAINING_VALLEY_HERO_URL}
@@ -608,45 +763,67 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
           ) : (
             <div className="absolute inset-0 bg-gradient-to-br from-emerald-800 via-teal-800 to-sky-900" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/70 to-emerald-950/30" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-900/74 to-emerald-950/35" />
 
-          <div className="relative z-10 w-full px-5 py-4 sm:px-7 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-1 max-w-2xl">
+          <div className="relative z-10 w-full px-4 py-4 sm:px-7 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-2 max-w-2xl">
               <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-200">
                 <Compass className="w-3.5 h-3.5 shrink-0" />
-                <span>Thung lũng Ôn câu sai · Sổ lỗi sai riêng của con</span>
+                <span>Thung lũng Ôn câu sai</span>
+                {stats.totalRecords > 0 && (
+                  <>
+                    <span className="text-emerald-300/60" aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1 text-amber-200">
+                      <Award className="w-3.5 h-3.5 shrink-0" />
+                      <span>{valleyMilestone.rankLabel}</span>
+                    </span>
+                  </>
+                )}
               </p>
               <h1
                 className="font-display text-xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight"
                 style={{ textWrap: 'balance' }}
               >
-                Luyện lại câu sai theo từng môn và bài học
+                Chinh phục câu sai theo từng bài học
               </h1>
               <p className="text-xs sm:text-sm text-emerald-50/95 font-medium">
-                Các câu chưa đúng được tự động lưu theo từng bài để con ôn lại đến khi làm vững.
+                {valleyMilestone.encouragementText}
               </p>
+              {stats.totalRecords > 0 && !valleyMilestone.isAllClear && (
+                <div className="flex items-center gap-2.5 max-w-sm pt-0.5">
+                  <div className="flex-1 h-2 rounded-full bg-white/15 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-300 transition-all duration-500"
+                      style={{ width: `${Math.max(valleyMilestone.progressPercent, stats.masteredCount > 0 ? 8 : 0)}%` }}
+                    />
+                  </div>
+                  <span className="text-[11px] font-bold text-emerald-100 tabular-nums shrink-0">
+                    {stats.masteredCount}/{valleyMilestone.nextGoal} mốc kế tiếp
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* Cohesive Smoked-Glass Quantitative Summary + Robot Helper (replaces standalone 4-card bar) */}
-            <div className="rounded-2xl bg-[#071D26]/78 backdrop-blur-md border border-emerald-300/35 ring-1 ring-white/10 shadow-[0_12px_30px_-10px_rgba(2,6,23,0.75)] px-4 py-2.5 flex items-center gap-3.5 shrink-0 w-fit">
-              <div className="flex items-center gap-3.5 text-center">
-                <div className="min-w-[58px]">
+            {/* Cohesive Smoked-Glass Quantitative Summary + Robot Helper */}
+            <div className="rounded-2xl bg-[#071D26]/80 backdrop-blur-md border border-emerald-300/35 ring-1 ring-white/10 shadow-[0_12px_30px_-10px_rgba(2,6,23,0.75)] px-3.5 sm:px-4 py-2.5 flex items-center justify-between sm:justify-start gap-3 sm:gap-3.5 shrink-0 w-full sm:w-fit">
+              <div className="flex items-center justify-around sm:justify-start gap-3 sm:gap-3.5 text-center flex-1 sm:flex-initial">
+                <div className="min-w-[56px]">
                   <p className="text-[11px] font-bold text-emerald-100/90">Cần ôn</p>
-                  <p className="font-display text-2xl font-extrabold text-rose-300 tabular-nums leading-tight">
+                  <p className="font-display text-xl sm:text-2xl font-extrabold text-rose-300 tabular-nums leading-tight">
                     {stats.pendingCount.toLocaleString('vi-VN')}
                   </p>
                 </div>
                 <div className="h-8 w-px bg-white/15" aria-hidden="true" />
-                <div className="min-w-[58px]">
+                <div className="min-w-[56px]">
                   <p className="text-[11px] font-bold text-emerald-100/90">Đã vững</p>
-                  <p className="font-display text-2xl font-extrabold text-emerald-300 tabular-nums leading-tight">
+                  <p className="font-display text-xl sm:text-2xl font-extrabold text-emerald-300 tabular-nums leading-tight">
                     {stats.masteredCount.toLocaleString('vi-VN')}
                   </p>
                 </div>
                 <div className="h-8 w-px bg-white/15" aria-hidden="true" />
-                <div className="min-w-[66px]">
+                <div className="min-w-[62px]">
                   <p className="text-[11px] font-bold text-emerald-100/90">Khắc phục</p>
-                  <p className="font-display text-2xl font-extrabold text-amber-300 tabular-nums leading-tight">
+                  <p className="font-display text-xl sm:text-2xl font-extrabold text-amber-300 tabular-nums leading-tight">
                     {masteryRate}%
                   </p>
                 </div>
@@ -667,9 +844,91 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
         </div>
       </section>
 
-      {/* 2. Global Empty State (No wrong questions recorded anywhere yet) */}
+      {/* Live Student Action Feedback Banner (Instant Encouragement + 1-Tap Undo) */}
+      {actionFeedback && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 shadow-xs ${
+            actionFeedback.tone === 'emerald'
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+              : 'bg-sky-50 border-sky-300 text-sky-950'
+          }`}
+        >
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold min-w-0">
+            <CheckCircle2
+              className={`w-4 h-4 shrink-0 ${
+                actionFeedback.tone === 'emerald' ? 'text-emerald-600' : 'text-sky-600'
+              }`}
+            />
+            <span>{actionFeedback.message}</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {actionFeedback.undoQuestionId && actionFeedback.undoAction && (
+              <button
+                type="button"
+                onClick={() => {
+                  const qId = actionFeedback.undoQuestionId!;
+                  if (actionFeedback.undoAction === 'requeue') {
+                    onRequeueQuestion(qId);
+                  } else {
+                    onMarkMastered(qId);
+                  }
+                  setActionFeedback(null);
+                }}
+                className="inline-flex items-center gap-1 min-h-[34px] px-3 py-1 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-extrabold cursor-pointer"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+                <span>Hoàn tác</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActionFeedback(null)}
+              aria-label="Đóng thông báo"
+              className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-white/70 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Global Empty State (No wrong questions recorded in selected semester) */}
       {stats.totalRecords === 0 ? (
-        <section className="game-surface rounded-3xl p-8 sm:p-10 text-center space-y-4">
+        <section className="game-surface rounded-3xl p-6 sm:p-10 text-center space-y-5 bg-white">
+          {/* Keep Semester Switcher with Quick Counts right inside Empty State when other semesters have records */}
+          {semesterCounts.all.total > 0 && (
+            <div className="flex justify-center">
+              <div
+                className="inline-grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80"
+                role="group"
+                aria-label="Lọc câu sai theo học kì"
+              >
+                {semesterOptions.map((opt) => {
+                  const isActive = selectedSemester === opt.id;
+                  const c = semesterCounts[opt.id];
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onSelectSemester(opt.id)}
+                      title={`${opt.label}: ${c.pending} cần ôn · ${c.mastered} đã vững`}
+                      className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                        isActive
+                          ? 'bg-emerald-600 text-white shadow-xs'
+                          : 'text-slate-700 hover:text-slate-950 hover:bg-white'
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      {renderSemesterQuickBadge(opt.id, isActive)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
             <Trophy className="w-7 h-7" />
           </div>
@@ -682,23 +941,23 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
             <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
               {selectedSemester === 'all'
                 ? 'Chưa có câu hỏi nào làm sai. Khi con luyện tập hoặc thi thử, các câu chưa đúng sẽ tự động lưu tại đây theo từng môn và bài học để con ôn lại dễ dàng.'
-                : 'Con có thể chuyển sang "Cả năm" để xem toàn bộ sổ câu sai hoặc chọn bài học mới để luyện tập.'}
+                : 'Con có thể chuyển nhanh sang học kì có câu sai ở thanh trên hoặc chọn bài học mới để luyện tập.'}
             </p>
           </div>
           <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
-            {selectedSemester !== 'all' && Object.keys(wrongBank).length > 0 && (
+            {selectedSemester !== 'all' && semesterCounts.all.total > 0 && (
               <button
                 type="button"
                 onClick={() => onSelectSemester('all')}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm sm:text-base font-bold cursor-pointer"
+                className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-2xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm sm:text-base font-bold cursor-pointer"
               >
-                <span>Xem tất cả (Cả năm)</span>
+                <span>Xem cả năm ({semesterCounts.all.total})</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => onOpenCatalog()}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm sm:text-base font-bold game-btn-primary cursor-pointer"
+              className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm sm:text-base font-bold game-btn-primary cursor-pointer"
             >
               <BookOpen className="w-5 h-5" />
               <span>Chọn bài học để ôn</span>
@@ -706,89 +965,465 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
           </div>
         </section>
       ) : (
-        /* 3. Scientific 2-Column Workspace: Prioritized Subject List (Left) + Filtered Lessons & Questions (Right) */
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left Column (4/12): Prioritized Subject Selector */}
-          <aside className="lg:col-span-4 space-y-3 lg:sticky lg:top-20">
+        /* 3. Responsive 2-Column Workspace: Unified Grouped Semester + Subject Filter & Lessons */
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+          {/* Mobile & Tablet Unified Semester + Grouped Subject Filter Card */}
+          <div className="lg:hidden game-surface rounded-2xl bg-white p-3 space-y-3">
+            {/* Row 1: Semester Switcher with Quick Counts */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <span className="text-xs font-extrabold text-slate-700">
+                  Học kì
+                </span>
+                <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                  {activeSemesterCounts.dueNow > 0
+                    ? `${activeSemesterCounts.dueNow.toLocaleString('vi-VN')} đến hạn · `
+                    : ''}
+                  {activeSemesterCounts.pending.toLocaleString('vi-VN')} cần ôn
+                </span>
+              </div>
+              <div
+                className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100"
+                role="group"
+                aria-label="Lọc câu sai theo học kì"
+              >
+                {semesterOptions.map((opt) => {
+                  const isActive = selectedSemester === opt.id;
+                  const c = semesterCounts[opt.id];
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onSelectSemester(opt.id)}
+                      title={`${opt.label}: ${c.pending} cần ôn · ${c.mastered} đã vững`}
+                      className={`min-h-[40px] px-2 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                        isActive
+                          ? 'bg-emerald-600 text-white shadow-xs'
+                          : 'text-slate-700 hover:text-slate-950 hover:bg-white/70'
+                      }`}
+                    >
+                      <span>{opt.shortLabel}</span>
+                      {renderSemesterQuickBadge(opt.id, isActive)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Hairline Divider */}
+            <div className="border-t border-slate-100" />
+
+            {/* Row 2: Grouped Horizontal Subject Switcher with Quick Counts */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <div className="flex items-baseline gap-1.5 min-w-0">
+                  <h2 className="font-display text-sm font-extrabold text-slate-950">
+                    Môn học
+                  </h2>
+                  <span className="text-[11px] font-bold text-slate-500 tabular-nums truncate">
+                    {subjectGroups.needsReview.length > 0 && (
+                      <span className="text-rose-700">
+                        {subjectGroups.needsReview.length} cần ôn
+                      </span>
+                    )}
+                    {subjectGroups.needsReview.length > 0 &&
+                      subjectGroups.masteredOnly.length > 0 && (
+                        <span className="mx-1 text-slate-300">·</span>
+                      )}
+                    {subjectGroups.masteredOnly.length > 0 && (
+                      <span className="text-emerald-700">
+                        {subjectGroups.masteredOnly.length} đã vững
+                      </span>
+                    )}
+                  </span>
+                </div>
+
+                {subjectGroups.empty.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowEmptySubjects((prev) => !prev)}
+                    className="text-[11px] font-bold text-slate-500 hover:text-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {emptySubjectsExpanded
+                      ? 'Ẩn môn trống'
+                      : `+${subjectGroups.empty.length} môn trống`}
+                  </button>
+                )}
+              </div>
+
+              <div
+                className="flex items-center gap-2 overflow-x-auto pb-1 -mx-0.5 px-0.5 snap-x"
+                role="tablist"
+                aria-label="Chọn môn học để ôn câu sai"
+              >
+                {subjectGroups.needsReview.map((subj) => {
+                  const sStats = stats.bySubject[subj.id] ?? {
+                    pending: 0,
+                    mastered: 0,
+                    dueNow: 0,
+                    total: 0,
+                  };
+                  const isActive = subj.id === activeSubjectId;
+                  return (
+                    <button
+                      key={subj.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveSubjectId(subj.id)}
+                      className={`snap-start shrink-0 min-h-[44px] px-3 py-2 rounded-xl border text-left transition-colors cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+                        isActive
+                          ? 'bg-sky-600 border-sky-700 text-white shadow-xs'
+                          : 'bg-white border-slate-200 text-slate-900 hover:border-rose-300'
+                      }`}
+                    >
+                      <span className="font-display text-xs sm:text-sm font-extrabold">
+                        {subj.name}
+                      </span>
+                      <span
+                        className={`text-xs font-extrabold tabular-nums ${
+                          isActive ? 'text-sky-100' : 'text-rose-700'
+                        }`}
+                      >
+                        {sStats.pending.toLocaleString('vi-VN')}
+                      </span>
+                    </button>
+                  );
+                })}
+
+                {subjectGroups.needsReview.length > 0 &&
+                  subjectGroups.masteredOnly.length > 0 && (
+                    <div className="h-6 w-px bg-slate-200 shrink-0" aria-hidden="true" />
+                  )}
+
+                {subjectGroups.masteredOnly.map((subj) => {
+                  const sStats = stats.bySubject[subj.id] ?? {
+                    pending: 0,
+                    mastered: 0,
+                    dueNow: 0,
+                    total: 0,
+                  };
+                  const isActive = subj.id === activeSubjectId;
+                  return (
+                    <button
+                      key={subj.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveSubjectId(subj.id)}
+                      className={`snap-start shrink-0 min-h-[44px] px-3 py-2 rounded-xl border text-left transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                        isActive
+                          ? 'bg-emerald-600 border-emerald-700 text-white shadow-xs'
+                          : 'bg-emerald-50/60 border-emerald-200 text-emerald-950 hover:bg-emerald-50'
+                      }`}
+                    >
+                      <span className="font-display text-xs sm:text-sm font-extrabold">
+                        {subj.name}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-0.5 text-xs font-extrabold tabular-nums ${
+                          isActive ? 'text-emerald-100' : 'text-emerald-700'
+                        }`}
+                      >
+                        <Check className="w-3 h-3 shrink-0" />
+                        <span>{sStats.mastered}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+
+                {emptySubjectsExpanded && subjectGroups.empty.length > 0 && (
+                  <>
+                    {(subjectGroups.needsReview.length > 0 ||
+                      subjectGroups.masteredOnly.length > 0) && (
+                      <div className="h-6 w-px bg-slate-200 shrink-0" aria-hidden="true" />
+                    )}
+                    {subjectGroups.empty.map((subj) => {
+                      const isActive = subj.id === activeSubjectId;
+                      return (
+                        <button
+                          key={subj.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => setActiveSubjectId(subj.id)}
+                          className={`snap-start shrink-0 min-h-[44px] px-3 py-2 rounded-xl border text-left transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                            isActive
+                              ? 'bg-slate-800 border-slate-900 text-white shadow-xs'
+                              : 'bg-slate-50 border-slate-200/80 text-slate-500 hover:bg-white'
+                          }`}
+                        >
+                          <span className="font-display text-xs sm:text-sm font-bold">
+                            {subj.name}
+                          </span>
+                          <span
+                            className={`text-xs font-bold tabular-nums ${
+                              isActive ? 'text-slate-300' : 'text-slate-400'
+                            }`}
+                          >
+                            0
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Desktop Left Column (4/12): Unified Sticky Semester + Grouped Subject Filter */}
+          <aside className="hidden lg:block lg:col-span-4 space-y-3 lg:sticky lg:top-20">
             <div className="flex items-baseline justify-between gap-2 px-0.5">
               <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                Chọn môn học
+                Phạm vi ôn tập
               </h2>
               <span className="text-xs font-bold text-slate-500 tabular-nums">
-                {subjectsWithPending.length}/{subjects.length} môn cần ôn
+                {subjectGroups.needsReview.length}/{subjects.length} môn cần ôn
               </span>
             </div>
 
-            <div className="game-surface rounded-2xl p-2.5 space-y-1.5 bg-white">
-              {sortedSubjects.map((subj) => {
-                const sStats = stats.bySubject[subj.id] ?? {
-                  pending: 0,
-                  mastered: 0,
-                  total: 0,
-                };
-                const isActive = subj.id === activeSubjectId;
-                const subjRate =
-                  sStats.total > 0
-                    ? Math.round((sStats.mastered / sStats.total) * 100)
-                    : 0;
+            <div className="game-surface rounded-2xl bg-white overflow-hidden">
+              {/* Group A: Semester Selector with Quick Counters */}
+              <div className="p-3 space-y-2 border-b border-slate-100">
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <span className="text-xs font-extrabold text-slate-600">
+                    Học kì
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                    {activeSemesterCounts.dueNow > 0
+                      ? `${activeSemesterCounts.dueNow.toLocaleString('vi-VN')} đến hạn`
+                      : `${activeSemesterCounts.total.toLocaleString('vi-VN')} câu`}
+                  </span>
+                </div>
 
-                return (
-                  <button
-                    key={subj.id}
-                    type="button"
-                    onClick={() => setActiveSubjectId(subj.id)}
-                    className={`w-full text-left rounded-xl px-3.5 py-2.5 border transition-all cursor-pointer space-y-1.5 ${
-                      isActive
-                        ? 'bg-sky-50/90 border-sky-400 ring-1 ring-sky-200'
-                        : sStats.pending > 0
-                          ? 'bg-white border-slate-200/90 hover:border-rose-300 hover:bg-rose-50/30'
-                          : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`font-display text-sm sm:text-base font-extrabold truncate ${
-                          isActive ? 'text-sky-950' : 'text-slate-900'
+                <div
+                  className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100"
+                  role="group"
+                  aria-label="Lọc câu sai theo học kì"
+                >
+                  {semesterOptions.map((opt) => {
+                    const isActive = selectedSemester === opt.id;
+                    const c = semesterCounts[opt.id];
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => onSelectSemester(opt.id)}
+                        title={`${opt.label}: ${c.pending} cần ôn · ${c.mastered} đã vững`}
+                        className={`min-h-[44px] px-2 py-1.5 rounded-lg transition-colors cursor-pointer flex flex-col items-center justify-center leading-tight ${
+                          isActive
+                            ? 'bg-emerald-600 text-white shadow-xs'
+                            : 'text-slate-700 hover:text-slate-950 hover:bg-white'
                         }`}
                       >
-                        {subj.name}
-                      </span>
+                        <span className="text-xs font-extrabold whitespace-nowrap">
+                          {opt.label}
+                        </span>
+                        <span className="mt-0.5">
+                          {renderSemesterQuickBadge(opt.id, isActive)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
-                        {sStats.pending > 0 ? (
-                          <span className="text-xs font-extrabold text-rose-700">
-                            {sStats.pending.toLocaleString('vi-VN')} cần ôn
-                          </span>
-                        ) : sStats.mastered > 0 ? (
-                          <span className="text-xs font-extrabold text-emerald-700">
-                            {sStats.mastered.toLocaleString('vi-VN')} đã vững
-                          </span>
-                        ) : (
-                          <span className="text-xs font-semibold text-slate-400">
-                            Chưa có câu sai
-                          </span>
-                        )}
-                      </div>
+              {/* Group B: Prioritized Grouped Subject Selector */}
+              <div className="p-2.5 space-y-3">
+                {/* Bucket 1: Needs Review */}
+                {subjectGroups.needsReview.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 px-1.5">
+                      <span className="text-xs font-extrabold text-slate-700">
+                        Cần ôn ({subjectGroups.needsReview.length})
+                      </span>
+                      <span className="text-[11px] font-extrabold text-rose-700 tabular-nums">
+                        {subjectGroups.totalPendingQuestions.toLocaleString('vi-VN')} câu
+                      </span>
                     </div>
 
-                    {sStats.total > 0 && (
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              sStats.pending === 0 ? 'bg-emerald-500' : 'bg-sky-500'
+                    <div className="space-y-1.5">
+                      {subjectGroups.needsReview.map((subj) => {
+                        const sStats = stats.bySubject[subj.id] ?? {
+                          pending: 0,
+                          mastered: 0,
+                          dueNow: 0,
+                          total: 0,
+                        };
+                        const isActive = subj.id === activeSubjectId;
+                        const subjRate =
+                          sStats.total > 0
+                            ? Math.round((sStats.mastered / sStats.total) * 100)
+                            : 0;
+
+                        return (
+                          <button
+                            key={subj.id}
+                            type="button"
+                            onClick={() => setActiveSubjectId(subj.id)}
+                            className={`w-full text-left rounded-xl px-3 py-2.5 border transition-all cursor-pointer space-y-1.5 ${
+                              isActive
+                                ? 'bg-sky-50/90 border-sky-400 ring-1 ring-sky-200'
+                                : 'bg-white border-slate-200/90 hover:border-rose-300 hover:bg-rose-50/30'
                             }`}
-                            style={{ width: `${Math.max(subjRate, sStats.mastered > 0 ? 10 : 0)}%` }}
-                          />
-                        </div>
-                        <span className="text-[11px] font-bold text-slate-500 tabular-nums shrink-0">
-                          {sStats.mastered}/{sStats.total} vững
-                        </span>
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`font-display text-sm font-extrabold truncate ${
+                                  isActive ? 'text-sky-950' : 'text-slate-900'
+                                }`}
+                              >
+                                {subj.name}
+                              </span>
+
+                              <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
+                                <span className="text-xs font-extrabold text-rose-700">
+                                  {sStats.pending.toLocaleString('vi-VN')} cần ôn
+                                </span>
+                                {sStats.dueNow > 0 && sStats.dueNow !== sStats.pending && (
+                                  <span className="text-[11px] font-bold text-amber-700">
+                                    · {sStats.dueNow} hạn
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-sky-500 transition-all duration-300"
+                                  style={{
+                                    width: `${Math.max(subjRate, sStats.mastered > 0 ? 10 : 0)}%`,
+                                  }}
+                                />
+                              </div>
+                              <span className="text-[11px] font-bold text-slate-500 tabular-nums shrink-0">
+                                {sStats.mastered}/{sStats.total} vững
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Bucket 2: Mastered Only */}
+                {subjectGroups.masteredOnly.length > 0 && (
+                  <div
+                    className={`space-y-1.5 ${
+                      subjectGroups.needsReview.length > 0
+                        ? 'pt-2.5 border-t border-slate-100'
+                        : ''
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 px-1.5">
+                      <span className="text-xs font-extrabold text-slate-700">
+                        Đã vững ({subjectGroups.masteredOnly.length})
+                      </span>
+                      <span className="text-[11px] font-extrabold text-emerald-700 tabular-nums">
+                        {subjectGroups.masteredOnly
+                          .reduce(
+                            (sum, subj) => sum + (stats.bySubject[subj.id]?.mastered ?? 0),
+                            0,
+                          )
+                          .toLocaleString('vi-VN')}{' '}
+                        câu
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      {subjectGroups.masteredOnly.map((subj) => {
+                        const sStats = stats.bySubject[subj.id] ?? {
+                          pending: 0,
+                          mastered: 0,
+                          dueNow: 0,
+                          total: 0,
+                        };
+                        const isActive = subj.id === activeSubjectId;
+                        return (
+                          <button
+                            key={subj.id}
+                            type="button"
+                            onClick={() => setActiveSubjectId(subj.id)}
+                            className={`w-full text-left rounded-xl px-3 py-2 border transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                              isActive
+                                ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-200'
+                                : 'bg-emerald-50/35 border-transparent hover:border-emerald-200 hover:bg-emerald-50/70'
+                            }`}
+                          >
+                            <span
+                              className={`font-display text-sm font-extrabold truncate ${
+                                isActive ? 'text-emerald-950' : 'text-slate-800'
+                              }`}
+                            >
+                              {subj.name}
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 tabular-nums shrink-0">
+                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                              <span>{sStats.mastered.toLocaleString('vi-VN')} vững</span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Bucket 3: Empty Subjects (Collapsed by Default to Prevent Clutter) */}
+                {subjectGroups.empty.length > 0 && (
+                  <div
+                    className={
+                      subjectGroups.needsReview.length > 0 ||
+                      subjectGroups.masteredOnly.length > 0
+                        ? 'pt-2 border-t border-slate-100'
+                        : ''
+                    }
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={emptySubjectsExpanded}
+                      onClick={() => setShowEmptySubjects((prev) => !prev)}
+                      className="w-full min-h-[36px] px-1.5 py-1 rounded-lg flex items-center justify-between gap-2 text-xs font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                      <span>Môn chưa có câu sai ({subjectGroups.empty.length})</span>
+                      {emptySubjectsExpanded ? (
+                        <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                    </button>
+
+                    {emptySubjectsExpanded && (
+                      <div className="mt-1.5 space-y-1">
+                        {subjectGroups.empty.map((subj) => {
+                          const isActive = subj.id === activeSubjectId;
+                          return (
+                            <button
+                              key={subj.id}
+                              type="button"
+                              onClick={() => setActiveSubjectId(subj.id)}
+                              className={`w-full text-left rounded-xl px-3 py-2 border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                                isActive
+                                  ? 'bg-slate-100 border-slate-300 text-slate-950'
+                                  : 'bg-white border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                              }`}
+                            >
+                              <span className="font-display text-xs sm:text-sm font-bold truncate">
+                                {subj.name}
+                              </span>
+                              <span className="text-xs font-semibold text-slate-400 tabular-nums shrink-0">
+                                0
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
-                  </button>
-                );
-              })}
+                  </div>
+                )}
+              </div>
             </div>
           </aside>
 
@@ -796,20 +1431,25 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
           <div className="lg:col-span-8 space-y-3">
             <div className="flex items-baseline justify-between gap-2 px-0.5">
               <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                Bài học & Câu sai · {activeSubject.name}
+                Bài học &amp; Câu sai · {activeSubject.name}
               </h2>
+              {activeSubjectStats.total > 0 && (
+                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                  {activeSubjectStats.mastered}/{activeSubjectStats.total} câu đã vững
+                </span>
+              )}
             </div>
 
             {/* Streamlined Subject Action & Filter Toolbar */}
             <div className="game-surface rounded-2xl p-3.5 sm:p-4 space-y-3 bg-white">
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                {/* Unified Status Segmented Tabs with SRS 1-3-7-14d Due Tab */}
-                <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                {/* Single-Row Scrollable Status Segmented Tabs */}
+                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto max-w-full">
                   {(
                     [
                       {
                         id: 'due_srs' as const,
-                        label: `Đến hạn ôn (${activeSubjectStats.dueNow})`,
+                        label: `Đến hạn (${activeSubjectStats.dueNow})`,
                       },
                       {
                         id: 'needs_review' as const,
@@ -829,7 +1469,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                       key={tab.id}
                       type="button"
                       onClick={() => setStatusTab(tab.id)}
-                      className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer ${
+                      className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer ${
                         statusTab === tab.id
                           ? 'bg-white text-slate-950 shadow-xs'
                           : 'text-slate-600 hover:text-slate-950'
@@ -840,33 +1480,103 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                   ))}
                 </div>
 
-                {/* Single Primary CTA for the Active Subject (Friendly 10-question sprint) */}
-                {quickDrillSprintIds.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={launchSubjectRetry}
-                    className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold shadow-xs whitespace-nowrap cursor-pointer transition-colors"
-                  >
-                    <RotateCcw className="w-4 h-4 shrink-0" />
-                    <span>
-                      {quickDrillSourceIds.length > QUICK_SPRINT_LIMIT
-                        ? `Ôn nhanh ${QUICK_SPRINT_LIMIT} câu`
-                        : `Ôn ngay (${quickDrillSprintIds.length} câu)`}
-                    </span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onOpenCatalog(activeSubjectId)}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs whitespace-nowrap cursor-pointer transition-colors"
-                  >
-                    <BookOpen className="w-4 h-4" />
-                    <span>Mở môn {activeSubject.name}</span>
-                  </button>
-                )}
+                {/* Primary CTA + Optional Bite-Sized 5/10 Sprint Selector */}
+                <div className="flex items-center gap-2 shrink-0">
+                  {sprintChoices.length > 1 && (
+                    <div
+                      className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/80"
+                      role="group"
+                      aria-label="Chọn số câu mỗi lượt ôn nhanh"
+                    >
+                      {sprintChoices.map((count) => {
+                        const active = effectiveSprintCount === count;
+                        return (
+                          <button
+                            key={count}
+                            type="button"
+                            onClick={() => setSprintSize(count as 5 | 10)}
+                            className={`min-h-[36px] px-2.5 rounded-lg text-xs font-extrabold tabular-nums whitespace-nowrap cursor-pointer transition-colors ${
+                              active
+                                ? 'bg-white text-sky-900 shadow-xs'
+                                : 'text-slate-500 hover:text-slate-900'
+                            }`}
+                          >
+                            {count} câu
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {quickDrillSprintIds.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => launchSubjectRetry()}
+                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold shadow-xs whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <RotateCcw className="w-4 h-4 shrink-0" />
+                      <span>Ôn nhanh {quickDrillSprintIds.length} câu</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onOpenCatalog(activeSubjectId)}
+                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <BookOpen className="w-4 h-4" />
+                      <span>Mở môn {activeSubject.name}</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {/* Conditional Lesson Filter, Mistake-Note Filter & Search Row */}
+              {/* Actionable Top Mistake Habit Insight (Only shown when student tagged mistakes) */}
+              {topMistakePattern && (
+                <div className="rounded-xl bg-indigo-50/70 border border-indigo-200/80 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <Lightbulb className="w-4 h-4 text-indigo-700 shrink-0 mt-0.5" />
+                    <div className="text-xs sm:text-sm leading-snug min-w-0">
+                      <p className="font-extrabold text-indigo-950">
+                        Lỗi hay gặp: {topMistakePattern.label} ({topMistakePattern.count} câu)
+                      </p>
+                      <p className="text-xs text-indigo-900/80 font-medium mt-0.5">
+                        {topMistakePattern.tip}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setNoteFilter((prev) =>
+                          prev === topMistakePattern.tagId ? 'all' : topMistakePattern.tagId,
+                        )
+                      }
+                      className={`min-h-[36px] px-3 py-1 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                        noteFilter === topMistakePattern.tagId
+                          ? 'bg-indigo-700 border-indigo-800 text-white'
+                          : 'bg-white border-indigo-200 text-indigo-900 hover:bg-indigo-100/70'
+                      }`}
+                    >
+                      {noteFilter === topMistakePattern.tagId ? 'Đang lọc nhóm này' : 'Lọc nhóm này'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        launchTaggedMistakeRetry(
+                          topMistakePattern.tagId,
+                          topMistakePattern.label,
+                        )
+                      }
+                      className="min-h-[36px] px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      Ôn nhóm này
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Conditional Lesson Filter, Mistake-Note Filter & Diacritic-Insensitive Search Row */}
               {(showLessonFilter || showNoteFilter || showSearchInput) && (
                 <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                   {showLessonFilter && (
@@ -878,7 +1588,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                         id="valley-lesson-filter"
                         value={selectedLessonFilterId}
                         onChange={(e) => setSelectedLessonFilterId(e.target.value)}
-                        className="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-sky-600"
+                        className="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-sky-600"
                       >
                         <option value="all">
                           Tất cả bài học ({availableLessonOptions.length} bài)
@@ -893,7 +1603,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                   )}
 
                   {showNoteFilter && (
-                    <div className="sm:w-52 shrink-0">
+                    <div className="sm:w-48 shrink-0">
                       <label htmlFor="valley-note-filter" className="sr-only">
                         Lọc theo ghi chú lỗi sai
                       </label>
@@ -903,7 +1613,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                         onChange={(e) =>
                           setNoteFilter(e.target.value as 'all' | 'has_note' | MistakeReasonTagId)
                         }
-                        className="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/50 focus:bg-white text-xs sm:text-sm font-bold text-indigo-950 focus:outline-none focus:border-indigo-500"
+                        className="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/50 focus:bg-white text-xs sm:text-sm font-bold text-indigo-950 focus:outline-none focus:border-indigo-500"
                       >
                         <option value="all">Tất cả ghi chú</option>
                         <option value="has_note">Có ghi chú ({notedCountInSubject})</option>
@@ -924,9 +1634,33 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Tìm câu hỏi, ghi chú..."
-                        className="w-full min-h-[38px] pl-9 pr-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
+                        className="w-full min-h-[40px] pl-9 pr-9 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-600"
                       />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('')}
+                          aria-label="Xóa từ khóa tìm kiếm"
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
+                  )}
+
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setSelectedLessonFilterId('all');
+                        setNoteFilter('all');
+                      }}
+                      className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Xóa lọc
+                    </button>
                   )}
                 </div>
               )}
@@ -940,7 +1674,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                         <button
                           type="button"
                           onClick={launchCustomSelectedRetry}
-                          className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold game-btn-primary whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold game-btn-primary whitespace-nowrap cursor-pointer"
                         >
                           <Play className="w-3.5 h-3.5" />
                           <span>Luyện {validSelectedIds.length} câu đã chọn</span>
@@ -949,7 +1683,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                         <button
                           type="button"
                           onClick={toggleSelectAllVisible}
-                          className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 whitespace-nowrap cursor-pointer"
                         >
                           <span>
                             {validSelectedIds.length === visibleQuestionIds.length
@@ -972,15 +1706,16 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                           onClick={() => {
                             onClearMastered(activeSubjectId);
                             setConfirmClearMastered(false);
+                            showFeedback('Đã dọn gọn danh sách câu đã vững.', 'sky');
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+                          className="min-h-[32px] px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
                         >
                           Xóa
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmClearMastered(false)}
-                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                          className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
                         >
                           Hủy
                         </button>
@@ -989,7 +1724,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setConfirmClearMastered(true)}
-                        className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-800 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-800 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Dọn câu đã vững</span>
@@ -1149,14 +1884,19 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                               key={lessonGroup.lessonId}
                               className="game-surface rounded-2xl overflow-hidden bg-white"
                             >
-                              {/* Compact Lesson Row Header (No long syllabus blurb) */}
+                              {/* Compact Lesson Row Header (Tappable title + 42px mobile-friendly actions) */}
                               <div
-                                className={`px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70 ${
+                                className={`px-3.5 sm:px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70 ${
                                   isExpanded ? 'border-b border-slate-200' : ''
                                 }`}
                               >
-                                <div className="space-y-0.5 min-w-0">
-                                  <h4 className="font-display text-sm sm:text-base font-extrabold text-slate-950 leading-snug">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleLessonExpanded(lessonGroup.lessonId)}
+                                  aria-expanded={isExpanded}
+                                  className="text-left space-y-0.5 min-w-0 flex-1 cursor-pointer group"
+                                >
+                                  <h4 className="font-display text-sm sm:text-base font-extrabold text-slate-950 group-hover:text-sky-800 leading-snug transition-colors">
                                     {lessonGroup.lessonTitle}
                                   </h4>
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold tabular-nums">
@@ -1178,9 +1918,9 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                       {lessonGroup.totalWrongAttempts} lượt sai
                                     </span>
                                   </div>
-                                </div>
+                                </button>
 
-                                <div className="flex items-center gap-2 shrink-0">
+                                <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -1190,7 +1930,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                         lessonRetryIds,
                                       )
                                     }
-                                    className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer ${
+                                    className={`inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer ${
                                       lessonPendingIds.length > 0
                                         ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 game-btn-amber'
                                         : 'bg-emerald-600 hover:bg-emerald-700 text-white game-btn-emerald'
@@ -1199,8 +1939,8 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                     <RotateCcw className="w-3.5 h-3.5" />
                                     <span>
                                       {lessonPendingIds.length > 0
-                                        ? `Luyện lại (${lessonPendingIds.length} câu)`
-                                        : `Ôn lại (${lessonAllIds.length} câu)`}
+                                        ? `Luyện (${lessonPendingIds.length})`
+                                        : `Ôn lại (${lessonAllIds.length})`}
                                     </span>
                                   </button>
 
@@ -1208,7 +1948,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                     type="button"
                                     onClick={() => toggleLessonExpanded(lessonGroup.lessonId)}
                                     aria-expanded={isExpanded}
-                                    className="inline-flex items-center gap-1 min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+                                    className="inline-flex items-center justify-center gap-1 min-h-[42px] sm:min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
                                   >
                                     {isExpanded ? (
                                       <>
@@ -1238,28 +1978,32 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                     return (
                                       <div
                                         key={question.id}
-                                        className={`p-4 sm:p-5 transition-colors ${
+                                        className={`p-3.5 sm:p-5 transition-colors ${
                                           isSelected ? 'bg-sky-50/50' : 'bg-white'
                                         }`}
                                       >
-                                        <div className="flex items-start gap-3">
-                                          {/* Multi-select Checkbox */}
+                                        <div className="flex items-start gap-2.5 sm:gap-3">
+                                          {/* Multi-select Checkbox with generous 40px touch area */}
                                           <button
                                             type="button"
                                             role="checkbox"
                                             aria-checked={isSelected}
                                             aria-label={`Chọn câu ${idx + 1} để luyện tập`}
                                             onClick={() => toggleSelectQuestion(question.id)}
-                                            className={`mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                                              isSelected
-                                                ? 'bg-sky-600 border-sky-600 text-white'
-                                                : 'bg-white border-slate-400 hover:border-sky-600'
-                                            }`}
+                                            className="-m-2 w-10 h-10 flex items-center justify-center shrink-0 cursor-pointer"
                                           >
-                                            {isSelected && <Check className="w-3.5 h-3.5" />}
+                                            <span
+                                              className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors ${
+                                                isSelected
+                                                  ? 'bg-sky-600 border-sky-600 text-white'
+                                                  : 'bg-white border-slate-400 hover:border-sky-600'
+                                              }`}
+                                            >
+                                              {isSelected && <Check className="w-3.5 h-3.5" />}
+                                            </span>
                                           </button>
 
-                                          <div className="flex-1 min-w-0 space-y-2">
+                                          <div className="flex-1 min-w-0 space-y-2.5">
                                             {/* Unified Metadata Line */}
                                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold tabular-nums">
                                               {isPending ? (
@@ -1413,38 +2157,46 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                                                   tag.id,
                                                                 )
                                                               }
-                                                              className={`inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                                                              className={`inline-flex items-center gap-1 min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                                                                 active
                                                                   ? 'bg-indigo-600 border-indigo-700 text-white'
                                                                   : 'bg-white border-indigo-200 text-indigo-950 hover:bg-indigo-50'
                                                               }`}
                                                             >
-                                                              {active && <Check className="w-3 h-3 shrink-0" />}
+                                                              {active && <Check className="w-3.5 h-3.5 shrink-0" />}
                                                               <span>{tag.label}</span>
                                                             </button>
                                                           );
                                                         })}
                                                       </div>
-                                                      <textarea
-                                                        rows={2}
-                                                        maxLength={MAX_MISTAKE_NOTE_LENGTH}
-                                                        value={noteRecord?.note ?? ''}
-                                                        onChange={(e) =>
-                                                          handleChangeMistakeNoteText(
-                                                            question.id,
-                                                            e.target.value,
-                                                          )
-                                                        }
-                                                        placeholder="Ghi ngắn điều con cần nhớ lần sau..."
-                                                        className="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 resize-y"
-                                                      />
+                                                      <div className="space-y-1">
+                                                        <textarea
+                                                          rows={2}
+                                                          maxLength={MAX_MISTAKE_NOTE_LENGTH}
+                                                          value={noteRecord?.note ?? ''}
+                                                          onChange={(e) =>
+                                                            handleChangeMistakeNoteText(
+                                                              question.id,
+                                                              e.target.value,
+                                                            )
+                                                          }
+                                                          placeholder="Ghi ngắn điều con cần nhớ lần sau..."
+                                                          className="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 resize-y"
+                                                        />
+                                                        <div className="flex items-center justify-between text-[11px] font-semibold text-indigo-900/70 tabular-nums">
+                                                          <span>Tự động lưu trên máy của con</span>
+                                                          <span>
+                                                            {(noteRecord?.note.length ?? 0)}/{MAX_MISTAKE_NOTE_LENGTH}
+                                                          </span>
+                                                        </div>
+                                                      </div>
                                                     </div>
                                                   )}
                                                 </div>
                                               );
                                             })()}
 
-                                            {/* Row Action Controls with 2-Step Safe Delete */}
+                                            {/* Streamlined Row Action Controls (40px+ Touch Targets + 2-Step Safe Delete) */}
                                             <div className="flex flex-wrap items-center gap-2 pt-0.5">
                                               <button
                                                 type="button"
@@ -1455,7 +2207,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                                     question.id,
                                                   )
                                                 }
-                                                className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+                                                className="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
                                               >
                                                 <Play className="w-3.5 h-3.5" />
                                                 <span>Luyện câu này</span>
@@ -1464,18 +2216,14 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                               <button
                                                 type="button"
                                                 onClick={() => toggleHintExpanded(question.id)}
-                                                className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+                                                className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
                                               >
                                                 {isHintOpen ? (
                                                   <ChevronUp className="w-3.5 h-3.5" />
                                                 ) : (
                                                   <ChevronDown className="w-3.5 h-3.5" />
                                                 )}
-                                                <span>
-                                                  {isHintOpen
-                                                    ? 'Ẩn hướng dẫn'
-                                                    : 'Hướng dẫn 3 bước'}
-                                                </span>
+                                                <span>{isHintOpen ? 'Ẩn gợi ý' : 'Hướng dẫn'}</span>
                                               </button>
 
                                               <button
@@ -1485,37 +2233,33 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                                     prev === question.id ? null : question.id,
                                                   )
                                                 }
-                                                className={`inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer ${
+                                                className={`inline-flex items-center gap-1 min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer ${
                                                   hasMistakeNoteContent(mistakeNotes[question.id])
                                                     ? 'border-indigo-300 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-950'
                                                     : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-800'
                                                 }`}
                                               >
                                                 <StickyNote className="w-3.5 h-3.5" />
-                                                <span>
-                                                  {hasMistakeNoteContent(mistakeNotes[question.id])
-                                                    ? 'Sửa ghi chú'
-                                                    : 'Ghi chú lỗi sai'}
-                                                </span>
+                                                <span>Ghi chú</span>
                                               </button>
 
                                               {isPending ? (
                                                 <button
                                                   type="button"
-                                                  onClick={() => onMarkMastered(question.id)}
-                                                  className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+                                                  onClick={() => handleMarkQuestionMastered(question.id)}
+                                                  className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
                                                 >
                                                   <CheckCircle2 className="w-3.5 h-3.5" />
-                                                  <span>Đánh dấu đã vững</span>
+                                                  <span>Đã vững</span>
                                                 </button>
                                               ) : (
                                                 <button
                                                   type="button"
-                                                  onClick={() => onRequeueQuestion(question.id)}
-                                                  className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50/70 hover:bg-amber-100 text-amber-950 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+                                                  onClick={() => handleRequeueQuestionWithFeedback(question.id)}
+                                                  className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50/70 hover:bg-amber-100 text-amber-950 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
                                                 >
                                                   <RotateCcw className="w-3.5 h-3.5" />
-                                                  <span>Đưa lại cần ôn</span>
+                                                  <span>Ôn lại</span>
                                                 </button>
                                               )}
 
@@ -1527,7 +2271,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                                   }
                                                   title="Xóa khỏi ngân hàng câu sai"
                                                   aria-label="Xóa khỏi ngân hàng câu sai"
-                                                  className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-400 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                                                  className="inline-flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-xl text-slate-400 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
                                                 >
                                                   <Trash2 className="w-4 h-4" />
                                                 </button>
@@ -1541,15 +2285,16 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                                                     onClick={() => {
                                                       setConfirmDeleteQuestionId(null);
                                                       onRemoveQuestion(question.id);
+                                                      showFeedback('Đã xóa câu hỏi khỏi sổ câu sai.', 'sky');
                                                     }}
-                                                    className="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+                                                    className="min-h-[32px] px-2.5 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
                                                   >
                                                     Xóa
                                                   </button>
                                                   <button
                                                     type="button"
                                                     onClick={() => setConfirmDeleteQuestionId(null)}
-                                                    className="px-2 py-0.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                                                    className="min-h-[32px] px-2.5 py-0.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
                                                   >
                                                     Hủy
                                                   </button>
@@ -1633,6 +2378,32 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                     </section>
                   );
                 })}
+              </div>
+            )}
+
+            {/* Compact sticky bottom selection action bar for thumb-friendly mobile & desktop multi-select */}
+            {validSelectedIds.length > 0 && (
+              <div className="sticky bottom-3 z-20 rounded-2xl border border-sky-300 bg-white/95 backdrop-blur-md shadow-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                <p className="text-xs sm:text-sm font-bold text-slate-900 tabular-nums">
+                  Đã chọn <span className="text-sky-700">{validSelectedIds.length}</span> câu
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedQuestionIds([])}
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                  >
+                    Bỏ chọn
+                  </button>
+                  <button
+                    type="button"
+                    onClick={launchCustomSelectedRetry}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold game-btn-primary whitespace-nowrap cursor-pointer"
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    <span>Luyện {validSelectedIds.length} câu</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
