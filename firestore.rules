@@ -68,7 +68,7 @@ service cloud.firestore {
     }
 
     function canReadPublishedContent() {
-      return isAdmin() || isApprovedStudent() || isGuestModePublished();
+      return isBootstrappedOwner() || isApprovedStudent() || isGuestModePublished() || isAdmin();
     }
 
     function isValidStringList(arr, maxLen) {
@@ -1187,22 +1187,22 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isAdmin() ||
           (
             isOwner(userId)
             && isApprovedStudent()
             && incoming().role == existing().role
             && incoming().totalXp >= existing().totalXp
-            && incoming().totalXp <= existing().totalXp + 2000
+            && incoming().totalXp <= existing().totalXp + 20000
             && incoming().completedSessions >= existing().completedSessions
-            && incoming().completedSessions <= existing().completedSessions + 1
+            && incoming().completedSessions <= existing().completedSessions + 20
             && incoming().perfectSessions >= existing().perfectSessions
-            && incoming().perfectSessions <= existing().perfectSessions + 1
+            && incoming().perfectSessions <= existing().perfectSessions + 20
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'photoUrl', 'gradeLevel',
               'totalXp', 'completedSessions', 'perfectSessions', 'updatedAt'
             ])
-          )
+          ) ||
+          isAdmin()
         );
 
       allow delete: if isAdmin() && isValidId(userId);
@@ -1231,7 +1231,6 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (
-            isAdmin() ||
             (
               isOwner(userId)
               && isApprovedStudent()
@@ -1242,11 +1241,12 @@ service cloud.firestore {
                 'accuracyPercent', 'elapsedSeconds', 'wrongQuestionIds',
                 'answersMap', 'updatedAt'
               ])
-            )
+            ) ||
+            isAdmin()
           );
 
         allow delete: if isVerified() && isValidId(userId) && isValidId(sessionId)
-          && (isAdmin() || (isOwner(userId) && isApprovedStudent() && existing().status == 'in_progress'));
+          && ((isOwner(userId) && isApprovedStudent() && existing().status == 'in_progress') || isAdmin());
       }
 
       match /mastery/{subjectId} {
@@ -1271,7 +1271,6 @@ service cloud.firestore {
           && incoming().subjectId == existing().subjectId
           && incoming().updatedAt == request.time
           && (
-            isAdmin() ||
             (
               isOwner(userId)
               && isApprovedStudent()
@@ -1279,7 +1278,8 @@ service cloud.firestore {
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'completedIds', 'bestPercent', 'totalAttempts', 'updatedAt'
               ])
-            )
+            ) ||
+            isAdmin()
           );
 
         allow delete: if isAdmin() && isValidId(userId) && isValidId(subjectId);
@@ -1761,7 +1761,6 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isAdmin() ||
           (
             existing().userId == request.auth.uid
             && isApprovedStudent()
@@ -1770,11 +1769,12 @@ service cloud.firestore {
               'wrongQuestionIds', 'score', 'maxScore', 'accuracyPercent',
               'elapsedSeconds', 'status', 'updatedAt'
             ])
-          )
+          ) ||
+          isAdmin()
         );
 
       allow delete: if isVerified() && isValidId(attemptId)
-        && (isAdmin() || (existing().userId == request.auth.uid && isApprovedStudent() && existing().status == 'in_progress'));
+        && ((existing().userId == request.auth.uid && isApprovedStudent() && existing().status == 'in_progress') || isAdmin());
     }
 
     // =========================================================================
@@ -1792,7 +1792,6 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
-          isAdmin() ||
           (
             incoming().userId == request.auth.uid
             && isApprovedStudent()
@@ -1800,7 +1799,8 @@ service cloud.firestore {
             && !('teacherEarnedPoints' in incoming())
             && !('teacherFeedback' in incoming())
             && !('gradedBy' in incoming())
-          )
+          ) ||
+          isAdmin()
         );
 
       allow update: if isVerified()
@@ -1813,7 +1813,6 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isAdmin() ||
           (
             existing().userId == request.auth.uid
             && isApprovedStudent()
@@ -1822,7 +1821,8 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'answerPayload', 'autoScore', 'status', 'updatedAt'
             ])
-          )
+          ) ||
+          isAdmin()
         );
 
       allow delete: if isAdmin() && isValidId(answerId);
@@ -1853,14 +1853,14 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isAdmin() ||
           (
             existing().userId == request.auth.uid
             && isApprovedStudent()
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'completedTargetIds', 'bestPercent', 'totalAttempts', 'updatedAt'
             ])
-          )
+          ) ||
+          isAdmin()
         );
 
       allow delete: if isAdmin() && isValidId(progressId);
@@ -1987,7 +1987,6 @@ service cloud.firestore {
         && isValidId(userId)
         && isValidPlayerProfileRecord(incoming(), userId)
         && (
-          isAdmin() ||
           (
             isOwner(userId)
             && isApprovedStudent()
@@ -1995,7 +1994,8 @@ service cloud.firestore {
             && incoming().totalStarsEarned >= 0 && incoming().totalStarsEarned <= 2000
             && incoming().starsSpent >= 0 && incoming().starsSpent <= incoming().totalStarsEarned
             && incoming().currentLevel >= 1 && incoming().currentLevel <= 20
-          )
+          ) ||
+          isAdmin()
         )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
@@ -2008,7 +2008,6 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isAdmin() ||
           (
             isOwner(userId)
             && isApprovedStudent()
@@ -2026,7 +2025,8 @@ service cloud.firestore {
               'mathLabInteractions', 'simulationInteractions', 'exploredKingdomIds',
               'activeStudyDates', 'retriedWrongCount', 'updatedAt'
             ])
-          )
+          ) ||
+          isAdmin()
         );
 
       allow delete: if isAdmin() && isValidId(userId);
@@ -2046,7 +2046,6 @@ service cloud.firestore {
         && isValidXpTransactionRecord(incoming(), txId)
         && incoming().createdAt == request.time
         && (
-          isAdmin() ||
           (
             incoming().userId == request.auth.uid
             && isApprovedStudent()
@@ -2055,7 +2054,8 @@ service cloud.firestore {
             && !('actorEmail' in incoming())
             && incoming().xpDelta >= 0 && incoming().xpDelta <= 500
             && incoming().starDelta >= 0 && incoming().starDelta <= 25
-          )
+          ) ||
+          isAdmin()
         );
 
       // Immutable ledger: never editable by students or admins
@@ -2155,12 +2155,12 @@ service cloud.firestore {
         && isValidRewardEventRecord(incoming(), eventDocId)
         && incoming().createdAt == request.time
         && (
-          isAdmin() ||
           (
             incoming().userId == request.auth.uid
             && isApprovedStudent()
             && incoming().type != 'admin_adjustment'
-          )
+          ) ||
+          isAdmin()
         );
 
       allow update: if false;
@@ -2304,7 +2304,7 @@ service cloud.firestore {
     // =========================================================================
     match /studentWhitelist/{emailKey} {
       allow get: if isVerified() && isValidId(emailKey)
-        && (isAdmin() || emailKey == normalizedAuthEmailKey());
+        && (emailKey == normalizedAuthEmailKey() || isAdmin());
       allow list: if isAdmin();
 
       allow create: if isVerified()
@@ -2343,7 +2343,6 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
-          isAdmin() ||
           (
             isOwner(userId)
             && incoming().email == request.auth.token.email.lower()
@@ -2372,7 +2371,8 @@ service cloud.firestore {
                 && incoming().registeredDevices.size() <= 1
               )
             )
-          )
+          ) ||
+          isAdmin()
         );
 
       allow update: if isVerified()

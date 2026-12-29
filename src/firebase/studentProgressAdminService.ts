@@ -248,9 +248,7 @@ export async function fetchStudentProgressSnapshotForAdmin(
       attemptsRes,
       answersRes,
       miniGamesRes,
-      userDocRes,
       userProgressRes,
-      userMasteryRes,
     ] = await Promise.allSettled([
       getDoc(doc(db, 'playerProfiles', trimmedUid)),
       getDocs(
@@ -281,9 +279,7 @@ export async function fetchStudentProgressSnapshotForAdmin(
           limit(15),
         ),
       ),
-      getDoc(doc(db, 'users', trimmedUid)),
       getDocs(query(collection(db, 'users', trimmedUid, 'progress'), limit(30))),
-      getDocs(query(collection(db, 'users', trimmedUid, 'mastery'), limit(15))),
     ]);
 
     const allFailed = [
@@ -292,9 +288,7 @@ export async function fetchStudentProgressSnapshotForAdmin(
       attemptsRes,
       answersRes,
       miniGamesRes,
-      userDocRes,
       userProgressRes,
-      userMasteryRes,
     ].every((r) => r.status === 'rejected');
 
     if (allFailed) {
@@ -308,20 +302,32 @@ export async function fetchStudentProgressSnapshotForAdmin(
     const attemptsSnap = attemptsRes.status === 'fulfilled' ? attemptsRes.value : null;
     const answersSnap = answersRes.status === 'fulfilled' ? answersRes.value : null;
     const miniGamesSnap = miniGamesRes.status === 'fulfilled' ? miniGamesRes.value : null;
-    const userDocSnap = userDocRes.status === 'fulfilled' ? userDocRes.value : null;
     const userProgressSnap =
       userProgressRes.status === 'fulfilled' ? userProgressRes.value : null;
+
+    // Quota optimization: ONLY read legacy users/{uid} or users/{uid}/mastery if primary collections are empty
+    const needLegacyUserDoc = !profileSnap || !profileSnap.exists();
+    const needLegacyMastery = !progressSnap || progressSnap.empty;
+    const [userDocRes, userMasteryRes] = await Promise.allSettled([
+      needLegacyUserDoc ? getDoc(doc(db, 'users', trimmedUid)) : Promise.resolve(null),
+      needLegacyMastery
+        ? getDocs(query(collection(db, 'users', trimmedUid, 'mastery'), limit(15)))
+        : Promise.resolve(null),
+    ]);
+
+    const userDocSnap = userDocRes.status === 'fulfilled' ? userDocRes.value : null;
     const userMasterySnap =
       userMasteryRes.status === 'fulfilled' ? userMasteryRes.value : null;
 
     const totalReads =
-      2 +
+      1 +
+      (needLegacyUserDoc ? 1 : 0) +
       Math.max(1, progressSnap?.size ?? 0) +
       Math.max(1, attemptsSnap?.size ?? 0) +
       Math.max(1, answersSnap?.size ?? 0) +
       Math.max(1, miniGamesSnap?.size ?? 0) +
       Math.max(1, userProgressSnap?.size ?? 0) +
-      Math.max(1, userMasterySnap?.size ?? 0);
+      (needLegacyMastery ? Math.max(1, userMasterySnap?.size ?? 0) : 0);
     trackFirestoreRead('admin', totalReads);
 
     // 1. Profile (primary: playerProfiles/{uid}; fallback: users/{uid})

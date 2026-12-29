@@ -49,6 +49,10 @@ import {
   sanitizeCloudQuestionSubjects,
   shouldFetchCloudQuestionsForSubject,
 } from '../utils/curriculumQuotaHelper';
+import {
+  MAX_STUDENT_ANSWERS_UPLOAD_PER_SESSION,
+  shouldUploadStudentAnswerForGrading,
+} from '../utils/firestoreQuotaHelpers';
 import { normalizeQuestionForDisplay } from '../utils/questionDisplayNormalizer';
 import {
   AchievementRecord,
@@ -273,7 +277,7 @@ const PUBLISHED_CACHE_STORAGE_KEY = 'vqtt_published_curriculum_cache_v2';
 const PUBLISHED_IDB_CACHE_KEY = 'vqtt_idb_published_curriculum_v4';
 const PUBLISHED_SUBJECT_QUESTIONS_IDB_PREFIX = 'vqtt_idb_pub_q_v1_';
 const PUBLISHED_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days (version-checked via appSettings.curriculumVersion)
-const PUBLISHED_PROBE_THROTTLE_MS = 30 * 60 * 1000; // Probe appSettings/global at most once every 30 minutes
+const PUBLISHED_PROBE_THROTTLE_MS = 2 * 60 * 60 * 1000; // Probe appSettings/global at most once every 2 hours
 
 interface CachedPublishedCurriculum {
   versionKey: string;
@@ -380,7 +384,7 @@ export function invalidatePublishedCurriculumCache(): void {
 }
 
 const PUBLIC_SETTINGS_CACHE_KEY = 'vqtt_public_app_settings_cache_v1';
-const PUBLIC_SETTINGS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const PUBLIC_SETTINGS_CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes (invalidated immediately on Admin save)
 let inflightPublicSettingsFetch: Promise<AppSettingsRecord | null> | null = null;
 let cachedPublicAppSettingsMem: { fetchedAtMs: number; data: AppSettingsRecord } | null = null;
 
@@ -632,17 +636,15 @@ export function subscribePublishedCurriculum(
       return null;
     }
 
-    // 3. Cold metadata load: one-time parallel getDocs for lightweight curriculum structure ONLY.
-    // Quota optimization: NEVER scan 6,000+ /questions on app startup! Cloud question overrides are
-    // loaded lazily per subject via fetchPublishedQuestionsForSubject() only when needed.
+    // 3. Cold metadata load: one-time parallel getDocs for lightweight student-facing curriculum ONLY.
+    // Quota optimization:
+    // - NEVER scan 6,000+ /questions on app startup (loaded lazily per subject via fetchPublishedQuestionsForSubject).
+    // - Skip Admin-only collections (/chapters, /knowledgeUnits, /mediaAssets) on student boot (saves up to 700 reads/device).
     const [
       subjects,
-      chapters,
       topics,
       lessons,
-      knowledgeUnits,
       examSets,
-      mediaAssets,
     ] = await Promise.all([
       fetchPublishedCollection<SubjectRecord>(SHARED_COLLECTIONS.subjects, 20, (id, d) => ({
         id: (d.id || id) as SubjectId,
@@ -651,16 +653,6 @@ export function subscribePublishedCurriculum(
         tagline: typeof d.tagline === 'string' ? d.tagline : undefined,
         description: typeof d.description === 'string' ? d.description : undefined,
         imageUrl: typeof d.imageUrl === 'string' ? d.imageUrl : undefined,
-        order: Number(d.order ?? 0),
-        status: (d.status as ContentStatus) || 'published',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
-      fetchPublishedCollection<ChapterRecord>(SHARED_COLLECTIONS.chapters, 100, (id, d) => ({
-        id: String(d.id || id),
-        subjectId: d.subjectId as SubjectId,
-        title: String(d.title || ''),
-        description: typeof d.description === 'string' ? d.description : undefined,
         order: Number(d.order ?? 0),
         status: (d.status as ContentStatus) || 'published',
         createdAtIso: timestampToIso(d.createdAt),
@@ -692,22 +684,6 @@ export function subscribePublishedCurriculum(
         createdAtIso: timestampToIso(d.createdAt),
         updatedAtIso: timestampToIso(d.updatedAt),
       })),
-      fetchPublishedCollection<KnowledgeUnitRecord>(
-        SHARED_COLLECTIONS.knowledgeUnits,
-        300,
-        (id, d) => ({
-          id: String(d.id || id),
-          subjectId: d.subjectId as SubjectId,
-          topicId: String(d.topicId || ''),
-          lessonId: String(d.lessonId || ''),
-          title: String(d.title || ''),
-          description: typeof d.description === 'string' ? d.description : undefined,
-          order: Number(d.order ?? 0),
-          status: (d.status as ContentStatus) || 'published',
-          createdAtIso: timestampToIso(d.createdAt),
-          updatedAtIso: timestampToIso(d.updatedAt),
-        }),
-      ),
       fetchPublishedCollection<ExamSetRecord>(SHARED_COLLECTIONS.examSets, 250, (id, d) => ({
         id: String(d.id || id),
         subjectId: d.subjectId as SubjectId,
@@ -723,20 +699,10 @@ export function subscribePublishedCurriculum(
         createdAtIso: timestampToIso(d.createdAt),
         updatedAtIso: timestampToIso(d.updatedAt),
       })),
-      fetchPublishedCollection<MediaAssetRecord>(SHARED_COLLECTIONS.mediaAssets, 300, (id, d) => ({
-        id: String(d.id || id),
-        subjectId: d.subjectId as SubjectId,
-        questionId: typeof d.questionId === 'string' ? d.questionId : undefined,
-        title: String(d.title || ''),
-        altText: typeof d.altText === 'string' ? d.altText : undefined,
-        url: String(d.url || ''),
-        storagePath: typeof d.storagePath === 'string' ? d.storagePath : undefined,
-        mimeType: typeof d.mimeType === 'string' ? d.mimeType : undefined,
-        status: (d.status as ContentStatus) || 'published',
-        createdAtIso: timestampToIso(d.createdAt),
-        updatedAtIso: timestampToIso(d.updatedAt),
-      })),
     ]);
+    const chapters: ChapterRecord[] = [];
+    const knowledgeUnits: KnowledgeUnitRecord[] = [];
+    const mediaAssets: MediaAssetRecord[] = [];
     const questions: QuestionRecord[] = [];
     const answerKeys: AnswerKeyRecord[] = [];
     const scoringRubrics: ScoringRubricRecord[] = [];
@@ -3384,16 +3350,11 @@ export async function syncStudentAttemptAndAnswersToCloud(
     }
 
     // 2. /studentAnswers/{attemptId}_{questionId}
-    // Quota optimization: ONLY upload essays, word problems, and convenient_calc answers
-    // needed by Admin Essay Grading, using knownMode create/update (0 pre-read getDoc!).
+    // Quota optimization: ONLY upload non-empty essays, word problems, and multi-step/incorrect
+    // convenient_calc answers needed by Admin Essay Grading (skips trivial single-blank auto-graded items).
     const essayEntries = Object.entries(session.answers)
-      .filter(
-        ([, ans]) =>
-          ans.kind === 'essay' ||
-          ans.kind === 'word_problem' ||
-          ans.kind === 'convenient_calc',
-      )
-      .slice(0, 20);
+      .filter(([qId, ans]) => shouldUploadStudentAnswerForGrading(ans, grades[qId]))
+      .slice(0, MAX_STUDENT_ANSWERS_UPLOAD_PER_SESSION);
 
     for (const [qId, ans] of essayEntries) {
       const safeQId = sanitizeDocId(qId);
@@ -3509,8 +3470,8 @@ export async function syncStudentAttemptAndAnswersToCloud(
         const achId = sanitizeDocId(`${user.uid}_${m.code}`);
         if (syncedAchSet.has(achId)) continue;
         const achRef = doc(db, SHARED_COLLECTIONS.achievements, achId);
-        const snap = await getDoc(achRef);
-        if (!snap.exists()) {
+        // Quota optimization: /achievements is create-only for students -> attempt direct setDoc (0 pre-reads!)
+        try {
           await setDoc(achRef, {
             id: achId,
             userId: user.uid,
@@ -3522,6 +3483,19 @@ export async function syncStudentAttemptAndAnswersToCloud(
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
+          trackFirestoreWrite('progress', 1);
+        } catch (achErr) {
+          if (isQuotaExceededError(achErr)) throw achErr;
+          const code = String((achErr as { code?: unknown })?.code ?? '').toLowerCase();
+          const msg = (achErr instanceof Error ? achErr.message : String(achErr)).toLowerCase();
+          if (
+            !code.includes('already-exists') &&
+            !code.includes('permission-denied') &&
+            !msg.includes('already exists') &&
+            !msg.includes('missing or insufficient permissions')
+          ) {
+            throw achErr;
+          }
         }
         syncedAchSet.add(achId);
         achCacheDirty = true;

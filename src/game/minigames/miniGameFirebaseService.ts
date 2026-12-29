@@ -86,8 +86,35 @@ const ADMIN_MINIGAMES_IDB_KEY = 'vqtt_idb_admin_minigames_v2';
 const ADMIN_MINIGAME_RUN_STATS_IDB_KEY = 'vqtt_idb_admin_minigame_runs_v1';
 const MY_MINIGAME_RUNS_IDB_PREFIX = 'vqtt_idb_my_minigame_runs_v2_';
 
-const MINIGAME_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (invalidated on admin edits)
+const MINIGAME_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (write-through patched & invalidated on admin edits)
 const ADMIN_MINIGAME_STATS_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const SYNCED_MINIGAME_RUNS_LS_PREFIX = 'vqtt_synced_mg_runs_v1_';
+
+function loadSyncedRunIds(uid: string): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.localStorage.getItem(`${SYNCED_MINIGAME_RUNS_LS_PREFIX}${uid}`);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function markSyncedRunId(uid: string, id: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const set = loadSyncedRunIds(uid);
+    if (set.has(id)) return;
+    set.add(id);
+    window.localStorage.setItem(
+      `${SYNCED_MINIGAME_RUNS_LS_PREFIX}${uid}`,
+      JSON.stringify(Array.from(set).slice(-150)),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 export function invalidateMiniGameConfigCache(): void {
   deleteCachedEntry(PUBLISHED_MINIGAMES_IDB_KEY);
@@ -354,6 +381,7 @@ export async function syncMiniGameRunToCloud(run: MiniGameRunRecord): Promise<vo
   if (!user || !user.emailVerified) return;
 
   const safeDocId = sanitizeRewardEventId(`${user.uid}_${run.runId}`).slice(0, 128);
+  if (loadSyncedRunIds(user.uid).has(safeDocId)) return;
   const docRef = doc(db, MINIGAME_COLLECTIONS.runs, safeDocId);
 
   const payload: Record<string, unknown> = {
@@ -383,12 +411,24 @@ export async function syncMiniGameRunToCloud(run: MiniGameRunRecord): Promise<vo
   }
 
   try {
-    const existing = await getDoc(docRef);
-    trackFirestoreRead('quests_games', 1);
-    if (!existing.exists()) {
+    // Quota optimization: miniGameRuns is append-only (allow update: if false) -> direct setDoc (0 pre-reads!)
+    try {
       await setDoc(docRef, payload);
       trackFirestoreWrite('quests_games', 1);
+    } catch (createErr) {
+      const code = String((createErr as { code?: unknown })?.code ?? '').toLowerCase();
+      const msg = (createErr instanceof Error ? createErr.message : String(createErr)).toLowerCase();
+      if (
+        !code.includes('already-exists') &&
+        !code.includes('permission-denied') &&
+        !msg.includes('already exists') &&
+        !msg.includes('missing or insufficient permissions')
+      ) {
+        throw createErr;
+      }
     }
+
+    markSyncedRunId(user.uid, safeDocId);
 
     // Update persistent per-UID cache in-place so reloads cost 0 reads
     void patchCachedValue<MiniGameRunRecord[]>(

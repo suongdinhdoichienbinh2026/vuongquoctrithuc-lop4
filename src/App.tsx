@@ -12,7 +12,6 @@ import {
   saveLocalSession,
   saveLocalSessionsList,
   saveMockExamTimerConfig,
-  syncMasteryToCloud,
   syncSessionToCloud,
 } from './firebase/progressService';
 import {
@@ -330,8 +329,6 @@ const AppShell: React.FC = () => {
       const toBackfill = [...unsyncedCompleted, ...unsyncedDrafts];
       if (toBackfill.length === 0 || cancelled) return;
 
-      const touchedCompletedSubjects = new Set<SubjectId>();
-
       for (const localSess of toBackfill) {
         if (cancelled) return;
         const alreadyOnCloud = cloudById.has(localSess.sessionId);
@@ -346,7 +343,6 @@ const AppShell: React.FC = () => {
         }
 
         if (localSess.status === 'completed') {
-          touchedCompletedSubjects.add(localSess.subjectId);
           try {
             const grades: Record<string, QuestionGradeResult> = {};
             for (const [qId, ans] of Object.entries(localSess.answers)) {
@@ -362,21 +358,6 @@ const AppShell: React.FC = () => {
           } catch (err) {
             console.warn('Backfill studentAttempts skipped:', err);
           }
-        }
-      }
-
-      for (const subjId of touchedCompletedSubjects) {
-        if (cancelled) return;
-        const subjDone = mergedSessions.filter(
-          (s) => s.status === 'completed' && s.subjectId === subjId,
-        );
-        if (subjDone.length === 0) continue;
-        const completedIds = Array.from(new Set(subjDone.map((s) => s.targetId)));
-        const bestPercent = Math.max(...subjDone.map((s) => s.accuracyPercent));
-        try {
-          await syncMasteryToCloud(subjId, completedIds, bestPercent, subjDone.length);
-        } catch (err) {
-          console.warn('Backfill mastery skipped:', err);
         }
       }
     });
@@ -844,11 +825,6 @@ const AppShell: React.FC = () => {
           (s) =>
             s.status === 'completed' && s.subjectId === completedSession.subjectId,
         );
-        const completedIds = Array.from(new Set(subjDone.map((s) => s.targetId)));
-        const bestPercent = Math.max(
-          ...subjDone.map((s) => s.accuracyPercent),
-          completedSession.accuracyPercent,
-        );
 
         // Run each Cloud sync step independently so a failure in one collection never blocks the others
         try {
@@ -863,16 +839,8 @@ const AppShell: React.FC = () => {
           console.error('Cloud session sync warning (local copy saved):', err);
         }
 
-        try {
-          await syncMasteryToCloud(
-            completedSession.subjectId,
-            completedIds,
-            bestPercent,
-            subjDone.length,
-          );
-        } catch (err) {
-          console.error('Cloud mastery sync warning (local copy saved):', err);
-        }
+        // Quota optimization: /studentProgress/{uid}_{subjectId} synced below is the single
+        // authoritative mastery record (eliminates duplicate users/{uid}/mastery write per lesson).
 
         try {
           // Sync to top-level shared collections (studentAttempts, studentAnswers, studentProgress, achievements)

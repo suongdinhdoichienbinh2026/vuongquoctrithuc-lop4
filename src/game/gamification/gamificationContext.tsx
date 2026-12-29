@@ -562,12 +562,12 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
             if (profileSyncTimerRef.current !== null) {
               clearTimeout(profileSyncTimerRef.current);
             }
-            // Batch rapid per-question XP/interaction updates into 1 Cloud write every 30s
+            // Batch rapid per-question XP/interaction updates into 1 Cloud write every 2 minutes
             // (flushed immediately on milestone/session completion or tab hide).
             profileSyncTimerRef.current = setTimeout(() => {
               profileSyncTimerRef.current = null;
               void syncPlayerProfileToCloud(stateRef.current.profile);
-            }, 30000);
+            }, 120000);
           }
         }
       }

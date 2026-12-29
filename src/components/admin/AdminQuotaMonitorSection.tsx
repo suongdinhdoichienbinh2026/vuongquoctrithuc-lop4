@@ -81,28 +81,28 @@ const CLASSROOM_PRESETS = [
 
 const SAFEGUARD_ITEMS = [
   {
-    title: 'Bộ nhớ đệm IndexedDB 100 MB đa tab',
-    desc: 'Lưu đệm bền vững trên trình duyệt và chống gọi trùng đồng thời (single-flight) trên toàn hệ thống.',
+    title: 'Bộ nhớ đệm IndexedDB 100 MB & lưu cả kết quả rỗng',
+    desc: 'Lưu đệm bền vững 12–24 giờ (kể cả khi kho Cloud đang trống) và chống gọi trùng đồng thời (single-flight).',
   },
   {
-    title: 'Tải lười theo nhóm tab Quản trị',
-    desc: 'Chỉ tải đúng dữ liệu của tab đang mở, lưu đệm 30 phút – 24 giờ và vá tại chỗ sau khi sửa.',
+    title: 'Bỏ onSnapshot quản trị & vá đệm tại chỗ',
+    desc: 'Danh sách học sinh và tab Quản trị tải 1 lần lưu đệm 10 phút, cập nhật tức thì trên bộ nhớ đệm sau khi sửa.',
   },
   {
-    title: 'Gộp ghi hồ sơ 30 giây & bỏ qua nháp trống',
-    desc: 'Đồng bộ hồ sơ XP gộp mỗi 30 giây (tự lưu khi ẩn tab) và không ghi Cloud với bài chưa làm câu nào.',
+    title: 'Gộp ghi hồ sơ 2 phút & cắt ghi trùng lặp',
+    desc: 'Bỏ ghi trùng users/mastery & rewardEvents, tiết chế ghi users/{uid} mỗi 15 phút và bỏ qua nháp trống.',
   },
   {
-    title: 'Ghi nhanh 0 lượt đọc trước & dùng chung đệm',
-    desc: 'Bỏ truy vấn kiểm tra trùng trước khi lưu bài/XP; Owner dùng chung bộ đệm nhiệm vụ và Mini Game.',
+    title: 'Ghi nhanh 0 lượt đọc trước toàn bộ luồng bài làm',
+    desc: 'Lưu bài làm, thành tích, nhiệm vụ và Mini Game trực tiếp không cần getDoc kiểm tra trước.',
   },
   {
-    title: 'Kho câu hỏi lưu đệm 7 ngày + kiểm tra 30 phút/lần',
-    desc: 'Học sinh tải lại trang trong 30 phút tốn 0 lượt đọc; chỉ tải lại khi giáo viên xuất bản bản mới.',
+    title: 'Kho học liệu đệm 7 ngày + kiểm tra 2 giờ/lần',
+    desc: 'Bỏ quét bộ sưu tập chỉ dành cho Admin khi học sinh khởi động; kiểm tra phiên bản tối đa 1 lần mỗi 2 giờ.',
   },
   {
-    title: 'Đồng bộ gọn & ghi theo lô (writeBatch)',
-    desc: 'Chỉ đưa bài tự luận lên kho chấm bài Cloud, tự bỏ qua bản ghi không đổi và gom thao tác theo lô.',
+    title: 'Tối ưu thứ tự luật bảo mật & lọc bài tự luận',
+    desc: 'Đưa kiểm tra học sinh lên trước tra cứu admins trong firestore.rules và chỉ tải lên Cloud bài tự luận cần chấm.',
   },
 ];
 

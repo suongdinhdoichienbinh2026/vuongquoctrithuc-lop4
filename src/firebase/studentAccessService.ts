@@ -4,6 +4,7 @@ import {
   doc,
   getCountFromServer,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   query,
@@ -17,7 +18,12 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
 import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
-import { deleteCachedEntry, fetchWithPersistentCache } from './persistentCache';
+import {
+  deleteCachedEntry,
+  fetchWithPersistentCache,
+  getCachedEnvelopeSync,
+  setCachedEnvelopeSync,
+} from './persistentCache';
 import {
   detectDeviceInfo,
   getOrCreateTabSessionId,
@@ -567,10 +573,62 @@ export async function bindDeviceAndClaimSession(
 // ============================================================================
 
 const STUDENT_COUNT_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const ADMIN_STUDENTS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes (write-through patched on every Admin action)
+const ADMIN_ENROLLMENTS_IDB_KEY = 'vqtt_idb_admin_student_enrollments_v1';
+const ADMIN_WHITELIST_IDB_KEY = 'vqtt_idb_admin_student_whitelist_v1';
+
+const adminEnrollmentListeners = new Set<(rows: StudentEnrollmentRecord[]) => void>();
+const adminWhitelistListeners = new Set<(rows: StudentWhitelistRecord[]) => void>();
+
+function notifyAdminEnrollmentListeners(rows: StudentEnrollmentRecord[]): void {
+  for (const fn of adminEnrollmentListeners) {
+    try {
+      fn(rows);
+    } catch {
+      // Ignore subscriber error
+    }
+  }
+}
+
+function notifyAdminWhitelistListeners(rows: StudentWhitelistRecord[]): void {
+  for (const fn of adminWhitelistListeners) {
+    try {
+      fn(rows);
+    } catch {
+      // Ignore subscriber error
+    }
+  }
+}
+
+function patchAdminEnrollmentsCache(
+  updater: (prev: StudentEnrollmentRecord[]) => StudentEnrollmentRecord[],
+): void {
+  const existing = getCachedEnvelopeSync<StudentEnrollmentRecord[]>(ADMIN_ENROLLMENTS_IDB_KEY, {
+    allowStale: true,
+  });
+  if (!existing?.data) return;
+  const next = updater(existing.data).sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+  setCachedEnvelopeSync(ADMIN_ENROLLMENTS_IDB_KEY, next);
+  notifyAdminEnrollmentListeners(next);
+}
+
+function patchAdminWhitelistCache(
+  updater: (prev: StudentWhitelistRecord[]) => StudentWhitelistRecord[],
+): void {
+  const existing = getCachedEnvelopeSync<StudentWhitelistRecord[]>(ADMIN_WHITELIST_IDB_KEY, {
+    allowStale: true,
+  });
+  if (!existing?.data) return;
+  const next = updater(existing.data).sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+  setCachedEnvelopeSync(ADMIN_WHITELIST_IDB_KEY, next);
+  notifyAdminWhitelistListeners(next);
+}
 
 export function invalidateStudentCountCaches(): void {
   deleteCachedEntry('vqtt_pending_student_count_v1');
   deleteCachedEntry('vqtt_approved_student_count_v1');
+  deleteCachedEntry(ADMIN_ENROLLMENTS_IDB_KEY);
+  deleteCachedEntry(ADMIN_WHITELIST_IDB_KEY);
 }
 
 /**
@@ -621,64 +679,98 @@ export async function fetchApprovedStudentCount(forceRefresh = false): Promise<n
   }
 }
 
+/**
+ * Quota-safe IndexedDB-cached loader for Admin student enrollments (10-min TTL + write-through patching).
+ * Replaces live 500-doc `onSnapshot` listener to prevent real-time fan-out reads whenever students log in.
+ */
 export function subscribeAllStudentEnrollments(
   onUpdate: (records: StudentEnrollmentRecord[]) => void,
   onError?: (error: Error) => void,
+  options?: { forceRefresh?: boolean },
 ): Unsubscribe {
-  const q = query(
-    collection(db, STUDENT_ACCESS_COLLECTIONS.enrollments),
-    limit(500),
-  );
-  return onSnapshot(
-    q,
-    (snap) => {
-      if (!snap.metadata.fromCache) {
-        trackFirestoreRead('students', Math.max(1, snap.size));
-      }
-      const list = snap.docs
+  let cancelled = false;
+  adminEnrollmentListeners.add(onUpdate);
+
+  void fetchWithPersistentCache<StudentEnrollmentRecord[]>(
+    ADMIN_ENROLLMENTS_IDB_KEY,
+    async () => {
+      const q = query(
+        collection(db, STUDENT_ACCESS_COLLECTIONS.enrollments),
+        limit(500),
+      );
+      const snap = await getDocs(q);
+      trackFirestoreRead('students', Math.max(1, snap.size), 'Danh sách hồ sơ học sinh');
+      return snap.docs
         .map((d) => mapEnrollmentDoc(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
-      onUpdate(list);
     },
-    (error) => {
-      if (onError) onError(error);
+    { ttlMs: ADMIN_STUDENTS_CACHE_TTL_MS, forceRefresh: Boolean(options?.forceRefresh) },
+  )
+    .then((list) => {
+      if (!cancelled) onUpdate(list);
+    })
+    .catch((error) => {
+      if (!cancelled && onError) {
+        onError(error instanceof Error ? error : new Error(String(error)));
+      }
       try {
         handleFirestoreError(error, OperationType.LIST, STUDENT_ACCESS_COLLECTIONS.enrollments);
       } catch {
         // Logged
       }
-    },
-  );
+    });
+
+  return () => {
+    cancelled = true;
+    adminEnrollmentListeners.delete(onUpdate);
+  };
 }
 
+/**
+ * Quota-safe IndexedDB-cached loader for Admin student whitelist (10-min TTL + write-through patching).
+ * Replaces live 500-doc `onSnapshot` listener so browsing the Students tab costs 0 extra reads.
+ */
 export function subscribeAllStudentWhitelist(
   onUpdate: (records: StudentWhitelistRecord[]) => void,
   onError?: (error: Error) => void,
+  options?: { forceRefresh?: boolean },
 ): Unsubscribe {
-  const q = query(
-    collection(db, STUDENT_ACCESS_COLLECTIONS.whitelist),
-    limit(500),
-  );
-  return onSnapshot(
-    q,
-    (snap) => {
-      if (!snap.metadata.fromCache) {
-        trackFirestoreRead('students', Math.max(1, snap.size));
-      }
-      const list = snap.docs
+  let cancelled = false;
+  adminWhitelistListeners.add(onUpdate);
+
+  void fetchWithPersistentCache<StudentWhitelistRecord[]>(
+    ADMIN_WHITELIST_IDB_KEY,
+    async () => {
+      const q = query(
+        collection(db, STUDENT_ACCESS_COLLECTIONS.whitelist),
+        limit(500),
+      );
+      const snap = await getDocs(q);
+      trackFirestoreRead('students', Math.max(1, snap.size), 'Danh sách Gmail duyệt sẵn');
+      return snap.docs
         .map((d) => mapWhitelistDoc(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
-      onUpdate(list);
     },
-    (error) => {
-      if (onError) onError(error);
+    { ttlMs: ADMIN_STUDENTS_CACHE_TTL_MS, forceRefresh: Boolean(options?.forceRefresh) },
+  )
+    .then((list) => {
+      if (!cancelled) onUpdate(list);
+    })
+    .catch((error) => {
+      if (!cancelled && onError) {
+        onError(error instanceof Error ? error : new Error(String(error)));
+      }
       try {
         handleFirestoreError(error, OperationType.LIST, STUDENT_ACCESS_COLLECTIONS.whitelist);
       } catch {
         // Logged
       }
-    },
-  );
+    });
+
+  return () => {
+    cancelled = true;
+    adminWhitelistListeners.delete(onUpdate);
+  };
 }
 
 export async function adminUpdateStudentEnrollment(
@@ -757,6 +849,47 @@ export async function adminUpdateStudentEnrollment(
   try {
     await updateDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, uid), cleanPatch);
     trackFirestoreWrite('students', 1);
+    const nowIso = new Date().toISOString();
+    patchAdminEnrollmentsCache((prev) =>
+      prev.map((row) =>
+        row.uid !== uid
+          ? row
+          : {
+              ...row,
+              ...(patch.studentName !== undefined ? { studentName: String(cleanPatch.studentName) } : {}),
+              ...(patch.className !== undefined ? { className: String(cleanPatch.className) } : {}),
+              ...(patch.parentPhone !== undefined ? { parentPhone: String(cleanPatch.parentPhone) } : {}),
+              ...(patch.status !== undefined ? { status: patch.status } : {}),
+              ...(cleanPatch.approvedBy !== undefined ? { approvedBy: String(cleanPatch.approvedBy) } : {}),
+              ...(patch.maxDevices !== undefined ? { maxDevices: Number(cleanPatch.maxDevices) } : {}),
+              ...(patch.enforceSingleSession !== undefined
+                ? { enforceSingleSession: Boolean(cleanPatch.enforceSingleSession) }
+                : {}),
+              ...(patch.aiTutorEnabled !== undefined
+                ? { aiTutorEnabled: Boolean(cleanPatch.aiTutorEnabled) }
+                : {}),
+              ...(patch.registeredDevices !== undefined
+                ? { registeredDevices: patch.registeredDevices.slice(0, 5) }
+                : {}),
+              ...(patch.activeSessionId !== undefined
+                ? { activeSessionId: String(cleanPatch.activeSessionId) }
+                : {}),
+              ...(patch.activeDeviceId !== undefined
+                ? { activeDeviceId: String(cleanPatch.activeDeviceId) }
+                : {}),
+              ...(patch.activeSessionLabel !== undefined
+                ? { activeSessionLabel: String(cleanPatch.activeSessionLabel) }
+                : {}),
+              ...(patch.expiresAtIso !== undefined ? { expiresAtIso: String(cleanPatch.expiresAtIso) } : {}),
+              ...(patch.note !== undefined ? { note: String(cleanPatch.note) } : {}),
+              updatedAtIso: nowIso,
+            },
+      ),
+    );
+    if (patch.status !== undefined) {
+      deleteCachedEntry('vqtt_pending_student_count_v1');
+      deleteCachedEntry('vqtt_approved_student_count_v1');
+    }
     if (auditDetail) {
       void writeAdminLogDoc({
         section: 'Quản lý Học sinh',
@@ -812,6 +945,10 @@ export async function adminDeleteStudentEnrollment(
   const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${student.uid}`;
   try {
     await deleteDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, student.uid));
+    trackFirestoreWrite('students', 1);
+    patchAdminEnrollmentsCache((prev) => prev.filter((r) => r.uid !== student.uid));
+    deleteCachedEntry('vqtt_pending_student_count_v1');
+    deleteCachedEntry('vqtt_approved_student_count_v1');
     void writeAdminLogDoc({
       section: 'Quản lý Học sinh',
       action: 'Xóa hồ sơ học sinh',
@@ -892,6 +1029,30 @@ export async function adminUpsertWhitelistEntry(
       await setDoc(refDoc, payload);
     }
 
+    trackFirestoreWrite('students', 1);
+    const nowIso = new Date().toISOString();
+    const cachedRecord: StudentWhitelistRecord = {
+      id: emailKey,
+      email: cleanEmail.slice(0, 160),
+      studentName: (input.studentName ?? '').trim().slice(0, 100),
+      className: (input.className ?? '').trim().slice(0, 40),
+      parentPhone: (input.parentPhone ?? '').trim().slice(0, 30),
+      maxDevices,
+      enforceSingleSession,
+      aiTutorEnabled: resolvedAiTutorEnabled,
+      expiresAtIso: (input.expiresAtIso ?? '').trim().slice(0, 40),
+      active,
+      note: (input.note ?? '').trim().slice(0, 400),
+      createdAtIso: existingSnap.exists()
+        ? timestampToIso(existingSnap.data().createdAt)
+        : nowIso,
+      updatedAtIso: nowIso,
+    };
+    patchAdminWhitelistCache((prev) => [
+      cachedRecord,
+      ...prev.filter((w) => w.id !== emailKey),
+    ]);
+
     void writeAdminLogDoc({
       section: 'Danh sách Gmail',
       action: existingSnap.exists() ? 'Cập nhật Gmail duyệt sẵn' : 'Thêm Gmail duyệt sẵn',
@@ -927,59 +1088,132 @@ export async function adminBulkUpsertWhitelist(
     validEntries.push({ key, email: cleanEmail, item });
   }
 
+  // Reuse cached whitelist map in memory when available to avoid N pre-read getDoc() calls
+  const warmWhitelist = getCachedEnvelopeSync<StudentWhitelistRecord[]>(ADMIN_WHITELIST_IDB_KEY, {
+    allowStale: true,
+  })?.data;
+  const cachedWlById = warmWhitelist ? new Map(warmWhitelist.map((w) => [w.id, w])) : null;
+  const upsertedRecords: StudentWhitelistRecord[] = [];
+  const nowIso = new Date().toISOString();
+
   // Commit in chunks of 40 (well under Firestore 500-op batch limit)
   for (let i = 0; i < validEntries.length; i += 40) {
     const chunk = validEntries.slice(i, i + 40);
     const batch = writeBatch(db);
     for (const { key, email, item } of chunk) {
       const refDoc = doc(db, STUDENT_ACCESS_COLLECTIONS.whitelist, key);
-      const existingSnap = await getDoc(refDoc);
+      let existingData: Record<string, unknown> | null = null;
+      if (cachedWlById) {
+        const hit = cachedWlById.get(key);
+        if (hit) {
+          existingData = hit as unknown as Record<string, unknown>;
+        }
+      } else {
+        const existingSnap = await getDoc(refDoc);
+        trackFirestoreRead('students', 1);
+        if (existingSnap.exists()) {
+          existingData = existingSnap.data() as Record<string, unknown>;
+        }
+      }
+
       const maxDevices = Math.max(1, Math.min(5, Math.round(item.maxDevices ?? 3)));
       const enforceSingleSession = item.enforceSingleSession ?? true;
       const active = item.active ?? true;
 
-      if (existingSnap.exists()) {
+      if (existingData) {
         const resolvedAi =
           item.aiTutorEnabled !== undefined
             ? Boolean(item.aiTutorEnabled)
-            : existingSnap.data().aiTutorEnabled === true;
+            : existingData.aiTutorEnabled === true;
+        const nextStudentName = (item.studentName ?? String(existingData.studentName ?? '')).trim().slice(0, 100);
+        const nextClassName = (item.className ?? String(existingData.className ?? '')).trim().slice(0, 40);
+        const nextParentPhone = (item.parentPhone ?? String(existingData.parentPhone ?? '')).trim().slice(0, 30);
+        const nextExpires = (item.expiresAtIso ?? String(existingData.expiresAtIso ?? '')).trim().slice(0, 40);
+        const nextNote = (item.note ?? String(existingData.note ?? '')).trim().slice(0, 400);
+
         batch.update(refDoc, {
-          studentName: (item.studentName ?? existingSnap.data().studentName ?? '').trim().slice(0, 100),
-          className: (item.className ?? existingSnap.data().className ?? '').trim().slice(0, 40),
-          parentPhone: (item.parentPhone ?? existingSnap.data().parentPhone ?? '').trim().slice(0, 30),
+          studentName: nextStudentName,
+          className: nextClassName,
+          parentPhone: nextParentPhone,
           maxDevices,
           enforceSingleSession,
           aiTutorEnabled: resolvedAi,
-          expiresAtIso: (item.expiresAtIso ?? existingSnap.data().expiresAtIso ?? '').trim().slice(0, 40),
+          expiresAtIso: nextExpires,
           active,
-          note: (item.note ?? existingSnap.data().note ?? '').trim().slice(0, 400),
+          note: nextNote,
           updatedAt: serverTimestamp(),
+        });
+        upsertedRecords.push({
+          id: key,
+          email: email.slice(0, 160),
+          studentName: nextStudentName,
+          className: nextClassName,
+          parentPhone: nextParentPhone,
+          maxDevices,
+          enforceSingleSession,
+          aiTutorEnabled: resolvedAi,
+          expiresAtIso: nextExpires,
+          active,
+          note: nextNote,
+          createdAtIso: typeof existingData.createdAtIso === 'string' ? existingData.createdAtIso : nowIso,
+          updatedAtIso: nowIso,
         });
         updated += 1;
       } else {
+        const nextStudentName = (item.studentName ?? '').trim().slice(0, 100);
+        const nextClassName = (item.className ?? '').trim().slice(0, 40);
+        const nextParentPhone = (item.parentPhone ?? '').trim().slice(0, 30);
+        const nextExpires = (item.expiresAtIso ?? '').trim().slice(0, 40);
+        const nextNote = (item.note ?? '').trim().slice(0, 400);
+        const resolvedAi = Boolean(item.aiTutorEnabled ?? false);
+
         batch.set(refDoc, {
           id: key,
           email: email.slice(0, 160),
-          studentName: (item.studentName ?? '').trim().slice(0, 100),
-          className: (item.className ?? '').trim().slice(0, 40),
-          parentPhone: (item.parentPhone ?? '').trim().slice(0, 30),
+          studentName: nextStudentName,
+          className: nextClassName,
+          parentPhone: nextParentPhone,
           maxDevices,
           enforceSingleSession,
-          aiTutorEnabled: Boolean(item.aiTutorEnabled ?? false),
-          expiresAtIso: (item.expiresAtIso ?? '').trim().slice(0, 40),
+          aiTutorEnabled: resolvedAi,
+          expiresAtIso: nextExpires,
           active,
-          note: (item.note ?? '').trim().slice(0, 400),
+          note: nextNote,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
+        });
+        upsertedRecords.push({
+          id: key,
+          email: email.slice(0, 160),
+          studentName: nextStudentName,
+          className: nextClassName,
+          parentPhone: nextParentPhone,
+          maxDevices,
+          enforceSingleSession,
+          aiTutorEnabled: resolvedAi,
+          expiresAtIso: nextExpires,
+          active,
+          note: nextNote,
+          createdAtIso: nowIso,
+          updatedAtIso: nowIso,
         });
         added += 1;
       }
     }
     try {
       await batch.commit();
+      trackFirestoreWrite('students', chunk.length);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, STUDENT_ACCESS_COLLECTIONS.whitelist);
     }
+  }
+
+  if (upsertedRecords.length > 0) {
+    const upsertedMap = new Map(upsertedRecords.map((r) => [r.id, r]));
+    patchAdminWhitelistCache((prev) => [
+      ...upsertedRecords,
+      ...prev.filter((w) => !upsertedMap.has(w.id)),
+    ]);
   }
 
   if (added > 0 || updated > 0) {
@@ -1004,6 +1238,11 @@ export async function adminToggleWhitelistActive(
       active,
       updatedAt: serverTimestamp(),
     });
+    trackFirestoreWrite('students', 1);
+    const nowIso = new Date().toISOString();
+    patchAdminWhitelistCache((prev) =>
+      prev.map((w) => (w.id === entry.id ? { ...w, active, updatedAtIso: nowIso } : w)),
+    );
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -1015,6 +1254,8 @@ export async function adminDeleteWhitelistEntry(
   const path = `${STUDENT_ACCESS_COLLECTIONS.whitelist}/${entry.id}`;
   try {
     await deleteDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.whitelist, entry.id));
+    trackFirestoreWrite('students', 1);
+    patchAdminWhitelistCache((prev) => prev.filter((w) => w.id !== entry.id));
     void writeAdminLogDoc({
       section: 'Danh sách Gmail',
       action: 'Xóa Gmail khỏi danh sách duyệt sẵn',
@@ -1067,6 +1308,14 @@ export async function adminBulkDisableAllStudentAi(
       handleFirestoreError(error, OperationType.WRITE, STUDENT_ACCESS_COLLECTIONS.enrollments);
     }
   }
+
+  const nowIso = new Date().toISOString();
+  patchAdminEnrollmentsCache((prev) =>
+    prev.map((e) => (e.aiTutorEnabled ? { ...e, aiTutorEnabled: false, updatedAtIso: nowIso } : e)),
+  );
+  patchAdminWhitelistCache((prev) =>
+    prev.map((w) => (w.aiTutorEnabled ? { ...w, aiTutorEnabled: false, updatedAtIso: nowIso } : w)),
+  );
 
   const uniqueCount = uniqueStudentKeys.size;
   void writeAdminLogDoc({
@@ -1122,6 +1371,14 @@ export async function adminBulkUpgradeMaxDevices(
       handleFirestoreError(error, OperationType.WRITE, STUDENT_ACCESS_COLLECTIONS.enrollments);
     }
   }
+
+  const nowIso = new Date().toISOString();
+  patchAdminEnrollmentsCache((prev) =>
+    prev.map((e) => (e.maxDevices < safeMax ? { ...e, maxDevices: safeMax, updatedAtIso: nowIso } : e)),
+  );
+  patchAdminWhitelistCache((prev) =>
+    prev.map((w) => (w.maxDevices < safeMax ? { ...w, maxDevices: safeMax, updatedAtIso: nowIso } : w)),
+  );
 
   const uniqueCount = uniqueStudentKeys.size;
   void writeAdminLogDoc({

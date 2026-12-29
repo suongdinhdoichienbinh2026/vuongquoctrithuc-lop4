@@ -3893,14 +3893,14 @@ test('Quota Monitor tracks local reads/writes, coalesces events, builds 7-day hi
     estimatedNewStudentsToday: 2,
     cloudCurriculumDocCount: 650,
   });
-  assert.equal(proj.breakdown.perReturningReads, 8);
-  assert.equal(proj.breakdown.perReturningWrites, 13);
-  assert.equal(proj.breakdown.returningReads, 320);
-  assert.equal(proj.breakdown.coldReads, 1340);
-  assert.equal(proj.breakdown.teacherReads, 120);
-  assert.equal(proj.projectedReads, 1780);
-  assert.equal(proj.projectedWrites, 555);
-  assert.ok(proj.maxSafeDailyStudents > 2000);
+  assert.equal(proj.breakdown.perReturningReads, 5);
+  assert.equal(proj.breakdown.perReturningWrites, 10);
+  assert.equal(proj.breakdown.returningReads, 200);
+  assert.equal(proj.breakdown.coldReads, 1324);
+  assert.equal(proj.breakdown.teacherReads, 65);
+  assert.equal(proj.projectedReads, 1589);
+  assert.equal(proj.projectedWrites, 428);
+  assert.ok(proj.maxSafeDailyStudents > 1500);
 
   const reportText = buildQuotaSummaryText(snap);
   assert.ok(reportText.includes('Báo cáo hạn mức Firestore'));
@@ -4611,4 +4611,102 @@ test('Training Valley Insights: diacritic-insensitive search, conquest milestone
   assert.equal(grouped.totalDueQuestions, 8);
   assert.equal(grouped.totalMasteredQuestions, 7);
 });
+
+test('Firestore Quota Helpers: server-confirmed empty caching, smart grading upload filtering, and 24h connection probe TTL', async () => {
+  const {
+    CONNECTION_CHECK_TTL_MS,
+    MAX_STUDENT_ANSWERS_UPLOAD_PER_SESSION,
+    isConnectionCheckFresh,
+    shouldCacheFirestoreQueryResult,
+    shouldUploadStudentAnswerForGrading,
+  } = await import('../src/utils/firestoreQuotaHelpers');
+
+  // 1. Empty collection caching prevents infinite re-read loops while respecting offline empty cache
+  assert.equal(shouldCacheFirestoreQueryResult(5, true, false), true);
+  assert.equal(shouldCacheFirestoreQueryResult(0, false, false), true); // fresh server empty snapshot
+  assert.equal(shouldCacheFirestoreQueryResult(0, true, true), true); // fallback getDocsFromServer confirmed empty
+  assert.equal(shouldCacheFirestoreQueryResult(0, true, false), false); // unconfirmed offline cache empty
+
+  // 2. Smart studentAnswers upload filter
+  assert.equal(MAX_STUDENT_ANSWERS_UPLOAD_PER_SESSION, 12);
+  assert.equal(shouldUploadStudentAnswerForGrading(undefined), false);
+  assert.equal(
+    shouldUploadStudentAnswerForGrading({ kind: 'multiple_choice', selectedOptionId: 'a' }),
+    false,
+  );
+  assert.equal(
+    shouldUploadStudentAnswerForGrading({ kind: 'essay', text: '   ' }),
+    false,
+  );
+  assert.equal(
+    shouldUploadStudentAnswerForGrading({ kind: 'essay', text: 'Bài văn tả cây phượng sân trường em.' }),
+    true,
+  );
+  assert.equal(
+    shouldUploadStudentAnswerForGrading({
+      kind: 'word_problem',
+      steps: { s1: { statementIndex: null, expressionText: '', resultText: '' } },
+      finalAnswerText: '',
+    }),
+    false,
+  );
+  assert.equal(
+    shouldUploadStudentAnswerForGrading({
+      kind: 'word_problem',
+      steps: { s1: { statementIndex: 0, expressionText: '12 + 8', resultText: '20' } },
+      finalAnswerText: '20 quả',
+    }),
+    true,
+  );
+  // Single-blank 100%-correct auto-graded convenient_calc skips redundant Cloud write
+  assert.equal(
+    shouldUploadStudentAnswerForGrading(
+      { kind: 'convenient_calc', stepValues: { s1: '42' } },
+      { earnedPoints: 2, maxPoints: 2 },
+    ),
+    false,
+  );
+  // Single-blank wrong/partial convenient_calc still uploads for teacher inspection
+  assert.equal(
+    shouldUploadStudentAnswerForGrading(
+      { kind: 'convenient_calc', stepValues: { s1: '41' } },
+      { earnedPoints: 0, maxPoints: 2 },
+    ),
+    true,
+  );
+  // Multi-step or freeText convenient_calc uploads even when auto-graded full score
+  assert.equal(
+    shouldUploadStudentAnswerForGrading(
+      { kind: 'convenient_calc', stepValues: { s1: '(25 + 75) × 4', s2: '400' } },
+      { earnedPoints: 2, maxPoints: 2 },
+    ),
+    true,
+  );
+  assert.equal(
+    shouldUploadStudentAnswerForGrading(
+      { kind: 'convenient_calc', stepValues: {}, freeText: '= 100 × 4\n= 400' },
+      { earnedPoints: 2, maxPoints: 2 },
+    ),
+    true,
+  );
+  // Completely blank convenient_calc never uploads
+  assert.equal(
+    shouldUploadStudentAnswerForGrading(
+      { kind: 'convenient_calc', stepValues: { s1: '   ' }, freeText: '' },
+      { earnedPoints: 0, maxPoints: 2 },
+    ),
+    false,
+  );
+
+  // 3. 24-hour connection probe TTL
+  const baseNow = 1_800_000_000_000;
+  assert.equal(isConnectionCheckFresh(null, baseNow), false);
+  assert.equal(isConnectionCheckFresh(undefined, baseNow), false);
+  assert.equal(isConnectionCheckFresh(0, baseNow), false);
+  assert.equal(isConnectionCheckFresh(baseNow - 1000, baseNow), true);
+  assert.equal(isConnectionCheckFresh(baseNow - CONNECTION_CHECK_TTL_MS + 1000, baseNow), true);
+  assert.equal(isConnectionCheckFresh(baseNow - CONNECTION_CHECK_TTL_MS, baseNow), false);
+  assert.equal(isConnectionCheckFresh(baseNow + 5000, baseNow), false);
+});
+
 

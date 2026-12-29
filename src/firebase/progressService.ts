@@ -357,26 +357,44 @@ export async function syncSessionToCloud(
       }
     }
 
-    // Verify existence before setDoc so resuming a previously saved draft never overwrites createdAt
-    const existingSnap = await getDoc(docRef);
-    trackFirestoreRead('progress', 1);
-    if (existingSnap.exists()) {
-      const existingStatus = existingSnap.data()?.status;
-      if (existingStatus === 'completed') {
-        // Terminal completed session is already persisted on Cloud
-        patchCachedSessionsAfterSync();
-        return true;
-      }
-      await updateDoc(docRef, updatePayload);
+    // Quota optimization: fresh local session IDs almost never exist on Cloud yet ->
+    // attempt direct create (0 pre-reads!) and fall back to read-then-update ONLY on collision.
+    try {
+      await setDoc(docRef, createPayload);
       trackFirestoreWrite('progress', 1);
       patchCachedSessionsAfterSync();
       return true;
+    } catch (createErr) {
+      if (isQuotaExceededError(createErr)) throw createErr;
+      const code =
+        createErr && typeof createErr === 'object' && 'code' in createErr
+          ? String((createErr as { code?: unknown }).code).toLowerCase()
+          : '';
+      const msg = (createErr instanceof Error ? createErr.message : String(createErr)).toLowerCase();
+      if (
+        !code.includes('already-exists') &&
+        !code.includes('permission-denied') &&
+        !msg.includes('already exists') &&
+        !msg.includes('missing or insufficient permissions')
+      ) {
+        throw createErr;
+      }
+      // Rare cross-device/resumed-draft collision -> read once to respect terminal state
+      const existingSnap = await getDoc(docRef);
+      trackFirestoreRead('progress', 1);
+      if (existingSnap.exists()) {
+        const existingStatus = existingSnap.data()?.status;
+        if (existingStatus === 'completed') {
+          patchCachedSessionsAfterSync();
+          return true;
+        }
+        await updateDoc(docRef, updatePayload);
+        trackFirestoreWrite('progress', 1);
+        patchCachedSessionsAfterSync();
+        return true;
+      }
+      throw createErr;
     }
-
-    await setDoc(docRef, createPayload);
-    trackFirestoreWrite('progress', 1);
-    patchCachedSessionsAfterSync();
-    return true;
   } catch (error) {
     if (isQuotaExceededError(error)) {
       console.warn('Firestore daily quota reached; session saved locally.');

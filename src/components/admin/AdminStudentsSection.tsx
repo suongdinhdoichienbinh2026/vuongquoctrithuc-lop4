@@ -234,17 +234,26 @@ export const AdminStudentsSection: React.FC = () => {
       setWlLoaded(true);
     };
 
-    const unsubEnroll = subscribeAllStudentEnrollments((rows) => {
-      setEnrollments(rows);
-      setEnrollLoaded(true);
-      setCloudLoadError(null);
-    }, handleSubError);
+    const forceRefresh = reloadNonce > 0;
+    const unsubEnroll = subscribeAllStudentEnrollments(
+      (rows) => {
+        setEnrollments(rows);
+        setEnrollLoaded(true);
+        setCloudLoadError(null);
+      },
+      handleSubError,
+      { forceRefresh },
+    );
 
-    const unsubWl = subscribeAllStudentWhitelist((rows) => {
-      setWhitelist(rows);
-      setWlLoaded(true);
-      setCloudLoadError(null);
-    }, handleSubError);
+    const unsubWl = subscribeAllStudentWhitelist(
+      (rows) => {
+        setWhitelist(rows);
+        setWlLoaded(true);
+        setCloudLoadError(null);
+      },
+      handleSubError,
+      { forceRefresh },
+    );
 
     return () => {
       unsubEnroll();

@@ -1098,6 +1098,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [currentDeviceId, currentTabSessionId, enrollment?.activeDeviceId, enrollment?.uid, user?.uid]);
 
+  const lastUserStatsCloudWriteRef = useRef<number>(0);
+
   const updateLearnerStats = useCallback(
     async (deltaXp: number, isPerfect: boolean) => {
       if (!user || !user.emailVerified) return;
@@ -1137,6 +1139,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         completedSessions: nextCompleted,
         perfectSessions: nextPerfect,
       };
+
+      // Always update local state & cache immediately (0 Firestore writes)
+      setProfile(nextProfile);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(
+            `vqtt_user_profile_cache_v1_${user.uid}`,
+            JSON.stringify({ fetchedAtMs: Date.now(), cloudConfirmed: true, data: nextProfile }),
+          );
+        } catch {
+          // Ignore
+        }
+      }
+
+      // Quota optimization: playerProfiles/{uid} already receives immediate authoritative XP/Stars sync.
+      // Throttle secondary mirror writes to users/{uid} to at most once every 15 minutes.
+      const now = Date.now();
+      if (now - lastUserStatsCloudWriteRef.current < 15 * 60 * 1000) {
+        return;
+      }
+      lastUserStatsCloudWriteRef.current = now;
+
       try {
         await updateDoc(userRef, {
           totalXp: nextXp,
@@ -1144,20 +1168,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           perfectSessions: nextPerfect,
           updatedAt: serverTimestamp(),
         });
-        setProfile(nextProfile);
-        if (typeof window !== 'undefined') {
-          try {
-            window.localStorage.setItem(
-              `vqtt_user_profile_cache_v1_${user.uid}`,
-              JSON.stringify({ fetchedAtMs: Date.now(), cloudConfirmed: true, data: nextProfile }),
-            );
-          } catch {
-            // Ignore
-          }
-        }
       } catch (error) {
         if (isQuotaExceededError(error)) {
-          setProfile(nextProfile);
           console.warn(
             'Firestore daily quota reached; learner stats saved locally until quota resets.',
           );

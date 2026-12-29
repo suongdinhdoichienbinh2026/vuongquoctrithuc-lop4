@@ -445,9 +445,11 @@ async function fetchAllPublishedResourcesOnce(): Promise<LearningResourceRecord[
 
   inflightPublishedFetch = (async () => {
     let snapshot = await getDocs(q);
+    let serverConfirmed = !snapshot.metadata.fromCache;
     if (snapshot.empty && snapshot.metadata.fromCache) {
       try {
         snapshot = await getDocsFromServer(q);
+        serverConfirmed = true;
       } catch {
         // Keep empty result without caching if genuinely offline
       }
@@ -456,7 +458,7 @@ async function fetchAllPublishedResourcesOnce(): Promise<LearningResourceRecord[
     const cloudItems = snapshot.docs.map((d) =>
       mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),
     );
-    if (cloudItems.length > 0) {
+    if (cloudItems.length > 0 || serverConfirmed) {
       writePublishedResourcesCache(cloudItems);
     }
     return cloudItems;

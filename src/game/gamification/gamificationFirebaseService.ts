@@ -51,8 +51,8 @@ function tsToIso(val: unknown): string {
   return new Date().toISOString();
 }
 
-const GAMIFICATION_CONFIG_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (invalidated on admin edits)
-const PLAYER_PROFILE_CACHE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours (write-through updated on sync)
+const GAMIFICATION_CONFIG_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (invalidated immediately on admin edits)
+const PLAYER_PROFILE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (write-through updated on every sync)
 const GAMIFICATION_AUDIT_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 const REWARD_SETTINGS_CACHE_KEY = 'vqtt_idb_reward_settings_v2';
@@ -505,7 +505,7 @@ export async function fetchMyCloudXpTransactions(
  */
 export async function syncGamificationTransactionToCloud(
   tx: XpTransactionRecord,
-  event: RewardEventRecord,
+  _event: RewardEventRecord,
   _profile?: PlayerProfileRecord,
 ): Promise<void> {
   const user = auth.currentUser;
@@ -518,11 +518,11 @@ export async function syncGamificationTransactionToCloud(
   }
 
   const txRef = doc(db, GAMIFICATION_COLLECTIONS.xpTransactions, safeEventId);
-  const evtRef = doc(db, GAMIFICATION_COLLECTIONS.rewardEvents, safeEventId);
 
   try {
-    // Quota optimization: xpTransactions & rewardEvents are append-only (create-only in rules).
-    // Attempt direct create without pre-read getDoc (saves 2 Firestore reads per milestone reward).
+    // Quota optimization:
+    // 1. xpTransactions is append-only (create-only in rules) -> direct setDoc with 0 pre-reads.
+    // 2. Write ONLY xpTransactions (skip duplicate rewardEvents mirror write -> saves 50% transaction writes!).
     const txDoc: Record<string, unknown> = {
       id: safeEventId,
       eventId: sanitizeRewardEventId(tx.eventId),
@@ -558,25 +558,6 @@ export async function syncGamificationTransactionToCloud(
         ),
       ].slice(0, 120),
     );
-
-    try {
-      await setDoc(evtRef, {
-        id: safeEventId,
-        eventId: sanitizeRewardEventId(event.eventId),
-        userId: user.uid,
-        type: event.type,
-        status: event.status,
-        xpDelta: event.xpDelta,
-        starDelta: event.starDelta,
-        duplicateAttempts: event.duplicateAttempts,
-        createdAt: serverTimestamp(),
-      });
-      trackFirestoreWrite('quests_games', 1);
-    } catch (evtErr) {
-      if (!isAlreadyExistsOrImmutableError(evtErr)) {
-        throw evtErr;
-      }
-    }
 
     markLocalSyncedId(syncedKey, safeEventId);
   } catch (err) {
@@ -1014,26 +995,14 @@ export async function fetchCloudGamificationAuditLogs(forceRefresh = false): Pro
     }>(
       GAMIFICATION_AUDIT_CACHE_KEY,
       async () => {
-        const [txSnap, evtSnap] = await Promise.all([
-          getDocs(
-            query(
-              collection(db, GAMIFICATION_COLLECTIONS.xpTransactions),
-              orderBy('createdAt', 'desc'),
-              limit(100),
-            ),
+        const txSnap = await getDocs(
+          query(
+            collection(db, GAMIFICATION_COLLECTIONS.xpTransactions),
+            orderBy('createdAt', 'desc'),
+            limit(100),
           ),
-          getDocs(
-            query(
-              collection(db, GAMIFICATION_COLLECTIONS.rewardEvents),
-              orderBy('createdAt', 'desc'),
-              limit(100),
-            ),
-          ),
-        ]);
-        trackFirestoreRead(
-          'quests_games',
-          Math.max(1, txSnap.size) + Math.max(1, evtSnap.size),
         );
+        trackFirestoreRead('quests_games', Math.max(1, txSnap.size));
 
         const transactions: XpTransactionRecord[] = txSnap.docs.map((d) => {
           const data = d.data();
@@ -1053,21 +1022,19 @@ export async function fetchCloudGamificationAuditLogs(forceRefresh = false): Pro
           };
         });
 
-        const events: RewardEventRecord[] = evtSnap.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            eventId: String(data.eventId ?? d.id),
-            userId: String(data.userId ?? ''),
-            type: data.type ?? 'first_time_correct',
-            status: data.status ?? 'granted',
-            xpDelta: Number(data.xpDelta ?? 0),
-            starDelta: Number(data.starDelta ?? 0),
-            duplicateAttempts: Number(data.duplicateAttempts ?? 0),
-            createdAtIso: tsToIso(data.createdAt),
-            lastAttemptAtIso: tsToIso(data.createdAt),
-          };
-        });
+        // Derive RewardEventRecord view directly from authoritative xpTransactions (saves 100 reads/open)
+        const events: RewardEventRecord[] = transactions.map((tx) => ({
+          id: tx.id,
+          eventId: tx.eventId,
+          userId: tx.userId,
+          type: tx.type,
+          status: 'granted',
+          xpDelta: tx.xpDelta,
+          starDelta: tx.starDelta,
+          duplicateAttempts: 0,
+          createdAtIso: tx.createdAtIso,
+          lastAttemptAtIso: tx.createdAtIso,
+        }));
 
         return { transactions, events };
       },

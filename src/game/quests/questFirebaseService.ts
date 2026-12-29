@@ -80,9 +80,36 @@ const ADMIN_QUESTS_IDB_KEY = 'vqtt_idb_admin_quests_v2';
 const ADMIN_QUEST_CLAIMS_IDB_KEY = 'vqtt_idb_admin_quest_claims_v1';
 const MY_QUEST_CLAIMS_IDB_PREFIX = 'vqtt_idb_my_quest_claims_v2_';
 
-const QUEST_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours (invalidated on admin edits)
-const MY_QUEST_CLAIMS_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const QUEST_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (invalidated immediately on admin edits)
+const MY_QUEST_CLAIMS_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (write-through patched on every claim)
 const ADMIN_QUEST_CLAIMS_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const SYNCED_QUEST_CLAIMS_LS_PREFIX = 'vqtt_synced_quest_claims_v1_';
+
+function loadSyncedQuestClaimIds(uid: string): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.localStorage.getItem(`${SYNCED_QUEST_CLAIMS_LS_PREFIX}${uid}`);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function markSyncedQuestClaimId(uid: string, id: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const set = loadSyncedQuestClaimIds(uid);
+    if (set.has(id)) return;
+    set.add(id);
+    window.localStorage.setItem(
+      `${SYNCED_QUEST_CLAIMS_LS_PREFIX}${uid}`,
+      JSON.stringify(Array.from(set).slice(-200)),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 export function invalidateQuestDefinitionCache(): void {
   deleteCachedEntry(PUBLISHED_QUESTS_IDB_KEY);
@@ -292,11 +319,11 @@ export async function syncPlayerQuestClaimToCloud(
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return;
   const safeClaimId = sanitizeRewardEventId(`${user.uid}_${claim.rewardEventId}`).slice(0, 128);
+  if (loadSyncedQuestClaimIds(user.uid).has(safeClaimId)) return;
   const ref = doc(db, QUEST_COLLECTIONS.playerQuestClaims, safeClaimId);
   try {
-    const snap = await getDoc(ref);
-    trackFirestoreRead('quests_games', 1);
-    if (!snap.exists()) {
+    // Quota optimization: playerQuestClaims is append-only (allow update: if false) -> direct setDoc (0 pre-reads!)
+    try {
       await setDoc(ref, {
         id: safeClaimId,
         userId: user.uid,
@@ -308,7 +335,19 @@ export async function syncPlayerQuestClaimToCloud(
         createdAt: serverTimestamp(),
       });
       trackFirestoreWrite('quests_games', 1);
+    } catch (createErr) {
+      const code = String((createErr as { code?: unknown })?.code ?? '').toLowerCase();
+      const msg = (createErr instanceof Error ? createErr.message : String(createErr)).toLowerCase();
+      if (
+        !code.includes('already-exists') &&
+        !code.includes('permission-denied') &&
+        !msg.includes('already exists') &&
+        !msg.includes('missing or insufficient permissions')
+      ) {
+        throw createErr;
+      }
     }
+    markSyncedQuestClaimId(user.uid, safeClaimId);
     // Keep persistent cached claim map up to date so page reloads need 0 reads
     const cacheKey = `${MY_QUEST_CLAIMS_IDB_PREFIX}${user.uid}`;
     void patchCachedValue<Record<string, PlayerQuestClaimRecord>>(cacheKey, (existing) => ({

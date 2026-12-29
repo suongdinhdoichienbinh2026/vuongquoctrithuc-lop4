@@ -651,27 +651,28 @@ export function resetTodayLocalQuotaMetrics(): void {
 
 /**
  * Computes estimated classroom-wide daily Firestore load using current post-optimization unit costs:
- * - Returning student (warm IndexedDB cache, 30s profile debounce, 0-read fast-path writes, 0-answer draft skip):
- *   ~2 base reads + ~2 reads & ~4 writes per completed lesson.
- * - First-time cold-cache student/device login:
- *   cloudCurriculumDocCount + 20 reads + ~5 writes.
- * - Teacher admin session overhead (lazy per-group IndexedDB cache & Owner dedupe):
- *   ~120 reads + ~25 writes.
+ * - Returning student (warm 24h IndexedDB cache, 2h version probe, 120s profile debounce,
+ *   0-read direct creates, no duplicate mastery/rewardEvents writes, optimized rules order):
+ *   ~2 base reads + ~1 read & ~3 writes per completed lesson.
+ * - First-time cold-cache student/device login (skips Admin-only collections):
+ *   cloudCurriculumDocCount + 12 reads + ~4 writes.
+ * - Teacher admin session overhead (10-min cached student directory, 1-query audit log, lazy per-tab cache):
+ *   ~65 reads + ~20 writes.
  */
 export function computeClassroomProjection(
   settings: QuotaMonitorSettings,
 ): ClassroomQuotaProjection {
-  const perReturningReads = 2 + settings.avgLessonsPerStudentPerDay * 2;
-  const perReturningWrites = 1 + settings.avgLessonsPerStudentPerDay * 4;
+  const perReturningReads = 2 + settings.avgLessonsPerStudentPerDay * 1;
+  const perReturningWrites = 1 + settings.avgLessonsPerStudentPerDay * 3;
 
   const returningReads = settings.estimatedActiveStudents * perReturningReads;
   const returningWrites = settings.estimatedActiveStudents * perReturningWrites;
 
-  const coldReads = settings.estimatedNewStudentsToday * (settings.cloudCurriculumDocCount + 20);
-  const coldWrites = settings.estimatedNewStudentsToday * 5;
+  const coldReads = settings.estimatedNewStudentsToday * (settings.cloudCurriculumDocCount + 12);
+  const coldWrites = settings.estimatedNewStudentsToday * 4;
 
-  const teacherReads = 120;
-  const teacherWrites = 25;
+  const teacherReads = 65;
+  const teacherWrites = 20;
 
   const projectedReads = returningReads + coldReads + teacherReads;
   const projectedWrites = returningWrites + coldWrites + teacherWrites;

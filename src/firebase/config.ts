@@ -128,10 +128,15 @@ export type ConnectionState = 'checking' | 'connected' | 'offline';
 
 let cachedConnectionState: ConnectionState = 'checking';
 
+const CONN_CHECK_LS_KEY = 'vqtt_conn_checked_ts_v2';
+const CONN_CHECK_TTL_MS = 24 * 60 * 60 * 1000;
+
 export async function testConnection(): Promise<ConnectionState> {
   if (typeof window !== 'undefined') {
     try {
-      if (window.sessionStorage.getItem('vqtt_conn_checked_v1') === '1') {
+      const rawTs = window.localStorage.getItem(CONN_CHECK_LS_KEY);
+      const checkedAt = rawTs ? Number(rawTs) : 0;
+      if (checkedAt > 0 && Date.now() - checkedAt < CONN_CHECK_TTL_MS) {
         cachedConnectionState = 'connected';
         return cachedConnectionState;
       }
@@ -155,7 +160,7 @@ export async function testConnection(): Promise<ConnectionState> {
   }
   if (cachedConnectionState === 'connected' && typeof window !== 'undefined') {
     try {
-      window.sessionStorage.setItem('vqtt_conn_checked_v1', '1');
+      window.localStorage.setItem(CONN_CHECK_LS_KEY, String(Date.now()));
     } catch {
       // Ignore storage errors
     }
