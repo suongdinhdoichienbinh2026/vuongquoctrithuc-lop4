@@ -66,7 +66,6 @@ import { KnowledgeCrystalSvg } from '../../game/svg/GameArtAssets';
 import {
   GameButton,
   GameControlPanelDialog,
-  GameProgressBar,
 } from '../../game/ui/GameDesignSystem';
 import { useQuests } from '../../game/quests/questContext';
 
@@ -1043,14 +1042,14 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                     isLocked ? 'border-amber-300/80' : 'border-indigo-300'
                   }`}
                 >
-                  <div className="relative h-32 sm:h-36 overflow-hidden bg-sky-100 shrink-0">
+                  <div className="relative w-full aspect-[16/9] overflow-hidden bg-sky-100 shrink-0">
                     {!miniGameImgFailed ? (
                       <img
                         src={MINI_GAME_WORLD_ISLAND_URL}
                         alt="Thế giới Mini Game — Học vui kiến thức Lớp 4"
                         referrerPolicy="no-referrer"
                         onError={() => setMiniGameImgFailed(true)}
-                        className={`w-full h-full object-cover animate-island-float group-hover:scale-[1.04] transition-transform duration-300 ${
+                        className={`w-full h-full object-cover object-center animate-island-float group-hover:scale-[1.04] transition-transform duration-300 ${
                           isLocked ? 'brightness-75 saturate-75' : ''
                         }`}
                         style={{ animationDelay: '0.6s' }}
@@ -1060,20 +1059,20 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                         <MiniGameWorldDioramaSvg />
                       </div>
                     )}
-                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/80 via-slate-950/32 to-transparent" />
 
                     {isLocked && (
-                      <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-md">
+                      <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-md">
                         <Lock className="w-3.5 h-3.5 shrink-0" />
                         <span>Thành viên</span>
                       </div>
                     )}
 
                     <div
-                      className="absolute top-2.5 right-2.5 w-11 h-11 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
+                      className="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl bg-white/92 backdrop-blur-xs border border-white/95 shadow-sm flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
                       title="Thế giới Mini Game"
                     >
-                      <Gamepad2 className="w-5 h-5 text-indigo-700" />
+                      <Gamepad2 className="w-4 h-4 text-indigo-700" />
                     </div>
 
                     <div className="absolute bottom-2.5 left-4 right-4 text-white">
@@ -1083,47 +1082,61 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                    <div className="space-y-1.5">
-                      <p className="text-xs sm:text-sm font-bold text-slate-800 leading-snug line-clamp-2">
-                        Vừa chơi vừa ôn kiến thức để nhận XP và Sao thưởng.
+                  <div className="px-4 py-3 flex-1 flex flex-col justify-between gap-2.5">
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-[13px] sm:text-sm font-bold text-slate-800 leading-snug truncate">
+                        Vừa chơi vừa ôn kiến thức, nhận XP và Sao thưởng
                       </p>
-                      <p className="text-xs font-semibold text-indigo-800 tabular-nums">
-                        {liveMiniGameCount} trò chơi · Đua xe · Chuông vàng · Triệu phú nhí · Thỏ đào cà rốt
+                      <p className="text-xs font-semibold text-slate-500 tabular-nums truncate">
+                        {liveMiniGameCount} trò chơi · Đua xe · Chuông vàng · Triệu phú nhí
                       </p>
                     </div>
 
-                    <div className="space-y-2.5 pt-2.5 border-t border-slate-100">
-                      <GameProgressBar
-                        percent={miniGameExplorationPercent}
-                        barClassName="bg-indigo-600"
-                        label="Đã khám phá"
-                        valueText={`${playedMiniGameTemplatesCount}/${liveMiniGameCount} trò · ${recentRuns.length} lượt`}
-                      />
-
-                      <div className="flex items-center justify-between gap-2 pt-0.5">
-                        <span className="text-xs font-semibold text-slate-500">
-                          Học mà chơi
+                    <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                      <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+                        <span className="font-semibold text-slate-600">Đã khám phá</span>
+                        <span className="font-bold text-slate-900">
+                          {playedMiniGameTemplatesCount}/{liveMiniGameCount} trò
+                          {recentRuns.length > 0 && (
+                            <span className="font-semibold text-slate-500">
+                              {' '}
+                              · {recentRuns.length.toLocaleString('vi-VN')} lượt
+                            </span>
+                          )}
                         </span>
-                        {isLocked ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-800 whitespace-nowrap shrink-0">
-                            <Lock className="w-3.5 h-3.5" />
-                            <span>Dành cho thành viên</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-sm sm:text-[15px] font-extrabold text-indigo-800 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
-                            <span>Vào chơi</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                        {miniGameExplorationPercent > 0 && (
+                          <div
+                            className="h-full rounded-full bg-indigo-600 transition-all duration-500 ease-out"
+                            style={{ width: `${Math.max(6, miniGameExplorationPercent)}%` }}
+                          />
                         )}
                       </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 min-h-[34px]">
+                      <span className="text-xs font-semibold text-slate-500">
+                        Học mà chơi
+                      </span>
+                      {isLocked ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-800 whitespace-nowrap shrink-0">
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>Dành cho thành viên</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-sm font-extrabold text-indigo-800 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
+                          <span>Vào chơi</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </span>
+                      )}
                     </div>
                   </div>
                 </motion.article>
               );
             })()}
 
-            {/* Hub 3: Thung lũng Rèn luyện (Unified 'con' pronouns + Compact Rhythm) */}
+            {/* Hub 3: Thung lũng Ôn câu sai (Aligned 65/35 Compact Rhythm) */}
             {valleyAccess !== 'hidden' && (() => {
               const isLocked = valleyAccess === 'locked_member_only';
               return (
@@ -1134,7 +1147,7 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                   onClick={() => {
                     if (isLocked) {
                       audioManager.play('click');
-                      onRequireMember?.('Thung lũng Rèn luyện');
+                      onRequireMember?.('Thung lũng Ôn câu sai');
                       return;
                     }
                     onOpenValley();
@@ -1143,14 +1156,14 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                     isLocked ? 'border-amber-300/80' : 'border-emerald-300'
                   }`}
                 >
-                  <div className="relative h-32 sm:h-36 overflow-hidden bg-emerald-900 shrink-0">
+                  <div className="relative w-full aspect-[16/9] overflow-hidden bg-emerald-900 shrink-0">
                     {!valleyImgFailed ? (
                       <img
                         src={TRAINING_VALLEY_HERO_URL}
-                        alt="Thung lũng Rèn luyện — Ngân hàng câu sai riêng"
+                        alt="Thung lũng Ôn câu sai — Ngân hàng câu sai riêng"
                         referrerPolicy="no-referrer"
                         onError={() => setValleyImgFailed(true)}
-                        className={`w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300 ${
+                        className={`w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300 ${
                           isLocked ? 'brightness-75 saturate-75' : ''
                         }`}
                       />
@@ -1159,17 +1172,17 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                         <Mountain className="w-12 h-12 opacity-80" />
                       </div>
                     )}
-                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/80 via-slate-950/32 to-transparent" />
 
                     {isLocked && (
-                      <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-md">
+                      <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-md">
                         <Lock className="w-3.5 h-3.5 shrink-0" />
                         <span>Thành viên</span>
                       </div>
                     )}
 
                     <div
-                      className="absolute top-2.5 right-2.5 w-11 h-11 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
+                      className="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl bg-white/92 backdrop-blur-xs border border-white/95 shadow-sm flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
                       title="Robot Trợ Lý đồng hành rèn luyện câu sai"
                     >
                       <CharacterAvatar
@@ -1187,44 +1200,51 @@ export const WorldMapHome: React.FC<WorldMapHomeProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                    <div className="space-y-1.5">
-                      <p className="text-xs sm:text-sm font-bold text-slate-800 leading-snug line-clamp-2">
+                  <div className="px-4 py-3 flex-1 flex flex-col justify-between gap-2.5">
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-[13px] sm:text-sm font-bold text-slate-800 leading-snug truncate">
                         {wrongBankStats.pendingCount > 0
-                          ? `Có ${wrongBankStats.pendingCount} câu chưa đúng đang chờ con ôn lại đúng chỗ còn yếu.`
-                          : 'Tự động lưu các câu làm chưa đúng và ghi chú rút kinh nghiệm để con ôn riêng.'}
+                          ? `Có ${wrongBankStats.pendingCount.toLocaleString('vi-VN')} câu chưa đúng đang chờ con ôn lại`
+                          : 'Tự động lưu câu sai và ghi chú rút kinh nghiệm'}
                       </p>
-                      <p className="text-xs font-semibold text-emerald-800 tabular-nums">
-                        {wrongBankStats.pendingCount} câu cần ôn · {wrongBankStats.masteredCount} câu đã vững
+                      <p className="text-xs font-semibold text-slate-500 tabular-nums truncate">
+                        {wrongBankStats.pendingCount.toLocaleString('vi-VN')} câu cần ôn ·{' '}
+                        {wrongBankStats.masteredCount.toLocaleString('vi-VN')} câu đã vững
                       </p>
                     </div>
 
-                    <div className="space-y-2.5 pt-2.5 border-t border-slate-100">
-                      <GameProgressBar
-                        percent={valleyMasteryRate}
-                        barClassName="bg-emerald-600"
-                        label="Tỉ lệ khắc phục"
-                        valueText={
-                          hasWrongRecords ? `${valleyMasteryRate}%` : 'Chưa có câu sai'
-                        }
-                      />
-
-                      <div className="flex items-center justify-between gap-2 pt-0.5">
-                        <span className="text-xs font-semibold text-slate-500">
-                          Ôn nhắc lại thông minh
+                    <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                      <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+                        <span className="font-semibold text-slate-600">Tỉ lệ khắc phục</span>
+                        <span className="font-bold text-slate-900">
+                          {hasWrongRecords ? `${valleyMasteryRate}%` : 'Chưa có câu sai'}
                         </span>
-                        {isLocked ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-800 whitespace-nowrap shrink-0">
-                            <Lock className="w-3.5 h-3.5" />
-                            <span>Dành cho thành viên</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-sm sm:text-[15px] font-extrabold text-emerald-800 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
-                            <span>Ôn câu sai</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                        {hasWrongRecords && valleyMasteryRate > 0 && (
+                          <div
+                            className="h-full rounded-full bg-emerald-600 transition-all duration-500 ease-out"
+                            style={{ width: `${Math.max(6, valleyMasteryRate)}%` }}
+                          />
                         )}
                       </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 min-h-[34px]">
+                      <span className="text-xs font-semibold text-slate-500">
+                        Ôn nhắc lại thông minh
+                      </span>
+                      {isLocked ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-800 whitespace-nowrap shrink-0">
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>Dành cho thành viên</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-sm font-extrabold text-emerald-800 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0">
+                          <span>Ôn câu sai</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </span>
+                      )}
                     </div>
                   </div>
                 </motion.article>

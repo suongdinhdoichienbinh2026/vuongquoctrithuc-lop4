@@ -1,10 +1,9 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Lock, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, Lock, RotateCcw } from 'lucide-react';
 import { SubjectId, SubjectMeta } from '../../../types/curriculum';
 import { getKingdomTheme } from '../../../game/kingdomThemes';
 import { CharacterAvatar } from '../../../game/svg/CharacterAvatar';
-import { GameProgressBar } from '../../../game/ui/GameDesignSystem';
 import { audioManager } from '../../../game/audioManager';
 
 export interface SubjectCardCounts {
@@ -66,8 +65,10 @@ export const SubjectIslandCard: React.FC<SubjectIslandCardProps> = ({
   const curriculumFocus =
     SUBJECT_CURRICULUM_FOCUS[subject.id] ?? subject.description;
   const hasStarted = mastery.completedCount > 0 || mastery.progressPercent > 0;
+  const hasPracticed = hasStarted || pendingWrong > 0;
   const hasContent =
     counts.questionCount > 0 || counts.examCount > 0 || counts.lessonCount > 0;
+  const clampedPercent = Math.max(0, Math.min(100, Math.round(mastery.progressPercent)));
 
   return (
     <motion.article
@@ -82,36 +83,36 @@ export const SubjectIslandCard: React.FC<SubjectIslandCardProps> = ({
         }
         onSelectSubject(subject.id);
       }}
-      className={`group game-surface-interactive rounded-3xl overflow-hidden flex flex-col cursor-pointer h-full ${
+      className={`group game-surface-interactive rounded-3xl overflow-hidden bg-white flex flex-col cursor-pointer h-full ${
         isLocked ? 'border-amber-300/80' : ''
       } ${extraClassName}`}
     >
-      {/* Kingdom Visual Header — Balanced Compact Height */}
+      {/* Kingdom Artwork — Generous 65/35 Visual Ratio */}
       <div
-        className={`relative overflow-hidden bg-sky-100 shrink-0 ${
-          compact ? 'h-32 sm:h-36' : 'h-36 sm:h-40'
+        className={`relative w-full overflow-hidden bg-sky-100 shrink-0 ${
+          compact ? 'aspect-[16/9]' : 'aspect-[16/10]'
         }`}
       >
         <img
           src={subject.imageUrl}
           alt={`Minh họa môn ${subject.name}`}
           referrerPolicy="no-referrer"
-          className={`w-full h-full object-cover animate-island-float group-hover:scale-[1.04] transition-transform duration-300 ${
+          className={`w-full h-full object-cover object-center animate-island-float group-hover:scale-[1.04] transition-transform duration-300 ${
             isLocked ? 'brightness-75 saturate-75' : ''
           }`}
           style={{ animationDelay: `${idx * 0.45}s` }}
         />
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/88 via-slate-950/45 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/80 via-slate-950/32 to-transparent" />
 
         {isLocked && (
-          <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-md">
+          <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-md">
             <Lock className="w-3.5 h-3.5 shrink-0" />
             <span>Thành viên</span>
           </div>
         )}
 
         <div
-          className="absolute top-2.5 right-2.5 w-11 h-11 rounded-2xl bg-white/94 backdrop-blur-xs border-2 border-white shadow-md flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
+          className="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl bg-white/92 backdrop-blur-xs border border-white/95 shadow-sm flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform"
           title={`Nhân vật dẫn đường môn ${subject.name}`}
         >
           <CharacterAvatar
@@ -129,68 +130,101 @@ export const SubjectIslandCard: React.FC<SubjectIslandCardProps> = ({
         </div>
       </div>
 
-      {/* Crisp Structured Body */}
-      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-        <div className="space-y-1.5">
-          <p className="text-xs sm:text-sm font-bold text-slate-800 leading-snug line-clamp-2">
+      {/* Compact Structured Info Body (~35% height, zero dead whitespace) */}
+      <div className="px-4 py-3 flex-1 flex flex-col justify-between gap-2.5">
+        <div className="space-y-0.5 min-w-0">
+          <p className="text-[13px] sm:text-sm font-bold text-slate-800 leading-snug truncate">
             {curriculumFocus}
           </p>
-          <p className="text-xs font-semibold text-slate-500 tabular-nums">
+          <p className="text-xs font-semibold text-slate-500 tabular-nums truncate">
             {hasContent
               ? subject.id === 'toan_violympic' && counts.violympicLevelSummary
-                ? `${counts.violympicLevelSummary} · ${counts.examCount} bộ đề · ${counts.questionCount} câu`
-                : `${counts.examCount} bộ đề · ${counts.lessonCount} bài học · ${counts.questionCount} câu`
+                ? `${counts.violympicLevelSummary} · ${counts.examCount.toLocaleString('vi-VN')} bộ đề · ${counts.questionCount.toLocaleString('vi-VN')} câu`
+                : `${counts.examCount.toLocaleString('vi-VN')} bộ đề · ${counts.lessonCount.toLocaleString('vi-VN')} bài học · ${counts.questionCount.toLocaleString('vi-VN')} câu`
               : 'Đang cập nhật câu hỏi'}
           </p>
         </div>
 
-        <div className="space-y-2.5 pt-2.5 border-t border-slate-100">
-          {hasStarted ? (
-            <GameProgressBar
-              percent={mastery.progressPercent}
-              barClassName={subject.accentBgClass}
-              label="Tiến độ"
-              valueText={`${mastery.progressPercent}%${mastery.bestPercent > 0 ? ` · Cao nhất ${mastery.bestPercent}%` : ''}`}
-            />
-          ) : (
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-              <Sparkles className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-              <span>Chưa bắt đầu · Sẵn sàng khám phá</span>
-            </p>
-          )}
-
-          <div className="flex items-center justify-between gap-2 pt-0.5">
-            {!isLocked && canOpenValley && pendingWrong > 0 ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  audioManager.play('click');
-                  onOpenValley(subject.id);
-                }}
-                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs sm:text-sm font-extrabold text-rose-800 whitespace-nowrap cursor-pointer transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                <span>Ôn {pendingWrong} câu sai</span>
-              </button>
+        {/* Fixed-height slim progress strip (aligned identically across all 6 cards) */}
+        <div className="space-y-1.5 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+            {hasStarted ? (
+              <>
+                <span className="font-semibold text-slate-600">Tiến độ</span>
+                <span className="font-bold text-slate-900">
+                  {clampedPercent}%
+                  {mastery.bestPercent > 0 && (
+                    <span className="font-semibold text-slate-500">
+                      {' '}
+                      · Cao nhất{' '}
+                      <span className="font-bold text-slate-800">
+                        {mastery.bestPercent}%
+                      </span>
+                    </span>
+                  )}
+                </span>
+              </>
+            ) : pendingWrong > 0 ? (
+              <>
+                <span className="font-semibold text-amber-800">Đang ôn luyện</span>
+                <span className="font-bold text-rose-700">
+                  Có {pendingWrong.toLocaleString('vi-VN')} câu cần ôn
+                </span>
+              </>
             ) : (
-              <span aria-hidden="true" />
-            )}
-
-            {isLocked ? (
-              <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-800 whitespace-nowrap shrink-0">
-                <Lock className="w-3.5 h-3.5" />
-                <span>Dành cho thành viên</span>
-              </span>
-            ) : (
-              <span
-                className={`inline-flex items-center gap-1 text-sm sm:text-[15px] font-extrabold ${subject.accentTextClass} group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0`}
-              >
-                <span>{hasStarted ? 'Học tiếp' : 'Vào học'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </span>
+              <>
+                <span className="font-semibold text-slate-500">Tiến độ</span>
+                <span className="font-semibold text-slate-500">
+                  Sẵn sàng khám phá
+                </span>
+              </>
             )}
           </div>
+
+          <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+            {hasStarted ? (
+              <div
+                className={`h-full rounded-full transition-all duration-500 ease-out ${subject.accentBgClass}`}
+                style={{ width: `${Math.max(clampedPercent > 0 ? 6 : 0, clampedPercent)}%` }}
+              />
+            ) : pendingWrong > 0 ? (
+              <div className="h-full w-[8%] rounded-full bg-amber-400 transition-all duration-500" />
+            ) : null}
+          </div>
+        </div>
+
+        {/* Fixed-height Action Footer */}
+        <div className="flex items-center justify-between gap-2 min-h-[34px]">
+          {!isLocked && canOpenValley && pendingWrong > 0 ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                audioManager.play('click');
+                onOpenValley(subject.id);
+              }}
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200/90 text-xs font-extrabold text-rose-800 whitespace-nowrap cursor-pointer transition-colors tabular-nums"
+            >
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>Ôn {pendingWrong.toLocaleString('vi-VN')} câu sai</span>
+            </button>
+          ) : (
+            <span aria-hidden="true" />
+          )}
+
+          {isLocked ? (
+            <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-800 whitespace-nowrap shrink-0">
+              <Lock className="w-3.5 h-3.5" />
+              <span>Dành cho thành viên</span>
+            </span>
+          ) : (
+            <span
+              className={`inline-flex items-center gap-1 text-sm font-extrabold ${subject.accentTextClass} group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0`}
+            >
+              <span>{hasPracticed ? 'Học tiếp' : 'Vào học'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </span>
+          )}
         </div>
       </div>
     </motion.article>
