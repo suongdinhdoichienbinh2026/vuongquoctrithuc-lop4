@@ -598,12 +598,27 @@ service cloud.firestore {
         && (!('hiddenMiniGames' in ac) || isBoundedList(ac.hiddenMiniGames, 30));
     }
 
+    function isValidContentManifest(cm) {
+      return cm is map
+        && cm.size() <= 4
+        && cm.keys().hasOnly([
+          'simSubjects',
+          'resourceSubjects',
+          'hasCustomQuests',
+          'hasCustomMiniGames'
+        ])
+        && (!('simSubjects' in cm) || isValidStringList(cm.simSubjects, 30))
+        && (!('resourceSubjects' in cm) || isValidStringList(cm.resourceSubjects, 30))
+        && (!('hasCustomQuests' in cm) || cm.hasCustomQuests is bool)
+        && (!('hasCustomMiniGames' in cm) || cm.hasCustomMiniGames is bool);
+    }
+
     function isValidAppSettingsRecord(data, settingId) {
       return data.keys().hasOnly([
           'id', 'appDisplayName', 'defaultShuffleOptions', 'defaultSoundEnabled',
           'allowGuestPractice', 'aiTutorEnabled', 'mockExamLowTimePercent', 'mockExamTimers',
           'announcementBanner', 'hiddenBaselineIds', 'accessControl',
-          'curriculumVersion', 'cloudQuestionSubjects', 'status',
+          'curriculumVersion', 'cloudQuestionSubjects', 'contentManifest', 'status',
           'createdAt', 'updatedAt'
         ])
         && data.id == settingId
@@ -620,6 +635,7 @@ service cloud.firestore {
         && (!('accessControl' in data) || isValidAccessControl(data.accessControl))
         && isValidOptString(data, 'curriculumVersion', 64)
         && (!('cloudQuestionSubjects' in data) || isValidStringList(data.cloudQuestionSubjects, 30))
+        && (!('contentManifest' in data) || isValidContentManifest(data.contentManifest))
         && data.status in ['published', 'draft']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -634,7 +650,7 @@ service cloud.firestore {
           'appDisplayName', 'defaultShuffleOptions', 'defaultSoundEnabled',
           'allowGuestPractice', 'aiTutorEnabled', 'mockExamLowTimePercent', 'mockExamTimers',
           'announcementBanner', 'hiddenBaselineIds', 'accessControl',
-          'curriculumVersion', 'cloudQuestionSubjects', 'status', 'updatedAt'
+          'curriculumVersion', 'cloudQuestionSubjects', 'contentManifest', 'status', 'updatedAt'
         ]);
     }
 

@@ -13,7 +13,14 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from '../../firebase/config';
+import {
+  auth,
+  db,
+  getDocCacheFirst,
+  getDocsCacheFirst,
+  handleFirestoreError,
+  OperationType,
+} from '../../firebase/config';
 import {
   deleteCachedEntriesByPrefix,
   deleteCachedEntry,
@@ -153,8 +160,12 @@ export function subscribePublishedRewardSettings(
   void fetchWithPersistentCache<SentinelCacheValue<RewardSettingsRecord>>(
     REWARD_SETTINGS_CACHE_KEY,
     async () => {
-      const snap = await getDoc(doc(db, GAMIFICATION_COLLECTIONS.rewardSettings, 'global'));
-      trackFirestoreRead('quests_games', 1);
+      const { snap, fromLocalCache } = await getDocCacheFirst(
+        doc(db, GAMIFICATION_COLLECTIONS.rewardSettings, 'global'),
+      );
+      if (!fromLocalCache) {
+        trackFirestoreRead('quests_games', 1);
+      }
       if (!snap.exists()) {
         return { found: false, data: null };
       }
@@ -211,8 +222,10 @@ export function subscribePublishedLevelDefinitions(
         where('status', '==', 'published'),
         limit(30),
       );
-      const snap = await getDocs(q);
-      trackFirestoreRead('quests_games', Math.max(1, snap.size));
+      const { snap, fromLocalCache } = await getDocsCacheFirst(q);
+      if (!fromLocalCache) {
+        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+      }
       return snap.docs.map((d) => {
         const data = d.data();
         return {
@@ -267,8 +280,10 @@ export function subscribePublishedAchievementDefinitions(
         where('status', '==', 'published'),
         limit(100),
       );
-      const snap = await getDocs(q);
-      trackFirestoreRead('quests_games', Math.max(1, snap.size));
+      const { snap, fromLocalCache } = await getDocsCacheFirst(q);
+      if (!fromLocalCache) {
+        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+      }
       const list: AchievementDefinitionRecord[] = snap.docs.map((d) => {
         const data = d.data();
         return {
@@ -327,6 +342,7 @@ export async function saveRewardSettingsToCloud(
   const ref = doc(db, GAMIFICATION_COLLECTIONS.rewardSettings, 'global');
   try {
     const snap = await getDoc(ref);
+    trackFirestoreRead('quests_games', 1);
     const payload = {
       id: 'global',
       enabled: settings.enabled,
@@ -346,6 +362,7 @@ export async function saveRewardSettingsToCloud(
         createdAt: serverTimestamp(),
       });
     }
+    trackFirestoreWrite('quests_games', 1);
     invalidateGamificationConfigCache();
     await writeAdminLogDoc({
       section: 'Cài đặt Gamification',
@@ -371,6 +388,7 @@ export async function saveLevelDefinitionToCloud(
   const ref = doc(db, GAMIFICATION_COLLECTIONS.levelDefinitions, safeId);
   try {
     const snap = await getDoc(ref);
+    trackFirestoreRead('quests_games', 1);
     const payload: Record<string, unknown> = {
       id: safeId,
       level: Math.max(1, Math.min(20, Math.round(levelDef.level))),
@@ -389,6 +407,7 @@ export async function saveLevelDefinitionToCloud(
     } else {
       await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
     }
+    trackFirestoreWrite('quests_games', 1);
     invalidateGamificationConfigCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `levelDefinitions/${safeId}`);
@@ -407,6 +426,7 @@ export async function saveAchievementDefinitionToCloud(
   const ref = doc(db, GAMIFICATION_COLLECTIONS.achievementDefinitions, safeId);
   try {
     const snap = await getDoc(ref);
+    trackFirestoreRead('quests_games', 1);
     const payload: Record<string, unknown> = {
       id: safeId,
       code: sanitizeRewardEventId(ach.code).slice(0, 64),
@@ -431,6 +451,7 @@ export async function saveAchievementDefinitionToCloud(
     } else {
       await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
     }
+    trackFirestoreWrite('quests_games', 1);
     invalidateGamificationConfigCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `achievementDefinitions/${safeId}`);
@@ -468,8 +489,12 @@ export async function fetchMyCloudXpTransactions(
           where('userId', '==', uid),
           limit(25),
         );
-        const snap = await getDocs(q);
-        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+        const { snap, fromLocalCache } = forceRefresh
+          ? { snap: await getDocs(q), fromLocalCache: false }
+          : await getDocsCacheFirst(q);
+        if (!fromLocalCache) {
+          trackFirestoreRead('quests_games', Math.max(1, snap.size));
+        }
 
         return snap.docs
           .map((d) => {
@@ -827,8 +852,12 @@ export async function fetchCloudPlayerProfile(
       getPlayerProfileCacheKey(uid),
       async () => {
         const profRef = doc(db, GAMIFICATION_COLLECTIONS.playerProfiles, uid);
-        const snap = await getDoc(profRef);
-        trackFirestoreRead('quests_games', 1);
+        const { snap, fromLocalCache } = forceRefresh
+          ? { snap: await getDoc(profRef), fromLocalCache: false }
+          : await getDocCacheFirst(profRef);
+        if (!fromLocalCache) {
+          trackFirestoreRead('quests_games', 1);
+        }
         if (!snap.exists()) return { found: false, data: null };
         const d = snap.data();
         return {
@@ -995,14 +1024,17 @@ export async function fetchCloudGamificationAuditLogs(forceRefresh = false): Pro
     }>(
       GAMIFICATION_AUDIT_CACHE_KEY,
       async () => {
-        const txSnap = await getDocs(
-          query(
-            collection(db, GAMIFICATION_COLLECTIONS.xpTransactions),
-            orderBy('createdAt', 'desc'),
-            limit(40),
-          ),
+        const txQuery = query(
+          collection(db, GAMIFICATION_COLLECTIONS.xpTransactions),
+          orderBy('createdAt', 'desc'),
+          limit(40),
         );
-        trackFirestoreRead('quests_games', Math.max(1, txSnap.size));
+        const { snap: txSnap, fromLocalCache } = forceRefresh
+          ? { snap: await getDocs(txQuery), fromLocalCache: false }
+          : await getDocsCacheFirst(txQuery);
+        if (!fromLocalCache) {
+          trackFirestoreRead('quests_games', Math.max(1, txSnap.size));
+        }
 
         const transactions: XpTransactionRecord[] = txSnap.docs.map((d) => {
           const data = d.data();

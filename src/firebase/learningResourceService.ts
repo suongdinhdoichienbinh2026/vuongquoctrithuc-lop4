@@ -31,6 +31,11 @@ import { LessonMeta, SubjectId } from '../types/curriculum';
 import { CrosswordPayload, validateCrosswordPayload } from '../utils/crosswordEngine';
 import { validateHeyzineUrl } from '../utils/heyzineUrl';
 import { validateYouTubeUrl } from '../utils/youtubeUrl';
+import { shouldSkipSubjectByManifest } from '../utils/firestoreQuotaHelpers';
+import {
+  getCachedContentManifest,
+  syncContentManifestPatchToCloud,
+} from './sharedDbService';
 
 export type LearningResourceCategory =
   | 'heyzine_lesson'
@@ -276,12 +281,6 @@ function readPublishedResourcesSync(): LearningResourceRecord[] | null {
   ) {
     return publishedResourcesMemCache.items;
   }
-  if (
-    adminResourcesCache &&
-    Date.now() - adminResourcesCache.fetchedAtMs < RESOURCES_CACHE_TTL_MS
-  ) {
-    return adminResourcesCache.items.filter((r) => r.status === 'published');
-  }
   const env = getCachedEnvelopeSync<LearningResourceRecord[]>(PUBLISHED_RESOURCES_IDB_KEY, {
     ttlMs: RESOURCES_CACHE_TTL_MS,
   });
@@ -303,17 +302,6 @@ async function readPublishedResourcesAsync(): Promise<LearningResourceRecord[] |
   if (pubEnv && Array.isArray(pubEnv.data)) {
     publishedResourcesMemCache = { fetchedAtMs: pubEnv.fetchedAtMs, items: pubEnv.data };
     return pubEnv.data;
-  }
-
-  // Cross-reuse warm Admin cache from IndexedDB if present (0 extra Firestore reads!)
-  const adminEnv = await getCachedEnvelope<LearningResourceRecord[]>(ADMIN_RESOURCES_IDB_KEY, {
-    ttlMs: RESOURCES_CACHE_TTL_MS,
-  });
-  if (adminEnv && Array.isArray(adminEnv.data)) {
-    adminResourcesCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: adminEnv.data };
-    const pub = adminEnv.data.filter((r) => r.status === 'published');
-    publishedResourcesMemCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: pub };
-    return pub;
   }
 
   // Clean up legacy localStorage copies to keep localStorage fast & small
@@ -342,6 +330,8 @@ function writeAdminResourcesCache(items: LearningResourceRecord[]): void {
   // Cross-populate published cache simultaneously so student/catalog views need 0 extra reads!
   const published = sorted.filter((r) => r.status === 'published');
   writePublishedResourcesCache(published);
+  const resourceSubjects = Array.from(new Set(published.map((r) => r.subjectId))).sort();
+  void syncContentManifestPatchToCloud({ resourceSubjects });
 }
 
 export function invalidatePublishedLearningResourcesCache(): void {
@@ -481,6 +471,15 @@ export function subscribePublishedLearningResources(
   const cachedSync = readPublishedResourcesSync();
   if (cachedSync) {
     onData(filterResourcesForSubject(cachedSync, subjectId, true));
+    return () => {
+      cancelled = true;
+    };
+  }
+
+  // Phase 2 (P2-4): 0-read gating when Content Manifest confirms this subject has 0 Cloud resources
+  const manifest = getCachedContentManifest();
+  if (shouldSkipSubjectByManifest(manifest?.resourceSubjects, subjectId)) {
+    onData([]);
     return () => {
       cancelled = true;
     };

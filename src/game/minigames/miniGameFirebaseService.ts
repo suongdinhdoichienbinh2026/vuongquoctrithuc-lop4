@@ -13,16 +13,26 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from '../../firebase/config';
+import {
+  auth,
+  db,
+  getDocsCacheFirst,
+  handleFirestoreError,
+  OperationType,
+} from '../../firebase/config';
 import {
   deleteCachedEntry,
   fetchWithPersistentCache,
-  getCachedEnvelope,
   patchCachedValue,
   setCachedEnvelopeSync,
 } from '../../firebase/persistentCache';
 import { trackFirestoreRead, trackFirestoreWrite } from '../../firebase/quotaMonitor';
-import { writeAdminLogDoc } from '../../firebase/sharedDbService';
+import {
+  getCachedContentManifest,
+  syncContentManifestPatchToCloud,
+  writeAdminLogDoc,
+} from '../../firebase/sharedDbService';
+import { shouldSkipCollectionByManifestFlag } from '../../utils/firestoreQuotaHelpers';
 import { sanitizeRewardEventId } from '../gamification/gamificationEngine';
 import {
   LiveMiniGameTemplateId,
@@ -138,12 +148,10 @@ export function subscribePublishedMiniGameConfigs(
 
   void (async () => {
     try {
-      const warmAdmin = await getCachedEnvelope<MiniGameConfigRecord[]>(ADMIN_MINIGAMES_IDB_KEY, {
-        ttlMs: MINIGAME_CACHE_TTL_MS,
-      });
-      if (warmAdmin?.data) {
-        const pub = warmAdmin.data.filter((c) => c.status === 'published');
-        if (!cancelled) onUpdate(pub);
+      // Phase 2 (P2-4): 0-read gating when Content Manifest confirms 0 published custom mini-games
+      const manifest = getCachedContentManifest();
+      if (shouldSkipCollectionByManifestFlag(manifest?.hasCustomMiniGames)) {
+        if (!cancelled) onUpdate([]);
         return;
       }
 
@@ -155,8 +163,10 @@ export function subscribePublishedMiniGameConfigs(
             where('status', '==', 'published'),
             limit(40),
           );
-          const snap = await getDocs(q);
-          trackFirestoreRead('quests_games', Math.max(1, snap.size));
+          const { snap, fromLocalCache } = await getDocsCacheFirst(q);
+          if (!fromLocalCache) {
+            trackFirestoreRead('quests_games', Math.max(1, snap.size));
+          }
           return snap.docs
             .map((d) => mapDocToMiniGameConfig(d.id, d.data() as Record<string, unknown>))
             .sort((a, b) => a.order - b.order);
@@ -191,15 +201,16 @@ export function subscribeAdminMiniGameConfigs(
     ADMIN_MINIGAMES_IDB_KEY,
     async () => {
       const q = query(collection(db, MINIGAME_COLLECTIONS.configs), limit(60));
-      const snap = await getDocs(q);
-      trackFirestoreRead('quests_games', Math.max(1, snap.size));
+      const { snap, fromLocalCache } = await getDocsCacheFirst(q);
+      if (!fromLocalCache) {
+        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+      }
       const list = snap.docs
         .map((d) => mapDocToMiniGameConfig(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
-      setCachedEnvelopeSync(
-        PUBLISHED_MINIGAMES_IDB_KEY,
-        list.filter((c) => c.status === 'published'),
-      );
+      const published = list.filter((c) => c.status === 'published');
+      setCachedEnvelopeSync(PUBLISHED_MINIGAMES_IDB_KEY, published);
+      void syncContentManifestPatchToCloud({ hasCustomMiniGames: published.length > 0 });
       return list;
     },
     { ttlMs: MINIGAME_CACHE_TTL_MS },
@@ -269,6 +280,7 @@ export async function saveMiniGameConfigToCloud(
 
   try {
     const snap = await getDoc(docRef);
+    trackFirestoreRead('quests_games', 1);
     if (snap.exists()) {
       const { configId: _ignore, ...updateFields } = basePayload;
       await updateDoc(docRef, updateFields);
@@ -277,6 +289,10 @@ export async function saveMiniGameConfigToCloud(
         ...basePayload,
         createdAt: serverTimestamp(),
       });
+    }
+    trackFirestoreWrite('quests_games', 1);
+    if (cfg.status === 'published') {
+      void syncContentManifestPatchToCloud({ hasCustomMiniGames: true });
     }
 
     invalidateMiniGameConfigCache();
@@ -298,6 +314,7 @@ export async function deleteMiniGameConfigInCloud(configId: string): Promise<voi
   const safeId = sanitizeRewardEventId(configId).slice(0, 120);
   try {
     await deleteDoc(doc(db, MINIGAME_COLLECTIONS.configs, safeId));
+    trackFirestoreWrite('quests_games', 1);
     invalidateMiniGameConfigCache();
     await writeAdminLogDoc({
       section: 'Quản lý Mini Game',
@@ -336,8 +353,12 @@ export async function fetchMyCloudMiniGameRuns(
           where('userId', '==', uid),
           limit(20),
         );
-        const snap = await getDocs(q);
-        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+        const { snap, fromLocalCache } = forceRefresh
+          ? { snap: await getDocs(q), fromLocalCache: false }
+          : await getDocsCacheFirst(q);
+        if (!fromLocalCache) {
+          trackFirestoreRead('quests_games', Math.max(1, snap.size));
+        }
 
         return snap.docs
           .map((d) => {
@@ -456,8 +477,12 @@ export async function fetchAdminMiniGameRunStats(
       ADMIN_MINIGAME_RUN_STATS_IDB_KEY,
       async () => {
         const q = query(collection(db, MINIGAME_COLLECTIONS.runs), limit(60));
-        const snap = await getDocs(q);
-        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+        const { snap, fromLocalCache } = forceRefresh
+          ? { snap: await getDocs(q), fromLocalCache: false }
+          : await getDocsCacheFirst(q);
+        if (!fromLocalCache) {
+          trackFirestoreRead('quests_games', Math.max(1, snap.size));
+        }
         return snap.docs
           .map((d) => {
             const data = d.data() as Record<string, unknown>;

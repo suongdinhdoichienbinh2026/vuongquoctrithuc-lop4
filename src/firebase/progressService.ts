@@ -11,7 +11,14 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, isQuotaExceededError, OperationType } from './config';
+import {
+  auth,
+  db,
+  getDocsCacheFirst,
+  handleFirestoreError,
+  isQuotaExceededError,
+  OperationType,
+} from './config';
 import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import {
   deleteCachedEntry,
@@ -543,8 +550,12 @@ export async function fetchCloudSessions(
           where('userId', '==', uid),
           limit(20),
         );
-        const snap = await getDocs(q);
-        trackFirestoreRead('progress', Math.max(1, snap.size));
+        const { snap, fromLocalCache } = forceRefresh
+          ? { snap: await getDocs(q), fromLocalCache: false }
+          : await getDocsCacheFirst(q);
+        if (!fromLocalCache) {
+          trackFirestoreRead('progress', Math.max(1, snap.size));
+        }
         return snap.docs
           .map((d) => {
             const data = d.data();

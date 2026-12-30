@@ -506,6 +506,78 @@ export async function clearAllPersistentCaches(): Promise<void> {
 }
 
 /**
+ * Phase 2 (P1-3): Wipes all Admin PII/draft caches and private per-user caches
+ * from L1 memory, IndexedDB, BroadcastChannel tabs, and localStorage on `signOut()`,
+ * while preserving public published curriculum/simulation caches (0 extra reads on next sign-in).
+ */
+export async function clearSensitiveSessionCaches(
+  isSensitiveIdbKey: (key: string) => boolean,
+  isSensitiveLsKey: (key: string) => boolean,
+): Promise<number> {
+  let removedCount = 0;
+
+  for (const key of Array.from(l1Cache.keys())) {
+    if (isSensitiveIdbKey(key)) {
+      l1Cache.delete(key);
+      inflightMap.delete(key);
+      broadcastCacheSync({ type: 'delete', key });
+      removedCount += 1;
+    }
+  }
+
+  const db = await openCacheDb();
+  if (db) {
+    const idbRemoved = await new Promise<number>((resolve) => {
+      let count = 0;
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.openCursor();
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if (!cursor) return;
+          const k = String(cursor.key);
+          if (isSensitiveIdbKey(k)) {
+            cursor.delete();
+            l1Cache.delete(k);
+            inflightMap.delete(k);
+            broadcastCacheSync({ type: 'delete', key: k });
+            count += 1;
+          }
+          cursor.continue();
+        };
+        tx.oncomplete = () => resolve(count);
+        tx.onerror = () => resolve(count);
+        tx.onabort = () => resolve(count);
+      } catch {
+        resolve(count);
+      }
+    });
+    removedCount = Math.max(removedCount, idbRemoved);
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      const lsKeys: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const k = window.localStorage.key(i);
+        if (k && isSensitiveLsKey(k)) {
+          lsKeys.push(k);
+        }
+      }
+      for (const k of lsKeys) {
+        window.localStorage.removeItem(k);
+        removedCount += 1;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+
+  return removedCount;
+}
+
+/**
  * Unified Cache-Aside + Single-Flight Deduplication + Stale-on-Error Fallback helper.
  * Guarantees that concurrent callers for the same cache key execute at most 1 Firestore query,
  * subsequent visits/reloads within `ttlMs` hit L1/L2 IndexedDB with 0 Firestore reads,

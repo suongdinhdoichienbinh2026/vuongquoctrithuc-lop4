@@ -26,6 +26,7 @@ import {
 import {
   auth,
   db,
+  getDocCacheFirst,
   googleProvider,
   ownerGmailProvider,
   OWNER_EMAIL,
@@ -35,9 +36,20 @@ import {
   testConnection,
   ConnectionState,
 } from './config';
-import { getCachedEnvelope, setCachedEnvelopeSync } from './persistentCache';
+import {
+  clearSensitiveSessionCaches,
+  getCachedEnvelope,
+  setCachedEnvelopeSync,
+} from './persistentCache';
 import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import { getOrCreateDeviceId, getOrCreateTabSessionId } from './deviceId';
+import {
+  isSensitiveIdbCacheKey,
+  isSensitiveLocalStorageKey,
+} from '../utils/firestoreQuotaHelpers';
+import { invalidateAdminSimulationsCache } from './simulationService';
+import { invalidateAdminLearningResourcesCache } from './learningResourceService';
+import { clearAdminStudentProgressMemoryCache } from './studentProgressAdminService';
 import {
   activateEnrollmentFromWhitelist,
   bindDeviceAndClaimSession,
@@ -333,8 +345,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const userRef = doc(db, 'users', uid);
       try {
-        const snap = await getDoc(userRef);
-        trackFirestoreRead('profile', 1, 'Tải hồ sơ người dùng');
+        const { snap, fromLocalCache } = forceRefresh
+          ? { snap: await getDoc(userRef), fromLocalCache: false }
+          : await getDocCacheFirst(userRef);
+        if (!fromLocalCache) {
+          trackFirestoreRead('profile', 1, 'Tải hồ sơ người dùng');
+        }
         if (snap.exists()) {
           const data = snap.data();
           const loaded: UserProfileRecord = {
@@ -998,6 +1014,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     bindingFailedRef.current = false;
     claimGraceUntilMsRef.current = 0;
     previousActiveDeviceIdRef.current = undefined;
+    // Phase 2 (P1-3): Wipe all Admin PII/draft caches & private per-user caches on shared computers
+    invalidateAdminSimulationsCache();
+    invalidateAdminLearningResourcesCache();
+    clearAdminStudentProgressMemoryCache();
+    try {
+      await clearSensitiveSessionCaches(isSensitiveIdbCacheKey, isSensitiveLocalStorageKey);
+    } catch {
+      // Never block sign-out if IndexedDB is unavailable
+    }
     await firebaseSignOut(auth);
   }, []);
 

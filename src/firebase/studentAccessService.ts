@@ -19,11 +19,16 @@ import {
 import {
   auth,
   db,
+  getDocCacheFirst,
   getDocsCacheFirst,
   handleFirestoreError,
   isQuotaExceededError,
   OperationType,
 } from './config';
+import {
+  createVisibilityPauseController,
+  ENROLLMENT_IDLE_PAUSE_MS,
+} from '../utils/firestoreQuotaHelpers';
 import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import {
   deleteCachedEntry,
@@ -237,8 +242,13 @@ export async function fetchMyWhitelistEntry(
     }>(
       cacheKey,
       async () => {
-        const snap = await getDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.whitelist, emailKey));
-        trackFirestoreRead('students', 1, 'Kiểm tra danh sách phê duyệt email');
+        const ref = doc(db, STUDENT_ACCESS_COLLECTIONS.whitelist, emailKey);
+        const { snap, fromLocalCache } = forceRefresh
+          ? { snap: await getDoc(ref), fromLocalCache: false }
+          : await getDocCacheFirst(ref);
+        if (!fromLocalCache) {
+          trackFirestoreRead('students', 1, 'Kiểm tra danh sách phê duyệt email');
+        }
         if (!snap.exists()) return { found: false, record: null };
         const rec = mapWhitelistDoc(snap.id, snap.data() as Record<string, unknown>);
         if (!rec.active || rec.email !== cleanEmail) return { found: false, record: null };
@@ -261,6 +271,13 @@ export interface EnrollmentSnapshotMeta {
   fromCache: boolean;
 }
 
+/**
+ * Visibility-aware single-document enrollment listener (Phase 2 — P1-4):
+ * - Keeps real-time single-session enforcement instant while the tab is visible.
+ * - Automatically detaches the Firestore WebChannel listener if the tab stays hidden > 2 minutes,
+ *   then re-attaches immediately when the learner returns to the tab.
+ * - Accurately tracks billable server snapshots (`!fromCache && !hasPendingWrites`) in quotaMonitor.
+ */
 export function subscribeMyEnrollment(
   uid: string,
   onUpdate: (
@@ -270,32 +287,68 @@ export function subscribeMyEnrollment(
   onError?: (err: Error) => void,
 ): Unsubscribe {
   const path = `${STUDENT_ACCESS_COLLECTIONS.enrollments}/${uid}`;
-  return onSnapshot(
-    doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, uid),
-    { includeMetadataChanges: true },
-    (snap) => {
-      const meta: EnrollmentSnapshotMeta = {
-        hasPendingWrites: snap.metadata.hasPendingWrites,
-        fromCache: snap.metadata.fromCache,
-      };
-      if (!snap.exists()) {
-        onUpdate(null, meta);
-        return;
-      }
-      onUpdate(
-        mapEnrollmentDoc(snap.id, snap.data() as Record<string, unknown>),
-        meta,
-      );
-    },
-    (error) => {
-      if (onError) onError(error);
-      try {
-        handleFirestoreError(error, OperationType.GET, path);
-      } catch {
-        // Logged by handleFirestoreError
-      }
-    },
-  );
+  const enrollmentRef = doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, uid);
+
+  const attachSnapshot = (): Unsubscribe =>
+    onSnapshot(
+      enrollmentRef,
+      { includeMetadataChanges: true },
+      (snap) => {
+        const meta: EnrollmentSnapshotMeta = {
+          hasPendingWrites: snap.metadata.hasPendingWrites,
+          fromCache: snap.metadata.fromCache,
+        };
+        if (!meta.fromCache && !meta.hasPendingWrites) {
+          trackFirestoreRead('students', 1, 'Đồng bộ trạng thái phiên đăng nhập');
+        }
+        if (!snap.exists()) {
+          onUpdate(null, meta);
+          return;
+        }
+        onUpdate(
+          mapEnrollmentDoc(snap.id, snap.data() as Record<string, unknown>),
+          meta,
+        );
+      },
+      (error) => {
+        if (onError) onError(error);
+        try {
+          handleFirestoreError(error, OperationType.GET, path);
+        } catch {
+          // Logged by handleFirestoreError
+        }
+      },
+    );
+
+  const hasDocument = typeof document !== 'undefined' && typeof document.addEventListener === 'function';
+  const controller = createVisibilityPauseController({
+    attach: attachSnapshot,
+    idleDelayMs: ENROLLMENT_IDLE_PAUSE_MS,
+    initiallyHidden: hasDocument && document.visibilityState === 'hidden',
+  });
+
+  // If the tab was opened in background, still attach initially if needed or wait until visible;
+  // ensure initial hidden tabs still get their enrollment state when opened via link in background.
+  if (hasDocument && document.visibilityState === 'hidden') {
+    controller.onVisibilityChange(false);
+    controller.onVisibilityChange(true);
+  }
+
+  const handleVisibility = () => {
+    if (!hasDocument) return;
+    controller.onVisibilityChange(document.visibilityState === 'hidden');
+  };
+
+  if (hasDocument) {
+    document.addEventListener('visibilitychange', handleVisibility);
+  }
+
+  return () => {
+    if (hasDocument) {
+      document.removeEventListener('visibilitychange', handleVisibility);
+    }
+    controller.dispose();
+  };
 }
 
 /**

@@ -33,6 +33,11 @@ import {
   MathSimulationSemester,
   parseSimulationHtmlText,
 } from '../utils/simulationHtmlParser';
+import { shouldSkipSubjectByManifest } from '../utils/firestoreQuotaHelpers';
+import {
+  getCachedContentManifest,
+  syncContentManifestPatchToCloud,
+} from './sharedDbService';
 
 export type SimulationPublishStatus = 'draft' | 'published' | 'archived';
 
@@ -292,9 +297,6 @@ function readPublishedSimsSync(): MathSimulationMeta[] | null {
   ) {
     return publishedSimsMemCache.items;
   }
-  if (adminSimsCache && Date.now() - adminSimsCache.fetchedAtMs < SIMS_CACHE_TTL_MS) {
-    return adminSimsCache.items.filter((s) => s.status === 'published');
-  }
   const env = getCachedEnvelopeSync<MathSimulationMeta[]>(PUBLISHED_SIMS_IDB_KEY, {
     ttlMs: SIMS_CACHE_TTL_MS,
   });
@@ -315,16 +317,6 @@ async function readPublishedSimsAsync(): Promise<MathSimulationMeta[] | null> {
   if (pubEnv && Array.isArray(pubEnv.data)) {
     publishedSimsMemCache = { fetchedAtMs: pubEnv.fetchedAtMs, items: pubEnv.data };
     return pubEnv.data;
-  }
-
-  const adminEnv = await getCachedEnvelope<MathSimulationMeta[]>(ADMIN_SIMS_IDB_KEY, {
-    ttlMs: SIMS_CACHE_TTL_MS,
-  });
-  if (adminEnv && Array.isArray(adminEnv.data)) {
-    adminSimsCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: adminEnv.data };
-    const pub = adminEnv.data.filter((s) => s.status === 'published');
-    publishedSimsMemCache = { fetchedAtMs: adminEnv.fetchedAtMs, items: pub };
-    return pub;
   }
 
   deleteCachedEntry(LEGACY_PUBLISHED_SIMS_IDB_KEY);
@@ -354,6 +346,8 @@ function writeAdminSimsCache(items: MathSimulationMeta[]): void {
   setCachedEnvelopeSync(ADMIN_SIMS_IDB_KEY, sorted, { fetchedAtMs: now });
   const pub = sorted.filter((s) => s.status === 'published');
   writePublishedSimsCache(pub);
+  const simSubjects = Array.from(new Set(pub.map((s) => s.subjectId))).sort();
+  void syncContentManifestPatchToCloud({ simSubjects });
 }
 
 export function invalidatePublishedSimulationsCache(): void {
@@ -368,6 +362,13 @@ export function invalidatePublishedSimulationsCache(): void {
   } catch {
     // Ignore
   }
+}
+
+export function invalidateAdminSimulationsCache(): void {
+  adminSimsCache = null;
+  inflightAdminSimsFetch = null;
+  deleteCachedEntry(ADMIN_SIMS_IDB_KEY);
+  deleteCachedEntry(LEGACY_ADMIN_SIMS_IDB_KEY);
 }
 
 function upsertSimulationInCaches(item: MathSimulationMeta): void {
@@ -521,6 +522,16 @@ export function subscribePublishedSimulations(
   const cachedSync = readPublishedSimsSync();
   if (cachedSync) {
     onData(mergeWithBuiltInSamples(cachedSync, subjectId, true));
+    return () => {
+      cancelled = true;
+      publishedSimsListeners.delete(sub);
+    };
+  }
+
+  // Phase 2 (P2-4): 0-read gating when Content Manifest confirms this subject has 0 Cloud simulations
+  const manifest = getCachedContentManifest();
+  if (shouldSkipSubjectByManifest(manifest?.simSubjects, subjectId)) {
+    onData(mergeWithBuiltInSamples([], subjectId, true));
     return () => {
       cancelled = true;
       publishedSimsListeners.delete(sub);

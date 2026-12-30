@@ -5027,3 +5027,183 @@ test('Phase 1 Firestore Optimization: diffRecordEntries, shouldBumpCurriculumVer
     'App.tsx must load publishedSimulations on catalog, practice, and summary routes',
   );
 });
+
+test('Phase 2 Firestore Optimization: shared-PC cache security, ContentManifest gating, visibility pause controller, and guardrails', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    areContentManifestsEqual,
+    createVisibilityPauseController,
+    ENROLLMENT_IDLE_PAUSE_MS,
+    isSensitiveIdbCacheKey,
+    isSensitiveLocalStorageKey,
+    mergeContentManifest,
+    sanitizeContentManifest,
+    shouldSkipCollectionByManifestFlag,
+    shouldSkipSubjectByManifest,
+  } = await import('../src/utils/firestoreQuotaHelpers');
+
+  // 1. Sensitive cache key classification (P1-3)
+  assert.equal(isSensitiveIdbCacheKey('vqtt_idb_admin_student_enrollments_v1'), true);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_idb_admin_student_whitelist_v1'), true);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_admin_group_v1_questions'), true);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_admin_student_progress_v1_uid123'), true);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_idb_admin_simulations_v4'), true);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_idb_admin_learning_resources_v3'), true);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_idb_admin_quests_v2'), true);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_idb_admin_minigames_v2'), true);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_user_profile_cache_v2_uid123'), true);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_cloud_sessions_v1_uid123'), true);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_idb_player_profile_v1_uid123'), true);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_pending_student_count_v1'), true);
+  // Public published caches must be preserved (0 extra reads on next sign-in)
+  assert.equal(isSensitiveIdbCacheKey('vqtt_idb_published_simulations_v4'), false);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_idb_published_learning_resources_v3'), false);
+  assert.equal(isSensitiveIdbCacheKey('vqtt_public_app_settings_v1'), false);
+
+  assert.equal(isSensitiveLocalStorageKey('vqtt_last_gradebook_sheet_v1'), true);
+  assert.equal(isSensitiveLocalStorageKey('vqtt_user_profile_cache_v1_uid123'), true);
+  assert.equal(isSensitiveLocalStorageKey('vqtt_synced_xp_events_v1_uid123'), true);
+  // Device ID & audio preferences must be preserved
+  assert.equal(isSensitiveLocalStorageKey('vqtt_device_id_v1'), false);
+  assert.equal(isSensitiveLocalStorageKey('vqtt_sound_enabled_v1'), false);
+
+  // 2. ContentManifest sanitization, equality & safe gating (P2-4)
+  assert.equal(sanitizeContentManifest(null), undefined);
+  assert.equal(sanitizeContentManifest({}), undefined);
+  const manifest = sanitizeContentManifest({
+    simSubjects: ['toan', 'khoa_hoc', 'toan', 'invalid space!'],
+    resourceSubjects: ['tieng_viet'],
+    hasCustomQuests: false,
+    hasCustomMiniGames: true,
+  });
+  assert.deepEqual(manifest, {
+    simSubjects: ['khoa_hoc', 'toan'],
+    resourceSubjects: ['tieng_viet'],
+    hasCustomQuests: false,
+    hasCustomMiniGames: true,
+  });
+  const sameMerged = mergeContentManifest(manifest, { simSubjects: ['toan', 'khoa_hoc'] });
+  assert.equal(areContentManifestsEqual(manifest, sameMerged), true);
+  const changedMerged = mergeContentManifest(manifest, { simSubjects: ['toan'] });
+  assert.equal(areContentManifestsEqual(manifest, changedMerged), false);
+
+  // Undefined manifest fields MUST NEVER skip fetching (backward compatibility)
+  assert.equal(shouldSkipSubjectByManifest(undefined, 'toan'), false);
+  assert.equal(shouldSkipCollectionByManifestFlag(undefined), false);
+  // Explicit manifest lists skip ONLY unpopulated subjects / false flags
+  assert.equal(shouldSkipSubjectByManifest(['khoa_hoc', 'toan'], 'toan'), false);
+  assert.equal(shouldSkipSubjectByManifest(['khoa_hoc', 'toan'], 'tieng_viet'), true);
+  assert.equal(shouldSkipSubjectByManifest([], 'toan'), true);
+  assert.equal(shouldSkipCollectionByManifestFlag(false), true);
+  assert.equal(shouldSkipCollectionByManifestFlag(true), false);
+
+  // 3. Visibility-aware idle pause controller (P1-4)
+  assert.equal(ENROLLMENT_IDLE_PAUSE_MS, 2 * 60 * 1000);
+  let attachCount = 0;
+  let detachCount = 0;
+  let scheduledCb: (() => void) | null = null;
+  let clearedCount = 0;
+  const ctrl = createVisibilityPauseController({
+    idleDelayMs: 120_000,
+    attach: () => {
+      attachCount += 1;
+      return () => {
+        detachCount += 1;
+      };
+    },
+    timers: {
+      setTimeout: (fn) => {
+        scheduledCb = fn;
+        return 42;
+      },
+      clearTimeout: () => {
+        scheduledCb = null;
+        clearedCount += 1;
+      },
+    },
+  });
+  assert.equal(attachCount, 1);
+  assert.equal(ctrl.isAttached(), true);
+  // Hide then return before 2 minutes -> cancels timer, stays attached without re-attaching
+  ctrl.onVisibilityChange(true);
+  assert.ok(scheduledCb !== null);
+  ctrl.onVisibilityChange(false);
+  assert.equal(clearedCount, 1);
+  assert.equal(attachCount, 1);
+  assert.equal(detachCount, 0);
+  // Hide and let 2-minute timer fire -> detaches listener
+  ctrl.onVisibilityChange(true);
+  const fireIdleDetach = scheduledCb as (() => void) | null;
+  assert.ok(fireIdleDetach !== null);
+  fireIdleDetach();
+  assert.equal(detachCount, 1);
+  assert.equal(ctrl.isAttached(), false);
+  // Return visible -> re-attaches immediately
+  ctrl.onVisibilityChange(false);
+  assert.equal(attachCount, 2);
+  assert.equal(ctrl.isAttached(), true);
+  // Dispose -> detaches cleanly
+  ctrl.dispose();
+  assert.equal(detachCount, 2);
+  assert.equal(ctrl.isAttached(), false);
+
+  // 4. Static guardrails for Phase 2 fixes
+  const rootDir = process.cwd();
+  const authSrc = fs.readFileSync(path.join(rootDir, 'src/firebase/authContext.tsx'), 'utf-8');
+  assert.ok(authSrc.includes('clearSensitiveSessionCaches('));
+  assert.ok(authSrc.includes('invalidateAdminSimulationsCache()'));
+  assert.ok(authSrc.includes('invalidateAdminLearningResourcesCache()'));
+
+  const accessSrc = fs.readFileSync(path.join(rootDir, 'src/firebase/studentAccessService.ts'), 'utf-8');
+  assert.ok(accessSrc.includes('createVisibilityPauseController('));
+
+  const simSrc = fs.readFileSync(path.join(rootDir, 'src/firebase/simulationService.ts'), 'utf-8');
+  assert.ok(simSrc.includes('shouldSkipSubjectByManifest('));
+  const simPubReader = simSrc.slice(
+    simSrc.indexOf('function readPublishedSimsSync'),
+    simSrc.indexOf('function writePublishedSimsCache')
+  );
+  assert.ok(simPubReader.length > 0);
+  assert.ok(!/\bADMIN_SIMS_IDB_KEY\b/.test(simPubReader));
+  assert.ok(!simPubReader.includes('adminSimsCache'));
+
+  const resSrc = fs.readFileSync(path.join(rootDir, 'src/firebase/learningResourceService.ts'), 'utf-8');
+  assert.ok(resSrc.includes('shouldSkipSubjectByManifest('));
+  const resPubReader = resSrc.slice(
+    resSrc.indexOf('function readPublishedResourcesSync'),
+    resSrc.indexOf('function writePublishedResourcesCache')
+  );
+  assert.ok(resPubReader.length > 0);
+  assert.ok(!resPubReader.includes('ADMIN_RESOURCES_IDB_KEY'));
+  assert.ok(!resPubReader.includes('adminResourcesCache'));
+
+  const questSrc = fs.readFileSync(path.join(rootDir, 'src/game/quests/questFirebaseService.ts'), 'utf-8');
+  assert.ok(questSrc.includes('shouldSkipCollectionByManifestFlag('));
+  const questPubReader = questSrc.slice(
+    questSrc.indexOf('export function subscribePublishedQuestDefinitions'),
+    questSrc.indexOf('export function subscribeAdminQuestDefinitions')
+  );
+  assert.ok(questPubReader.length > 0);
+  assert.ok(!questPubReader.includes('ADMIN_QUESTS_IDB_KEY'));
+
+  const mgSrc = fs.readFileSync(path.join(rootDir, 'src/game/minigames/miniGameFirebaseService.ts'), 'utf-8');
+  assert.ok(mgSrc.includes('shouldSkipCollectionByManifestFlag('));
+  const mgPubReader = mgSrc.slice(
+    mgSrc.indexOf('export function subscribePublishedMiniGameConfigs'),
+    mgSrc.indexOf('export function subscribeAdminMiniGameConfigs')
+  );
+  assert.ok(mgPubReader.length > 0);
+  assert.ok(!mgPubReader.includes('ADMIN_MINIGAMES_IDB_KEY'));
+
+  assert.equal(isSensitiveIdbCacheKey('vqtt_user_stats_write_ts_v1_uid123'), true);
+
+  const sharedDbSrc = fs.readFileSync(path.join(rootDir, 'src/firebase/sharedDbService.ts'), 'utf-8');
+  assert.ok(sharedDbSrc.includes("'contentManifest.simSubjects'"));
+  assert.ok(sharedDbSrc.includes("'contentManifest.resourceSubjects'"));
+
+  const rulesSrc = fs.readFileSync(path.join(rootDir, 'firestore.rules'), 'utf-8');
+  assert.ok(rulesSrc.includes('function isValidContentManifest(cm)'));
+  assert.ok(rulesSrc.includes("'contentManifest'"));
+});
+

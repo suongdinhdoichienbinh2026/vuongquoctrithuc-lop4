@@ -1,14 +1,17 @@
 import {
   collection,
   doc,
+  type DocumentData,
+  type DocumentReference,
   getDoc,
   getDocs,
   limit,
   query,
+  type Query,
   Timestamp,
   where,
 } from 'firebase/firestore';
-import { auth, db } from './config';
+import { auth, db, getDocCacheFirst, getDocsCacheFirst } from './config';
 import { trackFirestoreRead } from './quotaMonitor';
 import {
   deleteCachedEntriesByPrefix,
@@ -99,6 +102,11 @@ interface CachedSnapshotEntry {
 
 const studentProgressCache = new Map<string, CachedSnapshotEntry>();
 const inFlightByUid = new Map<string, Promise<AdminStudentProgressSnapshot>>();
+
+export function clearAdminStudentProgressMemoryCache(): void {
+  studentProgressCache.clear();
+  inFlightByUid.clear();
+}
 
 function tsToIso(val: unknown): string {
   if (val instanceof Timestamp) return val.toDate().toISOString();
@@ -272,6 +280,15 @@ export async function fetchStudentProgressSnapshotForAdmin(
   }
 
   const promise = (async (): Promise<AdminStudentProgressSnapshot> => {
+    const readDoc = (ref: DocumentReference<DocumentData>) =>
+      forceRefresh
+        ? getDoc(ref).then((snap) => ({ snap, fromLocalCache: false }))
+        : getDocCacheFirst(ref);
+    const readQuery = (q: Query<DocumentData>) =>
+      forceRefresh
+        ? getDocs(q).then((snap) => ({ snap, fromLocalCache: false }))
+        : getDocsCacheFirst(q);
+
     const [
       profileRes,
       progressRes,
@@ -279,29 +296,29 @@ export async function fetchStudentProgressSnapshotForAdmin(
       answersRes,
       miniGamesRes,
     ] = await Promise.allSettled([
-      getDoc(doc(db, 'playerProfiles', trimmedUid)),
-      getDocs(
+      readDoc(doc(db, 'playerProfiles', trimmedUid)),
+      readQuery(
         query(
           collection(db, 'studentProgress'),
           where('userId', '==', trimmedUid),
           limit(15),
         ),
       ),
-      getDocs(
+      readQuery(
         query(
           collection(db, 'studentAttempts'),
           where('userId', '==', trimmedUid),
           limit(15),
         ),
       ),
-      getDocs(
+      readQuery(
         query(
           collection(db, 'studentAnswers'),
           where('userId', '==', trimmedUid),
           limit(15),
         ),
       ),
-      getDocs(
+      readQuery(
         query(
           collection(db, 'miniGameRuns'),
           where('userId', '==', trimmedUid),
@@ -324,11 +341,17 @@ export async function fetchStudentProgressSnapshotForAdmin(
       throw firstErr instanceof Error ? firstErr : new Error(String(firstErr));
     }
 
-    const profileSnap = profileRes.status === 'fulfilled' ? profileRes.value : null;
-    const progressSnap = progressRes.status === 'fulfilled' ? progressRes.value : null;
-    const attemptsSnap = attemptsRes.status === 'fulfilled' ? attemptsRes.value : null;
-    const answersSnap = answersRes.status === 'fulfilled' ? answersRes.value : null;
-    const miniGamesSnap = miniGamesRes.status === 'fulfilled' ? miniGamesRes.value : null;
+    const profileOut = profileRes.status === 'fulfilled' ? profileRes.value : null;
+    const progressOut = progressRes.status === 'fulfilled' ? progressRes.value : null;
+    const attemptsOut = attemptsRes.status === 'fulfilled' ? attemptsRes.value : null;
+    const answersOut = answersRes.status === 'fulfilled' ? answersRes.value : null;
+    const miniGamesOut = miniGamesRes.status === 'fulfilled' ? miniGamesRes.value : null;
+
+    const profileSnap = profileOut?.snap ?? null;
+    const progressSnap = progressOut?.snap ?? null;
+    const attemptsSnap = attemptsOut?.snap ?? null;
+    const answersSnap = answersOut?.snap ?? null;
+    const miniGamesSnap = miniGamesOut?.snap ?? null;
 
     // Quota optimization: ONLY read legacy users/{uid}, users/{uid}/mastery, or heavy users/{uid}/progress
     // when primary collections are empty (saves 30–90 Enterprise read units per student inspection!)
@@ -336,31 +359,40 @@ export async function fetchStudentProgressSnapshotForAdmin(
     const needLegacyMastery = !progressSnap || progressSnap.empty;
     const needLegacyProgress = !attemptsSnap || attemptsSnap.empty;
     const [userDocRes, userMasteryRes, userProgressRes] = await Promise.allSettled([
-      needLegacyUserDoc ? getDoc(doc(db, 'users', trimmedUid)) : Promise.resolve(null),
+      needLegacyUserDoc ? readDoc(doc(db, 'users', trimmedUid)) : Promise.resolve(null),
       needLegacyMastery
-        ? getDocs(query(collection(db, 'users', trimmedUid, 'mastery'), limit(15)))
+        ? readQuery(query(collection(db, 'users', trimmedUid, 'mastery'), limit(15)))
         : Promise.resolve(null),
       needLegacyProgress
-        ? getDocs(query(collection(db, 'users', trimmedUid, 'progress'), limit(15)))
+        ? readQuery(query(collection(db, 'users', trimmedUid, 'progress'), limit(15)))
         : Promise.resolve(null),
     ]);
 
-    const userDocSnap = userDocRes.status === 'fulfilled' ? userDocRes.value : null;
-    const userMasterySnap =
-      userMasteryRes.status === 'fulfilled' ? userMasteryRes.value : null;
-    const userProgressSnap =
-      userProgressRes.status === 'fulfilled' ? userProgressRes.value : null;
+    const userDocOut = userDocRes.status === 'fulfilled' ? userDocRes.value : null;
+    const userMasteryOut = userMasteryRes.status === 'fulfilled' ? userMasteryRes.value : null;
+    const userProgressOut = userProgressRes.status === 'fulfilled' ? userProgressRes.value : null;
+
+    const userDocSnap = userDocOut?.snap ?? null;
+    const userMasterySnap = userMasteryOut?.snap ?? null;
+    const userProgressSnap = userProgressOut?.snap ?? null;
+
+    const billableDocRead = (out: { fromLocalCache: boolean } | null) =>
+      out && !out.fromLocalCache ? 1 : 0;
+    const billableQueryRead = (out: { snap: { size: number }; fromLocalCache: boolean } | null) =>
+      out && !out.fromLocalCache ? Math.max(1, out.snap.size) : 0;
 
     const totalReads =
-      1 +
-      (needLegacyUserDoc ? 1 : 0) +
-      Math.max(1, progressSnap?.size ?? 0) +
-      Math.max(1, attemptsSnap?.size ?? 0) +
-      Math.max(1, answersSnap?.size ?? 0) +
-      Math.max(1, miniGamesSnap?.size ?? 0) +
-      (needLegacyProgress ? Math.max(1, userProgressSnap?.size ?? 0) : 0) +
-      (needLegacyMastery ? Math.max(1, userMasterySnap?.size ?? 0) : 0);
-    trackFirestoreRead('admin', totalReads);
+      billableDocRead(profileOut) +
+      billableDocRead(userDocOut) +
+      billableQueryRead(progressOut) +
+      billableQueryRead(attemptsOut) +
+      billableQueryRead(answersOut) +
+      billableQueryRead(miniGamesOut) +
+      billableQueryRead(userProgressOut) +
+      billableQueryRead(userMasteryOut);
+    if (totalReads > 0) {
+      trackFirestoreRead('admin', totalReads);
+    }
 
     // 1. Profile (primary: playerProfiles/{uid}; fallback: users/{uid})
     let profile: AdminStudentProfileSnapshot | null = null;

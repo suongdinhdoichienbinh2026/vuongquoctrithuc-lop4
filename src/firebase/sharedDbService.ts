@@ -55,7 +55,10 @@ import {
   shouldFetchCloudQuestionsForSubject,
 } from '../utils/curriculumQuotaHelper';
 import {
+  areContentManifestsEqual,
   MAX_STUDENT_ANSWERS_UPLOAD_PER_SESSION,
+  mergeContentManifest,
+  sanitizeContentManifest,
   shouldUploadStudentAnswerForGrading,
 } from '../utils/firestoreQuotaHelpers';
 import { normalizeQuestionForDisplay } from '../utils/questionDisplayNormalizer';
@@ -66,6 +69,7 @@ import {
   AppSettingsRecord,
   BackupRecord,
   ChapterRecord,
+  ContentManifest,
   ContentStatus,
   ExamSetRecord,
   HiddenBaselineIds,
@@ -463,10 +467,85 @@ function mapAppSettingsDoc(id: string, d: Record<string, unknown>): AppSettingsR
         ? d.curriculumVersion.trim().slice(0, 64)
         : undefined,
     cloudQuestionSubjects: sanitizeCloudQuestionSubjects(d.cloudQuestionSubjects),
+    contentManifest: sanitizeContentManifest(d.contentManifest),
     status: (d.status as 'published' | 'draft') || 'published',
     createdAtIso: timestampToIso(d.createdAt),
     updatedAtIso: timestampToIso(d.updatedAt),
   };
+}
+
+/**
+ * Synchronous 0-read lookup for the cached `/appSettings/global.contentManifest`.
+ * Returns `null` when settings haven't loaded yet so callers fall back safely to normal fetching.
+ */
+export function getCachedContentManifest(): ContentManifest | null {
+  const settings = readFreshPublicAppSettings();
+  return settings?.contentManifest ?? null;
+}
+
+/**
+ * Owner-only helper: updates `/appSettings/global.contentManifest` ONLY when the merged
+ * manifest actually differs from the currently cached manifest (0 reads & 0 writes when unchanged).
+ * Never bumps `curriculumVersion` so student curriculum caches remain intact.
+ */
+export async function syncContentManifestPatchToCloud(
+  patch: Partial<ContentManifest>,
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+
+  let cached = readFreshPublicAppSettings();
+  if (!cached) {
+    try {
+      cached = await fetchPublicAppSettings(false);
+    } catch {
+      cached = null;
+    }
+  }
+  const prevManifest = cached?.contentManifest;
+  const nextManifest = mergeContentManifest(prevManifest, patch);
+  if (areContentManifestsEqual(prevManifest, nextManifest)) {
+    return;
+  }
+
+  const dotUpdate: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  let hasFieldUpdate = false;
+  if (patch.simSubjects !== undefined && nextManifest.simSubjects !== undefined) {
+    dotUpdate['contentManifest.simSubjects'] = nextManifest.simSubjects;
+    hasFieldUpdate = true;
+  }
+  if (patch.resourceSubjects !== undefined && nextManifest.resourceSubjects !== undefined) {
+    dotUpdate['contentManifest.resourceSubjects'] = nextManifest.resourceSubjects;
+    hasFieldUpdate = true;
+  }
+  if (typeof patch.hasCustomQuests === 'boolean') {
+    dotUpdate['contentManifest.hasCustomQuests'] = nextManifest.hasCustomQuests;
+    hasFieldUpdate = true;
+  }
+  if (typeof patch.hasCustomMiniGames === 'boolean') {
+    dotUpdate['contentManifest.hasCustomMiniGames'] = nextManifest.hasCustomMiniGames;
+    hasFieldUpdate = true;
+  }
+  if (!hasFieldUpdate) return;
+
+  const refDoc = doc(db, SHARED_COLLECTIONS.appSettings, 'global');
+  try {
+    await updateDoc(refDoc, dotUpdate);
+    trackFirestoreWrite('admin', 1, 'Cập nhật danh mục nội dung công khai (Content Manifest)');
+    const latestCached = readFreshPublicAppSettings() ?? cached;
+    if (latestCached) {
+      writePublicAppSettingsCache({
+        ...latestCached,
+        contentManifest: mergeContentManifest(latestCached.contentManifest, patch),
+        updatedAtIso: new Date().toISOString(),
+      });
+    }
+  } catch (err) {
+    // Non-fatal: appSettings/global may not exist yet or caller may not be admin
+    isQuotaExceededError(err);
+  }
 }
 
 /**
@@ -2515,6 +2594,10 @@ export async function saveAppSettingsToCloud(params: {
     existingData && 'cloudQuestionSubjects' in existingData
       ? sanitizeCloudQuestionSubjects(existingData.cloudQuestionSubjects)
       : cachedSettingsForPreserve?.cloudQuestionSubjects;
+  const preservedContentManifest =
+    existingData && 'contentManifest' in existingData
+      ? sanitizeContentManifest(existingData.contentManifest)
+      : cachedSettingsForPreserve?.contentManifest;
 
   const rawAccessControl =
     params.accessControl ??
@@ -2583,6 +2666,10 @@ export async function saveAppSettingsToCloud(params: {
     upsertPayload.cloudQuestionSubjects = preservedCloudQuestionSubjects;
     updateFields.push('cloudQuestionSubjects');
   }
+  if (preservedContentManifest !== undefined) {
+    upsertPayload.contentManifest = preservedContentManifest;
+    updateFields.push('contentManifest');
+  }
 
   await upsertWithServerTimestamps(
     SHARED_COLLECTIONS.appSettings,
@@ -2607,6 +2694,7 @@ export async function saveAppSettingsToCloud(params: {
     accessControl: cleanAccessControl,
     curriculumVersion: preservedCurriculumVersion,
     cloudQuestionSubjects: preservedCloudQuestionSubjects,
+    contentManifest: preservedContentManifest,
     status: 'published',
     createdAtIso: timestampToIso(existingData?.createdAt ?? nowIso),
     updatedAtIso: nowIso,
@@ -3720,8 +3808,12 @@ export async function fetchStudentAchievements(
           where('userId', '==', user.uid),
           limit(50),
         );
-        const snap = await getDocs(q);
-        trackFirestoreRead('progress', Math.max(1, snap.size));
+        const { snap, fromLocalCache } = forceRefresh
+          ? { snap: await getDocs(q), fromLocalCache: false }
+          : await getDocsCacheFirst(q);
+        if (!fromLocalCache) {
+          trackFirestoreRead('progress', Math.max(1, snap.size));
+        }
         return snap.docs.map((d) => {
           const data = d.data() as Record<string, unknown>;
           return {
@@ -3761,8 +3853,12 @@ export async function fetchStudentProgressDocs(
           where('userId', '==', user.uid),
           limit(20),
         );
-        const snap = await getDocs(q);
-        trackFirestoreRead('progress', Math.max(1, snap.size));
+        const { snap, fromLocalCache } = forceRefresh
+          ? { snap: await getDocs(q), fromLocalCache: false }
+          : await getDocsCacheFirst(q);
+        if (!fromLocalCache) {
+          trackFirestoreRead('progress', Math.max(1, snap.size));
+        }
         return snap.docs.map((d) => {
           const data = d.data() as Record<string, unknown>;
           return {
@@ -3803,8 +3899,12 @@ export async function fetchMyStudentAnswers(
           where('userId', '==', uid),
           limit(40),
         );
-        const snap = await getDocs(q);
-        trackFirestoreRead('progress', Math.max(1, snap.size));
+        const { snap, fromLocalCache } = forceRefresh
+          ? { snap: await getDocs(q), fromLocalCache: false }
+          : await getDocsCacheFirst(q);
+        if (!fromLocalCache) {
+          trackFirestoreRead('progress', Math.max(1, snap.size));
+        }
         return snap.docs
           .map((d) => {
             const data = d.data() as Record<string, unknown>;

@@ -280,6 +280,17 @@ export interface HiddenBaselineIds {
   questions?: string[];
 }
 
+export interface ContentManifest {
+  /** Subject IDs that currently have >= 1 published simulation in `mathSimulations` */
+  simSubjects?: string[];
+  /** Subject IDs that currently have >= 1 published learning resource in `learningResources` */
+  resourceSubjects?: string[];
+  /** True when `questDefinitions` has >= 1 published custom quest */
+  hasCustomQuests?: boolean;
+  /** True when `miniGameConfigs` has >= 1 published custom mini-game config */
+  hasCustomMiniGames?: boolean;
+}
+
 export interface AppSettingsRecord extends BaseSharedRecord {
   appDisplayName: string;
   defaultShuffleOptions: boolean;
@@ -295,5 +306,7 @@ export interface AppSettingsRecord extends BaseSharedRecord {
   curriculumVersion?: string;
   /** Subject IDs (or ['*']) with published teacher-authored/edited Cloud questions; empty [] skips Cloud question reads */
   cloudQuestionSubjects?: string[];
+  /** Compact manifest of which subjects/modules have published Cloud docs (0-read gating on empty subjects) */
+  contentManifest?: ContentManifest;
   status: 'published' | 'draft';
 }

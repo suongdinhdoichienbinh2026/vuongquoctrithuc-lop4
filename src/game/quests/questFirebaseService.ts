@@ -14,16 +14,26 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from '../../firebase/config';
+import {
+  auth,
+  db,
+  getDocsCacheFirst,
+  handleFirestoreError,
+  OperationType,
+} from '../../firebase/config';
 import {
   deleteCachedEntry,
   fetchWithPersistentCache,
-  getCachedEnvelope,
   patchCachedValue,
   setCachedEnvelopeSync,
 } from '../../firebase/persistentCache';
 import { trackFirestoreRead, trackFirestoreWrite } from '../../firebase/quotaMonitor';
-import { writeAdminLogDoc } from '../../firebase/sharedDbService';
+import {
+  getCachedContentManifest,
+  syncContentManifestPatchToCloud,
+  writeAdminLogDoc,
+} from '../../firebase/sharedDbService';
+import { shouldSkipCollectionByManifestFlag } from '../../utils/firestoreQuotaHelpers';
 import { sanitizeRewardEventId } from '../gamification/gamificationEngine';
 import { PlayerQuestClaimRecord, QuestDefinitionRecord } from './questTypes';
 
@@ -133,12 +143,10 @@ export function subscribePublishedQuestDefinitions(
 
   void (async () => {
     try {
-      const warmAdmin = await getCachedEnvelope<QuestDefinitionRecord[]>(ADMIN_QUESTS_IDB_KEY, {
-        ttlMs: QUEST_CACHE_TTL_MS,
-      });
-      if (warmAdmin?.data) {
-        const pub = warmAdmin.data.filter((q) => q.status === 'published');
-        if (!cancelled) onUpdate(pub);
+      // Phase 2 (P2-4): 0-read gating when Content Manifest confirms 0 published custom quests
+      const manifest = getCachedContentManifest();
+      if (shouldSkipCollectionByManifestFlag(manifest?.hasCustomQuests)) {
+        if (!cancelled) onUpdate([]);
         return;
       }
 
@@ -150,8 +158,10 @@ export function subscribePublishedQuestDefinitions(
             where('status', '==', 'published'),
             limit(150),
           );
-          const snap = await getDocs(q);
-          trackFirestoreRead('quests_games', Math.max(1, snap.size));
+          const { snap, fromLocalCache } = await getDocsCacheFirst(q);
+          if (!fromLocalCache) {
+            trackFirestoreRead('quests_games', Math.max(1, snap.size));
+          }
           return snap.docs
             .map((d) => mapDocToQuestDefinition(d.id, d.data() as Record<string, unknown>))
             .sort((a, b) => a.order - b.order);
@@ -187,16 +197,17 @@ export function subscribeAdminQuestDefinitions(
     ADMIN_QUESTS_IDB_KEY,
     async () => {
       const q = query(collection(db, QUEST_COLLECTIONS.questDefinitions), limit(250));
-      const snap = await getDocs(q);
-      trackFirestoreRead('quests_games', Math.max(1, snap.size));
+      const { snap, fromLocalCache } = await getDocsCacheFirst(q);
+      if (!fromLocalCache) {
+        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+      }
       const list = snap.docs
         .map((d) => mapDocToQuestDefinition(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
+      const published = list.filter((item) => item.status === 'published');
       // Cross-populate published cache simultaneously
-      setCachedEnvelopeSync(
-        PUBLISHED_QUESTS_IDB_KEY,
-        list.filter((item) => item.status === 'published'),
-      );
+      setCachedEnvelopeSync(PUBLISHED_QUESTS_IDB_KEY, published);
+      void syncContentManifestPatchToCloud({ hasCustomQuests: published.length > 0 });
       return list;
     },
     { ttlMs: QUEST_CACHE_TTL_MS },
@@ -230,6 +241,7 @@ export async function saveQuestDefinitionToCloud(
   const ref = doc(db, QUEST_COLLECTIONS.questDefinitions, safeMissionId);
   try {
     const snap = await getDoc(ref);
+    trackFirestoreRead('quests_games', 1);
     const payload: Record<string, unknown> = {
       missionId: safeMissionId,
       title: quest.title.trim().slice(0, 160),
@@ -265,6 +277,10 @@ export async function saveQuestDefinitionToCloud(
     } else {
       await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
     }
+    trackFirestoreWrite('quests_games', 1);
+    if (quest.status === 'published') {
+      void syncContentManifestPatchToCloud({ hasCustomQuests: true });
+    }
 
     invalidateQuestDefinitionCache();
     await writeAdminLogDoc({
@@ -293,6 +309,7 @@ export async function deleteQuestDefinitionInCloud(
   const ref = doc(db, QUEST_COLLECTIONS.questDefinitions, safeId);
   try {
     await deleteDoc(ref);
+    trackFirestoreWrite('quests_games', 1);
     invalidateQuestDefinitionCache();
     await writeAdminLogDoc({
       section: 'Quản lý Nhiệm vụ',
@@ -377,8 +394,10 @@ export function subscribeMyQuestClaims(
         where('userId', '==', uid),
         limit(30),
       );
-      const snap = await getDocs(q);
-      trackFirestoreRead('quests_games', Math.max(1, snap.size));
+      const { snap, fromLocalCache } = await getDocsCacheFirst(q);
+      if (!fromLocalCache) {
+        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+      }
       const map: Record<string, PlayerQuestClaimRecord> = {};
       for (const d of snap.docs) {
         const data = d.data();
@@ -427,14 +446,17 @@ export async function fetchAllCloudQuestClaimsForAdmin(
     return await fetchWithPersistentCache<PlayerQuestClaimRecord[]>(
       ADMIN_QUEST_CLAIMS_IDB_KEY,
       async () => {
-        const snap = await getDocs(
-          query(
-            collection(db, QUEST_COLLECTIONS.playerQuestClaims),
-            orderBy('createdAt', 'desc'),
-            limit(60),
-          ),
+        const q = query(
+          collection(db, QUEST_COLLECTIONS.playerQuestClaims),
+          orderBy('createdAt', 'desc'),
+          limit(60),
         );
-        trackFirestoreRead('quests_games', Math.max(1, snap.size));
+        const { snap, fromLocalCache } = forceRefresh
+          ? { snap: await getDocs(q), fromLocalCache: false }
+          : await getDocsCacheFirst(q);
+        if (!fromLocalCache) {
+          trackFirestoreRead('quests_games', Math.max(1, snap.size));
+        }
         return snap.docs.map((d) => {
           const data = d.data();
           return {
