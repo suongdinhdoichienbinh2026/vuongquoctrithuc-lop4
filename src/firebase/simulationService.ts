@@ -423,31 +423,44 @@ async function fetchAllPublishedSimulationsOnce(): Promise<MathSimulationMeta[]>
   const q = query(
     collection(db, 'mathSimulations'),
     where('status', '==', 'published'),
-    limit(60),
+    limit(100),
   );
 
   inflightPublishedSimsFetch = (async () => {
-    const { snap: initialSnap, fromLocalCache } = await getDocsCacheFirst(q);
-    let snapshot = initialSnap;
-    let serverConfirmed = !snapshot.metadata.fromCache;
-    if (snapshot.empty && snapshot.metadata.fromCache) {
-      try {
-        snapshot = await getDocsFromServer(q);
-        serverConfirmed = true;
-      } catch {
-        // Keep empty result without caching if genuinely offline
+    try {
+      // 12-hour IndexedDB cache (PUBLISHED_SIMS_IDB_KEY) already handles local caching (0 reads within 12h).
+      // On cache miss/expiry, fetch fresh published simulations via getDocs() so newly published items always appear.
+      let snapshot = await getDocs(q);
+      let serverConfirmed = !snapshot.metadata.fromCache;
+      if (snapshot.empty && snapshot.metadata.fromCache) {
+        try {
+          snapshot = await getDocsFromServer(q);
+          serverConfirmed = true;
+        } catch {
+          // Keep empty result without caching if genuinely offline
+        }
       }
+      if (!snapshot.metadata.fromCache || serverConfirmed) {
+        trackFirestoreRead('simulations', Math.max(1, snapshot.size));
+      }
+      const cloudItems = snapshot.docs.map((d) =>
+        mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
+      );
+      if (cloudItems.length > 0 || serverConfirmed) {
+        writePublishedSimsCache(cloudItems);
+      }
+      return cloudItems;
+    } catch (err) {
+      isQuotaExceededError(err);
+      const stale = await getCachedEnvelope<MathSimulationMeta[]>(PUBLISHED_SIMS_IDB_KEY, {
+        allowStale: true,
+      });
+      if (stale && Array.isArray(stale.data)) {
+        publishedSimsMemCache = { fetchedAtMs: stale.fetchedAtMs, items: stale.data };
+        return stale.data;
+      }
+      throw err;
     }
-    if (!fromLocalCache || (snapshot.empty && serverConfirmed)) {
-      trackFirestoreRead('simulations', Math.max(1, snapshot.size));
-    }
-    const cloudItems = snapshot.docs.map((d) =>
-      mapSimulationDoc(d.id, d.data() as Record<string, unknown>),
-    );
-    if (cloudItems.length > 0 || serverConfirmed) {
-      writePublishedSimsCache(cloudItems);
-    }
-    return cloudItems;
   })().finally(() => {
     inflightPublishedSimsFetch = null;
   });

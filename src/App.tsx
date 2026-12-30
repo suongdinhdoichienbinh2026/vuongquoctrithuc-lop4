@@ -481,7 +481,12 @@ const AppShell: React.FC = () => {
       : selectedSubjectId;
 
   useEffect(() => {
-    if (!canAccessApp || (route !== 'practice' && route !== 'summary')) return;
+    if (
+      !canAccessApp ||
+      (route !== 'catalog' && route !== 'practice' && route !== 'summary')
+    ) {
+      return;
+    }
     const unsub = subscribePublishedSimulations(simulationSubjectId, setPublishedSimulations);
     return () => unsub();
   }, [canAccessApp, route, simulationSubjectId, user?.uid, isRegisteredMember]);
@@ -1341,7 +1346,9 @@ const AppShell: React.FC = () => {
               mockTimerConfig={mockTimerConfig}
               sessions={sessions}
               wrongBank={wrongBank}
-              publishedSimulations={publishedSimulations}
+              publishedSimulations={publishedSimulations.filter(
+                (s) => s.subjectId === selectedSubjectId,
+              )}
               initialCatalogMode={catalogModeOverride}
               shuffleOptions={shuffleOptions}
               onToggleShuffle={() => setShuffleOptions((v) => !v)}

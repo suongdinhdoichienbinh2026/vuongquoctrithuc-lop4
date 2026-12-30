@@ -5019,4 +5019,11 @@ test('Phase 1 Firestore Optimization: diffRecordEntries, shouldBumpCurriculumVer
   const configSrc = fs.readFileSync(path.join(rootDir, 'src/firebase/config.ts'), 'utf-8');
   assert.ok(configSrc.includes("doc(db, 'appSettings', 'global')"));
   assert.ok(!configSrc.includes("doc(db, 'test', 'connection')"));
+
+  // Ensure student catalog route always subscribes to published simulations
+  const appSrc = fs.readFileSync(path.join(rootDir, 'src/App.tsx'), 'utf-8');
+  assert.ok(
+    appSrc.includes("route !== 'catalog' && route !== 'practice' && route !== 'summary'"),
+    'App.tsx must load publishedSimulations on catalog, practice, and summary routes',
+  );
 });
