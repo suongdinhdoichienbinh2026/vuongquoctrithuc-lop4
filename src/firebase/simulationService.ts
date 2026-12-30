@@ -245,18 +245,34 @@ function mergeWithBuiltInSamples(
 
 const LEGACY_PUBLISHED_SIMS_CACHE_KEY = 'vqtt_cache_published_simulations_v1';
 const PUBLISHED_SIMS_CACHE_KEY = 'vqtt_cache_published_simulations_v2';
-const PUBLISHED_SIMS_IDB_KEY = 'vqtt_idb_published_simulations_v3';
-const ADMIN_SIMS_IDB_KEY = 'vqtt_idb_admin_simulations_v3';
+const LEGACY_PUBLISHED_SIMS_IDB_KEY = 'vqtt_idb_published_simulations_v3';
+const LEGACY_ADMIN_SIMS_IDB_KEY = 'vqtt_idb_admin_simulations_v3';
+const PUBLISHED_SIMS_IDB_KEY = 'vqtt_idb_published_simulations_v4';
+const ADMIN_SIMS_IDB_KEY = 'vqtt_idb_admin_simulations_v4';
 const SIM_BODY_IDB_PREFIX = 'vqtt_idb_sim_body_v1_';
-const SIMS_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours (patched write-through on every Admin edit)
+const SIMS_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours (patched write-through on every Admin edit + manual Refresh button)
 const SIM_BODY_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days (invalidated immediately when sim.updatedAtIso changes)
 
 let publishedSimsMemCache: { fetchedAtMs: number; items: MathSimulationMeta[] } | null = null;
 let inflightPublishedSimsFetch: Promise<MathSimulationMeta[]> | null = null;
+const publishedSimsListeners = new Set<{
+  subjectId: SubjectId;
+  onData: (items: MathSimulationMeta[]) => void;
+}>();
 
 let adminSimsCache: { fetchedAtMs: number; items: MathSimulationMeta[] } | null = null;
 let inflightAdminSimsFetch: Promise<MathSimulationMeta[]> | null = null;
 const adminSimsListeners = new Set<(items: MathSimulationMeta[]) => void>();
+
+function notifyPublishedSimsListeners(cloudPublishedItems: MathSimulationMeta[]): void {
+  for (const sub of publishedSimsListeners) {
+    try {
+      sub.onData(mergeWithBuiltInSamples(cloudPublishedItems, sub.subjectId, true));
+    } catch {
+      // Ignore subscriber error
+    }
+  }
+}
 
 function notifyAdminSimsListeners(items: MathSimulationMeta[]): void {
   const sorted = sortSimulations(items);
@@ -311,6 +327,8 @@ async function readPublishedSimsAsync(): Promise<MathSimulationMeta[] | null> {
     return pub;
   }
 
+  deleteCachedEntry(LEGACY_PUBLISHED_SIMS_IDB_KEY);
+  deleteCachedEntry(LEGACY_ADMIN_SIMS_IDB_KEY);
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.removeItem(LEGACY_PUBLISHED_SIMS_CACHE_KEY);
@@ -326,6 +344,7 @@ function writePublishedSimsCache(items: MathSimulationMeta[]): void {
   const now = Date.now();
   publishedSimsMemCache = { fetchedAtMs: now, items };
   setCachedEnvelopeSync(PUBLISHED_SIMS_IDB_KEY, items, { fetchedAtMs: now });
+  notifyPublishedSimsListeners(items);
 }
 
 function writeAdminSimsCache(items: MathSimulationMeta[]): void {
@@ -341,6 +360,7 @@ export function invalidatePublishedSimulationsCache(): void {
   publishedSimsMemCache = null;
   inflightPublishedSimsFetch = null;
   deleteCachedEntry(PUBLISHED_SIMS_IDB_KEY);
+  deleteCachedEntry(LEGACY_PUBLISHED_SIMS_IDB_KEY);
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(PUBLISHED_SIMS_CACHE_KEY);
@@ -415,10 +435,14 @@ function removeSimulationFromCaches(simId: string): void {
   }
 }
 
-async function fetchAllPublishedSimulationsOnce(): Promise<MathSimulationMeta[]> {
-  const cached = await readPublishedSimsAsync();
-  if (cached) return cached;
-  if (inflightPublishedSimsFetch) return inflightPublishedSimsFetch;
+async function fetchAllPublishedSimulationsOnce(
+  forceServerRefresh = false,
+): Promise<MathSimulationMeta[]> {
+  if (!forceServerRefresh) {
+    const cached = await readPublishedSimsAsync();
+    if (cached) return cached;
+    if (inflightPublishedSimsFetch) return inflightPublishedSimsFetch;
+  }
 
   const q = query(
     collection(db, 'mathSimulations'),
@@ -426,11 +450,11 @@ async function fetchAllPublishedSimulationsOnce(): Promise<MathSimulationMeta[]>
     limit(100),
   );
 
-  inflightPublishedSimsFetch = (async () => {
+  const req = (async () => {
     try {
-      // 12-hour IndexedDB cache (PUBLISHED_SIMS_IDB_KEY) already handles local caching (0 reads within 12h).
-      // On cache miss/expiry, fetch fresh published simulations via getDocs() so newly published items always appear.
-      let snapshot = await getDocs(q);
+      // 12-hour IndexedDB cache (PUBLISHED_SIMS_IDB_KEY) handles local caching (0 reads within 12h).
+      // On cache miss/expiry or explicit manual refresh, fetch fresh published simulations from server.
+      let snapshot = forceServerRefresh ? await getDocsFromServer(q) : await getDocs(q);
       let serverConfirmed = !snapshot.metadata.fromCache;
       if (snapshot.empty && snapshot.metadata.fromCache) {
         try {
@@ -462,14 +486,28 @@ async function fetchAllPublishedSimulationsOnce(): Promise<MathSimulationMeta[]>
       throw err;
     }
   })().finally(() => {
-    inflightPublishedSimsFetch = null;
+    if (inflightPublishedSimsFetch === req) {
+      inflightPublishedSimsFetch = null;
+    }
   });
 
-  return inflightPublishedSimsFetch;
+  inflightPublishedSimsFetch = req;
+  return req;
 }
 
 /**
- * Quota-safe IndexedDB-cached loader for published simulations across all subjects (6-hour TTL + deduplication).
+ * Explicit on-demand server refresh for student simulation library (0 automatic reads).
+ * Updates L1 + IndexedDB cache and pushes fresh items to all active subscribers immediately.
+ */
+export async function refreshPublishedSimulations(
+  subjectId: SubjectId,
+): Promise<MathSimulationMeta[]> {
+  const cloudItems = await fetchAllPublishedSimulationsOnce(true);
+  return mergeWithBuiltInSamples(cloudItems, subjectId, true);
+}
+
+/**
+ * Quota-safe IndexedDB-cached loader for published simulations across all subjects (12-hour TTL + deduplication).
  * Merges bundled starter samples seamlessly if Cloud doesn't already override them.
  */
 export function subscribePublishedSimulations(
@@ -477,15 +515,19 @@ export function subscribePublishedSimulations(
   onData: (items: MathSimulationMeta[]) => void,
 ): () => void {
   let cancelled = false;
+  const sub = { subjectId, onData };
+  publishedSimsListeners.add(sub);
+
   const cachedSync = readPublishedSimsSync();
   if (cachedSync) {
     onData(mergeWithBuiltInSamples(cachedSync, subjectId, true));
     return () => {
       cancelled = true;
+      publishedSimsListeners.delete(sub);
     };
   }
 
-  void fetchAllPublishedSimulationsOnce()
+  void fetchAllPublishedSimulationsOnce(false)
     .then((cloudItems) => {
       if (cancelled) return;
       onData(mergeWithBuiltInSamples(cloudItems, subjectId, true));
@@ -500,6 +542,7 @@ export function subscribePublishedSimulations(
 
   return () => {
     cancelled = true;
+    publishedSimsListeners.delete(sub);
   };
 }
 

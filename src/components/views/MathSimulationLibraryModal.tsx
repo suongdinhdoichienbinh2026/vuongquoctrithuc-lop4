@@ -10,6 +10,7 @@ import {
   Compass,
   FlaskConical,
   History,
+  RefreshCw,
   Search,
   SlidersHorizontal,
   Star,
@@ -50,6 +51,7 @@ interface MathSimulationLibraryModalProps {
   resolveLinkedPractice?: (
     sim: MathSimulationMeta,
   ) => { lessonId: string; lessonTitle: string; questionCount: number } | null;
+  onRefresh?: () => Promise<unknown> | void;
   onClose: () => void;
 }
 
@@ -83,9 +85,11 @@ export const MathSimulationLibraryModal: React.FC<MathSimulationLibraryModalProp
   onOpenSimulation,
   onLaunchLinkedLesson,
   resolveLinkedPractice,
+  onRefresh,
   onClose,
 }) => {
   const { hasExploredSimulation } = useGamification();
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [localSemesterFilter, setLocalSemesterFilter] = useState<SemesterFilter>('all_filter');
   const semesterFilter: SemesterFilter =
@@ -416,14 +420,39 @@ export const MathSimulationLibraryModal: React.FC<MathSimulationLibraryModalProp
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng thư viện mô phỏng"
-            className="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-indigo-600"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onRefresh && (
+              <button
+                type="button"
+                disabled={isRefreshing}
+                onClick={async () => {
+                  if (isRefreshing) return;
+                  audioManager.play('click');
+                  setIsRefreshing(true);
+                  try {
+                    await onRefresh();
+                  } catch {
+                    // Ignore network refresh errors gracefully
+                  } finally {
+                    setIsRefreshing(false);
+                  }
+                }}
+                title="Tải danh sách bài mô phỏng mới nhất từ Cloud"
+                aria-label="Làm mới danh sách bài mô phỏng"
+                className="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 hover:text-indigo-700 flex items-center justify-center shrink-0 cursor-pointer transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-indigo-600"
+              >
+                <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng thư viện mô phỏng"
+              className="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-indigo-600"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Streamlined Filter Bar */}

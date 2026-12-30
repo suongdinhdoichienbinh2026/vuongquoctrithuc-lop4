@@ -39,6 +39,7 @@ import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { MockExamTimerConfig } from '../../firebase/progressService';
 import {
   MathSimulationMeta,
+  refreshPublishedSimulations,
   resolveLinkedLessonForSimulation,
   subscribePublishedSimulations,
 } from '../../firebase/simulationService';
@@ -5148,6 +5149,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             best,
           });
         }}
+        onRefresh={() => refreshPublishedSimulations(selectedSubjectId)}
         onClose={() => setSimLibraryOpen(false)}
       />
 
