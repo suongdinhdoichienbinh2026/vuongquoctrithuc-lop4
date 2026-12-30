@@ -14,7 +14,6 @@ import {
 import {
   db,
   getDocCacheFirst,
-  getDocsCacheFirst,
   handleFirestoreError,
   isQuotaExceededError,
   OperationType,
@@ -448,7 +447,7 @@ async function fetchAllPublishedSimulationsOnce(
   const q = query(
     collection(db, 'mathSimulations'),
     where('status', '==', 'published'),
-    limit(100),
+    limit(250),
   );
 
   const req = (async () => {
@@ -574,13 +573,11 @@ async function fetchAllAdminSimulationsOnce(forceRefresh = false): Promise<MathS
     }
   }
 
-  const q = query(collection(db, 'mathSimulations'), limit(100));
-  const req = (forceRefresh
-    ? getDocs(q).then((snapshot) => ({ snap: snapshot, fromLocalCache: false }))
-    : getDocsCacheFirst(q)
-  )
-    .then(({ snap: snapshot, fromLocalCache }) => {
-      if (!fromLocalCache) {
+  const q = query(collection(db, 'mathSimulations'), limit(250));
+  const req = (async () => {
+    try {
+      const snapshot = forceRefresh ? await getDocsFromServer(q) : await getDocs(q);
+      if (!snapshot.metadata.fromCache) {
         trackFirestoreRead('simulations', Math.max(1, snapshot.size));
       }
       const sorted = sortSimulations(
@@ -589,12 +586,23 @@ async function fetchAllAdminSimulationsOnce(forceRefresh = false): Promise<MathS
       writeAdminSimsCache(sorted);
       notifyAdminSimsListeners(sorted);
       return sorted;
-    })
-    .finally(() => {
-      if (inflightAdminSimsFetch === req) {
-        inflightAdminSimsFetch = null;
+    } catch (err) {
+      isQuotaExceededError(err);
+      const stale = await getCachedEnvelope<MathSimulationMeta[]>(ADMIN_SIMS_IDB_KEY, {
+        allowStale: true,
+      });
+      if (stale?.data) {
+        adminSimsCache = { fetchedAtMs: stale.fetchedAtMs, items: stale.data };
+        notifyAdminSimsListeners(stale.data);
+        return stale.data;
       }
-    });
+      throw err;
+    }
+  })().finally(() => {
+    if (inflightAdminSimsFetch === req) {
+      inflightAdminSimsFetch = null;
+    }
+  });
 
   inflightAdminSimsFetch = req;
   return req;

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   ArrowLeft,
+  Bookmark,
   BookOpenCheck,
   CheckCircle2,
   ChevronLeft,
@@ -15,13 +16,22 @@ import {
   RotateCcw,
   Sparkles,
   Star,
+  StickyNote,
+  Trash2,
   Video,
+  X,
 } from 'lucide-react';
 import { LearningResourceRecord } from '../../firebase/learningResourceService';
 import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
 import { SavedSession } from '../../types/curriculum';
-import { recordRecentLearningResource } from '../../utils/resourceLibraryHelper';
+import {
+  getLearningResourceNote,
+  isLearningResourceBookmarked,
+  recordRecentLearningResource,
+  saveLearningResourceNote,
+  toggleBookmarkedLearningResource,
+} from '../../utils/resourceLibraryHelper';
 import {
   extractYouTubeVideoId,
   getYouTubeEmbedUrl,
@@ -67,6 +77,12 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isBookmarked, setIsBookmarked] = useState<boolean>(() =>
+    isLearningResourceBookmarked(resource.id),
+  );
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [noteText, setNoteText] = useState<string>(() => getLearningResourceNote(resource.id));
+  const [awardBannerDismissed, setAwardBannerDismissed] = useState(false);
 
   const alreadyCompleted = hasCompletedLearningResource(resource.id);
   const [secondsLeft, setSecondsLeft] = useState<number>(
@@ -82,6 +98,9 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
   useEffect(() => {
     setIframeLoaded(false);
     setJustAwarded(null);
+    setAwardBannerDismissed(false);
+    setIsBookmarked(isLearningResourceBookmarked(resource.id));
+    setNoteText(getLearningResourceNote(resource.id));
     if (!isAdminPreview && resource.subjectId) {
       recordRecentLearningResource(resource.subjectId, resource.id);
     }
@@ -147,7 +166,17 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.fullscreenElement) {
+        if (noteOpen) {
+          setNoteOpen(false);
+          return;
+        }
         onClose();
+        return;
+      }
+      if (
+        document.activeElement?.tagName === 'TEXTAREA' ||
+        document.activeElement?.tagName === 'INPUT'
+      ) {
         return;
       }
       if (e.altKey && e.key === 'ArrowLeft' && prevRes && onSelectResource) {
@@ -169,7 +198,7 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('fullscreenchange', onFullscreenChange);
     };
-  }, [nextRes, onClose, onSelectResource, prevRes]);
+  }, [nextRes, noteOpen, onClose, onSelectResource, prevRes]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -210,6 +239,14 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
     Boolean(linkedPractice) &&
     (linkedPractice?.questionCount ?? 0) > 0 &&
     Boolean(onLaunchLinkedPractice);
+  const hasSavedNote = noteText.trim().length > 0;
+  const rewardProgressPercent = Math.min(
+    100,
+    Math.max(
+      0,
+      Math.round(((WATCH_REWARD_DELAY_SECONDS - secondsLeft) / WATCH_REWARD_DELAY_SECONDS) * 100),
+    ),
+  );
 
   if (typeof document === 'undefined') return null;
 
@@ -221,8 +258,8 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
       aria-label={`Xem video bài giảng: ${resource.title}`}
       className="fixed inset-0 z-[60] h-[100dvh] bg-slate-950 flex flex-col"
     >
-      {/* Compact Single-Row Top Toolbar */}
-      <header className="shrink-0 bg-slate-900 border-b border-slate-800 px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
+      {/* Compact Single-Row Top Toolbar + Slim Reward Progress Line */}
+      <header className="relative shrink-0 bg-slate-900 border-b border-slate-800 px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <button
             type="button"
@@ -281,15 +318,62 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
           ) : (
             <span
               title={`Xem tập trung ${secondsLeft} giây để nhận +${resource.xpReward} XP`}
-              className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-violet-200 bg-slate-800/90 px-2.5 h-8 rounded-lg whitespace-nowrap tabular-nums"
+              className="inline-flex items-center gap-1 text-xs font-bold text-violet-200 bg-slate-800/90 px-2 sm:px-2.5 h-8 rounded-lg whitespace-nowrap tabular-nums"
             >
               <Star className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               <span>
-                {secondsLeft > 0
-                  ? `${secondsLeft}s · +${resource.xpReward} XP`
-                  : `+${resource.xpReward} XP`}
+                {secondsLeft > 0 ? (
+                  <>
+                    {secondsLeft}s
+                    <span className="hidden sm:inline"> · +{resource.xpReward} XP</span>
+                  </>
+                ) : (
+                  `+${resource.xpReward} XP`
+                )}
               </span>
             </span>
+          )}
+
+          {!isAdminPreview && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  const nextSaved = toggleBookmarkedLearningResource(resource.id);
+                  setIsBookmarked(nextSaved);
+                }}
+                aria-label={isBookmarked ? 'Bỏ lưu video' : 'Lưu video để xem lại'}
+                aria-pressed={isBookmarked}
+                title={isBookmarked ? 'Đã lưu — bấm để bỏ lưu' : 'Lưu vào danh sách xem nhanh'}
+                className={`hidden sm:flex w-9 h-9 rounded-lg items-center justify-center cursor-pointer transition-colors ${
+                  isBookmarked
+                    ? 'bg-amber-400/20 text-amber-300 hover:bg-amber-400/30 border border-amber-400/40'
+                    : 'bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-amber-300'
+                }`}
+              >
+                <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  setNoteOpen((prev) => !prev);
+                }}
+                aria-expanded={noteOpen}
+                aria-label="Mở ghi chú cá nhân"
+                title="Ghi chú cá nhân (lưu trên thiết bị)"
+                className={`hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  noteOpen || hasSavedNote
+                    ? 'bg-violet-500/25 border border-violet-400/50 text-violet-200 hover:bg-violet-500/35'
+                    : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                }`}
+              >
+                <StickyNote className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden lg:inline">Ghi chú</span>
+              </button>
+            </>
           )}
 
           {canLaunchLinkedPractice && linkedPractice && (
@@ -300,7 +384,8 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
               className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <BookOpenCheck className="w-4 h-4 shrink-0" />
-              <span>Làm bài tập</span>
+              <span className="sm:hidden">Bài tập</span>
+              <span className="hidden sm:inline">Làm bài tập</span>
               <span className="hidden lg:inline text-[11px] font-bold bg-slate-950/15 px-1.5 py-0.5 rounded-md tabular-nums">
                 {linkedPractice.questionCount} câu
               </span>
@@ -381,6 +466,19 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
         </div>
+
+        {/* Slim 2px Real-Time Watch Reward Progress Strip (visible on mobile & desktop) */}
+        {!isAdminPreview && !isCompletedNow && embedUrl && (
+          <div
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 right-0 h-[2px] bg-slate-800 overflow-hidden"
+          >
+            <div
+              className="h-full bg-violet-400 transition-all duration-700 ease-linear"
+              style={{ width: `${rewardProgressPercent}%` }}
+            />
+          </div>
+        )}
       </header>
 
       {/* Main Responsive 16:9 Cinema Stage */}
@@ -435,14 +533,182 @@ export const YouTubeVideoLessonViewer: React.FC<YouTubeVideoLessonViewerProps> =
               />
             </div>
 
-            {resource.description && (
+            {resource.description && !noteOpen && (
               <div className="w-full max-w-6xl shrink-0 rounded-xl bg-slate-900/90 border border-slate-800 px-4 py-2.5">
                 <p className="text-xs sm:text-sm text-slate-300 line-clamp-2">
                   {resource.description}
                 </p>
               </div>
             )}
+
+            {/* Post-Completion Thumb-Zone Action Micro-Bar */}
+            {justAwarded && !awardBannerDismissed && !noteOpen && (canLaunchLinkedPractice || (nextRes && onSelectResource)) && (
+              <div
+                role="status"
+                className="w-full max-w-6xl shrink-0 rounded-xl bg-emerald-950/90 border border-emerald-500/40 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2"
+              >
+                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-emerald-100 tabular-nums">
+                  <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>
+                    Đã nhận +{justAwarded.xp} XP
+                    {justAwarded.stars > 0 ? ` · +${justAwarded.stars} Sao` : ''}! Em muốn làm tiếp gì?
+                  </span>
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {canLaunchLinkedPractice && linkedPractice && (
+                    <button
+                      type="button"
+                      onClick={() => void handleLaunchPractice()}
+                      className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                    >
+                      <BookOpenCheck className="w-3.5 h-3.5 shrink-0" />
+                      <span>Làm bài tập ngay</span>
+                    </button>
+                  )}
+                  {nextRes && onSelectResource && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        audioManager.play('click');
+                        onSelectResource(nextRes);
+                      }}
+                      className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                    >
+                      <span>Video tiếp theo</span>
+                      <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAwardBannerDismissed(true)}
+                    aria-label="Ẩn gợi ý hoàn thành"
+                    className="w-8 h-8 rounded-lg hover:bg-emerald-900/70 text-emerald-200 flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
+        )}
+      </div>
+
+      {/* Collapsible Personal Study Note Panel (100% localStorage — 0 Firestore R/W) */}
+      {!isAdminPreview && noteOpen && (
+        <div className="shrink-0 bg-slate-900 border-t border-slate-800 px-3 sm:px-5 py-3">
+          <div className="max-w-4xl mx-auto space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-violet-200">
+                <StickyNote className="w-4 h-4 text-violet-400 shrink-0" />
+                <span>Ghi chú cá nhân</span>
+                <span className="text-slate-500 font-semibold hidden sm:inline">
+                  · Tự động lưu trên thiết bị này
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-xs tabular-nums">
+                <span className="text-slate-400 font-semibold">{noteText.length}/600</span>
+                {hasSavedNote && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioManager.play('click');
+                      const cleared = saveLearningResourceNote(resource.id, '');
+                      setNoteText(cleared);
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-950/80 text-slate-300 hover:text-rose-300 font-bold cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Xóa</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setNoteOpen(false)}
+                  aria-label="Đóng ghi chú"
+                  className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <textarea
+              value={noteText}
+              onChange={(e) => {
+                const saved = saveLearningResourceNote(resource.id, e.target.value);
+                setNoteText(saved);
+              }}
+              rows={3}
+              maxLength={600}
+              placeholder="Ghi nhanh công thức, ý chính hoặc câu hỏi em muốn nhớ từ video này..."
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400 resize-none"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Compact Mobile Thumb-Zone Action Strip (< sm) */}
+      <div className="sm:hidden shrink-0 bg-slate-900 border-t border-slate-800 px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+        {!isAdminPreview && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.play('click');
+                const nextSaved = toggleBookmarkedLearningResource(resource.id);
+                setIsBookmarked(nextSaved);
+              }}
+              aria-pressed={isBookmarked}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                isBookmarked
+                  ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40'
+                  : 'bg-slate-800 text-slate-200'
+              }`}
+            >
+              <Bookmark className={`w-3.5 h-3.5 shrink-0 ${isBookmarked ? 'fill-current' : ''}`} />
+              <span>{isBookmarked ? 'Đã lưu' : 'Lưu'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.play('click');
+                setNoteOpen((prev) => !prev);
+              }}
+              aria-expanded={noteOpen}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                noteOpen || hasSavedNote
+                  ? 'bg-violet-500/25 border border-violet-400/50 text-violet-200'
+                  : 'bg-slate-800 text-slate-200'
+              }`}
+            >
+              <StickyNote className="w-3.5 h-3.5 shrink-0" />
+              <span>{hasSavedNote ? 'Ghi chú*' : 'Ghi chú'}</span>
+            </button>
+          </>
+        )}
+
+        <button
+          type="button"
+          onClick={() => {
+            audioManager.play('click');
+            setIframeKey((k) => k + 1);
+          }}
+          className="inline-flex items-center justify-center gap-1 min-h-[40px] px-3 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold whitespace-nowrap cursor-pointer"
+        >
+          <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+          <span>Tải lại</span>
+        </button>
+
+        {watchUrl && (
+          <a
+            href={watchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-1 min-h-[40px] px-3 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold whitespace-nowrap"
+          >
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+            <span>YouTube</span>
+          </a>
         )}
       </div>
     </div>,

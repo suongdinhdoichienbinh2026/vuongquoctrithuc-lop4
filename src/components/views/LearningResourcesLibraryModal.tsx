@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowRight,
+  Bookmark,
   BookMarked,
   BookOpen,
   CheckCircle2,
@@ -17,6 +18,8 @@ import {
   Search,
   SlidersHorizontal,
   Star,
+  StickyNote,
+  Timer,
   Video,
   X,
 } from 'lucide-react';
@@ -28,14 +31,21 @@ import {
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
-import { cleanCrosswordDisplayTitle } from '../../utils/crosswordEngine';
+import { cleanCrosswordDisplayTitle, extractCrosswordLetters } from '../../utils/crosswordEngine';
 import {
+  formatDurationMMSS,
+  getAllLearningResourceNoteIds,
+  getBookmarkedLearningResourceIds,
+  getCrosswordBestTime,
+  getCrosswordDraftProgressSummary,
   getRecentLearningResourceId,
   matchesLearningResourceSearch,
   pickLibraryQuickSuggestion,
   recordRecentLearningResource,
+  RESOURCE_META_CHANGE_EVENT,
   ResourceLibrarySortOption,
   sortByCompletionPriority,
+  toggleBookmarkedLearningResource,
 } from '../../utils/resourceLibraryHelper';
 import { extractYouTubeVideoId, getYouTubeThumbnailUrl } from '../../utils/youtubeUrl';
 
@@ -57,7 +67,7 @@ interface LearningResourcesLibraryModalProps {
 
 type CategoryFilter = 'all' | LearningResourceCategory;
 type SemesterFilter = 'all_filter' | 'hk1' | 'hk2';
-type StatusFilter = 'all' | 'todo' | 'done';
+type StatusFilter = 'all' | 'todo' | 'done' | 'bookmarked';
 
 const SEMESTER_SHORT_LABELS: Record<LearningResourceSemester, string> = {
   hk1: 'HK1',
@@ -313,11 +323,36 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [collapsedSemGroups, setCollapsedSemGroups] = useState<Record<string, boolean>>({});
   const [failedThumbIds, setFailedThumbIds] = useState<Record<string, boolean>>({});
+  const [metaRevision, setMetaRevision] = useState(0);
 
   const initializedSubjectRef = useRef<string | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const savedScrollTopRef = useRef(0);
+
+  // Sync local-only bookmarks, personal study notes, and crossword drafts without touching Firestore
+  useEffect(() => {
+    if (!open) return;
+    setMetaRevision((rev) => rev + 1);
+    const handleMetaChange = () => setMetaRevision((rev) => rev + 1);
+    window.addEventListener(RESOURCE_META_CHANGE_EVENT, handleMetaChange);
+    return () => window.removeEventListener(RESOURCE_META_CHANGE_EVENT, handleMetaChange);
+  }, [open]);
+
+  const bookmarkedIdSet = useMemo(() => {
+    void metaRevision;
+    return new Set(getBookmarkedLearningResourceIds());
+  }, [metaRevision]);
+
+  const noteIdSet = useMemo(() => {
+    void metaRevision;
+    return getAllLearningResourceNoteIds();
+  }, [metaRevision]);
+
+  const getCrosswordRowLengths = (item: LearningResourceRecord): number[] | undefined => {
+    if (item.category !== 'crossword' || !item.crosswordData?.rows?.length) return undefined;
+    return item.crosswordData.rows.map((row) => extractCrosswordLetters(row.answer).length);
+  };
 
   const lessonsAccess = getFeatureAccess('catalog_lessons');
 
@@ -434,8 +469,9 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
       totalCompleted: visibleResources.filter((r) => hasCompletedLearningResource(r.id)).length,
       scopedCompleted: semesterScopedResources.filter((r) => hasCompletedLearningResource(r.id))
         .length,
+      scopedBookmarked: semesterScopedResources.filter((r) => bookmarkedIdSet.has(r.id)).length,
     }),
-    [hasCompletedLearningResource, semesterScopedResources, visibleResources],
+    [bookmarkedIdSet, hasCompletedLearningResource, semesterScopedResources, visibleResources],
   );
 
   // Only show category tabs that are allowed/locked AND actually have at least 1 resource in the subject
@@ -478,10 +514,12 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
       const done = hasCompletedLearningResource(res.id);
       if (statusFilter === 'todo' && done) return false;
       if (statusFilter === 'done' && !done) return false;
+      if (statusFilter === 'bookmarked' && !bookmarkedIdSet.has(res.id)) return false;
 
       return matchesLearningResourceSearch(res, searchQuery);
     });
   }, [
+    bookmarkedIdSet,
     categoryFilter,
     hasCompletedLearningResource,
     searchQuery,
@@ -506,8 +544,9 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
       .filter((sec) => sec.items.length > 0);
   }, [filtered, hasCompletedLearningResource, populatedCategorySections, sortBy]);
 
-  // Pure client-side quick suggestion (recent from localStorage or next unfinished item — 0 server reads)
+  // Pure client-side quick suggestion (in-progress crossword, recent from localStorage, or next unfinished — 0 server reads)
   const quickSuggestion = useMemo(() => {
+    void metaRevision;
     if (!open || searchQuery.trim().length > 0 || statusFilter === 'done') return null;
     const scopedPool = sections.flatMap((sec) => sec.items);
     if (scopedPool.length <= 1) return null;
@@ -517,10 +556,19 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
       recentId,
       isLocked: (item) => getLearningResourceAccess(item) === 'locked_member_only',
       isCompleted: hasCompletedLearningResource,
+      getInProgressLabel: (item) => {
+        if (item.category !== 'crossword') return null;
+        const summary = getCrosswordDraftProgressSummary(item.id, getCrosswordRowLengths(item));
+        if (!summary) return null;
+        return summary.solvedCount > 0
+          ? `${summary.solvedCount}/${summary.totalRows} hàng`
+          : 'Đang nhập dở';
+      },
     });
   }, [
     getLearningResourceAccess,
     hasCompletedLearningResource,
+    metaRevision,
     open,
     searchQuery,
     sections,
@@ -596,6 +644,14 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
     const extraTopic = getCleanSubtitleMeta(item, displayTitle);
     const showLessonMeta =
       item.lessonNumber > 0 && !titleContainsLessonNumber(displayTitle, item.lessonNumber);
+    const isBookmarked = bookmarkedIdSet.has(item.id);
+    const hasPersonalNote = noteIdSet.has(item.id);
+    const crosswordDraft =
+      isCrossword && !isLocked && !completed
+        ? getCrosswordDraftProgressSummary(item.id, getCrosswordRowLengths(item))
+        : null;
+    const crosswordBestTime =
+      isCrossword && !isLocked && completed ? getCrosswordBestTime(item.id) : null;
 
     const openItem = () => {
       if (scrollContainerRef.current) {
@@ -623,12 +679,14 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
             openItem();
           }
         }}
-        className={`group rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-sky-600 ${
+        className={`group rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5 sm:gap-3 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-sky-600 ${
           isLocked
             ? 'bg-slate-50/90 border-slate-300/85 hover:border-amber-400'
             : completed
               ? 'bg-emerald-50/65 border-emerald-300/90 hover:border-emerald-500'
-              : config.cardHoverClass
+              : crosswordDraft
+                ? 'bg-amber-50/40 border-amber-300/90 hover:border-amber-500'
+                : config.cardHoverClass
         }`}
       >
         {/* Left: Compact Visual Anchor + Title & Quiet Unboxed Metadata */}
@@ -707,6 +765,34 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                   <span aria-hidden="true">·</span>
                 </>
               )}
+              {crosswordDraft && (
+                <>
+                  <span className="font-bold text-amber-800 whitespace-nowrap">
+                    {crosswordDraft.solvedCount > 0
+                      ? `Đang giải ${crosswordDraft.solvedCount}/${crosswordDraft.totalRows}`
+                      : 'Đang giải dở'}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
+              {crosswordBestTime !== null && (
+                <>
+                  <span className="inline-flex items-center gap-0.5 font-semibold text-amber-700 whitespace-nowrap">
+                    <Timer className="w-3 h-3 shrink-0" />
+                    Kỷ lục {formatDurationMMSS(crosswordBestTime)}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
+              {hasPersonalNote && (
+                <>
+                  <span className="inline-flex items-center gap-0.5 font-semibold text-sky-700 whitespace-nowrap">
+                    <StickyNote className="w-3 h-3 shrink-0" />
+                    Có ghi chú
+                  </span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
               {isLocked ? (
                 <span className="inline-flex items-center gap-1 font-bold text-amber-800 whitespace-nowrap">
                   <Lock className="w-3 h-3 shrink-0" />
@@ -730,6 +816,27 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
 
         {/* Right: Inline Action Controls (No Wasted Footer Row) */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {!isLocked && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                audioManager.play('click');
+                toggleBookmarkedLearningResource(item.id);
+              }}
+              aria-label={isBookmarked ? 'Bỏ lưu bài học' : 'Lưu bài học để xem lại'}
+              aria-pressed={isBookmarked}
+              title={isBookmarked ? 'Bỏ lưu bài học' : 'Lưu để xem lại nhanh'}
+              className={`inline-flex items-center justify-center w-10 h-10 sm:w-8 sm:h-8 rounded-lg border transition-colors cursor-pointer shrink-0 ${
+                isBookmarked
+                  ? 'border-amber-300 bg-amber-50 text-amber-600 hover:bg-amber-100'
+                  : 'border-transparent hover:border-slate-200 hover:bg-slate-100 text-slate-400 hover:text-amber-600'
+              }`}
+            >
+              <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
+            </button>
+          )}
+
           {canPracticeLinked && resolvedPractice && onLaunchLinkedLesson && (
             <button
               type="button"
@@ -743,7 +850,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                 onClose();
                 onLaunchLinkedLesson(resolvedPractice.lessonId);
               }}
-              className="inline-flex items-center gap-1 min-h-[36px] sm:min-h-[34px] px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors tabular-nums"
+              className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[34px] px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors tabular-nums"
             >
               <BookOpen className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
               <span className="hidden sm:inline">Bài tập</span>
@@ -752,7 +859,7 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
           )}
 
           <span
-            className={`inline-flex items-center gap-1 min-h-[36px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center gap-1 min-h-[40px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
               isLocked
                 ? 'bg-amber-100 text-amber-950 border border-amber-300 group-hover:bg-amber-200'
                 : completed
@@ -767,7 +874,13 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
               </>
             ) : (
               <>
-                <span>{completed ? config.replayLabel : config.actionLabel}</span>
+                <span>
+                  {completed
+                    ? config.replayLabel
+                    : crosswordDraft
+                      ? 'Giải tiếp'
+                      : config.actionLabel}
+                </span>
                 <ChevronRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
               </>
             )}
@@ -892,8 +1005,8 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
             </div>
           )}
 
-          {/* Mobile Compact Search + Collapsible Filter Toggle (< sm) */}
-          <div className="flex sm:hidden items-center gap-2">
+          {/* Mobile Compact Search + Quick Bookmark Toggle + Collapsible Filter Toggle (< sm) */}
+          <div className="flex sm:hidden items-center gap-1.5">
             <div className="relative flex-1 min-w-0">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -914,6 +1027,30 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                 </button>
               )}
             </div>
+
+            {counts.scopedBookmarked > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  audioManager.play('click');
+                  setStatusFilter((prev) => (prev === 'bookmarked' ? 'all' : 'bookmarked'));
+                }}
+                aria-pressed={statusFilter === 'bookmarked'}
+                aria-label="Lọc bài học đã lưu"
+                className={`inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-xl border text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
+                  statusFilter === 'bookmarked'
+                    ? 'bg-amber-100 border-amber-400 text-amber-950'
+                    : 'bg-white border-slate-300 text-slate-700'
+                }`}
+              >
+                <Bookmark
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    statusFilter === 'bookmarked' ? 'fill-amber-500 text-amber-600' : 'text-amber-600'
+                  }`}
+                />
+                <span>{counts.scopedBookmarked}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -1031,11 +1168,12 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                   audioManager.play('click');
                   setStatusFilter(e.target.value as StatusFilter);
                 }}
-                className="min-h-[36px] sm:min-h-[34px] px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 cursor-pointer focus:outline-none focus:border-sky-500 shrink-0"
+                className="min-h-[36px] sm:min-h-[34px] px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 cursor-pointer focus:outline-none focus:border-sky-500 shrink-0 tabular-nums"
               >
                 <option value="all">Mọi trạng thái</option>
                 <option value="todo">Chưa xong</option>
                 <option value="done">Đã xong</option>
+                <option value="bookmarked">Đã lưu ({counts.scopedBookmarked})</option>
               </select>
 
               <select
@@ -1083,19 +1221,36 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                 : sugItem.title;
             const sugDone = hasCompletedLearningResource(sugItem.id);
             const isRecent = quickSuggestion.kind === 'recent';
+            const isInProgress = quickSuggestion.kind === 'in_progress';
 
             return (
-              <div className="rounded-2xl border border-sky-200/90 bg-sky-50/55 px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div
+                className={`rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-3 ${
+                  isInProgress
+                    ? 'border-amber-300/90 bg-amber-50/65'
+                    : 'border-sky-200/90 bg-sky-50/55'
+                }`}
+              >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <div className="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
-                    {isRecent ? (
+                  <div
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      isInProgress ? 'bg-amber-500 text-slate-950' : 'bg-sky-600 text-white'
+                    }`}
+                  >
+                    {isInProgress ? (
+                      <Grid3X3 className="w-4 h-4" />
+                    ) : isRecent ? (
                       <History className="w-4 h-4" />
                     ) : (
                       <Compass className="w-4 h-4" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-extrabold text-sky-800 leading-tight">
+                    <p
+                      className={`text-[11px] font-extrabold leading-tight ${
+                        isInProgress ? 'text-amber-900' : 'text-sky-800'
+                      }`}
+                    >
                       {quickSuggestion.kicker} · {sugCfg.shortTitle}
                     </p>
                     <p className="font-display text-sm font-extrabold text-slate-950 truncate leading-snug">
@@ -1114,9 +1269,17 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
                     audioManager.play('portal');
                     onOpenResource(sugItem);
                   }}
-                  className="inline-flex items-center gap-1 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  className={`inline-flex items-center gap-1 min-h-[40px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    isInProgress
+                      ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
+                      : 'bg-sky-600 hover:bg-sky-700 text-white'
+                  }`}
                 >
-                  <span>{sugDone ? sugCfg.replayLabel : sugCfg.actionLabel} ngay</span>
+                  <span>
+                    {isInProgress
+                      ? 'Giải tiếp'
+                      : `${sugDone ? sugCfg.replayLabel : sugCfg.actionLabel} ngay`}
+                  </span>
                   <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                 </button>
               </div>
@@ -1124,16 +1287,24 @@ export const LearningResourcesLibraryModal: React.FC<LearningResourcesLibraryMod
           })()}
           {sections.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center space-y-2.5">
-              <BookMarked className="w-8 h-8 text-slate-400 mx-auto" />
+              {statusFilter === 'bookmarked' ? (
+                <Bookmark className="w-8 h-8 text-amber-500 mx-auto" />
+              ) : (
+                <BookMarked className="w-8 h-8 text-slate-400 mx-auto" />
+              )}
               <p className="font-display text-base font-extrabold text-slate-900">
                 {visibleResources.length === 0
                   ? `Chưa có học liệu nào được mở cho môn ${subjectName}`
-                  : 'Không tìm thấy bài học phù hợp'}
+                  : statusFilter === 'bookmarked'
+                    ? 'Chưa có bài học nào được lưu'
+                    : 'Không tìm thấy bài học phù hợp'}
               </p>
               <p className="text-sm text-slate-600 max-w-md mx-auto">
                 {visibleResources.length === 0
                   ? 'Các bài học trong mục này chưa được mở hoặc dành riêng cho học sinh đã đăng ký.'
-                  : 'Em thử đổi học kì, chọn tab "Tất cả" hoặc xóa từ khóa tìm kiếm nhé.'}
+                  : statusFilter === 'bookmarked'
+                    ? 'Em bấm biểu tượng dấu trang trên mỗi bài học để lưu vào danh sách xem nhanh nhé.'
+                    : 'Em thử đổi học kì, chọn tab "Tất cả" hoặc xóa từ khóa tìm kiếm nhé.'}
               </p>
               {(hasResettableFilters || semesterFilter !== 'all_filter') && (
                 <div className="pt-1 flex flex-wrap items-center justify-center gap-2">

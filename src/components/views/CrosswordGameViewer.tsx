@@ -2,16 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
+  Bookmark,
   BookOpenCheck,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Eraser,
   KeyRound,
   Lightbulb,
   RotateCcw,
   Sparkles,
   Star,
+  Timer,
   Trophy,
   XCircle,
 } from 'lucide-react';
@@ -28,6 +31,19 @@ import {
   normalizeSingleCellInput,
   stripVietnameseAccents,
 } from '../../utils/crosswordEngine';
+import {
+  applyWordStringToCrosswordRow,
+  buildCrosswordRowSignature,
+  clearCrosswordDraft,
+  formatDurationMMSS,
+  getCrosswordBestTime,
+  isLearningResourceBookmarked,
+  loadCrosswordDraft,
+  recordCrosswordBestTime,
+  recordRecentLearningResource,
+  saveCrosswordDraft,
+  toggleBookmarkedLearningResource,
+} from '../../utils/resourceLibraryHelper';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
 import { LinkedResourcePractice } from './HeyzineLessonViewer';
 
@@ -210,14 +226,32 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
   const [rowStatus, setRowStatus] = useState<RowFeedbackStatus[]>([]);
   const [activeRowIdx, setActiveRowIdx] = useState<number>(0);
   const [activeCellIdx, setActiveCellIdx] = useState<number>(0);
+  const [quickWordInput, setQuickWordInput] = useState<string>('');
   const [hintsUsed, setHintsUsed] = useState<number>(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
+  const [bestTimeResult, setBestTimeResult] = useState<{
+    bestSeconds: number;
+    isNewBest: boolean;
+  } | null>(null);
+  const [isBookmarked, setIsBookmarked] = useState<boolean>(() =>
+    isLearningResourceBookmarked(resource.id),
+  );
   const [keywordGuess, setKeywordGuess] = useState<string>('');
   const [keywordStatus, setKeywordStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [victory, setVictory] = useState<boolean>(false);
   const [justAwarded, setJustAwarded] = useState<{ xp: number; stars: number } | null>(null);
 
+  const rowSignature = useMemo(
+    () => buildCrosswordRowSignature(grid.rows.map((r) => r.displayLetters.length)),
+    [grid.rows],
+  );
+
   const boardContainerRef = useRef<HTMLDivElement | null>(null);
+  const quickInputRef = useRef<HTMLInputElement | null>(null);
+  const draftHydratedKeyRef = useRef<string | null>(null);
+  const elapsedSecondsRef = useRef<number>(0);
+  elapsedSecondsRef.current = elapsedSeconds;
   const [boardContainerWidth, setBoardContainerWidth] = useState<number>(() => {
     if (typeof window === 'undefined') return 820;
     return window.innerWidth >= 1024
@@ -262,12 +296,18 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
     return smallest.badgePx + cols * (smallest.cellPx + smallest.gapPx) > boardContainerWidth;
   }, [boardContainerWidth, grid.totalCols]);
 
-  const resetBoard = () => {
+  const resetBoard = (shouldClearSavedDraft = true) => {
+    if (shouldClearSavedDraft && !isAdminPreview) {
+      clearCrosswordDraft(resource.id);
+    }
     setAnswers(grid.rows.map((r) => Array(r.displayLetters.length).fill('')));
     setRowStatus(grid.rows.map(() => 'idle'));
     setActiveRowIdx(0);
     setActiveCellIdx(0);
+    setQuickWordInput('');
     setHintsUsed(0);
+    setElapsedSeconds(0);
+    setBestTimeResult(null);
     setKeywordGuess('');
     setKeywordStatus('idle');
     setFeedbackMessage(null);
@@ -275,10 +315,104 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
     setJustAwarded(null);
   };
 
+  // Record recent open, sync bookmark, and restore local auto-saved crossword draft (0 Firestore R/W)
   useEffect(() => {
-    resetBoard();
+    const hydrationKey = `${resource.id}:${rowSignature}`;
+    draftHydratedKeyRef.current = null;
+    setIsBookmarked(isLearningResourceBookmarked(resource.id));
+    if (!isAdminPreview) {
+      recordRecentLearningResource(resource.subjectId, resource.id);
+    }
+
+    if (!isAdminPreview && rowSignature && grid.rows.length > 0) {
+      const savedDraft = loadCrosswordDraft(resource.id, rowSignature);
+      if (savedDraft) {
+        const restoredAnswers = grid.rows.map((row, rIdx) => {
+          const savedRow = savedDraft.answers[rIdx] ?? [];
+          return row.displayLetters.map((_, cIdx) =>
+            typeof savedRow[cIdx] === 'string' ? savedRow[cIdx] : '',
+          );
+        });
+        const restoredStatuses: RowFeedbackStatus[] = grid.rows.map((_, rIdx) =>
+          savedDraft.solvedRows[rIdx] ? 'solved' : 'idle',
+        );
+        const restoredSolvedCount = restoredStatuses.filter((st) => st === 'solved').length;
+        const hasFilledCell = restoredAnswers.some((row) => row.some((ch) => ch.trim().length > 0));
+
+        if ((restoredSolvedCount > 0 || hasFilledCell) && restoredSolvedCount < grid.rows.length) {
+          const firstUnsolved = restoredStatuses.findIndex((st) => st !== 'solved');
+          const nextRowIdx = firstUnsolved >= 0 ? firstUnsolved : 0;
+          setAnswers(restoredAnswers);
+          setRowStatus(restoredStatuses);
+          setActiveRowIdx(nextRowIdx);
+          setActiveCellIdx(0);
+          setQuickWordInput((restoredAnswers[nextRowIdx] ?? []).join(''));
+          setHintsUsed(Math.max(0, Math.round(savedDraft.hintsUsed || 0)));
+          setElapsedSeconds(Math.max(0, Math.round(savedDraft.elapsedSeconds || 0)));
+          setBestTimeResult(null);
+          setKeywordGuess('');
+          setKeywordStatus('idle');
+          setVictory(false);
+          setJustAwarded(null);
+          setFeedbackMessage(
+            restoredSolvedCount > 0
+              ? `Đã khôi phục tiến độ đang giải dở (${restoredSolvedCount}/${grid.rows.length} hàng). Em giải tiếp nhé!`
+              : 'Đã khôi phục các chữ cái em đang điền dở. Em giải tiếp nhé!',
+          );
+          draftHydratedKeyRef.current = hydrationKey;
+          return;
+        }
+      }
+    }
+
+    resetBoard(false);
+    draftHydratedKeyRef.current = hydrationKey;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resource.id, grid.rows.length]);
+  }, [resource.id, resource.subjectId, rowSignature, isAdminPreview]);
+
+  // Active-tab play timer (pauses when tab is hidden or puzzle is solved)
+  useEffect(() => {
+    if (victory || grid.rows.length === 0) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setElapsedSeconds((prev) => prev + 1);
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [victory, grid.rows.length, resource.id]);
+
+  // Auto-save in-progress answers locally whenever student edits cells, solves rows, or uses hints
+  useEffect(() => {
+    if (isAdminPreview || victory || !rowSignature || grid.rows.length === 0) return;
+    if (draftHydratedKeyRef.current !== `${resource.id}:${rowSignature}`) return;
+    if (answers.length !== grid.rows.length || rowStatus.length !== grid.rows.length) return;
+
+    const solvedRows = rowStatus.map((st) => st === 'solved');
+    const solvedTotal = solvedRows.filter(Boolean).length;
+    const hasAnyCell = answers.some((row) => row.some((ch) => ch.trim().length > 0));
+
+    if (!hasAnyCell && solvedTotal === 0) {
+      clearCrosswordDraft(resource.id);
+      return;
+    }
+    if (solvedTotal < grid.rows.length) {
+      saveCrosswordDraft(resource.id, {
+        rowSignature,
+        answers,
+        solvedRows,
+        hintsUsed,
+        elapsedSeconds: elapsedSecondsRef.current,
+        updatedAtMs: Date.now(),
+      });
+    }
+  }, [answers, rowStatus, hintsUsed, victory, isAdminPreview, resource.id, rowSignature, grid.rows.length]);
+
+  // Keep mobile quick-word input synced when switching rows or receiving hints/cell edits outside quick input
+  useEffect(() => {
+    if (document.activeElement === quickInputRef.current) return;
+    const currentLetters = answers[activeRowIdx] ?? [];
+    setQuickWordInput(currentLetters.join(''));
+  }, [activeRowIdx, answers, rowStatus]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -305,12 +439,73 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
     });
   };
 
+  const selectActiveRow = (rIdx: number) => {
+    if (rIdx < 0 || rIdx >= grid.rows.length) return;
+    audioManager.play('click');
+    setActiveRowIdx(rIdx);
+    setActiveCellIdx(0);
+    setQuickWordInput((answers[rIdx] ?? []).join(''));
+  };
+
+  const handleClearActiveRow = () => {
+    const row = grid.rows[activeRowIdx];
+    if (!row || rowStatus[activeRowIdx] === 'solved') return;
+    audioManager.play('click');
+    setAnswers((prev) =>
+      prev.map((arr, idx) => (idx === activeRowIdx ? Array(row.displayLetters.length).fill('') : arr)),
+    );
+    setRowStatus((prev) =>
+      prev.map((st, idx) => (idx === activeRowIdx ? 'idle' : st)),
+    );
+    setQuickWordInput('');
+    setActiveCellIdx(0);
+    setFeedbackMessage(`Đã xóa các chữ ở hàng ${activeRowIdx + 1}. Em nhập lại nhé!`);
+  };
+
+  const handleQuickWordChange = (rawValue: string) => {
+    const row = grid.rows[activeRowIdx];
+    if (!row || rowStatus[activeRowIdx] === 'solved') return;
+    setQuickWordInput(rawValue);
+    const mappedLetters = applyWordStringToCrosswordRow(
+      rawValue,
+      row.displayLetters.length,
+      !strictAccents,
+    );
+    const nextAnswers = answers.map((arr, idx) => (idx === activeRowIdx ? mappedLetters : arr));
+    setAnswers(nextAnswers);
+    if (rowStatus[activeRowIdx] === 'wrong') {
+      setRowStatus((prev) => prev.map((st, idx) => (idx === activeRowIdx ? 'idle' : st)));
+    }
+  };
+
+  const handleQuickWordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const row = grid.rows[activeRowIdx];
+    if (!row || rowStatus[activeRowIdx] === 'solved') return;
+    const mappedLetters = applyWordStringToCrosswordRow(
+      quickWordInput,
+      row.displayLetters.length,
+      !strictAccents,
+    );
+    const nextAnswers = answers.map((arr, idx) => (idx === activeRowIdx ? mappedLetters : arr));
+    setAnswers(nextAnswers);
+    checkSingleRow(activeRowIdx, nextAnswers);
+  };
+
   const triggerVictory = () => {
     if (victory) return;
     setVictory(true);
     audioManager.play('star', true);
 
     if (!isAdminPreview) {
+      clearCrosswordDraft(resource.id);
+      const timeRec = recordCrosswordBestTime(
+        resource.id,
+        Math.max(1, elapsedSecondsRef.current),
+        hintsUsed,
+      );
+      setBestTimeResult(timeRec);
+
       const res = awardLearningResourceCompleted({
         resourceId: resource.id,
         category: 'crossword',
@@ -358,7 +553,14 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
         const fallbackUnsolved = nextStatuses.findIndex((st) => st !== 'solved');
         const target = nextUnsolved >= 0 ? nextUnsolved : fallbackUnsolved;
         if (target >= 0) {
-          focusCell(target, 0);
+          const nextRowText = (nextAnswers[target] ?? []).join('');
+          setQuickWordInput(nextRowText);
+          if (document.activeElement === quickInputRef.current) {
+            setActiveRowIdx(target);
+            setActiveCellIdx(0);
+          } else {
+            focusCell(target, 0);
+          }
         }
       }
       return true;
@@ -605,21 +807,31 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
           </h2>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 tabular-nums whitespace-nowrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Compact mobile + desktop progress & active timer */}
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 tabular-nums whitespace-nowrap">
             <span>
-              Đã giải {solvedCount}/{grid.rows.length} hàng
+              <span className="hidden sm:inline">Đã giải </span>
+              {solvedCount}/{grid.rows.length}
+              <span className="hidden sm:inline"> hàng</span>
             </span>
             <span className="text-slate-600" aria-hidden="true">
               ·
             </span>
-            <span className="text-amber-300">
+            <span className="inline-flex items-center gap-1 text-slate-300" title="Thời gian giải">
+              <Timer className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              {formatDurationMMSS(elapsedSeconds)}
+            </span>
+            <span className="hidden md:inline text-slate-600" aria-hidden="true">
+              ·
+            </span>
+            <span className="hidden md:inline text-amber-300">
               +{resource.xpReward} XP{resource.starReward > 0 ? ` / +${resource.starReward} Sao` : ''}
             </span>
           </span>
 
           {alreadyCompleted && !justAwarded && !isAdminPreview && (
-            <span className="hidden lg:inline-flex items-center gap-1 text-xs font-bold text-emerald-300 whitespace-nowrap">
+            <span className="hidden xl:inline-flex items-center gap-1 text-xs font-bold text-emerald-300 whitespace-nowrap">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>Đã nhận thưởng</span>
             </span>
@@ -631,8 +843,29 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
             </span>
           )}
 
+          {!isAdminPreview && (
+            <button
+              type="button"
+              onClick={() => {
+                audioManager.play('click');
+                const nextSaved = toggleBookmarkedLearningResource(resource.id);
+                setIsBookmarked(nextSaved);
+              }}
+              aria-label={isBookmarked ? 'Bỏ lưu ô chữ' : 'Lưu ô chữ để chơi lại'}
+              aria-pressed={isBookmarked}
+              title={isBookmarked ? 'Đã lưu — bấm để bỏ lưu' : 'Lưu vào danh sách xem nhanh'}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                isBookmarked
+                  ? 'bg-amber-400/20 text-amber-300 hover:bg-amber-400/30 border border-amber-400/40'
+                  : 'bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-amber-300'
+              }`}
+            >
+              <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
+            </button>
+          )}
+
           {onSelectResource && (prevRes || nextRes) && (
-            <div className="flex items-center gap-1 border-l border-slate-700 pl-2">
+            <div className="flex items-center gap-1 border-l border-slate-700 pl-1.5 sm:pl-2">
               <button
                 type="button"
                 disabled={!prevRes}
@@ -642,7 +875,7 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
                   onSelectResource(prevRes);
                 }}
                 aria-label="Mục trước"
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -655,7 +888,7 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
                   onSelectResource(nextRes);
                 }}
                 aria-label="Mục tiếp theo"
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 flex items-center justify-center cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -666,10 +899,10 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
             type="button"
             onClick={() => {
               audioManager.play('click');
-              resetBoard();
+              resetBoard(true);
             }}
             title="Chơi lại từ đầu"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">Chơi lại</span>
@@ -684,7 +917,7 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
           <div className="lg:col-span-8 space-y-4">
             {/* Victory Celebration Banner */}
             {victory && (
-              <div className="rounded-2xl bg-emerald-50 border border-emerald-300 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="rounded-2xl bg-emerald-50 border border-emerald-300 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
                   <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
                     <Trophy className="w-6 h-6" />
@@ -711,6 +944,24 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
                         Đúng {grid.rows.length}/{grid.rows.length} hàng
                       </span>
                       <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Timer className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                        {formatDurationMMSS(elapsedSeconds)}
+                        {bestTimeResult?.isNewBest && (
+                          <strong className="text-amber-800 font-extrabold ml-0.5">
+                            (Kỷ lục mới!)
+                          </strong>
+                        )}
+                      </span>
+                      {!bestTimeResult?.isNewBest && getCrosswordBestTime(resource.id) !== null && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            Kỷ lục: {formatDurationMMSS(getCrosswordBestTime(resource.id) ?? elapsedSeconds)}
+                          </span>
+                        </>
+                      )}
+                      <span aria-hidden="true">·</span>
                       <span>
                         {hintsUsed === 0 ? 'Tự giải không cần gợi ý' : `Đã dùng ${hintsUsed} gợi ý`}
                       </span>
@@ -727,7 +978,7 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {canLaunchLinkedPractice && linkedPractice && onLaunchLinkedPractice && (
                     <button
                       type="button"
@@ -735,24 +986,159 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
                         audioManager.play('portal');
                         onLaunchLinkedPractice(linkedPractice.lessonId);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer"
                     >
                       <BookOpenCheck className="w-4 h-4 shrink-0" />
                       <span>Làm bài tập SGK</span>
+                    </button>
+                  )}
+                  {nextRes && onSelectResource && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        audioManager.play('portal');
+                        onSelectResource(nextRes);
+                      }}
+                      className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer"
+                    >
+                      <span>Ô chữ tiếp theo</span>
+                      <ChevronRight className="w-4 h-4 shrink-0" />
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => {
                       audioManager.play('click');
-                      resetBoard();
+                      resetBoard(true);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-400 bg-white hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-emerald-400 bg-white hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                     <span>Chơi lại</span>
                   </button>
                 </div>
+              </div>
+            )}
+
+            {/* Mobile & Tablet Active Clue + Quick Full-Word Input Deck (< lg) */}
+            {activeRow && !victory && (
+              <div className="lg:hidden rounded-2xl bg-white border border-sky-200 p-3.5 sm:p-4 space-y-3 shadow-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={activeRowIdx <= 0}
+                    onClick={() => selectActiveRow(activeRowIdx - 1)}
+                    aria-label="Hàng trước"
+                    className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed text-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+
+                  <div className="min-w-0 text-center tabular-nums">
+                    <p className="text-xs font-extrabold text-sky-700 leading-tight">
+                      Hàng {activeRowIdx + 1}/{grid.rows.length} · {activeRow.displayLetters.length} chữ cái
+                    </p>
+                    {rowStatus[activeRowIdx] === 'solved' && (
+                      <p className="text-[11px] font-bold text-emerald-700">
+                        Đã giải: {activeRow.displayAnswer}
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={activeRowIdx >= grid.rows.length - 1}
+                    onClick={() => selectActiveRow(activeRowIdx + 1)}
+                    aria-label="Hàng tiếp theo"
+                    className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed text-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <p className="text-sm font-bold text-slate-950 leading-snug">
+                  {activeRow.clue}
+                </p>
+
+                {rowStatus[activeRowIdx] === 'solved' ? (
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>Hàng này đã hoàn thành</span>
+                    </span>
+                    {(() => {
+                      const nextUnsolved = rowStatus.findIndex(
+                        (st, idx) => idx > activeRowIdx && st !== 'solved',
+                      );
+                      const fallbackUnsolved = rowStatus.findIndex((st) => st !== 'solved');
+                      const target = nextUnsolved >= 0 ? nextUnsolved : fallbackUnsolved;
+                      if (target < 0) return null;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => selectActiveRow(target)}
+                          className="inline-flex items-center gap-1 min-h-[40px] px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                        >
+                          <span>Sang hàng {target + 1}</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      );
+                    })()}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <form onSubmit={handleQuickWordSubmit} className="flex items-center gap-2">
+                      <div className="relative flex-1 min-w-0">
+                        <input
+                          ref={quickInputRef}
+                          type="text"
+                          autoComplete="off"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          value={quickWordInput}
+                          onChange={(e) => handleQuickWordChange(e.target.value)}
+                          placeholder={
+                            strictAccents
+                              ? `Gõ cả từ hàng ${activeRowIdx + 1} (có dấu)...`
+                              : `Gõ cả từ hàng ${activeRowIdx + 1}...`
+                          }
+                          aria-label={`Nhập nhanh đáp án hàng ${activeRowIdx + 1}`}
+                          className="w-full min-h-[44px] pl-3 pr-12 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-sm font-extrabold uppercase tracking-wide text-slate-950 placeholder:normal-case placeholder:tracking-normal placeholder:font-normal focus:outline-none focus:border-sky-600"
+                        />
+                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 tabular-nums pointer-events-none">
+                          {extractCrosswordLetters(quickWordInput).length}/
+                          {activeRow.displayLetters.length}
+                        </span>
+                      </div>
+                      <button
+                        type="submit"
+                        className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <Check className="w-4 h-4 shrink-0" />
+                        <span>Kiểm tra</span>
+                      </button>
+                    </form>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleRevealHint}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                      >
+                        <Lightbulb className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>Gợi ý 1 chữ</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleClearActiveRow}
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap cursor-pointer"
+                      >
+                        <Eraser className="w-3.5 h-3.5 shrink-0" />
+                        <span>Xóa hàng</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -965,9 +1351,9 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
 
           {/* Right Deck (4 cols on desktop): Active Clue Spotlight + Keyword Guess + Clues List */}
           <div className="lg:col-span-4 space-y-4">
-            {/* Active Row Spotlight Card */}
+            {/* Active Row Spotlight Card (Desktop lg+; mobile uses the compact Quick-Type deck above the grid) */}
             {activeRow && (
-              <div className="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3.5">
+              <div className="hidden lg:block rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3.5">
                 <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-600 tabular-nums">
                   <span className="text-sky-700 font-extrabold">
                     Đang chọn Hàng ngang số {activeRowIdx + 1}
@@ -998,6 +1384,17 @@ export const CrosswordGameViewer: React.FC<CrosswordGameViewerProps> = ({
                   >
                     <Lightbulb className="w-4 h-4 text-amber-600 shrink-0" />
                     <span>Gợi ý 1 chữ</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={rowStatus[activeRowIdx] === 'solved'}
+                    onClick={handleClearActiveRow}
+                    title="Xóa toàn bộ chữ đã nhập ở hàng hiện tại"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors"
+                  >
+                    <Eraser className="w-3.5 h-3.5 shrink-0" />
+                    <span>Xóa hàng</span>
                   </button>
                 </div>
               </div>

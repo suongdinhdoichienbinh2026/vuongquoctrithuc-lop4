@@ -5207,3 +5207,179 @@ test('Phase 2 Firestore Optimization: shared-PC cache security, ContentManifest 
   assert.ok(rulesSrc.includes("'contentManifest'"));
 });
 
+test('Learning Resources, Video & Crossword upgrade: local bookmarks, notes, crossword draft auto-save, best time, mobile word fill & 0 Firestore reads/writes', async () => {
+  const {
+    applyWordStringToCrosswordRow,
+    buildCrosswordRowSignature,
+    clearCrosswordDraft,
+    formatDurationMMSS,
+    getAllLearningResourceNoteIds,
+    getBookmarkedLearningResourceIds,
+    getCrosswordBestTime,
+    getCrosswordDraftProgressSummary,
+    getLearningResourceNote,
+    isLearningResourceBookmarked,
+    loadCrosswordDraft,
+    pickLibraryQuickSuggestion,
+    recordCrosswordBestTime,
+    saveCrosswordDraft,
+    saveLearningResourceNote,
+    toggleBookmarkedLearningResource,
+  } = await import('../src/utils/resourceLibraryHelper');
+
+  // Mock minimal browser window + localStorage for isolated unit test execution
+  const store = new Map<string, string>();
+  const dispatchedEvents: string[] = [];
+  const prevWindow = (globalThis as Record<string, unknown>).window;
+  const prevEvent = (globalThis as Record<string, unknown>).Event;
+  (globalThis as Record<string, unknown>).Event = class MockEvent {
+    type: string;
+    constructor(type: string) {
+      this.type = type;
+    }
+  };
+  (globalThis as Record<string, unknown>).window = {
+    localStorage: {
+      getItem: (key: string) => (store.has(key) ? store.get(key)! : null),
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    },
+    dispatchEvent: (ev: { type?: string }) => {
+      if (ev?.type) dispatchedEvents.push(ev.type);
+      return true;
+    },
+  };
+
+  try {
+    // 1. Bookmarks toggle & order
+    assert.equal(isLearningResourceBookmarked('res_v1'), false);
+    assert.equal(toggleBookmarkedLearningResource('res_v1'), true);
+    assert.equal(toggleBookmarkedLearningResource('res_v2'), true);
+    assert.equal(isLearningResourceBookmarked('res_v1'), true);
+    assert.deepEqual(getBookmarkedLearningResourceIds(), ['res_v2', 'res_v1']);
+    assert.equal(toggleBookmarkedLearningResource('res_v1'), false);
+    assert.deepEqual(getBookmarkedLearningResourceIds(), ['res_v2']);
+
+    // 2. Personal study notes (save, 600-char cap, clear on whitespace)
+    const longNote = 'A'.repeat(700);
+    const savedLong = saveLearningResourceNote('res_v2', longNote);
+    assert.equal(savedLong.length, 600);
+    assert.equal(getLearningResourceNote('res_v2').length, 600);
+    assert.equal(getAllLearningResourceNoteIds().has('res_v2'), true);
+    saveLearningResourceNote('res_v2', '   ');
+    assert.equal(getLearningResourceNote('res_v2'), '');
+    assert.equal(getAllLearningResourceNoteIds().has('res_v2'), false);
+
+    // 3. Crossword auto-save draft, row-signature invalidation, and progress summary
+    const sig = buildCrosswordRowSignature([5, 4, 6]);
+    assert.equal(sig, '5,4,6');
+    saveCrosswordDraft('cw_1', {
+      rowSignature: sig,
+      answers: [
+        ['S', 'O', 'T', 'U', 'N'],
+        ['', '', '', ''],
+        ['', '', '', '', '', ''],
+      ],
+      solvedRows: [true, false, false],
+      hintsUsed: 1,
+      elapsedSeconds: 47,
+      updatedAtMs: Date.now(),
+    });
+
+    const loaded = loadCrosswordDraft('cw_1', '5,4,6');
+    assert.ok(loaded);
+    assert.equal(loaded?.hintsUsed, 1);
+    assert.equal(loaded?.elapsedSeconds, 47);
+    assert.equal(loadCrosswordDraft('cw_1', '5,4,7'), null, 'Mismatched row signature must invalidate stale draft');
+
+    const summary = getCrosswordDraftProgressSummary('cw_1', [5, 4, 6]);
+    assert.deepEqual(summary, { solvedCount: 1, totalRows: 3, filledCells: 5 });
+    assert.equal(getCrosswordDraftProgressSummary('cw_1', [5, 4, 9]), null);
+
+    // 4. Quick suggestion prioritizes in-progress crossword draft ahead of recent/todo
+    const sug = pickLibraryQuickSuggestion({
+      items: [{ id: 'vid_1' }, { id: 'cw_1' }, { id: 'vid_2' }],
+      recentId: 'vid_1',
+      isCompleted: () => false,
+      getInProgressLabel: (item) => (item.id === 'cw_1' ? '1/3 hàng' : null),
+    });
+    assert.ok(sug);
+    assert.equal(sug?.kind, 'in_progress');
+    assert.equal(sug?.item.id, 'cw_1');
+    assert.equal(sug?.kicker, 'Tiếp tục giải dở · 1/3 hàng');
+
+    clearCrosswordDraft('cw_1');
+    assert.equal(loadCrosswordDraft('cw_1', '5,4,6'), null);
+
+    // 5. Crossword best time & MM:SS formatter
+    assert.equal(getCrosswordBestTime('cw_1'), null);
+    assert.deepEqual(recordCrosswordBestTime('cw_1', 95, 0), { bestSeconds: 95, isNewBest: true });
+    assert.deepEqual(recordCrosswordBestTime('cw_1', 120, 1), { bestSeconds: 95, isNewBest: false });
+    assert.deepEqual(recordCrosswordBestTime('cw_1', 64, 0), { bestSeconds: 64, isNewBest: true });
+    assert.equal(getCrosswordBestTime('cw_1'), 64);
+    assert.equal(formatDurationMMSS(64), '1:04');
+    assert.equal(formatDurationMMSS(0), '0:00');
+
+    // 6. Mobile quick full-word fill (accent-insensitive & strict accent modes)
+    assert.deepEqual(applyWordStringToCrosswordRow('Số chẵn!', 6, true), ['S', 'O', 'C', 'H', 'A', 'N']);
+    assert.deepEqual(applyWordStringToCrosswordRow('Số chẵn', 6, false), ['S', 'Ố', 'C', 'H', 'Ẵ', 'N']);
+    assert.deepEqual(applyWordStringToCrosswordRow('TOÁN', 6, true), ['T', 'O', 'A', 'N', '', '']);
+
+    assert.ok(dispatchedEvents.length >= 4, 'Local mutations must notify listeners via RESOURCE_META_CHANGE_EVENT');
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = prevWindow;
+    }
+    if (prevEvent === undefined) {
+      delete (globalThis as Record<string, unknown>).Event;
+    } else {
+      (globalThis as Record<string, unknown>).Event = prevEvent;
+    }
+  }
+
+  // 7. Strict 0-Firestore static guardrail across all upgraded modules
+  const rootDir = process.cwd();
+  const zeroFirestoreFiles = [
+    'src/utils/resourceLibraryHelper.ts',
+    'src/components/views/LearningResourcesLibraryModal.tsx',
+    'src/components/views/CrosswordGameViewer.tsx',
+    'src/components/views/YouTubeVideoLessonViewer.tsx',
+    'src/components/views/HeyzineLessonViewer.tsx',
+  ];
+  for (const relPath of zeroFirestoreFiles) {
+    const src = fs.readFileSync(path.join(rootDir, relPath), 'utf-8');
+    assert.ok(
+      !/from\s+['"]firebase\/firestore['"]/.test(src),
+      `${relPath} must not import firebase/firestore`,
+    );
+    assert.ok(
+      !/\b(getDoc|getDocs|setDoc|updateDoc|addDoc|deleteDoc|onSnapshot)\s*\(/.test(src),
+      `${relPath} must not invoke Firestore read/write SDK calls`,
+    );
+  }
+});
+
+test('Learning resources & simulations guardrails: no cross-subject truncation, no getDocsCacheFirst partial-cache trap, v4 cache key migration', () => {
+  const rootDir = process.cwd();
+  const resSrc = fs.readFileSync(path.join(rootDir, 'src/firebase/learningResourceService.ts'), 'utf-8');
+  assert.ok(!resSrc.includes('limit(80)'), 'Published learning resources must not truncate at 80 docs across all subjects');
+  assert.ok(!resSrc.includes('limit(120)'), 'Admin learning resources must not truncate at 120 docs');
+  assert.ok(!resSrc.includes('getDocsCacheFirst('), 'Learning resources must not use getDocsCacheFirst partial-cache trap');
+  assert.ok(resSrc.includes("where('subjectId', '==', subjectId)"), 'Student learning resources must query per-subject to prevent cross-subject truncation and save reads');
+  assert.ok(resSrc.includes('vqtt_idb_published_learning_resources_v4_'), 'Published learning resources must use v4 per-subject IDB cache prefix');
+  assert.ok(resSrc.includes('vqtt_idb_admin_learning_resources_v4'), 'Admin learning resources must use v4 IDB cache key');
+  assert.ok(resSrc.includes('LEGACY_PUBLISHED_RESOURCES_IDB_KEY_V3'), 'Legacy v3 cache must be cleaned up automatically');
+
+  const simSrc = fs.readFileSync(path.join(rootDir, 'src/firebase/simulationService.ts'), 'utf-8');
+  assert.ok(!simSrc.includes('getDocsCacheFirst('), 'Simulations must not use getDocsCacheFirst partial-cache trap');
+  assert.ok(!simSrc.includes('limit(100)'), 'Simulations query limit must exceed 100');
+});
+
+
+

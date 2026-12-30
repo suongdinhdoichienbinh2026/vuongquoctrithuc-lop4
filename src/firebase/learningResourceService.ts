@@ -2,26 +2,30 @@ import {
   collection,
   deleteDoc,
   doc,
+  DocumentData,
   getDoc,
   getDocs,
   getDocsFromServer,
   limit,
+  Query,
   query,
+  QueryDocumentSnapshot,
   serverTimestamp,
   setDoc,
+  startAfter,
   Timestamp,
   updateDoc,
   where,
 } from 'firebase/firestore';
 import {
   db,
-  getDocsCacheFirst,
   handleFirestoreError,
   isQuotaExceededError,
   OperationType,
 } from './config';
 import { trackFirestoreRead, trackFirestoreWrite } from './quotaMonitor';
 import {
+  deleteCachedEntriesByPrefix,
   deleteCachedEntry,
   getCachedEnvelope,
   getCachedEnvelopeSync,
@@ -245,23 +249,70 @@ export function resolveLinkedLessonForResource(
   return pool.find((l) => idRegex.test(l.id)) ?? null;
 }
 
-// Quota-minimal 2-hour cache across all subjects (1 fetch per student per 2h)
-// Bumped to v2 to immediately purge any stale empty v1 cache from temporary offline states.
+// Per-subject 24-hour IndexedDB cache (v4) to prevent cross-subject limit truncation
+// and cut student Firestore reads by 60-80% (only fetching subjects the student actually opens).
 const LEGACY_PUBLISHED_RESOURCES_CACHE_KEY = 'vqtt_cache_published_learning_resources_v1';
 const PUBLISHED_RESOURCES_CACHE_KEY = 'vqtt_cache_published_learning_resources_v2';
-let publishedResourcesMemCache: {
-  fetchedAtMs: number;
-  items: LearningResourceRecord[];
-} | null = null;
-let inflightPublishedFetch: Promise<LearningResourceRecord[]> | null = null;
+const LEGACY_PUBLISHED_RESOURCES_IDB_KEY_V3 = 'vqtt_idb_published_learning_resources_v3';
+const LEGACY_ADMIN_RESOURCES_IDB_KEY_V3 = 'vqtt_idb_admin_learning_resources_v3';
 
-const PUBLISHED_RESOURCES_IDB_KEY = 'vqtt_idb_published_learning_resources_v3';
-const ADMIN_RESOURCES_IDB_KEY = 'vqtt_idb_admin_learning_resources_v3';
+const PUBLISHED_RESOURCES_IDB_PREFIX = 'vqtt_idb_published_learning_resources_v4_';
+const ADMIN_RESOURCES_IDB_KEY = 'vqtt_idb_admin_learning_resources_v4';
 const RESOURCES_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (patched write-through on every Admin edit)
+
+const PUBLISHED_PAGE_SIZE = 200;
+const PUBLISHED_SUBJECT_MAX_DOCS = 500;
+const ADMIN_PAGE_SIZE = 300;
+const ADMIN_MAX_DOCS = 1500;
+
+const publishedResourcesMemCache = new Map<
+  SubjectId,
+  { fetchedAtMs: number; items: LearningResourceRecord[] }
+>();
+const inflightPublishedFetchBySubject = new Map<SubjectId, Promise<LearningResourceRecord[]>>();
+const publishedResourcesListeners = new Set<{
+  subjectId: SubjectId;
+  onData: (items: LearningResourceRecord[]) => void;
+}>();
 
 let adminResourcesCache: { fetchedAtMs: number; items: LearningResourceRecord[] } | null = null;
 let inflightAdminResourcesFetch: Promise<LearningResourceRecord[]> | null = null;
 const adminResourcesListeners = new Set<(items: LearningResourceRecord[]) => void>();
+let legacyV3Cleaned = false;
+
+function getPublishedSubjectIdbKey(subjectId: SubjectId): string {
+  return `${PUBLISHED_RESOURCES_IDB_PREFIX}${subjectId}`;
+}
+
+function cleanupLegacyResourceCachesOnce(): void {
+  if (legacyV3Cleaned) return;
+  legacyV3Cleaned = true;
+  deleteCachedEntry(LEGACY_PUBLISHED_RESOURCES_IDB_KEY_V3);
+  deleteCachedEntry(LEGACY_ADMIN_RESOURCES_IDB_KEY_V3);
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(LEGACY_PUBLISHED_RESOURCES_CACHE_KEY);
+      window.localStorage.removeItem(PUBLISHED_RESOURCES_CACHE_KEY);
+    } catch {
+      // Ignore
+    }
+  }
+}
+
+function notifyPublishedResourcesListeners(
+  subjectId: SubjectId,
+  items: LearningResourceRecord[],
+): void {
+  const filtered = filterResourcesForSubject(items, subjectId, true);
+  for (const sub of publishedResourcesListeners) {
+    if (sub.subjectId !== subjectId) continue;
+    try {
+      sub.onData(filtered);
+    } catch {
+      // Ignore subscriber error
+    }
+  }
+}
 
 function notifyAdminResourcesListeners(items: LearningResourceRecord[]): void {
   const sorted = sortLearningResources(items);
@@ -274,52 +325,55 @@ function notifyAdminResourcesListeners(items: LearningResourceRecord[]): void {
   }
 }
 
-function readPublishedResourcesSync(): LearningResourceRecord[] | null {
-  if (
-    publishedResourcesMemCache &&
-    Date.now() - publishedResourcesMemCache.fetchedAtMs < RESOURCES_CACHE_TTL_MS
-  ) {
-    return publishedResourcesMemCache.items;
+function readPublishedResourcesSync(subjectId: SubjectId): LearningResourceRecord[] | null {
+  const mem = publishedResourcesMemCache.get(subjectId);
+  if (mem && Date.now() - mem.fetchedAtMs < RESOURCES_CACHE_TTL_MS) {
+    return mem.items;
   }
-  const env = getCachedEnvelopeSync<LearningResourceRecord[]>(PUBLISHED_RESOURCES_IDB_KEY, {
-    ttlMs: RESOURCES_CACHE_TTL_MS,
-  });
+  const env = getCachedEnvelopeSync<LearningResourceRecord[]>(
+    getPublishedSubjectIdbKey(subjectId),
+    { ttlMs: RESOURCES_CACHE_TTL_MS },
+  );
   if (env && Array.isArray(env.data)) {
-    publishedResourcesMemCache = { fetchedAtMs: env.fetchedAtMs, items: env.data };
+    publishedResourcesMemCache.set(subjectId, { fetchedAtMs: env.fetchedAtMs, items: env.data });
     return env.data;
   }
   return null;
 }
 
-async function readPublishedResourcesAsync(): Promise<LearningResourceRecord[] | null> {
-  const syncHit = readPublishedResourcesSync();
+async function readPublishedResourcesAsync(
+  subjectId: SubjectId,
+): Promise<LearningResourceRecord[] | null> {
+  const syncHit = readPublishedResourcesSync(subjectId);
   if (syncHit !== null) return syncHit;
 
-  // Check IndexedDB published cache first
-  const pubEnv = await getCachedEnvelope<LearningResourceRecord[]>(PUBLISHED_RESOURCES_IDB_KEY, {
-    ttlMs: RESOURCES_CACHE_TTL_MS,
-  });
+  cleanupLegacyResourceCachesOnce();
+
+  // Check IndexedDB published cache for this subject
+  const pubEnv = await getCachedEnvelope<LearningResourceRecord[]>(
+    getPublishedSubjectIdbKey(subjectId),
+    { ttlMs: RESOURCES_CACHE_TTL_MS },
+  );
   if (pubEnv && Array.isArray(pubEnv.data)) {
-    publishedResourcesMemCache = { fetchedAtMs: pubEnv.fetchedAtMs, items: pubEnv.data };
+    publishedResourcesMemCache.set(subjectId, {
+      fetchedAtMs: pubEnv.fetchedAtMs,
+      items: pubEnv.data,
+    });
     return pubEnv.data;
   }
 
-  // Clean up legacy localStorage copies to keep localStorage fast & small
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage.removeItem(LEGACY_PUBLISHED_RESOURCES_CACHE_KEY);
-      window.localStorage.removeItem(PUBLISHED_RESOURCES_CACHE_KEY);
-    } catch {
-      // Ignore
-    }
-  }
   return null;
 }
 
-function writePublishedResourcesCache(items: LearningResourceRecord[]): void {
+function writePublishedResourcesCache(
+  subjectId: SubjectId,
+  items: LearningResourceRecord[],
+): void {
   const now = Date.now();
-  publishedResourcesMemCache = { fetchedAtMs: now, items };
-  setCachedEnvelopeSync(PUBLISHED_RESOURCES_IDB_KEY, items, { fetchedAtMs: now });
+  const sorted = filterResourcesForSubject(items, subjectId, true);
+  publishedResourcesMemCache.set(subjectId, { fetchedAtMs: now, items: sorted });
+  setCachedEnvelopeSync(getPublishedSubjectIdbKey(subjectId), sorted, { fetchedAtMs: now });
+  notifyPublishedResourcesListeners(subjectId, sorted);
 }
 
 function writeAdminResourcesCache(items: LearningResourceRecord[]): void {
@@ -327,17 +381,37 @@ function writeAdminResourcesCache(items: LearningResourceRecord[]): void {
   const sorted = sortLearningResources(items);
   adminResourcesCache = { fetchedAtMs: now, items: sorted };
   setCachedEnvelopeSync(ADMIN_RESOURCES_IDB_KEY, sorted, { fetchedAtMs: now });
-  // Cross-populate published cache simultaneously so student/catalog views need 0 extra reads!
+
+  // Cross-populate per-subject published caches simultaneously so student/catalog views need 0 extra reads
   const published = sorted.filter((r) => r.status === 'published');
-  writePublishedResourcesCache(published);
+  const bySubject = new Map<SubjectId, LearningResourceRecord[]>();
+  for (const item of published) {
+    const arr = bySubject.get(item.subjectId) ?? [];
+    arr.push(item);
+    bySubject.set(item.subjectId, arr);
+  }
+
+  // Include any previously cached or currently subscribed subjects so emptied subjects update to []
+  const affectedSubjects = new Set<SubjectId>(bySubject.keys());
+  for (const subj of publishedResourcesMemCache.keys()) {
+    affectedSubjects.add(subj);
+  }
+  for (const sub of publishedResourcesListeners) {
+    affectedSubjects.add(sub.subjectId);
+  }
+  for (const subj of affectedSubjects) {
+    writePublishedResourcesCache(subj, bySubject.get(subj) ?? []);
+  }
+
   const resourceSubjects = Array.from(new Set(published.map((r) => r.subjectId))).sort();
   void syncContentManifestPatchToCloud({ resourceSubjects });
 }
 
 export function invalidatePublishedLearningResourcesCache(): void {
-  publishedResourcesMemCache = null;
-  inflightPublishedFetch = null;
-  deleteCachedEntry(PUBLISHED_RESOURCES_IDB_KEY);
+  publishedResourcesMemCache.clear();
+  inflightPublishedFetchBySubject.clear();
+  deleteCachedEntriesByPrefix(PUBLISHED_RESOURCES_IDB_PREFIX);
+  deleteCachedEntry(LEGACY_PUBLISHED_RESOURCES_IDB_KEY_V3);
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(PUBLISHED_RESOURCES_CACHE_KEY);
@@ -351,6 +425,7 @@ export function invalidateAdminLearningResourcesCache(): void {
   adminResourcesCache = null;
   inflightAdminResourcesFetch = null;
   deleteCachedEntry(ADMIN_RESOURCES_IDB_KEY);
+  deleteCachedEntry(LEGACY_ADMIN_RESOURCES_IDB_KEY_V3);
 }
 
 function upsertResourceInCaches(item: LearningResourceRecord): void {
@@ -364,43 +439,53 @@ function upsertResourceInCaches(item: LearningResourceRecord): void {
     return;
   }
 
-  const cachedPub = readPublishedResourcesSync();
+  // Remove from any other subject cache in case subjectId changed
+  for (const [subj, entry] of publishedResourcesMemCache.entries()) {
+    if (subj !== item.subjectId && entry.items.some((r) => r.id === item.id)) {
+      writePublishedResourcesCache(
+        subj,
+        entry.items.filter((r) => r.id !== item.id),
+      );
+    }
+  }
+
+  const cachedPub = readPublishedResourcesSync(item.subjectId);
   if (cachedPub) {
     const without = cachedPub.filter((r) => r.id !== item.id);
     const nextPub =
       item.status === 'published' ? sortLearningResources([...without, item]) : without;
-    writePublishedResourcesCache(nextPub);
+    writePublishedResourcesCache(item.subjectId, nextPub);
   } else {
-    invalidatePublishedLearningResourcesCache();
+    deleteCachedEntry(getPublishedSubjectIdbKey(item.subjectId));
   }
 }
 
 function patchResourceStatusInCaches(resourceId: string, status: LearningResourceStatus): void {
   const nowIso = new Date().toISOString();
-  let updatedItem: LearningResourceRecord | null = null;
 
   if (adminResourcesCache) {
-    const nextAdmin = adminResourcesCache.items.map((r) => {
-      if (r.id === resourceId) {
-        updatedItem = { ...r, status, updatedAtIso: nowIso };
-        return updatedItem;
-      }
-      return r;
-    });
+    const nextAdmin = adminResourcesCache.items.map((r) =>
+      r.id === resourceId ? { ...r, status, updatedAtIso: nowIso } : r,
+    );
     writeAdminResourcesCache(nextAdmin);
     notifyAdminResourcesListeners(nextAdmin);
     return;
   }
 
-  const cachedPub = readPublishedResourcesSync();
-  if (cachedPub) {
-    const without = cachedPub.filter((r) => r.id !== resourceId);
+  let updatedAny = false;
+  for (const [subj, entry] of publishedResourcesMemCache.entries()) {
+    const found = entry.items.find((r) => r.id === resourceId);
+    if (!found) continue;
+    updatedAny = true;
+    const without = entry.items.filter((r) => r.id !== resourceId);
     const nextPub =
-      status === 'published' && updatedItem
-        ? sortLearningResources([...without, updatedItem])
+      status === 'published'
+        ? sortLearningResources([...without, { ...found, status, updatedAtIso: nowIso }])
         : without;
-    writePublishedResourcesCache(nextPub);
-  } else {
+    writePublishedResourcesCache(subj, nextPub);
+  }
+
+  if (!updatedAny) {
     invalidatePublishedLearningResourcesCache();
   }
 }
@@ -413,66 +498,136 @@ function removeResourceFromCaches(resourceId: string): void {
     return;
   }
 
-  const cachedPub = readPublishedResourcesSync();
-  if (cachedPub) {
-    writePublishedResourcesCache(cachedPub.filter((r) => r.id !== resourceId));
+  for (const [subj, entry] of publishedResourcesMemCache.entries()) {
+    if (entry.items.some((r) => r.id === resourceId)) {
+      writePublishedResourcesCache(
+        subj,
+        entry.items.filter((r) => r.id !== resourceId),
+      );
+    }
   }
 }
 
-async function fetchAllPublishedResourcesOnce(): Promise<LearningResourceRecord[]> {
-  const cached = await readPublishedResourcesAsync();
-  if (cached) return cached;
-  if (inflightPublishedFetch) return inflightPublishedFetch;
+async function fetchPublishedResourcesForSubjectOnce(
+  subjectId: SubjectId,
+  forceServerRefresh = false,
+): Promise<LearningResourceRecord[]> {
+  if (!forceServerRefresh) {
+    const cached = await readPublishedResourcesAsync(subjectId);
+    if (cached) return cached;
+    const inflight = inflightPublishedFetchBySubject.get(subjectId);
+    if (inflight) return inflight;
+  }
 
-  const q = query(
-    collection(db, 'learningResources'),
-    where('status', '==', 'published'),
-    limit(80),
-  );
+  const req = (async () => {
+    try {
+      const collected: LearningResourceRecord[] = [];
+      let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+      let totalServerReads = 0;
+      let serverConfirmed = false;
 
-  inflightPublishedFetch = (async () => {
-    const { snap: initialSnap, fromLocalCache } = await getDocsCacheFirst(q);
-    let snapshot = initialSnap;
-    let serverConfirmed = !snapshot.metadata.fromCache;
-    if (snapshot.empty && snapshot.metadata.fromCache) {
-      try {
-        snapshot = await getDocsFromServer(q);
-        serverConfirmed = true;
-      } catch {
-        // Keep empty result without caching if genuinely offline
+      while (collected.length < PUBLISHED_SUBJECT_MAX_DOCS) {
+        const remaining = PUBLISHED_SUBJECT_MAX_DOCS - collected.length;
+        const batchLimit = Math.min(PUBLISHED_PAGE_SIZE, remaining);
+        const q: Query<DocumentData> = cursor
+          ? query(
+              collection(db, 'learningResources'),
+              where('subjectId', '==', subjectId),
+              where('status', '==', 'published'),
+              startAfter(cursor),
+              limit(batchLimit),
+            )
+          : query(
+              collection(db, 'learningResources'),
+              where('subjectId', '==', subjectId),
+              where('status', '==', 'published'),
+              limit(batchLimit),
+            );
+
+        // 24-hour per-subject IndexedDB cache handles 0-read local serving.
+        // On cache miss/expiry or explicit refresh, query Firestore directly (never partial SDK cache).
+        let snapshot = forceServerRefresh ? await getDocsFromServer(q) : await getDocs(q);
+        let pageConfirmed = !snapshot.metadata.fromCache;
+        if (!cursor && snapshot.empty && snapshot.metadata.fromCache) {
+          try {
+            snapshot = await getDocsFromServer(q);
+            pageConfirmed = true;
+          } catch {
+            // Keep empty result without caching if genuinely offline
+          }
+        }
+        if (pageConfirmed) {
+          serverConfirmed = true;
+          totalServerReads += Math.max(1, snapshot.size);
+        }
+        for (const d of snapshot.docs) {
+          collected.push(mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>));
+        }
+        if (snapshot.docs.length < batchLimit) break;
+        cursor = snapshot.docs[snapshot.docs.length - 1];
       }
+
+      if (totalServerReads > 0) {
+        trackFirestoreRead('learning_resources', totalServerReads);
+      }
+
+      const sorted = filterResourcesForSubject(collected, subjectId, true);
+      if (sorted.length > 0 || serverConfirmed) {
+        writePublishedResourcesCache(subjectId, sorted);
+      }
+      return sorted;
+    } catch (err) {
+      isQuotaExceededError(err);
+      const stale = await getCachedEnvelope<LearningResourceRecord[]>(
+        getPublishedSubjectIdbKey(subjectId),
+        { allowStale: true },
+      );
+      if (stale && Array.isArray(stale.data)) {
+        publishedResourcesMemCache.set(subjectId, {
+          fetchedAtMs: stale.fetchedAtMs,
+          items: stale.data,
+        });
+        return stale.data;
+      }
+      throw err;
     }
-    if (!fromLocalCache || (snapshot.empty && serverConfirmed)) {
-      trackFirestoreRead('learning_resources', Math.max(1, snapshot.size));
-    }
-    const cloudItems = snapshot.docs.map((d) =>
-      mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),
-    );
-    if (cloudItems.length > 0 || serverConfirmed) {
-      writePublishedResourcesCache(cloudItems);
-    }
-    return cloudItems;
   })().finally(() => {
-    inflightPublishedFetch = null;
+    if (inflightPublishedFetchBySubject.get(subjectId) === req) {
+      inflightPublishedFetchBySubject.delete(subjectId);
+    }
   });
 
-  return inflightPublishedFetch;
+  inflightPublishedFetchBySubject.set(subjectId, req);
+  return req;
 }
 
 /**
- * Quota-safe cached loader for published learning resources (Theory lessons, Comics & Crosswords).
- * Shares 1 single IndexedDB-cached fetch across all subjects (6h TTL).
+ * Explicit on-demand server refresh for a subject's student learning resource library (0 automatic reads).
+ */
+export async function refreshPublishedLearningResources(
+  subjectId: SubjectId,
+): Promise<LearningResourceRecord[]> {
+  return fetchPublishedResourcesForSubjectOnce(subjectId, true);
+}
+
+/**
+ * Quota-safe per-subject IndexedDB-cached loader for published learning resources
+ * (Theory lessons, Videos, Comics & Crosswords — 24h TTL, 0 cross-subject truncation).
  */
 export function subscribePublishedLearningResources(
   subjectId: SubjectId,
   onData: (items: LearningResourceRecord[]) => void,
 ): () => void {
   let cancelled = false;
-  const cachedSync = readPublishedResourcesSync();
+  const sub = { subjectId, onData };
+  publishedResourcesListeners.add(sub);
+
+  const cachedSync = readPublishedResourcesSync(subjectId);
   if (cachedSync) {
     onData(filterResourcesForSubject(cachedSync, subjectId, true));
     return () => {
       cancelled = true;
+      publishedResourcesListeners.delete(sub);
     };
   }
 
@@ -482,10 +637,11 @@ export function subscribePublishedLearningResources(
     onData([]);
     return () => {
       cancelled = true;
+      publishedResourcesListeners.delete(sub);
     };
   }
 
-  void fetchAllPublishedResourcesOnce()
+  void fetchPublishedResourcesForSubjectOnce(subjectId, false)
     .then((cloudItems) => {
       if (cancelled) return;
       onData(filterResourcesForSubject(cloudItems, subjectId, true));
@@ -499,10 +655,13 @@ export function subscribePublishedLearningResources(
 
   return () => {
     cancelled = true;
+    publishedResourcesListeners.delete(sub);
   };
 }
 
 async function fetchAllAdminResourcesOnce(forceRefresh = false): Promise<LearningResourceRecord[]> {
+  cleanupLegacyResourceCachesOnce();
+
   if (!forceRefresh) {
     if (
       adminResourcesCache &&
@@ -522,29 +681,55 @@ async function fetchAllAdminResourcesOnce(forceRefresh = false): Promise<Learnin
     }
   }
 
-  const q = query(collection(db, 'learningResources'), limit(120));
-  const req = (forceRefresh
-    ? getDocs(q).then((snapshot) => ({ snap: snapshot, fromLocalCache: false }))
-    : getDocsCacheFirst(q)
-  )
-    .then(({ snap: snapshot, fromLocalCache }) => {
-      if (!fromLocalCache) {
-        trackFirestoreRead('learning_resources', Math.max(1, snapshot.size));
+  const req = (async () => {
+    try {
+      const collected: LearningResourceRecord[] = [];
+      let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+      let totalServerReads = 0;
+
+      while (collected.length < ADMIN_MAX_DOCS) {
+        const remaining = ADMIN_MAX_DOCS - collected.length;
+        const batchLimit = Math.min(ADMIN_PAGE_SIZE, remaining);
+        const q: Query<DocumentData> = cursor
+          ? query(collection(db, 'learningResources'), startAfter(cursor), limit(batchLimit))
+          : query(collection(db, 'learningResources'), limit(batchLimit));
+
+        const snapshot = forceRefresh ? await getDocsFromServer(q) : await getDocs(q);
+        if (!snapshot.metadata.fromCache) {
+          totalServerReads += Math.max(1, snapshot.size);
+        }
+        for (const d of snapshot.docs) {
+          collected.push(mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>));
+        }
+        if (snapshot.docs.length < batchLimit) break;
+        cursor = snapshot.docs[snapshot.docs.length - 1];
       }
-      const sorted = sortLearningResources(
-        snapshot.docs.map((d) =>
-          mapLearningResourceDoc(d.id, d.data() as Record<string, unknown>),
-        ),
-      );
+
+      if (totalServerReads > 0) {
+        trackFirestoreRead('learning_resources', totalServerReads);
+      }
+
+      const sorted = sortLearningResources(collected);
       writeAdminResourcesCache(sorted);
       notifyAdminResourcesListeners(sorted);
       return sorted;
-    })
-    .finally(() => {
-      if (inflightAdminResourcesFetch === req) {
-        inflightAdminResourcesFetch = null;
+    } catch (err) {
+      isQuotaExceededError(err);
+      const stale = await getCachedEnvelope<LearningResourceRecord[]>(ADMIN_RESOURCES_IDB_KEY, {
+        allowStale: true,
+      });
+      if (stale?.data) {
+        adminResourcesCache = { fetchedAtMs: stale.fetchedAtMs, items: stale.data };
+        notifyAdminResourcesListeners(stale.data);
+        return stale.data;
       }
-    });
+      throw err;
+    }
+  })().finally(() => {
+    if (inflightAdminResourcesFetch === req) {
+      inflightAdminResourcesFetch = null;
+    }
+  });
 
   inflightAdminResourcesFetch = req;
   return req;
@@ -556,7 +741,7 @@ export function refreshAllLearningResourcesForAdmin(): Promise<LearningResourceR
 
 /**
  * Quota-safe IndexedDB-persisted subscription for Admin CMS management (all statuses across all subjects).
- * Survives reloads (6h TTL), patches in-place on edits, and cross-populates the student published cache.
+ * Survives reloads (24h TTL), patches in-place on edits, and cross-populates per-subject student caches.
  */
 export function subscribeAllLearningResourcesForAdmin(
   onData: (items: LearningResourceRecord[]) => void,
