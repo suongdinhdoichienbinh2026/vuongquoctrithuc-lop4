@@ -73,6 +73,10 @@ import { Question, SavedSession, SubjectId } from '../../types/curriculum';
 import { buildEffectiveAdminDataFromCloud } from '../../admin/adminStore';
 import { AdminCmsState, AdminSectionId } from '../../admin/adminTypes';
 import {
+  diffRecordEntries,
+  shouldBumpCurriculumVersion,
+} from '../../utils/firestoreQuotaHelpers';
+import {
   AdminExamsSection,
   AdminImportDocsSection,
   AdminModerationSection,
@@ -286,15 +290,27 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         const patchedReviews: ReviewQueueRecord[] = [];
         const patchedAnswers: StudentAnswerRecord[] = [];
 
+        const existingCloudSubjectIds = new Set(adminCloud.allSubjects.map((s) => s.id));
+        const existingCloudSubjectOrder = new Map(adminCloud.allSubjects.map((s) => [s.id, s.order]));
+        const existingCloudExamIds = new Set(adminCloud.allExamSets.map((e) => e.id));
+        const existingCloudTopicIds = new Set(adminCloud.allTopics.map((t) => t.id));
+        const existingCloudLessonIds = new Set(adminCloud.allLessons.map((l) => l.id));
         const existingCloudQuestionIds = new Set(adminCloud.allQuestions.map((q) => q.id));
         const existingCloudReviewIds = new Set(adminCloud.reviewQueue.map((r) => r.questionId));
 
-        // 1. Subjects: Add, Edit, Hide/Show, Delete
+        // 1. Subjects: Add, Edit, Hide/Show, Delete (diff-filtered + 0 pre-check reads!)
         const prevCustomSubjIds = new Set((cms.customSubjects ?? []).map((s) => s.id));
         for (const s of nextCms.customSubjects ?? []) {
           if (!prevCustomSubjIds.has(s.id)) {
             const ord = effectiveData.subjects.length + 1;
-            tasks.push(upsertSubjectDoc(s, 'published', ord));
+            tasks.push(
+              upsertSubjectDoc(
+                s,
+                'published',
+                ord,
+                existingCloudSubjectIds.has(s.id) ? 'update' : 'create',
+              ),
+            );
             patchedSubjects.push({
               id: s.id,
               name: s.name,
@@ -309,12 +325,12 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             });
           }
         }
-        for (const [sId, ov] of Object.entries(nextCms.subjectOverrides)) {
-          if (!ov) continue;
+        for (const [sId, ov] of diffRecordEntries(cms.subjectOverrides, nextCms.subjectOverrides)) {
           const base = effectiveData.subjects.find((s) => s.id === sId);
           if (base) {
             const nextEnabled = ov.enabled ?? base.enabled;
             const nextStatus = nextEnabled ? 'published' : 'draft';
+            const ord = existingCloudSubjectOrder.get(sId) ?? 1;
             const mergedSubj = {
               ...base,
               name: ov.name ?? base.name,
@@ -322,7 +338,14 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               tagline: ov.tagline ?? base.tagline,
               description: ov.description ?? base.description,
             };
-            tasks.push(upsertSubjectDoc(mergedSubj, nextStatus));
+            tasks.push(
+              upsertSubjectDoc(
+                mergedSubj,
+                nextStatus,
+                ord,
+                existingCloudSubjectIds.has(sId) ? 'update' : 'create',
+              ),
+            );
             if (nextEnabled !== base.enabled) {
               hiddenSyncOps.push({ kind: 'subjects', id: sId, hidden: !nextEnabled });
             }
@@ -333,7 +356,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               tagline: mergedSubj.tagline,
               description: mergedSubj.description,
               imageUrl: mergedSubj.imageUrl,
-              order: 1,
+              order: ord,
               status: nextStatus,
               createdAtIso: nowIso,
               updatedAtIso: nowIso,
@@ -345,7 +368,15 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           if (!prevDelSubj.has(delId)) {
             const base = effectiveData.subjects.find((s) => s.id === delId);
             if (base) {
-              tasks.push(upsertSubjectDoc(base, 'archived'));
+              const ord = existingCloudSubjectOrder.get(delId) ?? 1;
+              tasks.push(
+                upsertSubjectDoc(
+                  base,
+                  'archived',
+                  ord,
+                  existingCloudSubjectIds.has(delId) ? 'update' : 'create',
+                ),
+              );
               hiddenSyncOps.push({ kind: 'subjects', id: delId, hidden: true });
               patchedSubjects.push({
                 id: base.id,
@@ -354,7 +385,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
                 tagline: base.tagline,
                 description: base.description,
                 imageUrl: base.imageUrl,
-                order: 1,
+                order: ord,
                 status: 'archived',
                 createdAtIso: nowIso,
                 updatedAtIso: nowIso,
@@ -363,11 +394,19 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           }
         }
 
-        // 2. ExamSets: Add, Edit, Hide/Show, Delete
+        // 2. ExamSets: Add, Edit, Hide/Show, Delete (diff-filtered + 0 pre-check reads!)
         const prevExamIds = new Set(cms.customExams.map((e) => e.id));
         for (const ex of nextCms.customExams) {
           if (!prevExamIds.has(ex.id)) {
-            tasks.push(upsertExamSetDoc(ex, 'published'));
+            tasks.push(
+              upsertExamSetDoc(
+                ex,
+                'published',
+                undefined,
+                undefined,
+                existingCloudExamIds.has(ex.id) ? 'update' : 'create',
+              ),
+            );
             patchedExams.push({
               id: ex.id,
               subjectId: ex.subjectId,
@@ -383,7 +422,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             });
           }
         }
-        for (const [exId, ov] of Object.entries(nextCms.examOverrides)) {
+        for (const [exId, ov] of diffRecordEntries(cms.examOverrides, nextCms.examOverrides)) {
           const base = effectiveData.exams.find((e) => e.id === exId);
           if (base) {
             const nextPublished = ov.published ?? base.published;
@@ -397,7 +436,15 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               durationMinutes: ov.durationMinutes ?? base.durationMinutes,
               semester: ov.semester ?? base.semester,
             };
-            tasks.push(upsertExamSetDoc(mergedEx, nextStatus, qIds));
+            tasks.push(
+              upsertExamSetDoc(
+                mergedEx,
+                nextStatus,
+                qIds,
+                undefined,
+                existingCloudExamIds.has(exId) ? 'update' : 'create',
+              ),
+            );
             if (nextPublished !== base.published) {
               hiddenSyncOps.push({ kind: 'exams', id: exId, hidden: !nextPublished });
             }
@@ -422,7 +469,15 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           if (!prevDelExam.has(delId)) {
             const base = effectiveData.exams.find((e) => e.id === delId);
             if (base) {
-              tasks.push(upsertExamSetDoc(base, 'archived'));
+              tasks.push(
+                upsertExamSetDoc(
+                  base,
+                  'archived',
+                  undefined,
+                  undefined,
+                  existingCloudExamIds.has(delId) ? 'update' : 'create',
+                ),
+              );
               hiddenSyncOps.push({ kind: 'exams', id: delId, hidden: true });
               patchedExams.push({
                 id: base.id,
@@ -440,11 +495,18 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           }
         }
 
-        // 3. Topics: Add, Edit, Hide/Show, Delete
+        // 3. Topics: Add, Edit, Hide/Show, Delete (diff-filtered + 0 pre-check reads!)
         const prevTopicIds = new Set(cms.customTopics.map((t) => t.id));
         for (const t of nextCms.customTopics) {
           if (!prevTopicIds.has(t.id)) {
-            tasks.push(upsertTopicDoc(t, 'published'));
+            tasks.push(
+              upsertTopicDoc(
+                t,
+                'published',
+                undefined,
+                existingCloudTopicIds.has(t.id) ? 'update' : 'create',
+              ),
+            );
             patchedTopics.push({
               id: t.id,
               subjectId: t.subjectId,
@@ -458,7 +520,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             });
           }
         }
-        for (const [tId, ov] of Object.entries(nextCms.topicOverrides)) {
+        for (const [tId, ov] of diffRecordEntries(cms.topicOverrides, nextCms.topicOverrides)) {
           const base = effectiveData.topics.find((t) => t.id === tId);
           if (base) {
             const nextPublished = ov.published ?? base.published;
@@ -470,7 +532,14 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               order: ov.order ?? base.order,
               semester: ov.semester ?? base.semester,
             };
-            tasks.push(upsertTopicDoc(mergedTopic, nextStatus));
+            tasks.push(
+              upsertTopicDoc(
+                mergedTopic,
+                nextStatus,
+                undefined,
+                existingCloudTopicIds.has(tId) ? 'update' : 'create',
+              ),
+            );
             if (nextPublished !== base.published) {
               hiddenSyncOps.push({ kind: 'topics', id: tId, hidden: !nextPublished });
             }
@@ -492,7 +561,14 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           if (!prevDelTopic.has(delId)) {
             const base = effectiveData.topics.find((t) => t.id === delId);
             if (base) {
-              tasks.push(upsertTopicDoc(base, 'archived'));
+              tasks.push(
+                upsertTopicDoc(
+                  base,
+                  'archived',
+                  undefined,
+                  existingCloudTopicIds.has(delId) ? 'update' : 'create',
+                ),
+              );
               hiddenSyncOps.push({ kind: 'topics', id: delId, hidden: true });
               patchedTopics.push({
                 id: base.id,
@@ -508,11 +584,18 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           }
         }
 
-        // 4. Lessons: Add, Edit, Hide/Show, Delete
+        // 4. Lessons: Add, Edit, Hide/Show, Delete (diff-filtered + 0 pre-check reads!)
         const prevLessonIds = new Set(cms.customLessons.map((l) => l.id));
         for (const l of nextCms.customLessons) {
           if (!prevLessonIds.has(l.id)) {
-            tasks.push(upsertLessonDoc(l, 'published'));
+            tasks.push(
+              upsertLessonDoc(
+                l,
+                'published',
+                undefined,
+                existingCloudLessonIds.has(l.id) ? 'update' : 'create',
+              ),
+            );
             patchedLessons.push({
               id: l.id,
               subjectId: l.subjectId,
@@ -528,7 +611,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             });
           }
         }
-        for (const [lId, ov] of Object.entries(nextCms.lessonOverrides)) {
+        for (const [lId, ov] of diffRecordEntries(cms.lessonOverrides, nextCms.lessonOverrides)) {
           const base = effectiveData.lessons.find((l) => l.id === lId);
           if (base) {
             const nextPublished = ov.published ?? base.published;
@@ -541,7 +624,14 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               order: ov.order ?? base.order,
               semester: ov.semester ?? base.semester,
             };
-            tasks.push(upsertLessonDoc(mergedLesson, nextStatus));
+            tasks.push(
+              upsertLessonDoc(
+                mergedLesson,
+                nextStatus,
+                undefined,
+                existingCloudLessonIds.has(lId) ? 'update' : 'create',
+              ),
+            );
             if (nextPublished !== base.published) {
               hiddenSyncOps.push({ kind: 'lessons', id: lId, hidden: !nextPublished });
             }
@@ -565,7 +655,14 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           if (!prevDelLesson.has(delId)) {
             const base = effectiveData.lessons.find((l) => l.id === delId);
             if (base) {
-              tasks.push(upsertLessonDoc(base, 'archived'));
+              tasks.push(
+                upsertLessonDoc(
+                  base,
+                  'archived',
+                  undefined,
+                  existingCloudLessonIds.has(delId) ? 'update' : 'create',
+                ),
+              );
               hiddenSyncOps.push({ kind: 'lessons', id: delId, hidden: true });
               patchedLessons.push({
                 id: base.id,
@@ -596,8 +693,9 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             patchedQuestions.push(questionToQuestionRecord(q, 'published'));
           }
         }
-        const changedOverrides = Object.entries(nextCms.questionOverrides).filter(
-          ([qId, ov]) => cms.questionOverrides[qId] !== ov,
+        const changedOverrides = diffRecordEntries(
+          cms.questionOverrides,
+          nextCms.questionOverrides,
         );
         const questionWriteFns: Array<() => Promise<unknown>> = [];
 
@@ -770,12 +868,14 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           tasks.push(syncHiddenBaselineIdsInCloud(hiddenSyncOps));
         }
 
-        const hasCurriculumMutation =
-          patchedSubjects.length > 0 ||
-          patchedExams.length > 0 ||
-          patchedTopics.length > 0 ||
-          patchedLessons.length > 0 ||
-          patchedQuestions.length > 0;
+        const hasCurriculumMutation = shouldBumpCurriculumVersion({
+          patchedSubjects,
+          patchedExams,
+          patchedTopics,
+          patchedLessons,
+          patchedQuestions,
+          hiddenSyncOpsCount: hiddenSyncOps.length,
+        });
         const touchedQuestionSubjects = Array.from(
           new Set(
             patchedQuestions

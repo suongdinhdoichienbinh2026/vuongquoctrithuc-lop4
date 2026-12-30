@@ -188,6 +188,7 @@ export const AdminBackupRestoreSection: React.FC<AdminSectionCommonProps> = ({
   const [isSyncing, setIsSyncing] = useState(false);
   const [seedProgress, setSeedProgress] = useState<{ pct: number; label: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmFullCloudSeed, setConfirmFullCloudSeed] = useState(false);
 
   const handleDownloadBackup = async () => {
     const payload = {
@@ -274,6 +275,7 @@ export const AdminBackupRestoreSection: React.FC<AdminSectionCommonProps> = ({
   };
 
   const handleSyncFullBankToCloud = async () => {
+    if (!confirmFullCloudSeed) return;
     if (!isOwner) {
       setNotice({
         type: 'error',
@@ -281,6 +283,7 @@ export const AdminBackupRestoreSection: React.FC<AdminSectionCommonProps> = ({
       });
       return;
     }
+    setConfirmFullCloudSeed(false);
     setIsSyncing(true);
     setNotice(null);
     setSeedProgress({ pct: 5, label: 'Đang chuẩn bị dữ liệu 22 nhóm dùng chung...' });
@@ -470,12 +473,26 @@ export const AdminBackupRestoreSection: React.FC<AdminSectionCommonProps> = ({
               Khuyến nghị tiết kiệm hạn mức: Giữ nguyên kho gốc đóng gói sẵn và chỉ lưu các đề/câu hỏi
               mới tạo lên Cloud để tránh tốn lượt đọc khi nhiều học sinh mở máy mới cùng ngày.
             </p>
+            <label className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-xs text-amber-950 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={confirmFullCloudSeed}
+                disabled={isSyncing}
+                onChange={(e) => setConfirmFullCloudSeed(e.target.checked)}
+                className="mt-0.5 w-3.5 h-3.5 rounded border-amber-400 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
+              />
+              <span className="leading-relaxed">
+                Tôi hiểu thao tác này sẽ ghi khoảng{' '}
+                <strong>{data.questions.length.toLocaleString('vi-VN')}+ bản ghi</strong> lên Cloud
+                Firestore và bật tải câu hỏi từ Cloud cho các thiết bị học sinh mới.
+              </span>
+            </label>
           </div>
           <button
             type="button"
-            disabled={isSyncing}
+            disabled={isSyncing || !confirmFullCloudSeed}
             onClick={() => void handleSyncFullBankToCloud()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <UploadCloud className="w-4 h-4" />
             <span>{isSyncing ? 'Đang đồng bộ Cloud...' : 'Đồng bộ toàn bộ lên Cloud'}</span>

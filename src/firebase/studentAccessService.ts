@@ -424,6 +424,7 @@ export async function submitStudentRegistration(params: {
     }
     try {
       await setDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, params.uid), payload);
+      trackFirestoreWrite('students', 1);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, path);
     }
@@ -440,6 +441,7 @@ export async function submitStudentRegistration(params: {
   };
   try {
     await updateDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, params.uid), updatePayload);
+    trackFirestoreWrite('students', 1);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -467,6 +469,7 @@ export async function activateEnrollmentFromWhitelist(
   }
   try {
     await updateDoc(doc(db, STUDENT_ACCESS_COLLECTIONS.enrollments, uid), patch);
+    trackFirestoreWrite('students', 1);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -1020,47 +1023,65 @@ export async function adminUpsertWhitelistEntry(
   const path = `${STUDENT_ACCESS_COLLECTIONS.whitelist}/${emailKey}`;
 
   try {
-    const existingSnap = await getDoc(refDoc);
+    const warmWhitelist = getCachedEnvelopeSync<StudentWhitelistRecord[]>(ADMIN_WHITELIST_IDB_KEY, {
+      allowStale: true,
+    })?.data;
+    const warmHit = warmWhitelist?.find((w) => w.id === emailKey) ?? null;
+
+    let existed = Boolean(warmHit);
+    let existingCreatedAtIso: string | null = warmHit?.createdAtIso ?? null;
+    let existingAiTutor = warmHit?.aiTutorEnabled === true;
+
+    if (!warmHit) {
+      const existingSnap = await getDoc(refDoc);
+      trackFirestoreRead('students', 1);
+      if (existingSnap.exists()) {
+        existed = true;
+        existingCreatedAtIso = timestampToIso(existingSnap.data().createdAt);
+        existingAiTutor = existingSnap.data().aiTutorEnabled === true;
+      }
+    }
+
     const maxDevices = Math.max(1, Math.min(5, Math.round(input.maxDevices ?? 3)));
     const enforceSingleSession = input.enforceSingleSession ?? true;
     const active = input.active ?? true;
     const resolvedAiTutorEnabled =
-      input.aiTutorEnabled !== undefined
-        ? Boolean(input.aiTutorEnabled)
-        : existingSnap.exists()
-          ? existingSnap.data().aiTutorEnabled === true
-          : false;
+      input.aiTutorEnabled !== undefined ? Boolean(input.aiTutorEnabled) : existingAiTutor;
 
-    if (existingSnap.exists()) {
-      await updateDoc(refDoc, {
-        studentName: (input.studentName ?? '').trim().slice(0, 100),
-        className: (input.className ?? '').trim().slice(0, 40),
-        parentPhone: (input.parentPhone ?? '').trim().slice(0, 30),
-        maxDevices,
-        enforceSingleSession,
-        aiTutorEnabled: resolvedAiTutorEnabled,
-        expiresAtIso: (input.expiresAtIso ?? '').trim().slice(0, 40),
-        active,
-        note: (input.note ?? '').trim().slice(0, 400),
-        updatedAt: serverTimestamp(),
-      });
+    const updatePayload = {
+      studentName: (input.studentName ?? '').trim().slice(0, 100),
+      className: (input.className ?? '').trim().slice(0, 40),
+      parentPhone: (input.parentPhone ?? '').trim().slice(0, 30),
+      maxDevices,
+      enforceSingleSession,
+      aiTutorEnabled: resolvedAiTutorEnabled,
+      expiresAtIso: (input.expiresAtIso ?? '').trim().slice(0, 40),
+      active,
+      note: (input.note ?? '').trim().slice(0, 400),
+      updatedAt: serverTimestamp(),
+    };
+    const createPayload: Record<string, unknown> = {
+      id: emailKey,
+      email: cleanEmail.slice(0, 160),
+      ...updatePayload,
+      createdAt: serverTimestamp(),
+    };
+
+    if (existed) {
+      try {
+        await updateDoc(refDoc, updatePayload);
+      } catch (updateErr) {
+        const code = (updateErr as { code?: string })?.code ?? '';
+        const msg = updateErr instanceof Error ? updateErr.message : String(updateErr);
+        if (code === 'not-found' || msg.includes('No document to update')) {
+          existed = false;
+          await setDoc(refDoc, createPayload);
+        } else {
+          throw updateErr;
+        }
+      }
     } else {
-      const payload: Record<string, unknown> = {
-        id: emailKey,
-        email: cleanEmail.slice(0, 160),
-        studentName: (input.studentName ?? '').trim().slice(0, 100),
-        className: (input.className ?? '').trim().slice(0, 40),
-        parentPhone: (input.parentPhone ?? '').trim().slice(0, 30),
-        maxDevices,
-        enforceSingleSession,
-        aiTutorEnabled: resolvedAiTutorEnabled,
-        expiresAtIso: (input.expiresAtIso ?? '').trim().slice(0, 40),
-        active,
-        note: (input.note ?? '').trim().slice(0, 400),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      };
-      await setDoc(refDoc, payload);
+      await setDoc(refDoc, createPayload);
     }
 
     trackFirestoreWrite('students', 1);
@@ -1077,9 +1098,7 @@ export async function adminUpsertWhitelistEntry(
       expiresAtIso: (input.expiresAtIso ?? '').trim().slice(0, 40),
       active,
       note: (input.note ?? '').trim().slice(0, 400),
-      createdAtIso: existingSnap.exists()
-        ? timestampToIso(existingSnap.data().createdAt)
-        : nowIso,
+      createdAtIso: existed && existingCreatedAtIso ? existingCreatedAtIso : nowIso,
       updatedAtIso: nowIso,
     };
     patchAdminWhitelistCache((prev) => [
@@ -1089,7 +1108,7 @@ export async function adminUpsertWhitelistEntry(
 
     void writeAdminLogDoc({
       section: 'Danh sách Gmail',
-      action: existingSnap.exists() ? 'Cập nhật Gmail duyệt sẵn' : 'Thêm Gmail duyệt sẵn',
+      action: existed ? 'Cập nhật Gmail duyệt sẵn' : 'Thêm Gmail duyệt sẵn',
       targetCollection: STUDENT_ACCESS_COLLECTIONS.whitelist,
       targetId: emailKey,
       detail: `${cleanEmail} (${maxDevices} máy)`,

@@ -22,6 +22,10 @@ import {
 import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { trackFirestoreQuotaExceeded, trackFirestoreRead } from './quotaMonitor';
+import {
+  CONNECTION_CHECK_TTL_MS,
+  isConnectionCheckFresh,
+} from '../utils/firestoreQuotaHelpers';
 
 export const OWNER_EMAIL = 'suongdinh1502@gmail.com';
 
@@ -210,14 +214,58 @@ export type ConnectionState = 'checking' | 'connected' | 'offline';
 let cachedConnectionState: ConnectionState = 'checking';
 
 const CONN_CHECK_LS_KEY = 'vqtt_conn_checked_ts_v2';
-const CONN_CHECK_TTL_MS = 24 * 60 * 60 * 1000;
+const PREFETCHED_APP_SETTINGS_TTL_MS = 60 * 1000;
+
+let prefetchedAppSettingsDoc: {
+  fetchedAtMs: number;
+  data: Record<string, unknown> | null;
+} | null = null;
+let inflightConnProbe: Promise<ConnectionState> | null = null;
+
+/**
+ * Records that a live Firestore server request succeeded, avoiding redundant
+ * startup connectivity probes for the next 24 hours.
+ */
+export function markConnectionVerified(): void {
+  cachedConnectionState = 'connected';
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(CONN_CHECK_LS_KEY, String(Date.now()));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+}
+
+/**
+ * If `testConnection()` is currently running (or just ran within 60s) against
+ * `/appSettings/global`, reuse its server snapshot so `fetchPublicAppSettings()`
+ * consumes 0 extra Firestore reads on cold browser boot.
+ */
+export async function waitForPrefetchedAppSettingsDoc(): Promise<
+  Record<string, unknown> | null | undefined
+> {
+  if (inflightConnProbe) {
+    await inflightConnProbe;
+  }
+  if (
+    prefetchedAppSettingsDoc &&
+    Date.now() - prefetchedAppSettingsDoc.fetchedAtMs < PREFETCHED_APP_SETTINGS_TTL_MS
+  ) {
+    const data = prefetchedAppSettingsDoc.data;
+    prefetchedAppSettingsDoc = null;
+    return data;
+  }
+  prefetchedAppSettingsDoc = null;
+  return undefined;
+}
 
 export async function testConnection(): Promise<ConnectionState> {
   if (typeof window !== 'undefined') {
     try {
       const rawTs = window.localStorage.getItem(CONN_CHECK_LS_KEY);
       const checkedAt = rawTs ? Number(rawTs) : 0;
-      if (checkedAt > 0 && Date.now() - checkedAt < CONN_CHECK_TTL_MS) {
+      if (isConnectionCheckFresh(checkedAt, Date.now(), CONNECTION_CHECK_TTL_MS)) {
         cachedConnectionState = 'connected';
         return cachedConnectionState;
       }
@@ -225,28 +273,38 @@ export async function testConnection(): Promise<ConnectionState> {
       // Ignore storage errors
     }
   }
-  try {
-    trackFirestoreRead('profile', 1);
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    cachedConnectionState = 'connected';
-  } catch (error) {
-    isQuotaExceededError(error);
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-      cachedConnectionState = 'offline';
-    } else {
-      // Permission denied or quota response on /test/connection still proves server connectivity
-      cachedConnectionState = 'connected';
-    }
-  }
-  if (cachedConnectionState === 'connected' && typeof window !== 'undefined') {
+  if (inflightConnProbe) return inflightConnProbe;
+
+  const probe = (async (): Promise<ConnectionState> => {
     try {
-      window.localStorage.setItem(CONN_CHECK_LS_KEY, String(Date.now()));
-    } catch {
-      // Ignore storage errors
+      // Probe public /appSettings/global (readable without PERMISSION_DENIED)
+      // and cache the snapshot for fetchPublicAppSettings() -> 0 extra cold-boot reads!
+      const snap = await getDocFromServer(doc(db, 'appSettings', 'global'));
+      trackFirestoreRead('curriculum', 1, 'Kiểm tra kết nối & cài đặt công khai');
+      prefetchedAppSettingsDoc = {
+        fetchedAtMs: Date.now(),
+        data: snap.exists() ? (snap.data() as Record<string, unknown>) : null,
+      };
+      markConnectionVerified();
+    } catch (error) {
+      isQuotaExceededError(error);
+      if (error instanceof Error && error.message.includes('the client is offline')) {
+        console.error('Please check your Firebase configuration.');
+        cachedConnectionState = 'offline';
+      } else {
+        // Non-offline server response still proves Firestore connectivity
+        markConnectionVerified();
+      }
     }
-  }
-  return cachedConnectionState;
+    return cachedConnectionState;
+  })().finally(() => {
+    if (inflightConnProbe === probe) {
+      inflightConnProbe = null;
+    }
+  });
+
+  inflightConnProbe = probe;
+  return probe;
 }
 
 export function getFirebaseProjectInfo() {

@@ -68,7 +68,7 @@ service cloud.firestore {
     }
 
     function canReadPublishedContent() {
-      return isBootstrappedOwner() || isApprovedStudent() || isGuestModePublished() || isAdmin();
+      return isBootstrappedOwner() || isApprovedStudent() || isAdmin() || isGuestModePublished();
     }
 
     function isValidStringList(arr, maxLen) {
@@ -1218,7 +1218,6 @@ service cloud.firestore {
           && isValidId(sessionId)
           && isValidPracticeProgress(incoming(), userId, sessionId)
           && ((isOwner(userId) && isApprovedStudent()) || isAdmin())
-          && exists(/databases/$(database)/documents/users/$(userId))
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
 
@@ -1235,7 +1234,6 @@ service cloud.firestore {
               isOwner(userId)
               && isApprovedStudent()
               && existing().status == 'in_progress'
-              && exists(/databases/$(database)/documents/users/$(userId))
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'status', 'currentIndex', 'answeredCount', 'score', 'maxScore',
                 'accuracyPercent', 'elapsedSeconds', 'wrongQuestionIds',
@@ -1260,7 +1258,6 @@ service cloud.firestore {
           && isValidId(subjectId)
           && isValidSubjectMastery(incoming(), userId, subjectId)
           && ((isOwner(userId) && isApprovedStudent()) || isAdmin())
-          && exists(/databases/$(database)/documents/users/$(userId))
           && incoming().updatedAt == request.time;
 
         allow update: if isVerified()
@@ -1274,7 +1271,6 @@ service cloud.firestore {
             (
               isOwner(userId)
               && isApprovedStudent()
-              && exists(/databases/$(database)/documents/users/$(userId))
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'completedIds', 'bestPercent', 'totalAttempts', 'updatedAt'
               ])

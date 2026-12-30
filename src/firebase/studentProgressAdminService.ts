@@ -198,6 +198,36 @@ export function clearAdminStudentProgressCache(uid?: string): void {
 }
 
 /**
+ * Zero-Firestore-read lookup for a student's cached progress snapshot (L1 memory + 2h IndexedDB).
+ * Used by modals (e.g., Google Sheets export) to hydrate immediately without triggering N+1 Cloud scans.
+ */
+export async function getCachedStudentProgressSnapshotForAdmin(
+  uid: string,
+): Promise<AdminStudentProgressSnapshot | null> {
+  const trimmedUid = uid.trim();
+  if (!trimmedUid) return null;
+
+  const cached = studentProgressCache.get(trimmedUid);
+  if (cached && Date.now() - cached.fetchedAtMs < PERSISTENT_PROGRESS_CACHE_TTL_MS) {
+    return { ...cached.data, fromCache: true };
+  }
+
+  const idbKey = `${ADMIN_STUDENT_PROGRESS_IDB_PREFIX}${trimmedUid}`;
+  const persisted = await getCachedEnvelope<AdminStudentProgressSnapshot>(idbKey, {
+    ttlMs: PERSISTENT_PROGRESS_CACHE_TTL_MS,
+  });
+  if (persisted?.data) {
+    studentProgressCache.set(trimmedUid, {
+      fetchedAtMs: persisted.fetchedAtMs,
+      data: persisted.data,
+    });
+    return { ...persisted.data, fromCache: true };
+  }
+
+  return null;
+}
+
+/**
  * Quota-optimal, resilient on-demand single-student progress loader for Admin.
  * - Zero reads when browsing the student roster.
  * - Reads both top-level shared collections (playerProfiles, studentProgress, studentAttempts,

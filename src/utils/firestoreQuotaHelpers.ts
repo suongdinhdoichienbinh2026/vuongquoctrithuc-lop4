@@ -90,3 +90,58 @@ export function isConnectionCheckFresh(
   }
   return nowMs - lastCheckedMs >= 0 && nowMs - lastCheckedMs < ttlMs;
 }
+
+/**
+ * Returns only entries in `nextMap` that actually changed compared to `prevMap`
+ * (filtering out both identical references and structurally identical cloned objects).
+ * Prevents O(N) redundant Firestore writes when Admin CMS saves a single override.
+ */
+export function diffRecordEntries<T>(
+  prevMap: Record<string, T | undefined> | undefined,
+  nextMap: Record<string, T | undefined> | undefined,
+): Array<[string, T]> {
+  if (!nextMap) return [];
+  const changed: Array<[string, T]> = [];
+  for (const [id, nextVal] of Object.entries(nextMap)) {
+    if (nextVal === undefined) continue;
+    const prevVal = prevMap?.[id];
+    if (prevVal === nextVal) continue;
+    if (prevVal !== undefined) {
+      try {
+        if (JSON.stringify(prevVal) === JSON.stringify(nextVal)) {
+          continue;
+        }
+      } catch {
+        // Fallback to treating non-serializable values as changed
+      }
+    }
+    changed.push([id, nextVal]);
+  }
+  return changed;
+}
+
+/**
+ * Determines whether a CMS mutation actually affects published student-visible curriculum
+ * and therefore warrants bumping `/appSettings/global.curriculumVersion`.
+ * Draft-only edits and no-op updates MUST NOT invalidate all students' 30-day caches.
+ */
+export function shouldBumpCurriculumVersion(params: {
+  patchedSubjects: Array<{ status?: string }>;
+  patchedExams: Array<{ status?: string }>;
+  patchedTopics: Array<{ status?: string }>;
+  patchedLessons: Array<{ status?: string }>;
+  patchedQuestions: Array<{ status?: string }>;
+  hiddenSyncOpsCount: number;
+}): boolean {
+  if (params.hiddenSyncOpsCount > 0) return true;
+  const hasPublished = (items: Array<{ status?: string }>) =>
+    items.some((item) => item.status === 'published');
+  return (
+    hasPublished(params.patchedSubjects) ||
+    hasPublished(params.patchedExams) ||
+    hasPublished(params.patchedTopics) ||
+    hasPublished(params.patchedLessons) ||
+    hasPublished(params.patchedQuestions)
+  );
+}
+

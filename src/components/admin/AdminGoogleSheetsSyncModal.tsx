@@ -22,7 +22,10 @@ import {
 } from '../../firebase/googleSheetsService';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
 import { writeAdminLogDoc } from '../../firebase/sharedDbService';
-import { fetchStudentProgressSnapshotForAdmin } from '../../firebase/studentProgressAdminService';
+import {
+  fetchStudentProgressSnapshotForAdmin,
+  getCachedStudentProgressSnapshotForAdmin,
+} from '../../firebase/studentProgressAdminService';
 import {
   buildSemesterLookupMaps,
   getSemesterFilterLabel,
@@ -70,6 +73,7 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [syncSuccess, setSyncSuccess] = useState<SyncedSpreadsheetInfo | null>(null);
+  const activeFetchIdRef = React.useRef<number>(0);
 
   const buildDefaultSheetTitle = (sem: ReportSemesterFilter) => {
     const todayStr = new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
@@ -77,7 +81,12 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
   };
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      activeFetchIdRef.current += 1;
+      setIsLoadingSnapshots(false);
+      setSnapshotProgress(null);
+      return;
+    }
     const saved = loadLastSyncedSpreadsheet();
     setLastSynced(saved);
     if (saved) {
@@ -88,56 +97,95 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
     setConfirmChecked(false);
     setSyncError(null);
     setSyncSuccess(null);
+    setIsLoadingSnapshots(false);
+    setSnapshotProgress(null);
     setEnrichedRows(students);
 
-    // Hydrate cloud progress snapshots for enrolled students (cached 5 min in service)
+    // Phase 1 Quota Optimization: hydrate ONLY from L1 memory + 2h IndexedDB cache on open (0 Firestore reads!).
+    // Teacher triggers Cloud fetch explicitly via the button below when needed.
     let cancelled = false;
-    const hydrate = async () => {
-      const uidsToFetch = students.filter((s) => Boolean(s.uid));
-      if (uidsToFetch.length === 0) return;
-      setIsLoadingSnapshots(true);
-      setSnapshotProgress({ done: 0, total: uidsToFetch.length });
-      const nextRows = [...students];
-      let done = 0;
-
-      // Batch 4 students at a time to stay gentle on Firestore quota
-      for (let i = 0; i < nextRows.length; i += 4) {
-        if (cancelled) return;
-        const batch = nextRows.slice(i, i + 4);
-        await Promise.all(
-          batch.map(async (item, offset) => {
-            if (!item.uid) return;
-            try {
-              const snap = await fetchStudentProgressSnapshotForAdmin(item.uid, false);
-              nextRows[i + offset] = { ...item, snapshot: snap };
-            } catch {
-              // Keep base student row if individual snapshot fails
-            } finally {
-              done += 1;
-              if (!cancelled) {
-                setSnapshotProgress({ done, total: uidsToFetch.length });
-              }
-            }
-          }),
-        );
-      }
-
+    const hydrateFromCacheOnly = async () => {
+      const nextRows = await Promise.all(
+        students.map(async (item) => {
+          if (!item.uid || item.snapshot) return item;
+          try {
+            const cachedSnap = await getCachedStudentProgressSnapshotForAdmin(item.uid);
+            return cachedSnap ? { ...item, snapshot: cachedSnap } : item;
+          } catch {
+            return item;
+          }
+        }),
+      );
       if (!cancelled) {
         setEnrichedRows(nextRows);
-        setIsLoadingSnapshots(false);
       }
     };
 
-    void hydrate();
+    void hydrateFromCacheOnly();
     return () => {
       cancelled = true;
+      activeFetchIdRef.current += 1;
     };
   }, [classLabel, open, students]);
 
   if (!open) return null;
 
   const targetRows = enrichedRows.length > 0 ? enrichedRows : students;
+  const enrolledUidRows = targetRows.filter((r) => Boolean(r.uid));
+  const loadedSnapshotCount = enrolledUidRows.filter((r) => Boolean(r.snapshot)).length;
+  const missingSnapshotCount = enrolledUidRows.length - loadedSnapshotCount;
   const parsedExistingId = extractSpreadsheetId(existingSheetInput);
+
+  const handleFetchCloudSnapshots = async (scope: 'missing' | 'all') => {
+    if (isLoadingSnapshots) return;
+    const rowsToProcess = targetRows.filter(
+      (r) => Boolean(r.uid) && (scope === 'all' || !r.snapshot),
+    );
+    if (rowsToProcess.length === 0) return;
+
+    const fetchId = ++activeFetchIdRef.current;
+    setIsLoadingSnapshots(true);
+    setSyncError(null);
+    setSnapshotProgress({ done: 0, total: rowsToProcess.length });
+
+    const updatedByUid = new Map<string, ClassGradebookStudentRow['snapshot']>();
+    let done = 0;
+
+    // Batch 4 students at a time to stay gentle on Firestore quota
+    for (let i = 0; i < rowsToProcess.length; i += 4) {
+      if (activeFetchIdRef.current !== fetchId) return;
+      const batch = rowsToProcess.slice(i, i + 4);
+      await Promise.all(
+        batch.map(async (item) => {
+          if (!item.uid) return;
+          try {
+            const snap = await fetchStudentProgressSnapshotForAdmin(item.uid, scope === 'all');
+            updatedByUid.set(item.uid, snap);
+          } catch {
+            // Keep existing row data if individual snapshot fails
+          } finally {
+            done += 1;
+            if (activeFetchIdRef.current === fetchId) {
+              setSnapshotProgress({ done, total: rowsToProcess.length });
+            }
+          }
+        }),
+      );
+    }
+
+    if (activeFetchIdRef.current === fetchId) {
+      setEnrichedRows((prev) => {
+        const base = prev.length > 0 ? prev : students;
+        return base.map((row) =>
+          row.uid && updatedByUid.has(row.uid)
+            ? { ...row, snapshot: updatedByUid.get(row.uid) }
+            : row,
+        );
+      });
+      setIsLoadingSnapshots(false);
+      setSnapshotProgress(null);
+    }
+  };
 
   const handleSyncToGoogleSheets = async () => {
     if (!confirmChecked || isSyncing) return;
@@ -256,7 +304,7 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {isLoadingSnapshots && snapshotProgress && (
+          {isLoadingSnapshots && snapshotProgress ? (
             <div className="rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 flex items-center gap-2.5 text-sm text-sky-900">
               <Loader2 className="w-4 h-4 animate-spin text-sky-600 shrink-0" />
               <span>
@@ -264,7 +312,51 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
                 {snapshotProgress.total} học sinh)...
               </span>
             </div>
-          )}
+          ) : enrolledUidRows.length > 0 ? (
+            <div
+              className={`rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm ${
+                missingSnapshotCount > 0
+                  ? 'bg-amber-50/70 border-amber-200 text-amber-950'
+                  : 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+              }`}
+            >
+              <div className="space-y-0.5">
+                <p className="font-bold">
+                  {missingSnapshotCount > 0
+                    ? `Đã có sẵn điểm của ${loadedSnapshotCount}/${enrolledUidRows.length} học sinh từ bộ nhớ đệm (0 lượt đọc Cloud)`
+                    : `Đã có đủ dữ liệu điểm của ${loadedSnapshotCount}/${enrolledUidRows.length} học sinh (từ bộ nhớ đệm 2 giờ)`}
+                </p>
+                <p className="text-xs opacity-85">
+                  {missingSnapshotCount > 0
+                    ? `Còn ${missingSnapshotCount} học sinh chưa tải điểm bài làm. Bấm tải khi cô muốn cập nhật đầy đủ bảng điểm từ Firestore.`
+                    : 'Cô có thể xuất CSV / đồng bộ Google Sheets ngay mà không tốn thêm lượt đọc Firestore.'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {missingSnapshotCount > 0 ? (
+                  <button
+                    type="button"
+                    disabled={isSyncing}
+                    onClick={() => void handleFetchCloudSnapshots('missing')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Tải điểm còn thiếu ({missingSnapshotCount} HS)</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isSyncing}
+                    onClick={() => void handleFetchCloudSnapshots('all')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-900 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Làm mới từ Cloud</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : null}
 
           {/* Semester Scope Selector (HK1 + HK2 Synchronized) */}
           <div className="rounded-xl bg-white border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -431,6 +523,11 @@ export const AdminGoogleSheetsSyncModal: React.FC<AdminGoogleSheetsSyncModalProp
                   ? `Tôi xác nhận tạo mới bảng tính "${sheetTitle}" và ghi dữ liệu học tập của ${targetRows.length} học sinh vào tài khoản Google của tôi.`
                   : `Tôi xác nhận cập nhật (ghi đè 3 trang tính: Tổng quan lớp, Chi tiết môn học, Báo cáo tuần) với dữ liệu của ${targetRows.length} học sinh vào bảng tính đã chọn.`}
               </p>
+              {missingSnapshotCount > 0 && (
+                <p className="mt-1 text-xs font-semibold text-amber-800">
+                  Lưu ý: Hiện còn {missingSnapshotCount} học sinh chưa tải điểm chi tiết từ Cloud (có thể bấm &ldquo;Tải điểm còn thiếu&rdquo; ở trên trước khi đồng bộ nếu cần đủ điểm mới nhất).
+                </p>
+              )}
             </div>
           </label>
 

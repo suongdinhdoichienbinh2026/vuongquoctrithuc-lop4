@@ -26,8 +26,10 @@ import {
   getDocsCacheFirst,
   handleFirestoreError,
   isQuotaExceededError,
+  markConnectionVerified,
   OperationType,
   storage,
+  waitForPrefetchedAppSettingsDoc,
 } from './config';
 import {
   trackFirestoreRead,
@@ -492,8 +494,19 @@ export async function fetchPublicAppSettings(
 
   const req = (async () => {
     try {
+      if (!forceRefresh) {
+        const prefetched = await waitForPrefetchedAppSettingsDoc();
+        if (prefetched !== undefined) {
+          if (!prefetched) return null;
+          const mapped = mapAppSettingsDoc('global', prefetched);
+          if (mapped.status !== 'published') return null;
+          writePublicAppSettingsCache(mapped);
+          return mapped;
+        }
+      }
       const snap = await getDoc(doc(db, SHARED_COLLECTIONS.appSettings, 'global'));
       trackFirestoreRead('curriculum', 1, 'Tải cài đặt công khai');
+      markConnectionVerified();
       if (!snap.exists()) return null;
       const mapped = mapAppSettingsDoc(snap.id, snap.data() as Record<string, unknown>);
       if (mapped.status !== 'published') return null;
@@ -1700,6 +1713,7 @@ export async function upsertSubjectDoc(
   subject: SubjectMeta,
   status: ContentStatus = 'published',
   order = 1,
+  knownMode?: 'create' | 'update',
 ): Promise<void> {
   await upsertWithServerTimestamps(
     SHARED_COLLECTIONS.subjects,
@@ -1715,6 +1729,7 @@ export async function upsertSubjectDoc(
       status,
     },
     ['name', 'islandName', 'tagline', 'description', 'imageUrl', 'order', 'status'],
+    knownMode ? { knownMode } : undefined,
   );
 }
 
@@ -1745,6 +1760,7 @@ export async function upsertTopicDoc(
   topic: TopicMeta,
   status: ContentStatus = 'published',
   chapterId?: string,
+  knownMode?: 'create' | 'update',
 ): Promise<void> {
   const safeSemester =
     topic.semester === 'hk1' || topic.semester === 'hk2' ? topic.semester : undefined;
@@ -1762,6 +1778,7 @@ export async function upsertTopicDoc(
       status,
     },
     ['subjectId', 'chapterId', 'title', 'description', 'order', 'semester', 'status'],
+    knownMode ? { knownMode } : undefined,
   );
 }
 
@@ -1769,6 +1786,7 @@ export async function upsertLessonDoc(
   lesson: LessonMeta,
   status: ContentStatus = 'published',
   chapterId?: string,
+  knownMode?: 'create' | 'update',
 ): Promise<void> {
   const safeSemester =
     lesson.semester === 'hk1' || lesson.semester === 'hk2' ? lesson.semester : undefined;
@@ -1798,6 +1816,7 @@ export async function upsertLessonDoc(
       'semester',
       'status',
     ],
+    knownMode ? { knownMode } : undefined,
   );
 }
 
@@ -1833,6 +1852,7 @@ export async function upsertExamSetDoc(
   status: ContentStatus = 'published',
   questionIds?: string[],
   order?: number,
+  knownMode?: 'create' | 'update',
 ): Promise<void> {
   const safeSemester =
     exam.semester === 'hk1' || exam.semester === 'hk2' ? exam.semester : undefined;
@@ -1864,6 +1884,7 @@ export async function upsertExamSetDoc(
       'semester',
       'status',
     ],
+    knownMode ? { knownMode } : undefined,
   );
 }
 
@@ -2397,6 +2418,7 @@ export async function deleteEssayGradeInCloud(answerId: string): Promise<void> {
   const path = `${SHARED_COLLECTIONS.studentAnswers}/${safeId}`;
   try {
     await deleteDoc(doc(db, SHARED_COLLECTIONS.studentAnswers, safeId));
+    trackFirestoreWrite('admin', 1);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -2409,6 +2431,7 @@ export async function deleteMediaAssetDoc(assetId: string): Promise<void> {
   const path = `${SHARED_COLLECTIONS.mediaAssets}/${safeId}`;
   try {
     await deleteDoc(doc(db, SHARED_COLLECTIONS.mediaAssets, safeId));
+    trackFirestoreWrite('admin', 1);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -2421,6 +2444,7 @@ export async function deleteKnowledgeUnitDoc(unitId: string): Promise<void> {
   const path = `${SHARED_COLLECTIONS.knowledgeUnits}/${safeId}`;
   try {
     await deleteDoc(doc(db, SHARED_COLLECTIONS.knowledgeUnits, safeId));
+    trackFirestoreWrite('admin', 1);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

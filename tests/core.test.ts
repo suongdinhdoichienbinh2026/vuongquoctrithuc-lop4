@@ -4930,6 +4930,93 @@ test('Math Simulation Workshop Helper: local bookmarks, personal notes cap & cle
   );
 });
 
+test('Phase 1 Firestore Optimization: diffRecordEntries, shouldBumpCurriculumVersion, and zero-regression guardrails', async () => {
+  const { diffRecordEntries, shouldBumpCurriculumVersion } = await import(
+    '../src/utils/firestoreQuotaHelpers'
+  );
 
+  // 1. diffRecordEntries filters out unchanged references AND structurally identical clones
+  const sharedRef = { title: 'Đề 1', published: true };
+  const prevOverrides = {
+    ex_1: sharedRef,
+    ex_2: { title: 'Đề 2', published: true },
+    ex_3: { title: 'Đề 3', published: false },
+  };
+  const nextOverrides = {
+    ex_1: sharedRef, // same ref -> skip
+    ex_2: { title: 'Đề 2', published: true }, // cloned identical object -> skip
+    ex_3: { title: 'Đề 3 (sửa)', published: false }, // modified -> include
+    ex_4: { title: 'Đề 4 mới', published: true }, // added -> include
+    ex_5: undefined, // undefined -> skip
+  };
+  const changed = diffRecordEntries(prevOverrides, nextOverrides);
+  assert.deepEqual(
+    changed.map(([id]) => id),
+    ['ex_3', 'ex_4'],
+  );
+  assert.deepEqual(diffRecordEntries(prevOverrides, prevOverrides), []);
 
+  // 2. shouldBumpCurriculumVersion skips draft-only edits and no-op updates
+  assert.equal(
+    shouldBumpCurriculumVersion({
+      patchedSubjects: [],
+      patchedExams: [{ status: 'draft' }],
+      patchedTopics: [],
+      patchedLessons: [{ status: 'draft' }],
+      patchedQuestions: [{ status: 'draft' }],
+      hiddenSyncOpsCount: 0,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldBumpCurriculumVersion({
+      patchedSubjects: [],
+      patchedExams: [],
+      patchedTopics: [],
+      patchedLessons: [],
+      patchedQuestions: [{ status: 'published' }],
+      hiddenSyncOpsCount: 0,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldBumpCurriculumVersion({
+      patchedSubjects: [{ status: 'archived' }],
+      patchedExams: [],
+      patchedTopics: [],
+      patchedLessons: [],
+      patchedQuestions: [],
+      hiddenSyncOpsCount: 1,
+    }),
+    true,
+  );
 
+  // 3. Static guardrails verifying Phase 1 fixes remain in place
+  const rootDir = process.cwd();
+  const adminShellSrc = fs.readFileSync(
+    path.join(rootDir, 'src/components/admin/AdminDashboardShell.tsx'),
+    'utf-8',
+  );
+  assert.ok(adminShellSrc.includes('diffRecordEntries(cms.subjectOverrides, nextCms.subjectOverrides)'));
+  assert.ok(adminShellSrc.includes('diffRecordEntries(cms.examOverrides, nextCms.examOverrides)'));
+  assert.ok(adminShellSrc.includes('diffRecordEntries(cms.topicOverrides, nextCms.topicOverrides)'));
+  assert.ok(adminShellSrc.includes('diffRecordEntries(cms.lessonOverrides, nextCms.lessonOverrides)'));
+  assert.ok(adminShellSrc.includes('shouldBumpCurriculumVersion('));
+
+  const sheetsModalSrc = fs.readFileSync(
+    path.join(rootDir, 'src/components/admin/AdminGoogleSheetsSyncModal.tsx'),
+    'utf-8',
+  );
+  assert.ok(sheetsModalSrc.includes('getCachedStudentProgressSnapshotForAdmin'));
+  assert.ok(sheetsModalSrc.includes('hydrateFromCacheOnly'));
+
+  const systemSectionsSrc = fs.readFileSync(
+    path.join(rootDir, 'src/components/admin/AdminSystemSections.tsx'),
+    'utf-8',
+  );
+  assert.ok(systemSectionsSrc.includes('confirmFullCloudSeed'));
+
+  const configSrc = fs.readFileSync(path.join(rootDir, 'src/firebase/config.ts'), 'utf-8');
+  assert.ok(configSrc.includes("doc(db, 'appSettings', 'global')"));
+  assert.ok(!configSrc.includes("doc(db, 'test', 'connection')"));
+});
