@@ -31,6 +31,16 @@ import {
   tokenizeMathText,
 } from '../src/utils/mathFormat';
 import {
+  computeSimulationFilterCounts,
+  computeTopicSimulationProgress,
+  filterSimulationsForWorkshop,
+  loadBookmarkedSimulationIds,
+  loadMathSimulationNotes,
+  saveMathSimulationNote,
+  SIMULATION_NOTE_MAX_LENGTH,
+  toggleBookmarkedSimulationId,
+} from '../src/utils/mathSimulationWorkshopHelper';
+import {
   hasInlineLetterBlanks,
   normalizeInlineBlankExpression,
   parsePromptDisplay,
@@ -4776,6 +4786,150 @@ test('Firestore persistentCache resilience: Stale-on-Error offline/quota fallbac
   deleteCachedEntry(freshKey);
   deleteCachedEntry(oldKey);
 });
+
+test('Math Simulation Workshop Helper: local bookmarks, personal notes cap & cleanup, filter counts, topic progress, and status filtering', () => {
+  const mem = new Map<string, string>();
+  const fakeStorage = {
+    get length() {
+      return mem.size;
+    },
+    clear() {
+      mem.clear();
+    },
+    getItem(key: string) {
+      return mem.has(key) ? mem.get(key)! : null;
+    },
+    key(index: number) {
+      return Array.from(mem.keys())[index] ?? null;
+    },
+    removeItem(key: string) {
+      mem.delete(key);
+    },
+    setItem(key: string, value: string) {
+      mem.set(key, String(value));
+    },
+  } as Storage;
+
+  // 1. Local bookmarks toggle cleanly
+  assert.deepEqual(loadBookmarkedSimulationIds(fakeStorage), []);
+  assert.deepEqual(toggleBookmarkedSimulationId('sim_1', fakeStorage), ['sim_1']);
+  assert.deepEqual(toggleBookmarkedSimulationId('sim_2', fakeStorage), ['sim_2', 'sim_1']);
+  assert.deepEqual(toggleBookmarkedSimulationId('sim_1', fakeStorage), ['sim_2']);
+  assert.deepEqual(loadBookmarkedSimulationIds(fakeStorage), ['sim_2']);
+
+  // 2. Local personal study notes trim, enforce max length, and auto-clean when cleared
+  const longNote = '  ' + 'A'.repeat(SIMULATION_NOTE_MAX_LENGTH + 40) + '  ';
+  const saved = saveMathSimulationNote('sim_2', longNote, fakeStorage);
+  assert.equal(saved.sim_2.length, SIMULATION_NOTE_MAX_LENGTH);
+  assert.equal(loadMathSimulationNotes(fakeStorage).sim_2.length, SIMULATION_NOTE_MAX_LENGTH);
+  const cleared = saveMathSimulationNote('sim_2', '   ', fakeStorage);
+  assert.equal(cleared.sim_2, undefined);
+
+  // 3. Filter counts, topic progress, and workshop filtering
+  const sampleSims = [
+    {
+      id: 'sim_1',
+      title: 'Bài 1: Khái niệm phân số',
+      subjectId: 'toan',
+      semester: 'hk2' as const,
+      topicTitle: 'Phân số',
+      lessonNumber: 1,
+      description: 'Chia hình trực quan',
+      xpReward: 20,
+      starReward: 1,
+      status: 'published' as const,
+      storageType: 'inline' as const,
+      fileName: 'sim_1.html',
+      fileSizeBytes: 1024,
+      order: 1,
+      createdAtIso: '',
+      updatedAtIso: '',
+    },
+    {
+      id: 'sim_2',
+      title: 'Bài 2: Quy đồng mẫu số',
+      subjectId: 'toan',
+      semester: 'hk2' as const,
+      topicTitle: 'Phân số',
+      lessonNumber: 2,
+      description: 'Tìm mẫu số chung',
+      xpReward: 20,
+      starReward: 1,
+      status: 'published' as const,
+      storageType: 'inline' as const,
+      fileName: 'sim_2.html',
+      fileSizeBytes: 1024,
+      order: 2,
+      createdAtIso: '',
+      updatedAtIso: '',
+    },
+    {
+      id: 'sim_3',
+      title: 'Bài 3: Hình bình hành',
+      subjectId: 'toan',
+      semester: 'hk2' as const,
+      topicTitle: 'Hình học',
+      lessonNumber: 3,
+      description: 'Kéo thả cạnh song song',
+      xpReward: 20,
+      starReward: 1,
+      status: 'published' as const,
+      storageType: 'inline' as const,
+      fileName: 'sim_3.html',
+      fileSizeBytes: 1024,
+      order: 3,
+      createdAtIso: '',
+      updatedAtIso: '',
+    },
+  ];
+  const isExplored = (id: string) => id === 'sim_1';
+  const bookmarkedSet = new Set(['sim_2']);
+
+  assert.deepEqual(
+    computeSimulationFilterCounts({
+      simulations: sampleSims,
+      isExplored,
+      bookmarkedIds: bookmarkedSet,
+    }),
+    { all: 3, unexplored: 2, explored: 1, bookmarked: 1 },
+  );
+
+  assert.deepEqual(computeTopicSimulationProgress(sampleSims.slice(0, 2), isExplored), {
+    exploredCount: 1,
+    totalCount: 2,
+    percent: 50,
+    isCompleted: false,
+  });
+
+  const bookmarkedOnly = filterSimulationsForWorkshop({
+    simulations: sampleSims,
+    searchQuery: '',
+    statusFilter: 'bookmarked',
+    topicFilter: 'all',
+    sortBy: 'default',
+    isExplored,
+    bookmarkedIds: bookmarkedSet,
+  });
+  assert.deepEqual(
+    bookmarkedOnly.map((s) => s.id),
+    ['sim_2'],
+  );
+
+  const todoFirst = filterSimulationsForWorkshop({
+    simulations: sampleSims,
+    searchQuery: 'phan so',
+    statusFilter: 'all',
+    topicFilter: 'Phân số',
+    sortBy: 'todo_first',
+    isExplored,
+    bookmarkedIds: bookmarkedSet,
+  });
+  assert.deepEqual(
+    todoFirst.map((s) => s.id),
+    ['sim_2', 'sim_1'],
+  );
+});
+
 
 
 
