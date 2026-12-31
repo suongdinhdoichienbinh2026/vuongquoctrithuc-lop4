@@ -14,7 +14,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'co_ban',
     prompt:
-      'Bài 185: Một ô tô đi trên quãng đường dài 210 km. Trong 3 giờ đầu, ô tô đi với vận tốc 40 km/giờ. Phần quãng đường còn lại ô tô đi trong 3 giờ nữa thì đến đích. Tính vận tốc của ô tô trên phần quãng đường còn lại.',
+      'Một ô tô đi trên quãng đường dài 210 km. Trong 3 giờ đầu, ô tô đi với vận tốc 40 km/giờ. Phần quãng đường còn lại ô tô đi trong 3 giờ nữa thì đến đích. Tính vận tốc của ô tô trên phần quãng đường còn lại.',
     expression: 'Quãng đường 210 km; 3 giờ đầu 40 km/giờ; 3 giờ sau = ? km/giờ',
     steps: [
       {
@@ -38,7 +38,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'co_ban',
     prompt:
-      'Bài 186: Một ca nô đi từ bến A đến bến B cách nhau 36 km với vận tốc 12 km/giờ, rồi quay ngay trở về từ B về A với vận tốc 18 km/giờ. Tính tổng thời gian cả đi và về của ca nô.',
+      'Một ca nô đi từ bến A đến bến B cách nhau 36 km với vận tốc 12 km/giờ, rồi quay ngay trở về từ B về A với vận tốc 18 km/giờ. Tính tổng thời gian cả đi và về của ca nô.',
     expression: 'AB = 36 km; đi 12 km/giờ, về 18 km/giờ ⇒ Tổng thời gian = ? giờ',
     steps: [
       {
@@ -62,7 +62,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'van_dung',
     prompt:
-      'Bài 187: Một đoàn tàu dài 120 m chạy qua một cây cầu dài 480 m mất đúng 1 phút (tính từ lúc đầu tàu bắt đầu lên cầu đến lúc toa cuối cùng ra khỏi cầu). Tính vận tốc của đoàn tàu theo đơn vị m/giây.',
+      'Một đoàn tàu dài 120 m chạy qua một cây cầu dài 480 m mất đúng 1 phút (tính từ lúc đầu tàu bắt đầu lên cầu đến lúc toa cuối cùng ra khỏi cầu). Tính vận tốc của đoàn tàu theo đơn vị m/giây.',
     expression: 'Đoàn tàu dài 120 m qua cầu dài 480 m hết 1 phút ⇒ Vận tốc = ? m/giây',
     steps: [
       {
@@ -86,7 +86,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'co_ban',
     prompt:
-      'Bài 188: Hôm nay là thứ Bảy. Hỏi sau đúng 2026 ngày nữa sẽ là thứ mấy trong tuần?',
+      'Hôm nay là thứ Bảy. Hỏi sau đúng 2026 ngày nữa sẽ là thứ mấy trong tuần?',
     options: ['Thứ Ba', 'Thứ Hai', 'Thứ Tư', 'Chủ nhật'],
     correctIndex: 0,
     explanation:
@@ -104,7 +104,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'co_ban',
     prompt:
-      'Bài 189: Một chuỗi hạt được xâu lặp lại theo quy luật: xanh, đỏ, đỏ, vàng, xanh, đỏ, đỏ, vàng, … Hỏi hạt thứ 100 có màu gì và trong 100 hạt đầu tiên có bao nhiêu hạt màu đỏ?',
+      'Một chuỗi hạt được xâu lặp lại theo quy luật: xanh, đỏ, đỏ, vàng, xanh, đỏ, đỏ, vàng, … Hỏi hạt thứ 100 có màu gì và trong 100 hạt đầu tiên có bao nhiêu hạt màu đỏ?',
     expression: 'Chu kì 4 hạt (xanh, đỏ, đỏ, vàng) ⇒ Hạt thứ 100 và số hạt đỏ',
     steps: [
       {
@@ -134,7 +134,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'co_ban',
     prompt:
-      'Bài 190: Một ca nô đi xuôi dòng sông với vận tốc 18 km/giờ và đi ngược dòng với vận tốc 12 km/giờ. Tính vận tốc của dòng nước.',
+      'Một ca nô đi xuôi dòng sông với vận tốc 18 km/giờ và đi ngược dòng với vận tốc 12 km/giờ. Tính vận tốc của dòng nước.',
     expression: 'v xuôi = 18 km/giờ; v ngược = 12 km/giờ ⇒ v dòng nước = ? km/giờ',
     steps: [
       {
@@ -158,7 +158,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'van_dung',
     prompt:
-      'Bài 191: Biết ngày 1 tháng 12 năm 2026 là thứ Ba. Hỏi ngày 25 tháng 12 năm 2026 là thứ mấy và tháng 12 năm 2026 có bao nhiêu ngày Chủ nhật?',
+      'Biết ngày 1 tháng 12 năm 2026 là thứ Ba. Hỏi ngày 25 tháng 12 năm 2026 là thứ mấy và tháng 12 năm 2026 có bao nhiêu ngày Chủ nhật?',
     expression: 'Ngày 1/12/2026 là thứ Ba ⇒ Ngày 25/12/2026 và số ngày Chủ nhật trong tháng 12',
     steps: [
       {
@@ -188,7 +188,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'co_ban',
     prompt:
-      'Bài 192: Một xe buýt xuất phát lúc 6 giờ 30 phút để đi quãng đường dài 150 km với vận tốc 50 km/giờ. Giữa đường xe dừng nghỉ 30 phút. Hỏi xe buýt đến nơi lúc mấy giờ?',
+      'Một xe buýt xuất phát lúc 6 giờ 30 phút để đi quãng đường dài 150 km với vận tốc 50 km/giờ. Giữa đường xe dừng nghỉ 30 phút. Hỏi xe buýt đến nơi lúc mấy giờ?',
     expression: 'Xuất phát 6 giờ 30 phút; đi 150 km (50 km/giờ); nghỉ 30 phút ⇒ Đến lúc ? giờ',
     steps: [
       {
@@ -212,7 +212,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'co_ban',
     prompt:
-      'Bài 193: Người ta trồng cây ở CẢ HAI BÊN của một đoạn đường thẳng dài 120 m, các cây cách đều nhau 4 m và ở cả hai đầu đường đều có trồng cây. Hỏi cần trồng tất cả bao nhiêu cây?',
+      'Người ta trồng cây ở CẢ HAI BÊN của một đoạn đường thẳng dài 120 m, các cây cách đều nhau 4 m và ở cả hai đầu đường đều có trồng cây. Hỏi cần trồng tất cả bao nhiêu cây?',
     expression: 'Đường dài 120 m, cách 4 m, trồng cả 2 đầu và cả 2 bên ⇒ Tổng số cây = ?',
     steps: [
       {
@@ -236,7 +236,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'van_dung',
     prompt:
-      'Bài 194: Cho dãy số lặp theo chu kì: 1, 4, 2, 8, 5, 7, 1, 4, 2, 8, 5, 7, … Tìm số hạng thứ 2026 và tính tổng của 2026 số hạng đầu tiên của dãy.',
+      'Cho dãy số lặp theo chu kì: 1, 4, 2, 8, 5, 7, 1, 4, 2, 8, 5, 7, … Tìm số hạng thứ 2026 và tính tổng của 2026 số hạng đầu tiên của dãy.',
     expression: 'Chu kì 6 số (1, 4, 2, 8, 5, 7) ⇒ Số thứ 2026 và tổng 2026 số đầu',
     steps: [
       {
@@ -266,7 +266,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'van_dung',
     prompt:
-      'Bài 195: Có 3 bóng đèn nhấp nháy đều đặn: bóng thứ nhất cứ 2 giây sáng 1 lần, bóng thứ hai cứ 3 giây sáng 1 lần, bóng thứ ba cứ 4 giây sáng 1 lần. Lúc 0 giây cả ba bóng cùng sáng. Hỏi từ giây thứ 0 đến giây thứ 60 (tính cả mốc 0 giây và mốc 60 giây), cả ba bóng cùng sáng tất cả bao nhiêu lần?',
+      'Có 3 bóng đèn nhấp nháy đều đặn: bóng thứ nhất cứ 2 giây sáng 1 lần, bóng thứ hai cứ 3 giây sáng 1 lần, bóng thứ ba cứ 4 giây sáng 1 lần. Lúc 0 giây cả ba bóng cùng sáng. Hỏi từ giây thứ 0 đến giây thứ 60 (tính cả mốc 0 giây và mốc 60 giây), cả ba bóng cùng sáng tất cả bao nhiêu lần?',
     expression: 'Chu kì 2 s, 3 s, 4 s; từ 0 s đến 60 s (kể cả 2 mốc) ⇒ Cùng sáng ? lần',
     steps: [
       {
@@ -290,7 +290,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'co_ban',
     prompt:
-      'Bài 196: An cứ 3 ngày lại đi bơi một lần, Bình cứ 4 ngày lại đi bơi một lần. Hôm nay hai bạn cùng đi bơi. Hỏi sau ít nhất bao nhiêu ngày nữa hai bạn lại cùng đi bơi?',
+      'An cứ 3 ngày lại đi bơi một lần, Bình cứ 4 ngày lại đi bơi một lần. Hôm nay hai bạn cùng đi bơi. Hỏi sau ít nhất bao nhiêu ngày nữa hai bạn lại cùng đi bơi?',
     expression: 'An: 3 ngày/lần; Bình: 4 ngày/lần ⇒ Sau ít nhất ? ngày gặp lại',
     steps: [
       {
@@ -314,7 +314,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'van_dung',
     prompt:
-      'Bài 197: Lan mang tiền đi nhà sách: Lan mua sách hết một nửa số tiền mang đi, sau đó mua bút hết 1/3 số tiền còn lại thì cuối cùng còn 20 nghìn đồng. Hỏi lúc đầu Lan mang đi bao nhiêu nghìn đồng?',
+      'Lan mang tiền đi nhà sách: Lan mua sách hết một nửa số tiền mang đi, sau đó mua bút hết 1/3 số tiền còn lại thì cuối cùng còn 20 nghìn đồng. Hỏi lúc đầu Lan mang đi bao nhiêu nghìn đồng?',
     expression: 'Tiêu 1/2, rồi tiêu 1/3 số còn lại ⇒ còn 20 nghìn đồng. Ban đầu = ?',
     steps: [
       {
@@ -338,7 +338,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 198: Một chiếc đồng hồ bị chạy nhanh: cứ mỗi giờ đúng (60 phút thật) thì đồng hồ đó chạy được 65 phút. Lúc 6 giờ sáng, người ta chỉnh đồng hồ chạy đúng giờ. Hỏi khi chiếc đồng hồ đó chỉ 9 giờ 15 phút cùng ngày thì giờ đúng là mấy giờ?',
+      'Một chiếc đồng hồ bị chạy nhanh: cứ mỗi giờ đúng (60 phút thật) thì đồng hồ đó chạy được 65 phút. Lúc 6 giờ sáng, người ta chỉnh đồng hồ chạy đúng giờ. Hỏi khi chiếc đồng hồ đó chỉ 9 giờ 15 phút cùng ngày thì giờ đúng là mấy giờ?',
     expression: '60 phút thật → đồng hồ chạy 65 phút; từ 6:00 đến 9:15 ⇒ Giờ đúng = ?',
     steps: [
       {
@@ -362,7 +362,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 199: Có 4 người muốn qua một cây cầu hẹp vào ban đêm với duy nhất 1 chiếc đèn pin. Mỗi lần qua cầu chỉ được tối đa 2 người và bắt buộc phải cầm theo đèn pin; khi 2 người cùng đi thì thời gian tính theo người đi chậm hơn. Thời gian qua cầu một mình của 4 người lần lượt là 1 phút, 2 phút, 5 phút và 10 phút. Hỏi thời gian ngắn nhất để cả 4 người qua hết cầu là bao nhiêu phút?',
+      'Có 4 người muốn qua một cây cầu hẹp vào ban đêm với duy nhất 1 chiếc đèn pin. Mỗi lần qua cầu chỉ được tối đa 2 người và bắt buộc phải cầm theo đèn pin; khi 2 người cùng đi thì thời gian tính theo người đi chậm hơn. Thời gian qua cầu một mình của 4 người lần lượt là 1 phút, 2 phút, 5 phút và 10 phút. Hỏi thời gian ngắn nhất để cả 4 người qua hết cầu là bao nhiêu phút?',
     expression: '4 người (1, 2, 5, 10 phút), tối đa 2 người/lượt + 1 đèn pin ⇒ Ngắn nhất = ? phút',
     steps: [
       {
@@ -386,7 +386,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 200: Một chiếc đồng hồ bị chạy chậm: cứ mỗi giờ đúng (60 phút thật) thì đồng hồ đó chỉ chạy được 56 phút (chậm 4 phút). Lúc 7 giờ sáng, người ta chỉnh đồng hồ đúng giờ. Hỏi khi chiếc đồng hồ đó chỉ 11 giờ 40 phút cùng ngày thì giờ đúng là mấy giờ?',
+      'Một chiếc đồng hồ bị chạy chậm: cứ mỗi giờ đúng (60 phút thật) thì đồng hồ đó chỉ chạy được 56 phút (chậm 4 phút). Lúc 7 giờ sáng, người ta chỉnh đồng hồ đúng giờ. Hỏi khi chiếc đồng hồ đó chỉ 11 giờ 40 phút cùng ngày thì giờ đúng là mấy giờ?',
     expression: '60 phút thật → đồng hồ chạy 56 phút; từ 7:00 đến 11:40 ⇒ Giờ đúng = ?',
     steps: [
       {
@@ -410,7 +410,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'van_dung',
     prompt:
-      'Bài 201: Hai vận động viên cùng xuất phát tại một điểm và chạy cùng chiều trên một đường chạy vòng tròn dài 400 m với vận tốc lần lượt là 250 m/phút và 150 m/phút. Hỏi sau bao nhiêu phút thì người chạy nhanh hơn vượt người chạy chậm hơn đúng 1 vòng (hai người gặp nhau lần đầu tiên sau khi xuất phát)?',
+      'Hai vận động viên cùng xuất phát tại một điểm và chạy cùng chiều trên một đường chạy vòng tròn dài 400 m với vận tốc lần lượt là 250 m/phút và 150 m/phút. Hỏi sau bao nhiêu phút thì người chạy nhanh hơn vượt người chạy chậm hơn đúng 1 vòng (hai người gặp nhau lần đầu tiên sau khi xuất phát)?',
     expression: 'Đường vòng 400 m; chạy cùng chiều 250 m/phút và 150 m/phút ⇒ ? phút',
     steps: [
       {
@@ -434,7 +434,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd13',
     difficulty: 'van_dung',
     prompt:
-      'Bài 202: Lúc 7 giờ sáng, một xe máy xuất phát từ A đi với vận tốc 36 km/giờ. Đến 8 giờ sáng, một ô tô cũng xuất phát từ A đuổi theo xe máy với vận tốc 54 km/giờ. Hỏi ô tô đuổi kịp xe máy lúc mấy giờ?',
+      'Lúc 7 giờ sáng, một xe máy xuất phát từ A đi với vận tốc 36 km/giờ. Đến 8 giờ sáng, một ô tô cũng xuất phát từ A đuổi theo xe máy với vận tốc 54 km/giờ. Hỏi ô tô đuổi kịp xe máy lúc mấy giờ?',
     expression: 'Xe máy đi lúc 7:00 (36 km/giờ); ô tô đuổi lúc 8:00 (54 km/giờ) ⇒ Gặp lúc ? giờ',
     steps: [
       {
@@ -461,7 +461,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'van_dung',
     prompt:
-      'Bài 203: Trong một bài thi có 20 câu hỏi. Mỗi câu trả lời đúng được cộng 4 điểm, mỗi câu trả lời sai bị trừ 1 điểm (học sinh trả lời hết tất cả 20 câu). Bạn An đạt tổng cộng 60 điểm. Hỏi bạn An đã trả lời đúng bao nhiêu câu?',
+      'Trong một bài thi có 20 câu hỏi. Mỗi câu trả lời đúng được cộng 4 điểm, mỗi câu trả lời sai bị trừ 1 điểm (học sinh trả lời hết tất cả 20 câu). Bạn An đạt tổng cộng 60 điểm. Hỏi bạn An đã trả lời đúng bao nhiêu câu?',
     expression: '20 câu; đúng +4 điểm, sai −1 điểm; tổng 60 điểm ⇒ Số câu đúng = ?',
     steps: [
       {
@@ -485,7 +485,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'co_ban',
     prompt:
-      'Bài 204: Tích của 10 số tự nhiên liên tiếp đầu tiên: 1 × 2 × 3 × 4 × 5 × 6 × 7 × 8 × 9 × 10 tận cùng bằng bao nhiêu chữ số 0?',
+      'Tích của 10 số tự nhiên liên tiếp đầu tiên: 1 × 2 × 3 × 4 × 5 × 6 × 7 × 8 × 9 × 10 tận cùng bằng bao nhiêu chữ số 0?',
     expression: 'Số chữ số 0 tận cùng của tích 1 × 2 × 3 × … × 10 = ?',
     steps: [
       {
@@ -509,7 +509,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'van_dung',
     prompt:
-      'Bài 205: Tìm số tự nhiên nhỏ nhất mà khi chia cho 3 dư 1, chia cho 4 dư 2 và chia cho 5 dư 3.',
+      'Tìm số tự nhiên nhỏ nhất mà khi chia cho 3 dư 1, chia cho 4 dư 2 và chia cho 5 dư 3.',
     expression: 'Số tự nhiên nhỏ nhất chia 3 dư 1, chia 4 dư 2, chia 5 dư 3 = ?',
     steps: [
       {
@@ -533,7 +533,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'van_dung',
     prompt:
-      'Bài 206: Có bao nhiêu số có 2 chữ số mà khi chia cho 4 dư 3 và khi chia cho 6 dư 5?',
+      'Có bao nhiêu số có 2 chữ số mà khi chia cho 4 dư 3 và khi chia cho 6 dư 5?',
     expression: 'Số các số có 2 chữ số chia 4 dư 3 và chia 6 dư 5 = ?',
     steps: [
       {
@@ -557,7 +557,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'van_dung',
     prompt:
-      'Bài 207: Một lớp học có 36 học sinh. Trong đó 1/2 số học sinh biết bơi, 1/3 số học sinh biết chơi cờ vua và 1/6 số học sinh biết cả hai môn. Hỏi có bao nhiêu học sinh không biết cả hai môn đó?',
+      'Một lớp học có 36 học sinh. Trong đó 1/2 số học sinh biết bơi, 1/3 số học sinh biết chơi cờ vua và 1/6 số học sinh biết cả hai môn. Hỏi có bao nhiêu học sinh không biết cả hai môn đó?',
     expression: '36 HS; 1/2 biết bơi; 1/3 biết cờ vua; 1/6 biết cả hai ⇒ Không biết cả hai = ?',
     steps: [
       {
@@ -581,7 +581,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'van_dung',
     prompt:
-      'Bài 208: Có bao nhiêu số tự nhiên có 3 chữ số mà khi chia cho 4 dư 1 và khi chia cho 5 cũng dư 1?',
+      'Có bao nhiêu số tự nhiên có 3 chữ số mà khi chia cho 4 dư 1 và khi chia cho 5 cũng dư 1?',
     expression: 'Số các số có 3 chữ số chia 4 dư 1 và chia 5 dư 1 = ?',
     steps: [
       {
@@ -605,7 +605,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 209: Có bao nhiêu cách đổi 100 nghìn đồng thành các tờ tiền mệnh giá 2 nghìn đồng và 5 nghìn đồng (có thể chỉ dùng một loại mệnh giá)?',
+      'Có bao nhiêu cách đổi 100 nghìn đồng thành các tờ tiền mệnh giá 2 nghìn đồng và 5 nghìn đồng (có thể chỉ dùng một loại mệnh giá)?',
     expression: '2 × x + 5 × y = 100 (x, y là các số tự nhiên ≥ 0) ⇒ Số cách đổi = ?',
     steps: [
       {
@@ -629,7 +629,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'co_ban',
     prompt:
-      'Bài 210: Lớp 4B có 30 học sinh. Trong đó có 18 bạn thích môn Toán, 20 bạn thích môn Tiếng Việt và bạn nào cũng thích ít nhất một trong hai môn đó. Hỏi có bao nhiêu bạn thích cả hai môn Toán và Tiếng Việt?',
+      'Lớp 4B có 30 học sinh. Trong đó có 18 bạn thích môn Toán, 20 bạn thích môn Tiếng Việt và bạn nào cũng thích ít nhất một trong hai môn đó. Hỏi có bao nhiêu bạn thích cả hai môn Toán và Tiếng Việt?',
     expression: '30 HS; 18 thích Toán; 20 thích Tiếng Việt (ai cũng thích ≥ 1 môn) ⇒ Thích cả hai = ?',
     steps: [
       {
@@ -653,7 +653,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'van_dung',
     prompt:
-      'Bài 211: Dùng đúng 3 nhát cắt thẳng để cắt một chiếc bánh pi-da hình tròn (như hình vẽ minh họa). Hỏi ta có thể chia chiếc bánh thành nhiều nhất bao nhiêu miếng?',
+      'Dùng đúng 3 nhát cắt thẳng để cắt một chiếc bánh pi-da hình tròn (như hình vẽ minh họa). Hỏi ta có thể chia chiếc bánh thành nhiều nhất bao nhiêu miếng?',
     image: 'cl_b211_cat_pizza.svg',
     imageCaption: 'Hình vẽ Bài 211: Cắt chiếc bánh hình tròn bằng 3 nhát cắt thẳng đôi một cắt nhau trong bánh.',
     expression: 'Số miếng bánh tối đa với 3 nhát cắt thẳng = ?',
@@ -679,7 +679,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'van_dung',
     prompt:
-      'Bài 212: Cho lưới gồm 9 điểm xếp đều thành hình vuông 3 × 3 (như hình vẽ). Hỏi có tất cả bao nhiêu hình vuông có 4 đỉnh nằm trong 9 điểm đó (tính cả các hình vuông đặt nghiêng)?',
+      'Cho lưới gồm 9 điểm xếp đều thành hình vuông 3 × 3 (như hình vẽ). Hỏi có tất cả bao nhiêu hình vuông có 4 đỉnh nằm trong 9 điểm đó (tính cả các hình vuông đặt nghiêng)?',
     image: 'cl_b212_luoi_9_diem.svg',
     imageCaption: 'Hình vẽ Bài 212: Lưới 9 điểm 3 × 3 và hình vuông nghiêng ở bên trong.',
     expression: 'Số hình vuông tạo bởi 4 đỉnh từ lưới 9 điểm 3 × 3 = ?',
@@ -705,7 +705,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 213: Một cầu thang có 6 bậc. Mỗi bước đi, Minh có thể bước lên 1 bậc, 2 bậc hoặc 3 bậc. Hỏi Minh có tất cả bao nhiêu cách bước lên hết 6 bậc cầu thang đó?',
+      'Một cầu thang có 6 bậc. Mỗi bước đi, Minh có thể bước lên 1 bậc, 2 bậc hoặc 3 bậc. Hỏi Minh có tất cả bao nhiêu cách bước lên hết 6 bậc cầu thang đó?',
     expression: 'Số cách bước lên 6 bậc cầu thang (mỗi bước 1, 2 hoặc 3 bậc) = ?',
     steps: [
       {
@@ -729,7 +729,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 214: Điền 9 số từ 1 đến 9 vào bảng ô vuông 3 × 3 (như hình vẽ) để tạo thành bảng ma phương (tổng mỗi hàng, mỗi cột và mỗi đường chéo đều bằng nhau). Xét các bước chứng tỏ ô chính giữa bắt buộc phải là số 5:',
+      'Điền 9 số từ 1 đến 9 vào bảng ô vuông 3 × 3 (như hình vẽ) để tạo thành bảng ma phương (tổng mỗi hàng, mỗi cột và mỗi đường chéo đều bằng nhau). Xét các bước chứng tỏ ô chính giữa bắt buộc phải là số 5:',
     image: 'cl_b214_ma_phuong_3x3.svg',
     imageCaption: 'Hình vẽ Bài 214: Bảng ma phương 3 × 3 điền 9 số từ 1 đến 9.',
     statements: [
@@ -772,7 +772,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'van_dung',
     prompt:
-      'Bài 215: Trong các số tự nhiên từ 1 đến 100, có tất cả bao nhiêu số chia hết cho 2 hoặc chia hết cho 3?',
+      'Trong các số tự nhiên từ 1 đến 100, có tất cả bao nhiêu số chia hết cho 2 hoặc chia hết cho 3?',
     expression: 'Số các số trong 1..100 chia hết cho 2 hoặc chia hết cho 3 = ?',
     steps: [
       {
@@ -796,7 +796,7 @@ export const TOAN_CHON_LOC_PART7_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd14',
     difficulty: 'van_dung',
     prompt:
-      'Bài 216: Tìm số tự nhiên lớn nhất có 3 chữ số mà khi chia cho 7 dư 2 và khi chia cho 11 cũng dư 2.',
+      'Tìm số tự nhiên lớn nhất có 3 chữ số mà khi chia cho 7 dư 2 và khi chia cho 11 cũng dư 2.',
     expression: 'Số 3 chữ số lớn nhất chia 7 dư 2 và chia 11 dư 2 = ?',
     steps: [
       {

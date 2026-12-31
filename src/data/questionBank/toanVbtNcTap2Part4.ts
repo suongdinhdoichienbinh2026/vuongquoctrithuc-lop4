@@ -19,7 +19,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     image: 'b67_t1_b5_que_tinh_64589.svg',
     imageCaption: 'Số 64 589 được xếp từ các que tính (Bài 67 · Tiết 1 · Bài 5)',
     prompt:
-      'Bài 67 · Tiết 1 · Bài 5 (Thử thách que tính): Trên hình vẽ là số 64 589 được xếp bằng các que tính. Hãy di chuyển ĐÚNG 2 que tính (không thêm, không bớt que tính và vẫn giữ 5 chữ số) để tạo thành:\na) Số tự nhiên lớn nhất có thể.\nb) Số tự nhiên bé nhất có thể.\nNêu rõ cách di chuyển que tính và viết hai số tìm được.',
+      'Trên hình vẽ là số 64 589 được xếp bằng các que tính. Hãy di chuyển ĐÚNG 2 que tính (không thêm, không bớt que tính và vẫn giữ 5 chữ số) để tạo thành:\na) Số tự nhiên lớn nhất có thể.\nb) Số tự nhiên bé nhất có thể.\nNêu rõ cách di chuyển que tính và viết hai số tìm được.',
     placeholder:
       'Bài làm:\na) Số lớn nhất: ... (cách di chuyển 2 que tính: ...)\nb) Số bé nhất: ... (cách di chuyển 2 que tính: ...)',
     criteria: [
@@ -49,7 +49,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'co_ban',
     prompt:
-      'Bài 67 · Tiết 2 · Bài 2: Cho số 408 572 910. Điền đáp án đúng vào chỗ chấm:',
+      'Cho số 408 572 910. Điền đáp án đúng vào chỗ chấm:',
     steps: [
       {
         label: 'a) Chữ số 8 thuộc hàng nào?',
@@ -84,7 +84,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     image: 'b68_t2_b5_o_trong_chia.svg',
     imageCaption: 'Xếp 5 thẻ chữ số 1, 2, 5, 6, 7 vào phép chia có thương tự nhiên bé nhất (Bài 68 · Tiết 2 · Bài 5)',
     prompt:
-      'Bài 68 · Tiết 2 · Bài 5: Chọn đủ 5 thẻ chữ số 1, 2, 5, 6, 7 đặt vào các ô trống của phép chia [ ][ ][ ] : [ ][ ] (số có ba chữ số chia cho số có hai chữ số, chia hết) sao cho được thương là số tự nhiên BÉ NHẤT có thể. Hãy trình bày cách tìm và viết phép chia đó.',
+      'Chọn đủ 5 thẻ chữ số 1, 2, 5, 6, 7 đặt vào các ô trống của phép chia [ ][ ][ ] : [ ][ ] (số có ba chữ số chia cho số có hai chữ số, chia hết) sao cho được thương là số tự nhiên BÉ NHẤT có thể. Hãy trình bày cách tìm và viết phép chia đó.',
     placeholder:
       'Bài giải:\nPhân tích số bị chia nhỏ nhất, số chia lớn nhất và thử tìm phép chia hết có thương bé nhất...',
     criteria: [
@@ -114,7 +114,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b68',
     difficulty: 'van_dung',
     prompt:
-      'Bài 68 · Tiết 1 · Bài 3: Tính bằng cách thuận tiện nhất:\na) 25 × 137 × 4\nb) 428 × 63 + 428 × 37\nc) 36 000 : 25 : 4',
+      'Tính bằng cách thuận tiện nhất:\na) 25 × 137 × 4\nb) 428 × 63 + 428 × 37\nc) 36 000 : 25 : 4',
     placeholder: 'Bài làm:\na) ...\nb) ...\nc) ...',
     criteria: [
       {
@@ -151,7 +151,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     image: 'b69_t1_b2_hinh_ghep_phan_so.svg',
     imageCaption: 'Hình vuông lớn ghép từ 16 ô vuông nhỏ bằng nhau (Bài 69 · Tiết 1 · Bài 2)',
     prompt:
-      'Bài 69 · Tiết 1 · Bài 2: Quan sát hình vuông lớn được chia thành 16 ô vuông nhỏ bằng nhau. Phân số chỉ phần đã tô màu là:',
+      'Quan sát hình vuông lớn được chia thành 16 ô vuông nhỏ bằng nhau. Phân số chỉ phần đã tô màu là:',
     options: ['A. 7/16', 'B. 9/16', 'C. 9/7', 'D. 3/4'],
     correct: 'b',
     explanation:
@@ -171,7 +171,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     image: 'b69_t2_b1_bon_loai_qua.svg',
     imageCaption: 'Cân nặng bốn loại quả: Dưa hấu, Quả mít, Sầu riêng, Bí ngô (Bài 69 · Tiết 2 · Bài 1)',
     prompt:
-      'Bài 69 · Tiết 2 · Bài 1: Quan sát cân nặng của bốn loại quả trong hình vẽ: Dưa hấu 13/2 kg; Quả mít 23/3 kg; Sầu riêng 37/12 kg; Bí ngô 25/6 kg.\na) Quy đồng mẫu số các phân số chỉ cân nặng về mẫu số chung là 12.\nb) Sắp xếp tên bốn loại quả theo thứ tự cân nặng từ nặng nhất đến nhẹ nhất.',
+      'Quan sát cân nặng của bốn loại quả trong hình vẽ: Dưa hấu 13/2 kg; Quả mít 23/3 kg; Sầu riêng 37/12 kg; Bí ngô 25/6 kg.\na) Quy đồng mẫu số các phân số chỉ cân nặng về mẫu số chung là 12.\nb) Sắp xếp tên bốn loại quả theo thứ tự cân nặng từ nặng nhất đến nhẹ nhất.',
     placeholder:
       'Bài giải:\na) Quy đồng về mẫu số chung 12: ...\nb) Sắp xếp từ nặng nhất đến nhẹ nhất: ...',
     criteria: [
@@ -203,7 +203,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b70',
     difficulty: 'van_dung',
     prompt:
-      'Bài 70 · Tiết 1 · Bài 2: Tính giá trị của các biểu thức sau (rút gọn kết quả về phân số tối giản):\na) 3/4 + 5/6 × 3/10\nb) (7/8 − 1/4) : 5/4',
+      'Tính giá trị của các biểu thức sau (rút gọn kết quả về phân số tối giản):\na) 3/4 + 5/6 × 3/10\nb) (7/8 − 1/4) : 5/4',
     placeholder: 'Bài làm:\na) ...\nb) ...',
     criteria: [
       {
@@ -232,7 +232,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b70',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 70 · Tiết 2 · Bài 4: Một bể nước đang chứa đầy nước. Lần thứ nhất người ta lấy ra 1/3 lượng nước trong bể, lần thứ hai lấy ra 2/5 lượng nước trong bể. Hỏi trong bể còn lại bao nhiêu phần lượng nước? Biết lượng nước còn lại đó là 160 lít, hỏi lúc đầu bể chứa bao nhiêu lít nước?',
+      'Một bể nước đang chứa đầy nước. Lần thứ nhất người ta lấy ra 1/3 lượng nước trong bể, lần thứ hai lấy ra 2/5 lượng nước trong bể. Hỏi trong bể còn lại bao nhiêu phần lượng nước? Biết lượng nước còn lại đó là 160 lít, hỏi lúc đầu bể chứa bao nhiêu lít nước?',
     criteria: [
       {
         label: 'Tính đúng hai lần lấy ra 11/15 lượng nước và còn lại 4/15 lượng nước',
@@ -263,7 +263,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     image: 'b71_t1_b1_tam_giac_abc.svg',
     imageCaption: 'Hình tam giác ABC có góc vuông tại A và đường thẳng MN vuông góc AC tại N (Bài 71 · Tiết 1 · Bài 1)',
     prompt:
-      'Bài 71 · Tiết 1 · Bài 1: Quan sát hình tam giác ABC có góc vuông tại A, đoạn thẳng MN vuông góc với AC tại N và đoạn thẳng AM. Chọn Đ (đúng) hoặc S (sai) cho mỗi nhận định sau:',
+      'Quan sát hình tam giác ABC có góc vuông tại A, đoạn thẳng MN vuông góc với AC tại N và đoạn thẳng AM. Chọn Đ (đúng) hoặc S (sai) cho mỗi nhận định sau:',
     items: [
       {
         text: 'a) Cạnh AB song song với đoạn thẳng MN.',
@@ -301,7 +301,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     image: 'b71_t1_b3_hinh_thoi_abkcd.svg',
     imageCaption: 'Hình ghép từ ba hình tam giác đều bằng nhau (Bài 71 · Tiết 1 · Bài 3)',
     prompt:
-      'Bài 71 · Tiết 1 · Bài 3: Hình vẽ bên được ghép từ ba hình tam giác đều bằng nhau (ABD, ABK, BCK) có các đỉnh A, B, C, K, D.\na) Kể tên tất cả các hình thoi có trong hình vẽ.\nb) Biết độ dài mỗi cạnh tam giác đều là 5 cm, tính chu vi hình tứ giác ABCD.',
+      'Hình vẽ bên được ghép từ ba hình tam giác đều bằng nhau (ABD, ABK, BCK) có các đỉnh A, B, C, K, D.\na) Kể tên tất cả các hình thoi có trong hình vẽ.\nb) Biết độ dài mỗi cạnh tam giác đều là 5 cm, tính chu vi hình tứ giác ABCD.',
     placeholder:
       'Bài giải:\na) Các hình thoi trong hình là: ...\nb) Chu vi hình tứ giác ABCD: ...',
     criteria: [
@@ -332,7 +332,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     image: 'b71_t1_b5_khoi_lap_phuong.svg',
     imageCaption: 'Khối hộp chữ nhật ghép từ các hình lập phương nhỏ (Bài 71 · Tiết 1 · Bài 5)',
     prompt:
-      'Bài 71 · Tiết 1 · Bài 5: Quan sát khối hộp chữ nhật được ghép kín bởi các khối lập phương nhỏ giống nhau (chiều dài 5 khối, chiều rộng 4 khối, chiều cao 2 lớp). Khối hộp đó được ghép từ tất cả bao nhiêu khối lập phương nhỏ?',
+      'Quan sát khối hộp chữ nhật được ghép kín bởi các khối lập phương nhỏ giống nhau (chiều dài 5 khối, chiều rộng 4 khối, chiều cao 2 lớp). Khối hộp đó được ghép từ tất cả bao nhiêu khối lập phương nhỏ?',
     options: ['A. 20 khối', 'B. 32 khối', 'C. 40 khối', 'D. 48 khối'],
     correct: 'c',
     explanation:
@@ -352,7 +352,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     image: 'b71_t2_b1_hinh_binh_hanh.svg',
     imageCaption: 'Hình bình hành ABCD chia bởi hai đoạn thẳng MN, PQ song song với AD và BC (Bài 71 · Tiết 2 · Bài 1)',
     prompt:
-      'Bài 71 · Tiết 2 · Bài 1: Quan sát hình bình hành ABCD có các đoạn thẳng MN và PQ song song với AD và BC. Hãy đếm và kể tên TẤT CẢ các hình bình hành có trong hình vẽ.',
+      'Quan sát hình bình hành ABCD có các đoạn thẳng MN và PQ song song với AD và BC. Hãy đếm và kể tên TẤT CẢ các hình bình hành có trong hình vẽ.',
     placeholder:
       'Bài làm:\n- Hình bình hành đơn: ...\n- Hình bình hành ghép đôi: ...\n- Hình bình hành lớn: ...\nTổng cộng có ... hình bình hành.',
     criteria: [
@@ -383,7 +383,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     image: 'b71_t2_b5_tam_go_hcn.svg',
     imageCaption: 'Sàn nhà hình chữ nhật 48 dm × 30 dm lát bằng các tấm gỗ 12 dm × 2 dm (Bài 71 · Tiết 2 · Bài 5)',
     prompt:
-      'Bài 71 · Tiết 2 · Bài 5: Người ta lát một sàn nhà hình chữ nhật có chiều dài 48 dm, chiều rộng 30 dm bằng các tấm gỗ hình chữ nhật dài 12 dm, rộng 2 dm (coi phần mạch ghép không đáng kể). Hỏi cần tất cả bao nhiêu tấm gỗ để lát kín sàn nhà đó?',
+      'Người ta lát một sàn nhà hình chữ nhật có chiều dài 48 dm, chiều rộng 30 dm bằng các tấm gỗ hình chữ nhật dài 12 dm, rộng 2 dm (coi phần mạch ghép không đáng kể). Hỏi cần tất cả bao nhiêu tấm gỗ để lát kín sàn nhà đó?',
     criteria: [
       {
         label: 'Tính đúng diện tích sàn nhà là 1 440 dm²',
@@ -416,7 +416,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b72',
     difficulty: 'van_dung',
     prompt:
-      'Bài 72 · Bài 2: Trong một chiếc hộp có 2 quả bóng màu xanh và 3 quả bóng màu đỏ (kích thước giống nhau). Không nhìn vào hộp, lấy ngẫu nhiên cùng lúc 4 quả bóng. Xét từng nhận định sau (ghi Đ nếu đúng, S nếu sai):',
+      'Trong một chiếc hộp có 2 quả bóng màu xanh và 3 quả bóng màu đỏ (kích thước giống nhau). Không nhìn vào hộp, lấy ngẫu nhiên cùng lúc 4 quả bóng. Xét từng nhận định sau (ghi Đ nếu đúng, S nếu sai):',
     items: [
       {
         text: 'a) Có thể lấy được 3 quả bóng màu xanh và 1 quả bóng màu đỏ.',
@@ -453,7 +453,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b72',
     difficulty: 'van_dung',
     prompt:
-      'Bài 72 · Bài 3: Bảng dưới đây thống kê số ki-lô-gam giấy vụn bốn lớp khối 4 thu gom được trong phong trào Kế hoạch nhỏ:\n\n| Lớp | 4A | 4B | 4C | 4D |\n| --- | --- | --- | --- | --- |\n| Số giấy vụn (kg) | 46 | 54 | 48 | 52 |\n\na) Lớp nào thu gom được nhiều giấy vụn nhất? Lớp nào thu gom ít nhất?\nb) Cả bốn lớp thu gom được tất cả bao nhiêu ki-lô-gam giấy vụn? Trung bình mỗi lớp thu gom được bao nhiêu ki-lô-gam?\nc) Biết cứ 1 kg giấy vụn bán được 5 000 đồng. Hỏi tổng số tiền thu được từ giấy vụn của cả bốn lớp là bao nhiêu đồng?',
+      'Bảng dưới đây thống kê số ki-lô-gam giấy vụn bốn lớp khối 4 thu gom được trong phong trào Kế hoạch nhỏ:\n\n| Lớp | 4A | 4B | 4C | 4D |\n| --- | --- | --- | --- | --- |\n| Số giấy vụn (kg) | 46 | 54 | 48 | 52 |\n\na) Lớp nào thu gom được nhiều giấy vụn nhất? Lớp nào thu gom ít nhất?\nb) Cả bốn lớp thu gom được tất cả bao nhiêu ki-lô-gam giấy vụn? Trung bình mỗi lớp thu gom được bao nhiêu ki-lô-gam?\nc) Biết cứ 1 kg giấy vụn bán được 5 000 đồng. Hỏi tổng số tiền thu được từ giấy vụn của cả bốn lớp là bao nhiêu đồng?',
     criteria: [
       {
         label: 'Nêu đúng 4B nhiều nhất (54 kg) và 4A ít nhất (46 kg)',
@@ -490,7 +490,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     image: 'b73_t1_b5_phep_nhan_o_trong.svg',
     imageCaption: 'Tìm chữ số thích hợp điền vào ô trống sao cho 30 000 < Tích < 32 000 (Bài 73 · Tiết 1 · Bài 5)',
     prompt:
-      'Bài 73 · Tiết 1 · Bài 5: Quan sát phép nhân trong hình vẽ: [ ][ ]2 × 85, biết rằng kết quả tích lớn hơn 30 000 và bé hơn 32 000. Hãy tìm TẤT CẢ các số tự nhiên có ba chữ số tận cùng là 2 thỏa mãn yêu cầu và viết đầy đủ các phép nhân tương ứng.',
+      'Quan sát phép nhân trong hình vẽ: [ ][ ]2 × 85, biết rằng kết quả tích lớn hơn 30 000 và bé hơn 32 000. Hãy tìm TẤT CẢ các số tự nhiên có ba chữ số tận cùng là 2 thỏa mãn yêu cầu và viết đầy đủ các phép nhân tương ứng.',
     placeholder:
       'Bài giải:\nChia 30 000 và 32 000 cho 85 để ước lượng khoảng giá trị của thừa số thứ nhất, rồi chọn các số tận cùng là 2...',
     criteria: [
@@ -520,7 +520,7 @@ export const TOAN_VBT_NC_TAP2_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b73',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 73 · Tiết 2 · Bài 4 (Tổng hợp cuối năm): Một mảnh vườn hình chữ nhật có chu vi là 130 m, chiều dài hơn chiều rộng 15 m.\na) Tính diện tích của mảnh vườn hình chữ nhật đó.\nb) Người ta dành 3/5 diện tích mảnh vườn để trồng rau sạch, phần còn lại trồng cây ăn quả. Tính diện tích phần trồng cây ăn quả.',
+      'Một mảnh vườn hình chữ nhật có chu vi là 130 m, chiều dài hơn chiều rộng 15 m.\na) Tính diện tích của mảnh vườn hình chữ nhật đó.\nb) Người ta dành 3/5 diện tích mảnh vườn để trồng rau sạch, phần còn lại trồng cây ăn quả. Tính diện tích phần trồng cây ăn quả.',
     criteria: [
       {
         label: 'Tính đúng nửa chu vi 65 m, chiều dài 40 m, chiều rộng 25 m',

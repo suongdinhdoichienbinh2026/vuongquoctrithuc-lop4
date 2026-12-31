@@ -343,7 +343,7 @@ export const TOAN_IQ_CD4_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 4: Cấu tạo số – Loại 4 – Bài tập tự luyện 12 (trang 10, 39)',
     difficulty: 'co_ban',
     prompt:
-      'Loại 4 – Bài 12: Nếu viết thêm 1 chữ số 0 vào tận cùng bên phải một số tự nhiên (khác 0) thì số đó sẽ thay đổi như thế nào?',
+      'Nếu viết thêm 1 chữ số 0 vào tận cùng bên phải một số tự nhiên (khác 0) thì số đó sẽ thay đổi như thế nào?',
     options: [
       'Số đó tăng thêm 10 đơn vị',
       'Số đó gấp lên 10 lần số ban đầu',

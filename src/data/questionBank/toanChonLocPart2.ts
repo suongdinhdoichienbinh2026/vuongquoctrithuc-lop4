@@ -14,7 +14,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'van_dung',
     prompt:
-      'Bài 29: Trên bảng viết các số 1, 2, 3, …, 2026. Mỗi lần ta xóa đi 2 số bất kì rồi viết thay bằng hiệu của chúng (số lớn trừ số bé). Sau 2025 lần thực hiện, trên bảng còn lại đúng 1 số. Hỏi số đó là số chẵn hay số lẻ?',
+      'Trên bảng viết các số 1, 2, 3, …, 2026. Mỗi lần ta xóa đi 2 số bất kì rồi viết thay bằng hiệu của chúng (số lớn trừ số bé). Sau 2025 lần thực hiện, trên bảng còn lại đúng 1 số. Hỏi số đó là số chẵn hay số lẻ?',
     options: ['Số lẻ', 'Số chẵn', 'Có thể chẵn hoặc lẻ tùy cách chọn xóa', 'Bằng 0'],
     correctIndex: 0,
     explanation:
@@ -32,7 +32,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'co_ban',
     prompt:
-      'Bài 30: Có 9 chiếc đèn ban đầu đều đang tắt. Mỗi lần bấm công tắc ta phải đổi trạng thái (tắt ↔ sáng) của đúng 2 chiếc đèn bất kì. Hỏi có thể làm cho cả 9 chiếc đèn đều sáng được không?',
+      'Có 9 chiếc đèn ban đầu đều đang tắt. Mỗi lần bấm công tắc ta phải đổi trạng thái (tắt ↔ sáng) của đúng 2 chiếc đèn bất kì. Hỏi có thể làm cho cả 9 chiếc đèn đều sáng được không?',
     options: [
       'Không thể, vì số đèn sáng luôn là số chẵn nên không thể bằng 9',
       'Có thể, cần ít nhất 5 lần bấm công tắc',
@@ -55,7 +55,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'van_dung',
     prompt:
-      'Bài 31: Bàn cờ vua cỡ 6 × 6 (như hình vẽ) bị cắt bỏ 2 ô vuông ở hai góc đối diện (góc trên trái và góc dưới phải). Hỏi có thể lát kín 34 ô còn lại bằng 17 quân đô-mi-nô cỡ 1 × 2 (không chồng lên nhau) được không?',
+      'Bàn cờ vua cỡ 6 × 6 (như hình vẽ) bị cắt bỏ 2 ô vuông ở hai góc đối diện (góc trên trái và góc dưới phải). Hỏi có thể lát kín 34 ô còn lại bằng 17 quân đô-mi-nô cỡ 1 × 2 (không chồng lên nhau) được không?',
     image: 'cl_b031_ban_co_6x6.svg',
     imageCaption: 'Hình vẽ Bài 31: Bàn cờ 6 × 6 cắt bỏ 2 góc đối diện cùng màu đen.',
     options: [
@@ -80,7 +80,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'co_ban',
     prompt:
-      'Bài 32: Cho hai số tự nhiên a và b (a ≥ b) có tổng a + b là một số lẻ. Xét các nhận định sau để chứng tỏ hiệu a − b cũng là số lẻ:',
+      'Cho hai số tự nhiên a và b (a ≥ b) có tổng a + b là một số lẻ. Xét các nhận định sau để chứng tỏ hiệu a − b cũng là số lẻ:',
     statements: [
       {
         label: 'a)',
@@ -121,7 +121,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'van_dung',
     prompt:
-      'Bài 33: Cho bảng ô vuông 4 × 4 ban đầu toàn màu trắng. Mỗi lần ta chọn một hình vuông con 2 × 2 bất kì và đổi màu cả 4 ô trong hình vuông đó (trắng ↔ đen). Hỏi sau một số lần thực hiện, có thể làm trên bảng có đúng 1 ô đen hay không?',
+      'Cho bảng ô vuông 4 × 4 ban đầu toàn màu trắng. Mỗi lần ta chọn một hình vuông con 2 × 2 bất kì và đổi màu cả 4 ô trong hình vuông đó (trắng ↔ đen). Hỏi sau một số lần thực hiện, có thể làm trên bảng có đúng 1 ô đen hay không?',
     options: [
       'Không thể, vì số ô đen trên bảng luôn là số chẵn',
       'Có thể, sau đúng 4 lần đổi màu',
@@ -144,7 +144,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'van_dung',
     prompt:
-      'Bài 34: Có thể chia 11 số tự nhiên 1, 2, 3, …, 11 thành 2 nhóm sao cho tổng các số ở hai nhóm bằng nhau không? Nếu có, mỗi nhóm có tổng bằng bao nhiêu?',
+      'Có thể chia 11 số tự nhiên 1, 2, 3, …, 11 thành 2 nhóm sao cho tổng các số ở hai nhóm bằng nhau không? Nếu có, mỗi nhóm có tổng bằng bao nhiêu?',
     options: [
       'Có thể; mỗi nhóm có tổng bằng 33 (ví dụ: {11; 10; 9; 3} và {1; 2; 4; 5; 6; 7; 8})',
       'Không thể, vì 11 là số lẻ',
@@ -167,7 +167,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'van_dung',
     prompt:
-      'Bài 35: Có 7 bạn nam và 6 bạn nữ ngồi quanh một bàn tròn. Hỏi có thể xếp chỗ ngồi sao cho không có 2 bạn nam nào ngồi cạnh nhau được không?',
+      'Có 7 bạn nam và 6 bạn nữ ngồi quanh một bàn tròn. Hỏi có thể xếp chỗ ngồi sao cho không có 2 bạn nam nào ngồi cạnh nhau được không?',
     options: [
       'Không thể, vì 7 bạn nam quanh bàn tròn tạo ra 7 khoảng trống mà chỉ có 6 bạn nữ',
       'Có thể, xếp xen kẽ nam – nữ bắt đầu từ bạn nam',
@@ -190,7 +190,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'van_dung',
     prompt:
-      'Bài 36: Bảng ô vuông 4 × 4 tô màu xen kẽ xám – trắng bị cắt bỏ 2 ô ở hai góc đối diện (cùng màu xám, như hình vẽ). Hỏi có thể phủ kín 14 ô còn lại bằng 7 quân đô-mi-nô 1 × 2 không?',
+      'Bảng ô vuông 4 × 4 tô màu xen kẽ xám – trắng bị cắt bỏ 2 ô ở hai góc đối diện (cùng màu xám, như hình vẽ). Hỏi có thể phủ kín 14 ô còn lại bằng 7 quân đô-mi-nô 1 × 2 không?',
     image: 'cl_b036_ban_co_4x4.svg',
     imageCaption: 'Hình vẽ Bài 36: Bảng 4 × 4 cắt bỏ 2 ô góc đối diện cùng màu xám.',
     options: [
@@ -215,7 +215,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 37: Có 8 chiếc cốc đang đặt úp trên bàn. Mỗi lần ta được lật ngược đúng 3 chiếc cốc bất kì. Hỏi cần ít nhất bao nhiêu lần lật để cả 8 chiếc cốc đều ngửa?',
+      'Có 8 chiếc cốc đang đặt úp trên bàn. Mỗi lần ta được lật ngược đúng 3 chiếc cốc bất kì. Hỏi cần ít nhất bao nhiêu lần lật để cả 8 chiếc cốc đều ngửa?',
     expression: 'Số lần lật ít nhất (8 cốc, mỗi lần lật 3 cốc) = ?',
     steps: [
       {
@@ -239,7 +239,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 38: Có 10 chiếc cốc đang úp trên bàn. Mỗi lần ta được lật ngược đúng 4 chiếc cốc bất kì. Hỏi cần ít nhất bao nhiêu lần lật để cả 10 chiếc cốc đều ngửa?',
+      'Có 10 chiếc cốc đang úp trên bàn. Mỗi lần ta được lật ngược đúng 4 chiếc cốc bất kì. Hỏi cần ít nhất bao nhiêu lần lật để cả 10 chiếc cốc đều ngửa?',
     expression: 'Số lần lật ít nhất (10 cốc, mỗi lần lật 4 cốc) = ?',
     steps: [
       {
@@ -263,7 +263,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 39: Trên bảng có viết 7 dấu “+” và 8 dấu “−”. Mỗi lần ta xóa đi 2 dấu bất kì rồi viết thay vào: nếu 2 dấu giống nhau thì viết dấu “+”, nếu 2 dấu khác nhau thì viết dấu “−”. Sau 14 lần thực hiện, trên bảng còn lại đúng 1 dấu. Hỏi dấu đó là dấu gì?',
+      'Trên bảng có viết 7 dấu “+” và 8 dấu “−”. Mỗi lần ta xóa đi 2 dấu bất kì rồi viết thay vào: nếu 2 dấu giống nhau thì viết dấu “+”, nếu 2 dấu khác nhau thì viết dấu “−”. Sau 14 lần thực hiện, trên bảng còn lại đúng 1 dấu. Hỏi dấu đó là dấu gì?',
     options: ['Dấu “+”', 'Dấu “−”', 'Tùy thuộc vào thứ tự xóa', 'Không xác định được'],
     correctIndex: 0,
     explanation:
@@ -281,7 +281,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'van_dung',
     prompt:
-      'Bài 40: Xét tổng S của 4 số lẻ liên tiếp bất kì: a, a + 2, a + 4, a + 6 (với a là số lẻ). Hãy xác định tính đúng/sai của các bước chứng tỏ S luôn chia hết cho 8:',
+      'Xét tổng S của 4 số lẻ liên tiếp bất kì: a, a + 2, a + 4, a + 6 (với a là số lẻ). Hãy xác định tính đúng/sai của các bước chứng tỏ S luôn chia hết cho 8:',
     statements: [
       {
         label: 'a)',
@@ -322,7 +322,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 41: Năm bạn An, Bình, Cường, Dũng, Em đứng thành một hàng ngang. Mỗi lần, hai bạn đứng cạnh nhau đổi chỗ cho nhau. Hỏi sau đúng 2027 lần đổi chỗ như vậy, năm bạn có thể trở lại đúng thứ tự ban đầu được không?',
+      'Năm bạn An, Bình, Cường, Dũng, Em đứng thành một hàng ngang. Mỗi lần, hai bạn đứng cạnh nhau đổi chỗ cho nhau. Hỏi sau đúng 2027 lần đổi chỗ như vậy, năm bạn có thể trở lại đúng thứ tự ban đầu được không?',
     options: [
       'Không thể, vì mỗi lần đổi chỗ làm đổi tính chẵn – lẻ của số cặp ngược thứ tự',
       'Có thể, nếu chỉ đổi qua lại hai bạn đầu hàng',
@@ -345,7 +345,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd03',
     difficulty: 'co_ban',
     prompt:
-      'Bài 42: Xét tích của 3 số tự nhiên liên tiếp: n × (n + 1) × (n + 2). Đánh giá tính đúng/sai của các bước chứng tỏ tích này luôn chia hết cho 6:',
+      'Xét tích của 3 số tự nhiên liên tiếp: n × (n + 1) × (n + 2). Đánh giá tính đúng/sai của các bước chứng tỏ tích này luôn chia hết cho 6:',
     statements: [
       {
         label: 'a)',
@@ -389,7 +389,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'co_ban',
     prompt:
-      'Bài 43: Chứng tỏ rằng trong 8 số tự nhiên bất kì luôn chọn được 2 số có hiệu chia hết cho 7. Xét tính đúng/sai của các bước lập luận theo nguyên lí chuồng bồ câu:',
+      'Chứng tỏ rằng trong 8 số tự nhiên bất kì luôn chọn được 2 số có hiệu chia hết cho 7. Xét tính đúng/sai của các bước lập luận theo nguyên lí chuồng bồ câu:',
     statements: [
       {
         label: 'a)',
@@ -430,7 +430,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'co_ban',
     prompt:
-      'Bài 44: Chia 100 viên kẹo cho 12 bạn. Chứng tỏ rằng có ít nhất 1 bạn nhận được từ 9 viên kẹo trở lên. Đánh giá tính đúng/sai của các bước chứng minh:',
+      'Chia 100 viên kẹo cho 12 bạn. Chứng tỏ rằng có ít nhất 1 bạn nhận được từ 9 viên kẹo trở lên. Đánh giá tính đúng/sai của các bước chứng minh:',
     statements: [
       {
         label: 'a)',
@@ -471,7 +471,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'co_ban',
     prompt:
-      'Bài 45: Trong hộp có rất nhiều viên bi gồm 5 màu khác nhau: đỏ, xanh, vàng, tím, nâu. Nhắm mắt lấy ít nhất bao nhiêu viên bi để chắc chắn có ít nhất 3 viên bi cùng màu?',
+      'Trong hộp có rất nhiều viên bi gồm 5 màu khác nhau: đỏ, xanh, vàng, tím, nâu. Nhắm mắt lấy ít nhất bao nhiêu viên bi để chắc chắn có ít nhất 3 viên bi cùng màu?',
     expression: 'Số viên bi ít nhất phải lấy (5 màu, cần 3 viên cùng màu) = ?',
     steps: [
       {
@@ -495,7 +495,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'co_ban',
     prompt:
-      'Bài 46: Chứng tỏ rằng trong 10 số tự nhiên bất kì luôn chọn được 2 số có hiệu chia hết cho 9. Xét các bước lập luận sau:',
+      'Chứng tỏ rằng trong 10 số tự nhiên bất kì luôn chọn được 2 số có hiệu chia hết cho 9. Xét các bước lập luận sau:',
     statements: [
       {
         label: 'a)',
@@ -536,7 +536,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 47: Trong ngăn kéo có rất nhiều tất lẫn lộn gồm 4 màu: đen, trắng, xám, nâu (chiếc trái và chiếc phải giống nhau). Nhắm mắt lấy ít nhất bao nhiêu chiếc tất để chắc chắn ghép được 2 đôi tất (tức 4 chiếc khác nhau tạo thành 2 đôi, mỗi đôi gồm 2 chiếc cùng màu; hai đôi có thể cùng màu hoặc khác màu)?',
+      'Trong ngăn kéo có rất nhiều tất lẫn lộn gồm 4 màu: đen, trắng, xám, nâu (chiếc trái và chiếc phải giống nhau). Nhắm mắt lấy ít nhất bao nhiêu chiếc tất để chắc chắn ghép được 2 đôi tất (tức 4 chiếc khác nhau tạo thành 2 đôi, mỗi đôi gồm 2 chiếc cùng màu; hai đôi có thể cùng màu hoặc khác màu)?',
     expression: 'Số chiếc tất ít nhất cần lấy để chắc chắn có 2 đôi = ?',
     steps: [
       {
@@ -560,7 +560,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'van_dung',
     prompt:
-      'Bài 48: Chọn 6 số khác nhau trong các số từ 1 đến 10. Chứng tỏ rằng luôn có 2 số có tổng bằng 11. Xét các bước lập luận:',
+      'Chọn 6 số khác nhau trong các số từ 1 đến 10. Chứng tỏ rằng luôn có 2 số có tổng bằng 11. Xét các bước lập luận:',
     statements: [
       {
         label: 'a)',
@@ -601,7 +601,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'van_dung',
     prompt:
-      'Bài 49: Chọn 7 số khác nhau trong các số từ 1 đến 12. Chứng tỏ rằng luôn có 2 số có hiệu bằng 6. Xét các bước chứng minh:',
+      'Chọn 7 số khác nhau trong các số từ 1 đến 12. Chứng tỏ rằng luôn có 2 số có hiệu bằng 6. Xét các bước chứng minh:',
     statements: [
       {
         label: 'a)',
@@ -642,7 +642,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 50: Cho 10 số tự nhiên bất kì a₁, a₂, …, a₁₀. Chứng tỏ rằng luôn có một số hoặc tổng một vài số liên tiếp trong dãy chia hết cho 10. Đánh giá các bước chứng minh sau:',
+      'Cho 10 số tự nhiên bất kì a₁, a₂, …, a₁₀. Chứng tỏ rằng luôn có một số hoặc tổng một vài số liên tiếp trong dãy chia hết cho 10. Đánh giá các bước chứng minh sau:',
     statements: [
       {
         label: 'a)',
@@ -683,7 +683,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'van_dung',
     prompt:
-      'Bài 51: Trong một nhóm có 6 bạn, một số cặp bạn bắt tay nhau (hai bạn bất kì bắt tay nhau tối đa 1 lần, không ai tự bắt tay mình). Chứng tỏ rằng luôn có ít nhất 2 bạn có số cái bắt tay bằng nhau. Xét các nhận định sau:',
+      'Trong một nhóm có 6 bạn, một số cặp bạn bắt tay nhau (hai bạn bất kì bắt tay nhau tối đa 1 lần, không ai tự bắt tay mình). Chứng tỏ rằng luôn có ít nhất 2 bạn có số cái bắt tay bằng nhau. Xét các nhận định sau:',
     statements: [
       {
         label: 'a)',
@@ -724,7 +724,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 52: Chọn 11 số khác nhau trong các số từ 1 đến 20. Chứng tỏ rằng luôn có 2 số mà số này chia hết cho số kia. Đánh giá các bước chứng minh:',
+      'Chọn 11 số khác nhau trong các số từ 1 đến 20. Chứng tỏ rằng luôn có 2 số mà số này chia hết cho số kia. Đánh giá các bước chứng minh:',
     statements: [
       {
         label: 'a)',
@@ -765,7 +765,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'van_dung',
     prompt:
-      'Bài 53: Điền các số 1, 2, 3 vào các ô của bảng 3 × 3 (mỗi ô một số). Xét 8 tổng gồm: tổng 3 hàng, tổng 3 cột và tổng 2 đường chéo. Chứng tỏ rằng luôn có ít nhất 2 tổng bằng nhau. Xét các lập luận sau:',
+      'Điền các số 1, 2, 3 vào các ô của bảng 3 × 3 (mỗi ô một số). Xét 8 tổng gồm: tổng 3 hàng, tổng 3 cột và tổng 2 đường chéo. Chứng tỏ rằng luôn có ít nhất 2 tổng bằng nhau. Xét các lập luận sau:',
     statements: [
       {
         label: 'a)',
@@ -806,7 +806,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'van_dung',
     prompt:
-      'Bài 54: Trong một nhóm gồm 6 bạn, quan hệ “quen nhau” có tính đối xứng (A quen B thì B quen A; không tính tự quen mình). Chứng tỏ rằng luôn có ít nhất 2 bạn có số người quen trong nhóm bằng nhau. Đánh giá các bước chứng minh:',
+      'Trong một nhóm gồm 6 bạn, quan hệ “quen nhau” có tính đối xứng (A quen B thì B quen A; không tính tự quen mình). Chứng tỏ rằng luôn có ít nhất 2 bạn có số người quen trong nhóm bằng nhau. Đánh giá các bước chứng minh:',
     statements: [
       {
         label: 'a)',
@@ -847,7 +847,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 55: Viết 20 số 1, 2, 3, …, 20 xung quanh một vòng tròn theo thứ tự bất kì. Chứng tỏ rằng luôn có 3 số đứng liên tiếp nhau có tổng lớn hơn hoặc bằng 32. Xét các bước chứng minh:',
+      'Viết 20 số 1, 2, 3, …, 20 xung quanh một vòng tròn theo thứ tự bất kì. Chứng tỏ rằng luôn có 3 số đứng liên tiếp nhau có tổng lớn hơn hoặc bằng 32. Xét các bước chứng minh:',
     statements: [
       {
         label: 'a)',
@@ -888,7 +888,7 @@ export const TOAN_CHON_LOC_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd04',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 56: Chứng tỏ rằng trong 7 số tự nhiên bất kì luôn chọn được 2 số có tổng hoặc hiệu chia hết cho 10. Đánh giá các bước chứng minh:',
+      'Chứng tỏ rằng trong 7 số tự nhiên bất kì luôn chọn được 2 số có tổng hoặc hiệu chia hết cho 10. Đánh giá các bước chứng minh:',
     statements: [
       {
         label: 'a)',

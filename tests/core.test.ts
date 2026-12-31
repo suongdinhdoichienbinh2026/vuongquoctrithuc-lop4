@@ -74,6 +74,17 @@ import {
   normalizeVietnameseSearch,
 } from '../src/utils/valleyInsightsHelper';
 import { buildSemesterLookupMaps } from '../src/utils/semesterUtils';
+import {
+  buildTargetedRetryIds,
+  detectHorizontalSwipe,
+  loadPracticeTextScale,
+  loadValleyPrefs,
+  savePracticeTextScale,
+  saveValleyPrefs,
+  sortValleyLessonEntries,
+  toggleEliminatedOption,
+  uneliminateOption,
+} from '../src/utils/practiceAssistHelper';
 
 const SAMPLE_HINTS: HintSteps = {
   step1: 'Đọc kỹ yêu cầu đề bài và xác định dữ kiện chính.',
@@ -5381,5 +5392,419 @@ test('Learning resources & simulations guardrails: no cross-subject truncation, 
   assert.ok(!simSrc.includes('limit(100)'), 'Simulations query limit must exceed 100');
 });
 
+test('Practice Arena, SummaryView & TrainingValleyView local assist helpers + strict 0-Firestore guardrails', () => {
+  // 1. LocalStorage persistence for text scale & valley preferences
+  const store = new Map<string, string>();
+  const mockStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      store.set(k, v);
+    },
+    removeItem: (k: string) => {
+      store.delete(k);
+    },
+  };
+  const prevWindow = (globalThis as Record<string, unknown>).window;
+  (globalThis as Record<string, unknown>).window = { localStorage: mockStorage };
 
+  try {
+    assert.equal(loadPracticeTextScale(), 'normal');
+    savePracticeTextScale('large');
+    assert.equal(loadPracticeTextScale(), 'large');
+    savePracticeTextScale('normal');
+    assert.equal(loadPracticeTextScale(), 'normal');
+
+    assert.deepEqual(loadValleyPrefs(), { sprintSize: 10, sortMode: 'default' });
+    saveValleyPrefs({ sprintSize: 5, sortMode: 'most_missed' });
+    assert.deepEqual(loadValleyPrefs(), { sprintSize: 5, sortMode: 'most_missed' });
+    saveValleyPrefs({ sprintSize: 10, sortMode: 'newest' });
+    assert.deepEqual(loadValleyPrefs(), { sprintSize: 10, sortMode: 'newest' });
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = prevWindow;
+    }
+  }
+
+  // 2. Multiple-choice option elimination (immutable toggle & auto-uneliminate on select)
+  let elim = toggleEliminatedOption({}, 'q1', 'opt_b');
+  assert.deepEqual(elim, { q1: ['opt_b'] });
+  elim = toggleEliminatedOption(elim, 'q1', 'opt_d');
+  assert.deepEqual(elim, { q1: ['opt_b', 'opt_d'] });
+  elim = uneliminateOption(elim, 'q1', 'opt_b');
+  assert.deepEqual(elim, { q1: ['opt_d'] });
+  elim = toggleEliminatedOption(elim, 'q1', 'opt_d');
+  assert.deepEqual(elim, {});
+
+  // 3. Safe horizontal touch swipe detection (rejects vertical scroll & slow drags)
+  assert.equal(detectHorizontalSwipe(-95, 12, 240), 'left');
+  assert.equal(detectHorizontalSwipe(110, -20, 310), 'right');
+  assert.equal(detectHorizontalSwipe(-40, 5, 200), null, 'Short swipe must be ignored');
+  assert.equal(detectHorizontalSwipe(-90, 75, 220), null, 'Diagonal/vertical scroll must be ignored');
+  assert.equal(detectHorizontalSwipe(-120, 10, 850), null, 'Slow drag must be ignored');
+
+  // 4. Targeted retry IDs for SummaryView (wrong, flagged, noted — deduplicated in original order)
+  const sampleItems = [
+    { questionId: 'q1', status: 'correct' as const },
+    { questionId: 'q2', status: 'wrong' as const },
+    { questionId: 'q3', status: 'partial' as const },
+    { questionId: 'q2', status: 'wrong' as const },
+  ];
+  const flagged = new Set(['q1', 'q3']);
+  const notes = {
+    q1: { questionId: 'q1', tags: ['calc_error' as const], note: '', updatedAtIso: '2026-01-01T00:00:00Z' },
+    q3: { questionId: 'q3', tags: [], note: 'Đọc kỹ đơn vị đo', updatedAtIso: '2026-01-01T00:00:00Z' },
+  };
+  assert.deepEqual(buildTargetedRetryIds(sampleItems, 'wrong', flagged, notes), ['q2', 'q3']);
+  assert.deepEqual(buildTargetedRetryIds(sampleItems, 'flagged', flagged, notes), ['q1', 'q3']);
+  assert.deepEqual(buildTargetedRetryIds(sampleItems, 'noted', flagged, notes), ['q1', 'q3']);
+
+  // 5. Training Valley entry sorting
+  const valleyEntries = [
+    { id: 'a', record: { wrongCount: 1, lastWrongAtIso: '2026-03-01T10:00:00Z' } },
+    { id: 'b', record: { wrongCount: 4, lastWrongAtIso: '2026-02-20T10:00:00Z' } },
+    { id: 'c', record: { wrongCount: 2, lastWrongAtIso: '2026-03-10T10:00:00Z' } },
+  ];
+  assert.deepEqual(
+    sortValleyLessonEntries(valleyEntries, 'default').map((e) => e.id),
+    ['a', 'b', 'c'],
+  );
+  assert.deepEqual(
+    sortValleyLessonEntries(valleyEntries, 'most_missed').map((e) => e.id),
+    ['b', 'c', 'a'],
+  );
+  assert.deepEqual(
+    sortValleyLessonEntries(valleyEntries, 'newest').map((e) => e.id),
+    ['c', 'a', 'b'],
+  );
+
+  // 6. Strict 0-Firestore static guardrail across all upgraded Practice/Summary/Valley modules
+  const rootDir = process.cwd();
+  const zeroFirestoreFiles = [
+    'src/utils/practiceAssistHelper.ts',
+    'src/components/practice/QuestionRenderer.tsx',
+    'src/components/views/PracticeArena.tsx',
+    'src/components/views/SummaryView.tsx',
+    'src/components/views/TrainingValleyView.tsx',
+  ];
+  for (const relPath of zeroFirestoreFiles) {
+    const src = fs.readFileSync(path.join(rootDir, relPath), 'utf-8');
+    assert.ok(
+      !/from\s+['"]firebase\/firestore['"]/.test(src),
+      `${relPath} must not import firebase/firestore`,
+    );
+    assert.ok(
+      !/\b(getDoc|getDocs|setDoc|updateDoc|addDoc|deleteDoc|onSnapshot)\s*\(/.test(src),
+      `${relPath} must not invoke Firestore read/write SDK calls`,
+    );
+  }
+});
+
+test('Math question bank prompts: zero leading book/week/section/exercise-number prefixes', () => {
+  const mathQuestions = ALL_QUESTIONS.filter(
+    (q) => q.subjectId === 'toan' || q.subjectId === 'toan_violympic',
+  );
+  assert.ok(mathQuestions.length >= 3700, `Expected >= 3700 Math questions, found ${mathQuestions.length}`);
+
+  const forbiddenLeadingPrefix =
+    /^(?:\((?:Bồi dưỡng Toán|Phần\s+[IVXAB]+|Bài\s+\d+|Câu\s+\d+|Tuần\s+\d+)|\[|(?:(?:Loại\s+\d+|Dạng\s+\d+|Phần\s+[IVXAB]+)\s*(?:[–-]\s*)?)?(?:(?:Bài\s+\d+\s*·\s*(?:Tiết\s+\d+\s*·\s*)?)?(?:Bài tập minh họa|Bài minh họa|Bài toán mẫu|Bài toán|Bài mẫu|Bài|Ví dụ phân tích|Ví dụ mẫu|Ví dụ|VD\d*|Dạng\s+\d+)(?:\s+[0-9a-zA-Z]+)?(?:\s*\([^)]*\))?)\s*:)/i;
+
+  for (const q of mathQuestions) {
+    assert.ok(q.prompt.trim().length > 0, `${q.id} has empty prompt`);
+    assert.ok(!/^\s/.test(q.prompt), `${q.id} prompt has unexpected leading whitespace`);
+    assert.ok(
+      !forbiddenLeadingPrefix.test(q.prompt),
+      `${q.id} prompt must not start with book/week/exercise prefix: ${q.prompt.slice(0, 120)}`,
+    );
+  }
+});
+
+test('A4 Colorful Worksheet & Exam Print Engine: all 9 question types, QR audio deduplication, anti-spoiler, seeded shuffle key sync, and 0-Firestore guardrail', async () => {
+  const {
+    buildListeningQrUrl,
+    buildPrintableWorksheet,
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  } = await import('../src/utils/worksheetPrintBuilder');
+
+  // 1. Pick 1 real question from each of the 9 curriculum question types
+  const requiredTypes = [
+    'multiple_choice',
+    'multi_part_choice',
+    'vertical_math',
+    'convenient_calc',
+    'word_problem',
+    'essay',
+    'sentence_order',
+    'matching_pairs',
+    'drag_drop',
+  ] as const;
+
+  const sampleNine = requiredTypes.map((t) => {
+    const found = ALL_QUESTIONS.find((q) => q.type === t);
+    assert.ok(found, `Expected at least one question of type ${t}`);
+    return found;
+  });
+
+  const model9 = buildPrintableWorksheet(
+    {
+      subjectId: 'toan',
+      subjectName: 'Toán',
+      title: 'Phiếu tổng hợp 9 dạng bài',
+      questions: sampleNine,
+    },
+    {
+      ...DEFAULT_WORKSHEET_PRINT_OPTIONS,
+      sectionGrouping: 'by_type',
+      includeAnswerKey: true,
+    },
+    'https://trithuc4.example.com',
+  );
+
+  assert.equal(model9.totalQuestions, 9);
+  assert.equal(model9.sections.length, 2, 'by_type must split into Objective and Constructed sections');
+  assert.ok(model9.estimatedStudentPages >= 1);
+  assert.ok(model9.estimatedAnswerKeyPages >= 1);
+
+  for (const item of model9.allItems) {
+    assert.ok(item.cleanPrompt.trim().length > 0, `${item.question.id} must have cleanPrompt`);
+    assert.ok(item.quickAnswerSummary.trim().length > 0, `${item.question.id} must have quickAnswerSummary`);
+    if (item.question.type === 'matching_pairs' && item.question.pairs.length >= 2) {
+      assert.ok(item.matchingDisplay, 'matching_pairs must generate matchingDisplay');
+      const isIdentity = item.matchingDisplay.rightItems.every(
+        (r, idx) => r.id === item.matchingDisplay!.leftItems[idx].id,
+      );
+      assert.equal(isIdentity, false, 'matching_pairs right column must not spoil answers in identity order');
+    }
+    if (item.question.type === 'word_problem') {
+      assert.ok(item.writingLinesCount >= 5, 'word_problem must allocate >= 5 writing lines');
+    }
+  }
+
+  // 2. English listening questions: consecutive shared audioUrl deduplicates into 1 QR card + shared siblings
+  const sharedAudioTrackQs = ALL_QUESTIONS.filter(
+    (q) => q.audioUrl && q.audioUrl.trim().length > 0,
+  );
+  assert.ok(sharedAudioTrackQs.length >= 5, 'Expected English listening questions with audioUrl');
+  const firstTrackUrl = sharedAudioTrackQs[0].audioUrl!.trim();
+  const trackGroup = sharedAudioTrackQs.filter((q) => q.audioUrl?.trim() === firstTrackUrl);
+  assert.ok(trackGroup.length >= 2, 'Expected multiple consecutive questions sharing a listening track');
+
+  const engModel = buildPrintableWorksheet(
+    {
+      subjectId: 'tieng_anh',
+      subjectName: 'Tiếng Anh',
+      title: 'Đề thi thử Tiếng Anh HK1',
+      defaultTemplate: 'exam',
+      questions: trackGroup,
+    },
+    {
+      ...DEFAULT_WORKSHEET_PRINT_OPTIONS,
+      template: 'exam',
+      shuffleQuestions: false,
+      shuffleOptions: false,
+    },
+    'https://trithuc4.example.com',
+  );
+
+  assert.equal(engModel.audioQuestionCount, trackGroup.length);
+  assert.equal(engModel.allItems[0].audioQr?.showQrCard, true, 'First question of track must show QR card');
+  assert.equal(
+    engModel.allItems[0].audioQr?.qrUrl,
+    buildListeningQrUrl(trackGroup[0].id, 'https://trithuc4.example.com'),
+  );
+  assert.equal(
+    engModel.allItems[0].audioQr?.sharedQuestionRange,
+    `Câu 1 – Câu ${trackGroup.length}`,
+  );
+  for (let i = 1; i < engModel.allItems.length; i += 1) {
+    assert.equal(
+      engModel.allItems[i].audioQr?.showQrCard,
+      false,
+      `Subsequent track question ${i + 1} must show compact shared reference instead of duplicate QR`,
+    );
+    assert.equal(engModel.allItems[i].audioQr?.sharedRefNumber, 1);
+  }
+
+  // 3. Anti-spoiler: English image captions must be hidden on student printout
+  const engCaptioned = ALL_QUESTIONS.find(
+    (q) => q.subjectId === 'tieng_anh' && q.imageUrl && q.imageCaption?.trim(),
+  );
+  if (engCaptioned) {
+    const capModel = buildPrintableWorksheet(
+      {
+        subjectId: 'tieng_anh',
+        subjectName: 'Tiếng Anh',
+        title: 'Test Anti-Spoiler',
+        questions: [engCaptioned],
+      },
+      DEFAULT_WORKSHEET_PRINT_OPTIONS,
+    );
+    assert.equal(
+      capModel.allItems[0].showImageCaptionOnSheet,
+      false,
+      'English image captions must never spoil vocabulary on printed sheets',
+    );
+  }
+
+  // 4. Seeded shuffle determinism & 100% Answer Key alignment
+  const mcQuestions = ALL_QUESTIONS.filter((q) => q.type === 'multiple_choice').slice(0, 12);
+  const shuffledA = buildPrintableWorksheet(
+    { subjectId: 'toan', subjectName: 'Toán', title: 'Đề trộn', questions: mcQuestions },
+    { ...DEFAULT_WORKSHEET_PRINT_OPTIONS, shuffleQuestions: true, shuffleOptions: true, shuffleSeed: 404 },
+  );
+  const shuffledB = buildPrintableWorksheet(
+    { subjectId: 'toan', subjectName: 'Toán', title: 'Đề trộn', questions: mcQuestions },
+    { ...DEFAULT_WORKSHEET_PRINT_OPTIONS, shuffleQuestions: true, shuffleOptions: true, shuffleSeed: 404 },
+  );
+  assert.equal(shuffledA.examCode, '404');
+  assert.deepEqual(shuffledA.quickMcKeyItems, shuffledB.quickMcKeyItems, 'Same seed must produce identical answer key');
+  for (const keyEntry of shuffledA.quickMcKeyItems) {
+    const item = shuffledA.allItems.find((it) => it.displayNumber === keyEntry.displayNumber);
+    assert.ok(item && item.mcOptions);
+    const matchedOpt = item.mcOptions.find((o) => o.letter === keyEntry.letter);
+    assert.ok(matchedOpt?.isCorrect, `Quick key letter ${keyEntry.letter} for Câu ${keyEntry.displayNumber} must match correct option`);
+  }
+
+  // 4b. Question count selector, grading guide toggle, and Đội Chiến binh branding option
+  const limitedModel = buildPrintableWorksheet(
+    { subjectId: 'toan', subjectName: 'Toán', title: 'Đề rút gọn', questions: mcQuestions },
+    {
+      ...DEFAULT_WORKSHEET_PRINT_OPTIONS,
+      questionLimit: 5,
+      includeGradingGuide: false,
+      showBrandIdentity: false,
+      shuffleQuestions: true,
+      shuffleSeed: 404,
+    },
+  );
+  assert.equal(limitedModel.availableQuestionsCount, 12);
+  assert.equal(limitedModel.totalQuestions, 5);
+  assert.equal(limitedModel.quickMcKeyItems.length, 5);
+  assert.equal(limitedModel.options.includeGradingGuide, false);
+  assert.equal(limitedModel.options.showBrandIdentity, false);
+  assert.equal(DEFAULT_WORKSHEET_PRINT_OPTIONS.showBrandIdentity, true);
+  assert.equal(DEFAULT_WORKSHEET_PRINT_OPTIONS.includeGradingGuide, true);
+
+  // 4c. Generous surplus writing space for essays, multi-part essays, word problems, and sentence ordering
+  const longCompositionEssay = ALL_QUESTIONS.find(
+    (q) =>
+      q.type === 'essay' &&
+      !/\ba\)\s/.test(q.prompt) &&
+      q.modelAnswer &&
+      q.modelAnswer.split(/\s+/).length >= 100,
+  );
+  assert.ok(longCompositionEssay, 'Should find a long Vietnamese composition essay in curriculum bank');
+  const longEssayModel = buildPrintableWorksheet(
+    {
+      subjectId: longCompositionEssay.subjectId,
+      subjectName: 'Tiếng Việt',
+      title: 'Tập làm văn',
+      questions: [longCompositionEssay],
+    },
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  );
+  assert.ok(
+    longEssayModel.allItems[0].writingLinesCount >= 15 &&
+      longEssayModel.allItems[0].writingLinesCount <= 24,
+    `Long composition essay should receive 15–24 surplus writing lines, got ${longEssayModel.allItems[0].writingLinesCount}`,
+  );
+
+  const multiPartEssay = ALL_QUESTIONS.find(
+    (q) => q.type === 'essay' && /(?:^|\n)\s*a\)\s/.test(q.prompt) && /(?:^|\n)\s*b\)\s/.test(q.prompt),
+  );
+  assert.ok(multiPartEssay, 'Should find a multi-part essay in curriculum bank');
+  const multiPartModel = buildPrintableWorksheet(
+    {
+      subjectId: multiPartEssay.subjectId,
+      subjectName: 'Toán',
+      title: 'Tự luận nhiều ý',
+      questions: [multiPartEssay],
+    },
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  );
+  assert.ok(multiPartModel.allItems[0].essaySubparts && multiPartModel.allItems[0].essaySubparts.length >= 2);
+  for (const sp of multiPartModel.allItems[0].essaySubparts!) {
+    assert.ok(
+      sp.lines >= 4,
+      `Multi-part essay subpart "${sp.label}" must allocate at least 4 writing lines, got ${sp.lines}`,
+    );
+  }
+
+  const wordProblemQ = ALL_QUESTIONS.find((q) => q.type === 'word_problem');
+  assert.ok(wordProblemQ, 'Should find a word_problem question in curriculum bank');
+  const wordProblemModel = buildPrintableWorksheet(
+    {
+      subjectId: wordProblemQ.subjectId,
+      subjectName: 'Toán',
+      title: 'Giải toán có lời văn',
+      questions: [wordProblemQ],
+    },
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  );
+  assert.ok(
+    wordProblemModel.allItems[0].writingLinesCount >= 8,
+    `Word problem must allocate at least 8 writing lines, got ${wordProblemModel.allItems[0].writingLinesCount}`,
+  );
+
+  const sentenceOrderQ = ALL_QUESTIONS.find((q) => q.type === 'sentence_order');
+  assert.ok(sentenceOrderQ, 'Should find a sentence_order question in curriculum bank');
+  const sentenceOrderModel = buildPrintableWorksheet(
+    {
+      subjectId: sentenceOrderQ.subjectId,
+      subjectName: 'Tiếng Anh',
+      title: 'Sắp xếp câu',
+      questions: [sentenceOrderQ],
+    },
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  );
+  assert.ok(
+    sentenceOrderModel.allItems[0].writingLinesCount >= 2,
+    `Sentence order must allocate at least 2 writing lines, got ${sentenceOrderModel.allItems[0].writingLinesCount}`,
+  );
+
+  // 5. PDF filename builder, branding hygiene, official logo check & strict 0-Firestore static guardrail
+  const { buildWorksheetPdfFilename } = await import('../src/utils/worksheetPdfExporter');
+  assert.equal(
+    buildWorksheetPdfFilename(shuffledA),
+    'PhieuLuyenTap_De_tron_MaDe404.pdf',
+    'PDF filename must strip Vietnamese diacritics and include exam code when shuffled',
+  );
+
+  const rootDir = process.cwd();
+  const printFiles = [
+    'src/utils/worksheetPrintBuilder.ts',
+    'src/utils/worksheetPdfExporter.ts',
+    'src/components/print/QrCodeBadge.tsx',
+    'src/components/print/QrListeningPage.tsx',
+    'src/components/print/PrintableWorksheetDocument.tsx',
+    'src/components/print/PrintWorksheetModal.tsx',
+  ];
+  for (const relPath of printFiles) {
+    const src = fs.readFileSync(path.join(rootDir, relPath), 'utf-8');
+    assert.ok(
+      !/from\s+['"]firebase\/firestore['"]/.test(src),
+      `${relPath} must not import firebase/firestore`,
+    );
+    assert.ok(
+      !/\b(getDoc|getDocs|setDoc|updateDoc|addDoc|deleteDoc|onSnapshot)\s*\(/.test(src),
+      `${relPath} must not invoke Firestore read/write SDK calls`,
+    );
+    assert.ok(
+      !/Sương Bạch/i.test(src),
+      `${relPath} must not contain "Sương Bạch" branding text`,
+    );
+  }
+
+  for (const logoFile of [
+    'src/components/print/PrintableWorksheetDocument.tsx',
+    'src/utils/worksheetPdfExporter.ts',
+  ]) {
+    const src = fs.readFileSync(path.join(rootDir, logoFile), 'utf-8');
+    assert.ok(
+      src.includes('/pwa-512x512.png'),
+      `${logoFile} must reference the official /pwa-512x512.png logo in the brand identity header`,
+    );
+  }
+});
 

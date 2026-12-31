@@ -93,7 +93,7 @@ export const TOAN_IQ_CD5_PART1_QUESTIONS: Question[] = [
     lessonId: P1,
     sourceRef: 'Chuyên đề 5 – Bài 3 (trang 2, 10)',
     difficulty: 'co_ban',
-    prompt: 'Bài 3: Quan sát sơ đồ đoạn thẳng và tìm số bi Tuấn phải cho Tú để hai bạn có số bi bằng nhau.',
+    prompt: 'Quan sát sơ đồ đoạn thẳng và tìm số bi Tuấn phải cho Tú để hai bạn có số bi bằng nhau.',
     problemText:
       'Tuấn có nhiều hơn Tú 12 hòn bi. Hỏi Tuấn phải cho Tú bao nhiêu hòn bi để số bi của hai bạn bằng nhau?',
     image: 'cd5_b3_tuantu.svg',

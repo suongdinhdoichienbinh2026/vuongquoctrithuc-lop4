@@ -80,6 +80,7 @@ import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { WorldMapHome } from './components/views/WorldMapHome';
 import { StudentAccessGate } from './components/auth/StudentAccessGate';
 import { shouldShowMobileBottomNav } from './utils/mobileNavHelper';
+import { WorksheetPrintRequest } from './utils/worksheetPrintBuilder';
 
 import { lazyWithRetry } from './utils/lazyWithRetry';
 
@@ -119,6 +120,16 @@ const AdminDashboardShell = lazyWithRetry(() =>
 const AdminLoginGate = lazyWithRetry(() =>
   import('./components/admin/AdminLoginGate').then((m) => ({ default: m.AdminLoginGate })),
 );
+const PrintWorksheetModal = lazyWithRetry(() =>
+  import('./components/print/PrintWorksheetModal').then((m) => ({
+    default: m.PrintWorksheetModal,
+  })),
+);
+const QrListeningPage = lazyWithRetry(() =>
+  import('./components/print/QrListeningPage').then((m) => ({
+    default: m.QrListeningPage,
+  })),
+);
 
 const RouteLoadingFallback: React.FC<{ label?: string }> = ({
   label = 'Đang tải nội dung học tập...',
@@ -140,6 +151,17 @@ function isAdminUrlLocation(): boolean {
   const p = window.location.pathname.toLowerCase();
   const h = window.location.hash.toLowerCase();
   return p === '/admin' || p.startsWith('/admin/') || h === '#/admin' || h.startsWith('#/admin/');
+}
+
+function getListenQuestionIdFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('listen')?.trim();
+    return id && id.length > 0 ? id : null;
+  } catch {
+    return null;
+  }
 }
 
 const AppShell: React.FC = () => {
@@ -240,6 +262,7 @@ const AppShell: React.FC = () => {
   });
   const [publishedSimulations, setPublishedSimulations] = useState<MathSimulationMeta[]>([]);
   const [overlaySimulation, setOverlaySimulation] = useState<MathSimulationMeta | null>(null);
+  const [printRequest, setPrintRequest] = useState<WorksheetPrintRequest | null>(null);
   const [wrongBank, setWrongBank] = useState<WrongQuestionBankMap>(() => {
     setWrongBankStorageUser(activeUid);
     return loadRawWrongBank();
@@ -1359,6 +1382,7 @@ const AppShell: React.FC = () => {
               onOpenQuests={() => performNavigate('quests')}
               onBackToMap={() => setRoute('map')}
               onRequireMember={(label) => setMemberPromptTarget(label)}
+              onOpenPrintWorksheet={setPrintRequest}
             />
           )}
 
@@ -1387,6 +1411,7 @@ const AppShell: React.FC = () => {
                 setRoute('catalog');
               }}
               onBackToMap={() => setRoute('map')}
+              onOpenPrintWorksheet={setPrintRequest}
             />
           )}
 
@@ -1445,6 +1470,7 @@ const AppShell: React.FC = () => {
               onOpenValley={handleOpenValley}
               linkedSimulation={activeSessionLinkedSimulation}
               onOpenLinkedSimulation={handleOpenLinkedSimulation}
+              onOpenPrintWorksheet={setPrintRequest}
               onBackToCatalog={() => {
                 setSelectedSubjectId(activeSession.subjectId);
                 setCatalogModeOverride(undefined);
@@ -1691,6 +1717,15 @@ const AppShell: React.FC = () => {
           );
         })()}
 
+        {printRequest && (
+          <Suspense fallback={null}>
+            <PrintWorksheetModal
+              request={printRequest}
+              onClose={() => setPrintRequest(null)}
+            />
+          </Suspense>
+        )}
+
         <OfflineIndicator hasBottomNav={showMobileBottomBar} />
       </div>
     </div>
@@ -1698,6 +1733,32 @@ const AppShell: React.FC = () => {
 };
 
 export default function App() {
+  const [listenQuestionId, setListenQuestionId] = useState<string | null>(() =>
+    getListenQuestionIdFromUrl(),
+  );
+
+  const handleExitListeningQr = useCallback(() => {
+    setListenQuestionId(null);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('listen');
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    }
+  }, []);
+
+  if (listenQuestionId) {
+    return (
+      <ErrorBoundary>
+        <Suspense fallback={<RouteLoadingFallback label="Đang mở góc nghe Tiếng Anh..." />}>
+          <QrListeningPage
+            questionId={listenQuestionId}
+            onBackToApp={handleExitListeningQr}
+          />
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <GameSettingsProvider>

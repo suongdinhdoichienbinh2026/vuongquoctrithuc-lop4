@@ -7,6 +7,7 @@ import {
   Link2,
   Unlink,
   ZoomIn,
+  EyeOff,
 } from 'lucide-react';
 import { ImageZoomModal } from './ImageZoomModal';
 import {
@@ -76,6 +77,9 @@ interface QuestionRendererProps {
   isChecked: boolean;
   gradeResult?: QuestionGradeResult;
   showPoints?: boolean;
+  textScale?: 'normal' | 'large';
+  eliminatedOptionIds?: string[];
+  onToggleEliminateOption?: (optionId: string) => void;
   onChangeAnswer: (next: UserAnswer) => void;
   onZoomImage?: (imageUrl: string, caption?: string) => void;
 }
@@ -687,6 +691,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   isChecked,
   gradeResult,
   showPoints = false,
+  textScale = 'normal',
+  eliminatedOptionIds,
+  onToggleEliminateOption,
   onChangeAnswer,
   onZoomImage,
 }) => {
@@ -733,6 +740,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       : question.options;
     const hasOptionImages = orderedOptions.some((o) => Boolean(o.imageUrl));
 
+    const eliminatedSet = new Set(eliminatedOptionIds ?? []);
+    const canEliminate = !isChecked && Boolean(onToggleEliminateOption);
+
     return (
       <div
         className={
@@ -744,6 +754,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         {orderedOptions.map((opt, idx) => {
           const isSelected = selectedId === opt.id;
           const isCorrectOption = opt.id === question.correctOptionId;
+          const isEliminated = !isChecked && !isSelected && eliminatedSet.has(opt.id);
 
           let containerStyle =
             'bg-white border-slate-300 hover:border-sky-500 hover:bg-sky-50/60 text-slate-900';
@@ -758,100 +769,153 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             }
           } else if (isSelected) {
             containerStyle = 'bg-sky-50 border-sky-600 text-sky-950 shadow-sm';
+          } else if (isEliminated) {
+            containerStyle = 'bg-slate-50/90 border-slate-200 text-slate-400 opacity-65 hover:opacity-90';
           }
 
           return (
-            <button
+            <div
               key={opt.id}
-              type="button"
-              disabled={isChecked}
-              onClick={() =>
-                onChangeAnswer({
-                  kind: 'multiple_choice',
-                  selectedOptionId: opt.id,
-                } as MultipleChoiceAnswer)
-              }
-              className={`w-full rounded-2xl border-2 text-left transition-all cursor-pointer disabled:cursor-default ${
-                hasOptionImages
-                  ? 'p-4 flex flex-col gap-3'
-                  : 'min-h-[64px] px-4 sm:px-5 py-4 flex items-center gap-4'
-              } ${containerStyle}`}
+              className={`relative w-full rounded-2xl border-2 transition-all flex items-stretch ${containerStyle}`}
             >
-              {opt.imageUrl && (
-                <div className="relative w-full h-44 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-2">
-                  <img
-                    src={opt.imageUrl}
-                    alt={opt.text || `Phương án ${OPTION_LETTERS[idx] ?? idx + 1}`}
-                    referrerPolicy="no-referrer"
-                    className="max-h-full max-w-full object-contain rounded-lg"
-                  />
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openZoom(
-                        opt.imageUrl!,
-                        opt.text || `Phương án ${OPTION_LETTERS[idx] ?? idx + 1}`,
-                      );
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
+              <button
+                type="button"
+                disabled={isChecked}
+                onClick={() =>
+                  onChangeAnswer({
+                    kind: 'multiple_choice',
+                    selectedOptionId: opt.id,
+                  } as MultipleChoiceAnswer)
+                }
+                className={`flex-1 min-w-0 text-left cursor-pointer disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-2xl ${
+                  hasOptionImages
+                    ? 'p-4 flex flex-col gap-3'
+                    : 'min-h-[64px] px-4 sm:px-5 py-4 flex items-center gap-3.5 sm:gap-4'
+                }`}
+              >
+                {opt.imageUrl && (
+                  <div className="relative w-full h-44 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-2">
+                    <img
+                      src={opt.imageUrl}
+                      alt={opt.text || `Phương án ${OPTION_LETTERS[idx] ?? idx + 1}`}
+                      referrerPolicy="no-referrer"
+                      className={`max-h-full max-w-full object-contain rounded-lg transition-opacity ${
+                        isEliminated ? 'opacity-45 grayscale' : ''
+                      }`}
+                    />
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => {
                         e.stopPropagation();
                         openZoom(
                           opt.imageUrl!,
                           opt.text || `Phương án ${OPTION_LETTERS[idx] ?? idx + 1}`,
                         );
-                      }
-                    }}
-                    title="Phóng to hình"
-                    aria-label="Phóng to hình"
-                    className="absolute bottom-2 right-2 inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-900/65 hover:bg-sky-600 text-white cursor-zoom-in transition-colors shadow-xs"
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          openZoom(
+                            opt.imageUrl!,
+                            opt.text || `Phương án ${OPTION_LETTERS[idx] ?? idx + 1}`,
+                          );
+                        }
+                      }}
+                      title="Phóng to hình"
+                      aria-label="Phóng to hình"
+                      className="absolute bottom-2 right-2 inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-900/65 hover:bg-sky-600 text-white cursor-zoom-in transition-colors shadow-xs"
+                    >
+                      <ZoomIn className="w-4 h-4" />
+                    </span>
+                  </div>
+                )}
+                <div className="w-full flex items-center gap-3.5">
+                  <span
+                    className={`w-11 h-11 rounded-xl font-mono text-base sm:text-lg font-extrabold flex items-center justify-center shrink-0 ${
+                      isChecked && isCorrectOption
+                        ? 'bg-emerald-600 text-white'
+                        : isChecked && isSelected && !isCorrectOption
+                          ? 'bg-rose-600 text-white'
+                          : isSelected
+                            ? 'bg-sky-600 text-white'
+                            : isEliminated
+                              ? 'bg-slate-200/80 text-slate-400 border border-slate-300 line-through'
+                              : 'bg-slate-100 text-slate-900 border border-slate-300'
+                    }`}
                   >
-                    <ZoomIn className="w-4 h-4" />
+                    {OPTION_LETTERS[idx] ?? idx + 1}
                   </span>
+                  <span
+                    className={`flex-1 font-semibold ${
+                      textScale === 'large'
+                        ? 'text-lg sm:text-[21px]'
+                        : 'text-base sm:text-[19px]'
+                    } ${
+                      isMath && hasMathFraction(opt.text) ? 'leading-[1.95]' : 'leading-relaxed'
+                    } ${isEliminated ? 'line-through decoration-2 decoration-slate-400' : ''}`}
+                  >
+                    {isMath ? (
+                      <MathText text={opt.text} allowInlineHtml />
+                    ) : (
+                      renderUnderlinedOptionText(opt.text)
+                    )}
+                  </span>
+                  {isChecked && isCorrectOption && (
+                    <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-emerald-800 shrink-0">
+                      <CheckCircle2 className="w-5 h-5" />
+                      <span>Đúng</span>
+                    </span>
+                  )}
+                  {isChecked && isSelected && !isCorrectOption && (
+                    <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-rose-800 shrink-0">
+                      <XCircle className="w-5 h-5" />
+                      <span>Chưa đúng</span>
+                    </span>
+                  )}
+                </div>
+              </button>
+
+              {canEliminate && (
+                <div
+                  className={
+                    hasOptionImages
+                      ? 'absolute top-2.5 right-2.5 z-10'
+                      : 'flex items-center pr-2.5 sm:pr-3 shrink-0'
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() => onToggleEliminateOption?.(opt.id)}
+                    aria-pressed={isEliminated}
+                    aria-label={
+                      isEliminated
+                        ? `Khôi phục phương án ${OPTION_LETTERS[idx] ?? idx + 1}`
+                        : `Loại trừ phương án ${OPTION_LETTERS[idx] ?? idx + 1}`
+                    }
+                    title={
+                      isEliminated
+                        ? 'Bấm để bỏ gạch loại trừ'
+                        : 'Gạch loại trừ đáp án chắc chắn sai'
+                    }
+                    className={`inline-flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-xl border transition-colors cursor-pointer ${
+                      isEliminated
+                        ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+                        : hasOptionImages
+                          ? 'bg-white/90 border-slate-200 text-slate-400 hover:text-slate-700 hover:border-slate-300 shadow-xs'
+                          : 'bg-transparent border-transparent text-slate-400 hover:text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {isEliminated ? (
+                      <RotateCcw className="w-4 h-4" />
+                    ) : (
+                      <EyeOff className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
               )}
-              <div className="w-full flex items-center gap-3.5">
-                <span
-                  className={`w-11 h-11 rounded-xl font-mono text-base sm:text-lg font-extrabold flex items-center justify-center shrink-0 ${
-                    isChecked && isCorrectOption
-                      ? 'bg-emerald-600 text-white'
-                      : isChecked && isSelected && !isCorrectOption
-                        ? 'bg-rose-600 text-white'
-                        : isSelected
-                          ? 'bg-sky-600 text-white'
-                          : 'bg-slate-100 text-slate-900 border border-slate-300'
-                  }`}
-                >
-                  {OPTION_LETTERS[idx] ?? idx + 1}
-                </span>
-                <span
-                  className={`flex-1 text-base sm:text-[19px] font-semibold ${
-                    isMath && hasMathFraction(opt.text) ? 'leading-[1.95]' : 'leading-relaxed'
-                  }`}
-                >
-                  {isMath ? (
-                    <MathText text={opt.text} allowInlineHtml />
-                  ) : (
-                    renderUnderlinedOptionText(opt.text)
-                  )}
-                </span>
-                {isChecked && isCorrectOption && (
-                  <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-emerald-800 shrink-0">
-                    <CheckCircle2 className="w-5 h-5" />
-                    <span>Đúng</span>
-                  </span>
-                )}
-                {isChecked && isSelected && !isCorrectOption && (
-                  <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-rose-800 shrink-0">
-                    <XCircle className="w-5 h-5" />
-                    <span>Chưa đúng</span>
-                  </span>
-                )}
-              </div>
-            </button>
+            </div>
           );
         })}
       </div>

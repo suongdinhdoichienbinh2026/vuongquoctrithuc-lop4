@@ -13,7 +13,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 1 (tr. 9, 14)',
     difficulty: 'co_ban',
-    prompt: 'Bài 1: Có 98 người muốn qua sông, mỗi chuyến đò chỉ chở được 9 người kể cả bác lái đò. Hỏi bác lái đò cần chở ít nhất bao nhiêu chuyến?',
+    prompt: 'Có 98 người muốn qua sông, mỗi chuyến đò chỉ chở được 9 người kể cả bác lái đò. Hỏi bác lái đò cần chở ít nhất bao nhiêu chuyến?',
     expression: 'Mỗi chuyến chở: 9 − 1 = 8 (người);  98 : 8 = 12 dư 2',
     steps: [{ label: 'Số chuyến ít nhất (chuyến)', placeholder: 'Nhập số', displayAnswer: '13', acceptedAnswers: iqIntAccepted(13, 'chuyến') }],
     hints: {
@@ -29,7 +29,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 2 (tr. 9, 14)',
     difficulty: 'co_ban',
-    prompt: 'Bài 2: Một đoàn 45 khách đi tham quan bằng ô tô, mỗi xe chở được 7 người kể cả bác lái xe. Hỏi cần ít nhất bao nhiêu xe để chở hết đoàn?',
+    prompt: 'Một đoàn 45 khách đi tham quan bằng ô tô, mỗi xe chở được 7 người kể cả bác lái xe. Hỏi cần ít nhất bao nhiêu xe để chở hết đoàn?',
     expression: 'Mỗi xe chở: 7 − 1 = 6 (khách);  45 : 6 = 7 dư 3',
     steps: [{ label: 'Số xe ít nhất (xe)', placeholder: 'Nhập số', displayAnswer: '8', acceptedAnswers: iqIntAccepted(8, 'xe') }],
     hints: {
@@ -45,7 +45,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 3 (tr. 9, 14)',
     difficulty: 'co_ban',
-    prompt: 'Bài 3: Xếp 307 945 chiếc cốc thủy tinh vào các hộp, mỗi hộp 6 chiếc. Hỏi có thể xếp được vào nhiều nhất bao nhiêu hộp?',
+    prompt: 'Xếp 307 945 chiếc cốc thủy tinh vào các hộp, mỗi hộp 6 chiếc. Hỏi có thể xếp được vào nhiều nhất bao nhiêu hộp?',
     expression: '307 945 : 6 = 51 324 dư 1',
     steps: [{ label: 'Số hộp xếp được nhiều nhất (hộp)', placeholder: 'Nhập số', displayAnswer: '51324', acceptedAnswers: iqIntAccepted(51324, 'hộp') }],
     hints: {
@@ -61,7 +61,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 4 (tr. 9, 14)',
     difficulty: 'co_ban',
-    prompt: 'Bài 4: Xếp 1700 gói mì vào các thùng, mỗi thùng 30 gói. Hỏi xếp được nhiều nhất bao nhiêu thùng và còn thừa bao nhiêu gói mì?',
+    prompt: 'Xếp 1700 gói mì vào các thùng, mỗi thùng 30 gói. Hỏi xếp được nhiều nhất bao nhiêu thùng và còn thừa bao nhiêu gói mì?',
     expression: '1700 : 30 = 56 dư 20',
     steps: [
       { label: 'Số thùng xếp được nhiều nhất (thùng)', placeholder: 'Nhập số', displayAnswer: '56', acceptedAnswers: iqIntAccepted(56, 'thùng') },
@@ -80,7 +80,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 5 (tr. 9, 15)',
     difficulty: 'van_dung',
-    prompt: 'Bài 5: Tìm thương của một phép chia, biết thương bằng 1/5 số bị chia và gấp 4 lần số chia.',
+    prompt: 'Tìm thương của một phép chia, biết thương bằng 1/5 số bị chia và gấp 4 lần số chia.',
     expression: 'Thương = 1/5 số bị chia ⇒ Số chia = 5;  Thương = 4 × Số chia',
     steps: [{ label: 'Thương của phép chia là', placeholder: 'Nhập số', displayAnswer: '20', acceptedAnswers: iqIntAccepted(20) }],
     hints: {
@@ -96,7 +96,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 6 (tr. 9, 15)',
     difficulty: 'co_ban',
-    prompt: 'Bài 6: Cần chuyển 34 tấn 6 tạ hàng bằng ô tô, mỗi chuyến chở được 860 kg. Hỏi cần ít nhất bao nhiêu chuyến xe để chở hết số hàng đó?',
+    prompt: 'Cần chuyển 34 tấn 6 tạ hàng bằng ô tô, mỗi chuyến chở được 860 kg. Hỏi cần ít nhất bao nhiêu chuyến xe để chở hết số hàng đó?',
     expression: '34 tấn 6 tạ = 34 600 kg;  34 600 : 860 = 40 dư 200',
     steps: [{ label: 'Số chuyến ô tô ít nhất (chuyến)', placeholder: 'Nhập số', displayAnswer: '41', acceptedAnswers: iqIntAccepted(41, 'chuyến') }],
     hints: {
@@ -112,7 +112,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 7 (tr. 9, 15)',
     difficulty: 'van_dung',
-    prompt: 'Bài 7: Một phép chia hết có thương bằng 25. Nếu tăng thương lên 6 đơn vị thì số bị chia tăng 966 đơn vị. Tìm số bị chia.',
+    prompt: 'Một phép chia hết có thương bằng 25. Nếu tăng thương lên 6 đơn vị thì số bị chia tăng 966 đơn vị. Tìm số bị chia.',
     expression: 'Số chia = 966 : 6;  Số bị chia = 25 × Số chia',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '4025', acceptedAnswers: iqIntAccepted(4025) }],
     hints: {
@@ -128,7 +128,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 8 (tr. 9, 15)',
     difficulty: 'co_ban',
-    prompt: 'Bài 8: Một phép chia có số chia là số chẵn lớn nhất có 1 chữ số, thương là số lẻ nhỏ nhất có 3 chữ số khác nhau và số dư là số dư lớn nhất có thể. Tìm số bị chia.',
+    prompt: 'Một phép chia có số chia là số chẵn lớn nhất có 1 chữ số, thương là số lẻ nhỏ nhất có 3 chữ số khác nhau và số dư là số dư lớn nhất có thể. Tìm số bị chia.',
     expression: 'Số chia = 8;  Thương = 103;  Số dư = 7',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '831', acceptedAnswers: iqIntAccepted(831) }],
     hints: {
@@ -144,7 +144,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 9 (tr. 9, 16)',
     difficulty: 'van_dung',
-    prompt: 'Bài 9: Phép chia hai số tự nhiên có số bị chia là 194, thương bằng 12 và số dư là số dư lớn nhất có thể. Tìm số dư và số chia.',
+    prompt: 'Phép chia hai số tự nhiên có số bị chia là 194, thương bằng 12 và số dư là số dư lớn nhất có thể. Tìm số dư và số chia.',
     expression: '194 = 12 × p + (p − 1) = 13 × p − 1',
     steps: [
       { label: 'Số dư là', placeholder: 'Nhập số', displayAnswer: '14', acceptedAnswers: iqIntAccepted(14) },
@@ -163,7 +163,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 10 (tr. 9, 16)',
     difficulty: 'co_ban',
-    prompt: 'Bài 10: Tìm số bị chia biết số chia là số chẵn lớn nhất có 1 chữ số, thương là số nhỏ nhất có 3 chữ số khác nhau và số dư là số dư lớn nhất có thể.',
+    prompt: 'Tìm số bị chia biết số chia là số chẵn lớn nhất có 1 chữ số, thương là số nhỏ nhất có 3 chữ số khác nhau và số dư là số dư lớn nhất có thể.',
     expression: 'Số chia = 8;  Thương = 102;  Số dư = 7',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '823', acceptedAnswers: iqIntAccepted(823) }],
     hints: {
@@ -179,7 +179,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 11 (tr. 9, 16)',
     difficulty: 'co_ban',
-    prompt: 'Bài 11: Tìm số bị chia biết số chia là số lớn nhất có 1 chữ số, thương là số lẻ nhỏ nhất có 3 chữ số khác nhau và số dư là số dư lớn nhất có thể.',
+    prompt: 'Tìm số bị chia biết số chia là số lớn nhất có 1 chữ số, thương là số lẻ nhỏ nhất có 3 chữ số khác nhau và số dư là số dư lớn nhất có thể.',
     expression: 'Số chia = 9;  Thương = 103;  Số dư = 8',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '935', acceptedAnswers: iqIntAccepted(935) }],
     hints: {
@@ -195,7 +195,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 12 (tr. 9, 16–17)',
     difficulty: 'co_ban',
-    prompt: 'Bài 12: Bác Loan thu hoạch được 287 kg thóc tẻ và 140 kg thóc nếp, rồi chia đều vào các bao, mỗi bao 7 kg. Hỏi bác Loan đựng được bao nhiêu bao?',
+    prompt: 'Bác Loan thu hoạch được 287 kg thóc tẻ và 140 kg thóc nếp, rồi chia đều vào các bao, mỗi bao 7 kg. Hỏi bác Loan đựng được bao nhiêu bao?',
     expression: '(287 + 140) : 7',
     steps: [{ label: 'Số bao bác Loan đã đựng (bao)', placeholder: 'Nhập số', displayAnswer: '61', acceptedAnswers: iqIntAccepted(61, 'bao') }],
     hints: {
@@ -211,7 +211,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 13 (tr. 9, 17)',
     difficulty: 'co_ban',
-    prompt: 'Bài 13: Chia đều 1288 lít dầu vào 8 thùng. Hỏi mỗi thùng chứa bao nhiêu lít dầu?',
+    prompt: 'Chia đều 1288 lít dầu vào 8 thùng. Hỏi mỗi thùng chứa bao nhiêu lít dầu?',
     expression: '1288 : 8',
     steps: [{ label: 'Mỗi thùng chứa (lít)', placeholder: 'Nhập số', displayAnswer: '161', acceptedAnswers: iqIntAccepted(161, 'lít') }],
     hints: {
@@ -227,7 +227,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 14 (tr. 9, 17)',
     difficulty: 'co_ban',
-    prompt: 'Bài 14: Tìm số bị chia nhỏ nhất trong phép chia có thương bằng 123 và số chia bằng 6.',
+    prompt: 'Tìm số bị chia nhỏ nhất trong phép chia có thương bằng 123 và số chia bằng 6.',
     expression: 'Số bị chia nhỏ nhất khi số dư = 0 ⇒ 123 × 6',
     steps: [{ label: 'Số bị chia nhỏ nhất là', placeholder: 'Nhập số', displayAnswer: '738', acceptedAnswers: iqIntAccepted(738) }],
     hints: {
@@ -243,7 +243,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 15 (tr. 10, 17)',
     difficulty: 'van_dung',
-    prompt: 'Bài 15: Một phép chia hết có thương bằng 8. Nếu giảm thương xuống 4 đơn vị thì số bị chia giảm 600 đơn vị. Tìm số bị chia.',
+    prompt: 'Một phép chia hết có thương bằng 8. Nếu giảm thương xuống 4 đơn vị thì số bị chia giảm 600 đơn vị. Tìm số bị chia.',
     expression: 'Số chia = 600 : 4;  Số bị chia = 8 × Số chia',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '1200', acceptedAnswers: iqIntAccepted(1200) }],
     hints: {
@@ -259,7 +259,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 16 (tr. 10, 17)',
     difficulty: 'co_ban',
-    prompt: 'Bài 16: Trong các số 75; 127; 140; 155; 158; 1434; 1965; 3402; 3504; 5645; 8907, hãy liệt kê các số chia hết cho 3 theo thứ tự tăng dần (ngăn cách bởi dấu chấm phẩy).',
+    prompt: 'Trong các số 75; 127; 140; 155; 158; 1434; 1965; 3402; 3504; 5645; 8907, hãy liệt kê các số chia hết cho 3 theo thứ tự tăng dần (ngăn cách bởi dấu chấm phẩy).',
     expression: 'Số chia hết cho 3 có tổng các chữ số chia hết cho 3',
     steps: [
       {
@@ -286,7 +286,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 17 (tr. 10, 17)',
     difficulty: 'co_ban',
-    prompt: 'Bài 17: Tìm số bị chia trong phép chia có số chia là 12, thương là 33 và số dư là số dư lớn nhất có thể.',
+    prompt: 'Tìm số bị chia trong phép chia có số chia là 12, thương là 33 và số dư là số dư lớn nhất có thể.',
     expression: 'Số dư = 11;  Số bị chia = 33 × 12 + 11',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '407', acceptedAnswers: iqIntAccepted(407) }],
     hints: {
@@ -302,7 +302,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 18 (tr. 10, 17)',
     difficulty: 'van_dung',
-    prompt: 'Bài 18: Một phép chia hết có thương bằng 12. Nếu tăng thương lên 5 đơn vị thì số bị chia tăng 665 đơn vị. Tìm số bị chia.',
+    prompt: 'Một phép chia hết có thương bằng 12. Nếu tăng thương lên 5 đơn vị thì số bị chia tăng 665 đơn vị. Tìm số bị chia.',
     expression: 'Số chia = 665 : 5;  Số bị chia = 12 × Số chia',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '1596', acceptedAnswers: iqIntAccepted(1596) }],
     hints: {
@@ -318,7 +318,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 19 (tr. 10, 17)',
     difficulty: 'co_ban',
-    prompt: 'Bài 19: Tìm số dư trong phép chia 5885 : 24.',
+    prompt: 'Tìm số dư trong phép chia 5885 : 24.',
     expression: '5885 : 24 = 245 dư ?',
     steps: [{ label: 'Số dư là', placeholder: 'Nhập số dư', displayAnswer: '5', acceptedAnswers: iqIntAccepted(5) }],
     hints: {
@@ -334,7 +334,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 20 (tr. 10, 18)',
     difficulty: 'co_ban',
-    prompt: 'Bài 20: Tìm thương của phép chia số tròn trăm lớn nhất có 4 chữ số cho 30.',
+    prompt: 'Tìm thương của phép chia số tròn trăm lớn nhất có 4 chữ số cho 30.',
     expression: '9900 : 30',
     steps: [{ label: 'Thương là', placeholder: 'Nhập số', displayAnswer: '330', acceptedAnswers: iqIntAccepted(330) }],
     hints: {
@@ -350,7 +350,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 21 (tr. 10, 18)',
     difficulty: 'co_ban',
-    prompt: 'Bài 21: Phép chia số 97 035 cho 25 có số dư là bao nhiêu?',
+    prompt: 'Phép chia số 97 035 cho 25 có số dư là bao nhiêu?',
     expression: '97 035 : 25 = 3881 dư ?',
     steps: [{ label: 'Số dư là', placeholder: 'Nhập số dư', displayAnswer: '10', acceptedAnswers: iqIntAccepted(10) }],
     hints: {
@@ -366,7 +366,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 22 (tr. 10, 18)',
     difficulty: 'co_ban',
-    prompt: 'Bài 22: Tìm số bị chia của một phép chia biết số chia là 23, thương là 127 và số dư là số dư lớn nhất có thể.',
+    prompt: 'Tìm số bị chia của một phép chia biết số chia là 23, thương là 127 và số dư là số dư lớn nhất có thể.',
     expression: 'Số dư = 22;  Số bị chia = 127 × 23 + 22',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '2943', acceptedAnswers: iqIntAccepted(2943) }],
     hints: {
@@ -382,7 +382,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 23 (tr. 10, 18)',
     difficulty: 'co_ban',
-    prompt: 'Bài 23: Giá mỗi chiếc áo phông là 375 000 đồng. Với 5 625 000 đồng có thể mua được bao nhiêu chiếc áo phông?',
+    prompt: 'Giá mỗi chiếc áo phông là 375 000 đồng. Với 5 625 000 đồng có thể mua được bao nhiêu chiếc áo phông?',
     expression: '5 625 000 : 375 000',
     steps: [{ label: 'Số áo phông mua được (cái)', placeholder: 'Nhập số', displayAnswer: '15', acceptedAnswers: iqIntAccepted(15, 'cái') }],
     hints: {
@@ -398,7 +398,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 24 (tr. 10, 18)',
     difficulty: 'co_ban',
-    prompt: 'Bài 24: Mỗi sọt cam chứa được 178 quả. Hỏi cần bao nhiêu sọt để chứa hết 2848 quả cam?',
+    prompt: 'Mỗi sọt cam chứa được 178 quả. Hỏi cần bao nhiêu sọt để chứa hết 2848 quả cam?',
     expression: '2848 : 178',
     steps: [{ label: 'Số sọt cam cần dùng (sọt)', placeholder: 'Nhập số', displayAnswer: '16', acceptedAnswers: iqIntAccepted(16, 'sọt') }],
     hints: {
@@ -414,7 +414,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 25 (tr. 10, 18)',
     difficulty: 'co_ban',
-    prompt: 'Bài 25: Mỗi thùng có 225 quyển vở. Hỏi 3375 quyển vở đóng được bao nhiêu thùng như vậy?',
+    prompt: 'Mỗi thùng có 225 quyển vở. Hỏi 3375 quyển vở đóng được bao nhiêu thùng như vậy?',
     expression: '3375 : 225',
     steps: [{ label: 'Số thùng đóng được (thùng)', placeholder: 'Nhập số', displayAnswer: '15', acceptedAnswers: iqIntAccepted(15, 'thùng') }],
     hints: {
@@ -430,7 +430,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 26 (tr. 10, 18–19)',
     difficulty: 'co_ban',
-    prompt: 'Bài 26: Tìm thương của 75 582 và số tự nhiên nhỏ nhất có 3 chữ số khác nhau.',
+    prompt: 'Tìm thương của 75 582 và số tự nhiên nhỏ nhất có 3 chữ số khác nhau.',
     expression: '75 582 : 102',
     steps: [{ label: 'Thương là', placeholder: 'Nhập số', displayAnswer: '741', acceptedAnswers: iqIntAccepted(741) }],
     hints: {
@@ -446,7 +446,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 27 (tr. 10, 19)',
     difficulty: 'nang_cao',
-    prompt: 'Bài 27: Khi chia số tự nhiên A cho 48 thì dư 29; còn khi chia A cho 24 thì được thương bằng 37 và còn dư. Tìm số A.',
+    prompt: 'Khi chia số tự nhiên A cho 48 thì dư 29; còn khi chia A cho 24 thì được thương bằng 37 và còn dư. Tìm số A.',
     expression: 'A chia 48 dư 29 ⇒ A chia 24 dư (29 − 24) = 5',
     steps: [{ label: 'Số tự nhiên A là', placeholder: 'Nhập số', displayAnswer: '893', acceptedAnswers: iqIntAccepted(893) }],
     hints: {
@@ -462,7 +462,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 28 (tr. 10, 19)',
     difficulty: 'co_ban',
-    prompt: 'Bài 28: Tìm số bị chia của phép chia có dư biết số chia là số lẻ nhỏ nhất có hai chữ số khác nhau, thương là số chẵn lớn nhất có ba chữ số và số dư là số dư lớn nhất có thể.',
+    prompt: 'Tìm số bị chia của phép chia có dư biết số chia là số lẻ nhỏ nhất có hai chữ số khác nhau, thương là số chẵn lớn nhất có ba chữ số và số dư là số dư lớn nhất có thể.',
     expression: 'Số chia = 13;  Thương = 998;  Số dư = 12',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '12986', acceptedAnswers: iqIntAccepted(12986) }],
     hints: {
@@ -478,7 +478,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 29 (tr. 10, 19)',
     difficulty: 'van_dung',
-    prompt: 'Bài 29: Cho E = 146 × 321 × 17. Tìm số dư của phép chia E cho 5.',
+    prompt: 'Cho E = 146 × 321 × 17. Tìm số dư của phép chia E cho 5.',
     expression: 'Chữ số tận cùng của E là tận cùng của 6 × 1 × 7',
     steps: [{ label: 'Số dư của E khi chia cho 5 là', placeholder: 'Nhập số dư', displayAnswer: '2', acceptedAnswers: iqIntAccepted(2) }],
     hints: {
@@ -494,7 +494,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 30 (tr. 10, 19)',
     difficulty: 'co_ban',
-    prompt: 'Bài 30: Tìm số dư trong phép chia 15 989 cho 5.',
+    prompt: 'Tìm số dư trong phép chia 15 989 cho 5.',
     expression: '15 989 tận cùng là 9 ⇒ 9 : 5 dư ?',
     steps: [{ label: 'Số dư là', placeholder: 'Nhập số dư', displayAnswer: '4', acceptedAnswers: iqIntAccepted(4) }],
     hints: {
@@ -510,7 +510,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 31 (tr. 10, 19)',
     difficulty: 'co_ban',
-    prompt: 'Bài 31: Một phép chia hết có số bị chia bằng 169 456 và thương bằng 238. Tìm số chia.',
+    prompt: 'Một phép chia hết có số bị chia bằng 169 456 và thương bằng 238. Tìm số chia.',
     expression: '169 456 : 238',
     steps: [{ label: 'Số chia là', placeholder: 'Nhập số', displayAnswer: '712', acceptedAnswers: iqIntAccepted(712) }],
     hints: {
@@ -526,7 +526,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 32 (tr. 10, 19)',
     difficulty: 'co_ban',
-    prompt: 'Bài 32: Một phép chia có số bị chia bằng 74 620 và số chia bằng 205. Tìm thương của phép chia đó.',
+    prompt: 'Một phép chia có số bị chia bằng 74 620 và số chia bằng 205. Tìm thương của phép chia đó.',
     expression: '74 620 : 205',
     steps: [{ label: 'Thương là', placeholder: 'Nhập số', displayAnswer: '364', acceptedAnswers: iqIntAccepted(364) }],
     hints: {
@@ -542,7 +542,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 33 (tr. 11, 19–20)',
     difficulty: 'van_dung',
-    prompt: 'Bài 33: Có một số lít nước mắm (nhiều hơn 10 lít và ít hơn 30 lít). Nếu rót đầy các can 3 lít thì thừa 1 lít; nếu rót đầy các can 5 lít thì thừa 2 lít. Hỏi có bao nhiêu lít nước mắm?',
+    prompt: 'Có một số lít nước mắm (nhiều hơn 10 lít và ít hơn 30 lít). Nếu rót đầy các can 3 lít thì thừa 1 lít; nếu rót đầy các can 5 lít thì thừa 2 lít. Hỏi có bao nhiêu lít nước mắm?',
     expression: '10 < X < 30;  X chia 3 dư 1;  X chia 5 dư 2',
     steps: [{ label: 'Số lít nước mắm là (lít)', placeholder: 'Nhập số', displayAnswer: '22', acceptedAnswers: iqIntAccepted(22, 'lít') }],
     hints: {
@@ -558,7 +558,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 34 (tr. 11, 20)',
     difficulty: 'van_dung',
-    prompt: 'Bài 34: Cho một phép chia hết có thương bằng 7. Nếu giảm thương xuống 3 đơn vị thì số bị chia giảm 654 đơn vị. Tìm số bị chia.',
+    prompt: 'Cho một phép chia hết có thương bằng 7. Nếu giảm thương xuống 3 đơn vị thì số bị chia giảm 654 đơn vị. Tìm số bị chia.',
     expression: 'Số chia = 654 : 3;  Số bị chia = 7 × Số chia',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '1526', acceptedAnswers: iqIntAccepted(1526) }],
     hints: {
@@ -574,7 +574,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 35 (tr. 11, 20)',
     difficulty: 'co_ban',
-    prompt: 'Bài 35: Tìm số bị chia trong phép chia có thương bằng 23, số dư bằng 8 và số dư đó là số dư lớn nhất có thể.',
+    prompt: 'Tìm số bị chia trong phép chia có thương bằng 23, số dư bằng 8 và số dư đó là số dư lớn nhất có thể.',
     expression: 'Số chia = 8 + 1 = 9;  Số bị chia = 23 × 9 + 8',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '215', acceptedAnswers: iqIntAccepted(215) }],
     hints: {
@@ -590,7 +590,7 @@ export const TOAN_IQ_CD12_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 12 – B. Bài tập, Bài 36 (tr. 11, 20)',
     difficulty: 'van_dung',
-    prompt: 'Bài 36: Trong phép chia hai số tự nhiên có số bị chia là 3124, thương là 24 và số dư là số dư lớn nhất có thể. Tìm số chia.',
+    prompt: 'Trong phép chia hai số tự nhiên có số bị chia là 3124, thương là 24 và số dư là số dư lớn nhất có thể. Tìm số chia.',
     expression: '(3124 + 1) : (24 + 1)',
     steps: [{ label: 'Số chia là', placeholder: 'Nhập số', displayAnswer: '125', acceptedAnswers: iqIntAccepted(125) }],
     hints: {

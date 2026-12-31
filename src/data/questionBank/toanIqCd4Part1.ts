@@ -12,7 +12,7 @@ export const TOAN_IQ_CD4_PART1_QUESTIONS: Question[] = [
     lessonId: L1_2,
     sourceRef: 'Chuyên đề 4: Cấu tạo số – Loại 1 – Ví dụ mẫu (trang 1–2)',
     difficulty: 'co_ban',
-    prompt: 'Loại 1 – Ví dụ mẫu: Cho bốn chữ số: 0; 4; 6; 7. Hãy thực hiện các yêu cầu sau:',
+    prompt: 'Cho bốn chữ số: 0; 4; 6; 7. Hãy thực hiện các yêu cầu sau:',
     expression: 'Bốn chữ số: 0; 4; 6; 7 (chữ số hàng trăm khác 0)',
     steps: [
       {
@@ -169,7 +169,7 @@ export const TOAN_IQ_CD4_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 4: Cấu tạo số – Loại 1 – Bài tập tự luyện 9 (trang 3, 24)',
     difficulty: 'co_ban',
     prompt:
-      'Loại 1 – Bài 9: Với 3 chữ số 0; 5; 6 có thể lập được các số có ba chữ số khác nhau và viết theo thứ tự từ bé đến lớn là:',
+      'Với 3 chữ số 0; 5; 6 có thể lập được các số có ba chữ số khác nhau và viết theo thứ tự từ bé đến lớn là:',
     options: [
       '506; 560; 650; 605; 056; 065',
       '556; 505; 650; 605; 506; 560',

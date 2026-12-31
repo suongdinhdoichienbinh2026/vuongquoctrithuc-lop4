@@ -14,7 +14,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'van_dung',
     prompt:
-      'Bài 1 (Người nói thật – Kẻ nói dối): Trên một hòn đảo chỉ có hai loại người: hiệp sĩ luôn nói thật, kẻ lừa luôn nói dối. Ba người A, B, C nói như sau:\n• A nói: “B là kẻ lừa.”\n• B nói: “C là kẻ lừa.”\n• C nói: “A và B đều là kẻ lừa.”\nHãy xác định xem mỗi người A, B, C là hiệp sĩ hay kẻ lừa.',
+      'Trên một hòn đảo chỉ có hai loại người: hiệp sĩ luôn nói thật, kẻ lừa luôn nói dối. Ba người A, B, C nói như sau:\n• A nói: “B là kẻ lừa.”\n• B nói: “C là kẻ lừa.”\n• C nói: “A và B đều là kẻ lừa.”\nHãy xác định xem mỗi người A, B, C là hiệp sĩ hay kẻ lừa.',
     leftColumnTitle: 'Người',
     rightColumnTitle: 'Loại người',
     pairs: [
@@ -36,7 +36,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'van_dung',
     prompt:
-      'Bài 2: Trên hòn đảo chỉ có hiệp sĩ (luôn nói thật) và kẻ lừa (luôn nói dối). Bốn người A, B, C, D nói:\n• A: “Trong bốn chúng tôi có đúng 1 kẻ lừa.”\n• B: “Trong bốn chúng tôi có đúng 2 kẻ lừa.”\n• C: “Trong bốn chúng tôi có đúng 3 kẻ lừa.”\n• D: “Trong bốn chúng tôi có đúng 4 kẻ lừa.”\nHỏi ai là hiệp sĩ?',
+      'Trên hòn đảo chỉ có hiệp sĩ (luôn nói thật) và kẻ lừa (luôn nói dối). Bốn người A, B, C, D nói:\n• A: “Trong bốn chúng tôi có đúng 1 kẻ lừa.”\n• B: “Trong bốn chúng tôi có đúng 2 kẻ lừa.”\n• C: “Trong bốn chúng tôi có đúng 3 kẻ lừa.”\n• D: “Trong bốn chúng tôi có đúng 4 kẻ lừa.”\nHỏi ai là hiệp sĩ?',
     options: ['Người A', 'Người B', 'Người C', 'Người D'],
     correctIndex: 2,
     explanation:
@@ -54,7 +54,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 3: 20 người đứng thành một hàng dọc (mỗi người là hiệp sĩ luôn nói thật hoặc kẻ lừa luôn nói dối). Ai cũng nói: “Trong những người đứng trước tôi có ít nhất một kẻ lừa.” Hỏi trong hàng đó có bao nhiêu hiệp sĩ?',
+      '20 người đứng thành một hàng dọc (mỗi người là hiệp sĩ luôn nói thật hoặc kẻ lừa luôn nói dối). Ai cũng nói: “Trong những người đứng trước tôi có ít nhất một kẻ lừa.” Hỏi trong hàng đó có bao nhiêu hiệp sĩ?',
     expression: 'Số hiệp sĩ trong hàng gồm 20 người = ?',
     steps: [
       {
@@ -78,7 +78,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'van_dung',
     prompt:
-      'Bài 4: Trên hòn đảo hiệp sĩ (nói thật) và kẻ lừa (nói dối), ba người A, B, C nói:\n• A: “Tôi và B cùng loại.”\n• B: “C là hiệp sĩ.”\n• C: “A và B khác loại.”\nHãy xác định mỗi người A, B, C là hiệp sĩ hay kẻ lừa.',
+      'Trên hòn đảo hiệp sĩ (nói thật) và kẻ lừa (nói dối), ba người A, B, C nói:\n• A: “Tôi và B cùng loại.”\n• B: “C là hiệp sĩ.”\n• C: “A và B khác loại.”\nHãy xác định mỗi người A, B, C là hiệp sĩ hay kẻ lừa.',
     leftColumnTitle: 'Người',
     rightColumnTitle: 'Loại người',
     pairs: [
@@ -100,7 +100,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'van_dung',
     prompt:
-      'Bài 5: Trên hòn đảo hiệp sĩ (nói thật) và kẻ lừa (nói dối), ba người A, B, C nói:\n• A: “Trong ba chúng ta có đúng một hiệp sĩ.”\n• B: “A là kẻ lừa.”\n• C: “A và B cùng loại.”\nHãy xác định mỗi người A, B, C là hiệp sĩ hay kẻ lừa.',
+      'Trên hòn đảo hiệp sĩ (nói thật) và kẻ lừa (nói dối), ba người A, B, C nói:\n• A: “Trong ba chúng ta có đúng một hiệp sĩ.”\n• B: “A là kẻ lừa.”\n• C: “A và B cùng loại.”\nHãy xác định mỗi người A, B, C là hiệp sĩ hay kẻ lừa.',
     leftColumnTitle: 'Người',
     rightColumnTitle: 'Loại người',
     pairs: [
@@ -122,7 +122,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 6: Trên hòn đảo hiệp sĩ (nói thật) và kẻ lừa (nói dối), hai người A và B nói về nhau và về người thứ ba là C:\n• A nói: “B là kẻ lừa.”\n• B nói: “A và C cùng loại.”\nHỏi C là hiệp sĩ hay kẻ lừa?',
+      'Trên hòn đảo hiệp sĩ (nói thật) và kẻ lừa (nói dối), hai người A và B nói về nhau và về người thứ ba là C:\n• A nói: “B là kẻ lừa.”\n• B nói: “A và C cùng loại.”\nHỏi C là hiệp sĩ hay kẻ lừa?',
     options: [
       'C là kẻ lừa',
       'C là hiệp sĩ',
@@ -145,7 +145,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'van_dung',
     prompt:
-      'Bài 7: Trên hòn đảo hiệp sĩ (nói thật) và kẻ lừa (nói dối), ba người A, B, C nói:\n• A: “Trong ba chúng ta có đúng 1 kẻ lừa.”\n• B: “Trong ba chúng ta có đúng 2 kẻ lừa.”\n• C: “Cả ba chúng ta đều là kẻ lừa.”\nHãy xác định mỗi người A, B, C là hiệp sĩ hay kẻ lừa.',
+      'Trên hòn đảo hiệp sĩ (nói thật) và kẻ lừa (nói dối), ba người A, B, C nói:\n• A: “Trong ba chúng ta có đúng 1 kẻ lừa.”\n• B: “Trong ba chúng ta có đúng 2 kẻ lừa.”\n• C: “Cả ba chúng ta đều là kẻ lừa.”\nHãy xác định mỗi người A, B, C là hiệp sĩ hay kẻ lừa.',
     leftColumnTitle: 'Người',
     rightColumnTitle: 'Loại người',
     pairs: [
@@ -167,7 +167,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 8: 5 người ngồi quanh một bàn tròn (mỗi người là hiệp sĩ luôn nói thật hoặc kẻ lừa luôn nói dối). Ai cũng nói: “Hai người ngồi cạnh tôi đều là kẻ lừa.” Hỏi có bao nhiêu hiệp sĩ ngồi quanh bàn tròn đó?',
+      '5 người ngồi quanh một bàn tròn (mỗi người là hiệp sĩ luôn nói thật hoặc kẻ lừa luôn nói dối). Ai cũng nói: “Hai người ngồi cạnh tôi đều là kẻ lừa.” Hỏi có bao nhiêu hiệp sĩ ngồi quanh bàn tròn đó?',
     expression: 'Số hiệp sĩ quanh bàn tròn 5 người = ?',
     steps: [
       {
@@ -191,7 +191,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 9: 6 người ngồi quanh một bàn tròn (mỗi người là hiệp sĩ hoặc kẻ lừa). Ai cũng nói: “Hai người ngồi cạnh tôi đều là kẻ lừa.” Hỏi có thể có bao nhiêu hiệp sĩ? Tìm tất cả các khả năng.',
+      '6 người ngồi quanh một bàn tròn (mỗi người là hiệp sĩ hoặc kẻ lừa). Ai cũng nói: “Hai người ngồi cạnh tôi đều là kẻ lừa.” Hỏi có thể có bao nhiêu hiệp sĩ? Tìm tất cả các khả năng.',
     options: ['2 hoặc 3 hiệp sĩ', 'Chỉ có thể là 3 hiệp sĩ', 'Chỉ có thể là 2 hiệp sĩ', '1, 2 hoặc 3 hiệp sĩ'],
     correctIndex: 0,
     explanation:
@@ -209,7 +209,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 10: Trong lớp có 100 bạn (mỗi bạn chỉ luôn nói thật hoặc luôn nói dối), đánh số từ 1 đến 100. Bạn thứ k nói: “Trong 100 bạn chúng tôi có đúng k bạn nói dối” (với k = 1, 2, …, 100). Hỏi bạn thứ mấy là người nói thật?',
+      'Trong lớp có 100 bạn (mỗi bạn chỉ luôn nói thật hoặc luôn nói dối), đánh số từ 1 đến 100. Bạn thứ k nói: “Trong 100 bạn chúng tôi có đúng k bạn nói dối” (với k = 1, 2, …, 100). Hỏi bạn thứ mấy là người nói thật?',
     expression: 'Bạn nói thật là bạn thứ mấy?',
     steps: [
       {
@@ -233,7 +233,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 11: 10 người đứng thành hàng ngang, đánh số từ trái sang phải là 1, 2, 3, …, 10 (mỗi người là hiệp sĩ luôn nói thật hoặc kẻ lừa luôn nói dối). Mỗi người đều nói: “Trong những người đứng bên trái tôi, số kẻ lừa nhiều hơn số hiệp sĩ.” Hỏi người đứng thứ 10 là hiệp sĩ hay kẻ lừa và trong 10 người có bao nhiêu kẻ lừa?',
+      '10 người đứng thành hàng ngang, đánh số từ trái sang phải là 1, 2, 3, …, 10 (mỗi người là hiệp sĩ luôn nói thật hoặc kẻ lừa luôn nói dối). Mỗi người đều nói: “Trong những người đứng bên trái tôi, số kẻ lừa nhiều hơn số hiệp sĩ.” Hỏi người đứng thứ 10 là hiệp sĩ hay kẻ lừa và trong 10 người có bao nhiêu kẻ lừa?',
     expression: 'Xác định người thứ 10 và tổng số kẻ lừa trong 10 người',
     steps: [
       {
@@ -263,7 +263,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 12: Trong căn phòng có 10 người, biết rằng có ít nhất 1 hiệp sĩ (hiệp sĩ luôn nói thật, kẻ lừa luôn nói dối). Ai cũng nói: “Trong 9 người còn lại, số hiệp sĩ gấp đôi số kẻ lừa.” Hỏi trong phòng có bao nhiêu hiệp sĩ?',
+      'Trong căn phòng có 10 người, biết rằng có ít nhất 1 hiệp sĩ (hiệp sĩ luôn nói thật, kẻ lừa luôn nói dối). Ai cũng nói: “Trong 9 người còn lại, số hiệp sĩ gấp đôi số kẻ lừa.” Hỏi trong phòng có bao nhiêu hiệp sĩ?',
     expression: 'Số hiệp sĩ trong phòng (10 người) = ?',
     steps: [
       {
@@ -287,7 +287,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 13: 8 người ngồi quanh một bàn tròn (mỗi người là hiệp sĩ luôn nói thật hoặc kẻ lừa luôn nói dối). Ai cũng nói: “Người ngồi bên trái tôi là hiệp sĩ, còn người ngồi bên phải tôi là kẻ lừa.” Hỏi có bao nhiêu hiệp sĩ?',
+      '8 người ngồi quanh một bàn tròn (mỗi người là hiệp sĩ luôn nói thật hoặc kẻ lừa luôn nói dối). Ai cũng nói: “Người ngồi bên trái tôi là hiệp sĩ, còn người ngồi bên phải tôi là kẻ lừa.” Hỏi có bao nhiêu hiệp sĩ?',
     expression: 'Số hiệp sĩ quanh bàn tròn 8 người = ?',
     steps: [
       {
@@ -311,7 +311,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd01',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 14: 6 người xếp theo thứ tự 1, 2, 3, 4, 5, 6 (mỗi người là hiệp sĩ luôn nói thật hoặc kẻ lừa luôn nói dối). Người thứ i nói: “Trong sáu chúng ta có ít nhất i kẻ lừa” (với i = 1, 2, 3, 4, 5, 6). Hỏi trong 6 người có bao nhiêu kẻ lừa?',
+      '6 người xếp theo thứ tự 1, 2, 3, 4, 5, 6 (mỗi người là hiệp sĩ luôn nói thật hoặc kẻ lừa luôn nói dối). Người thứ i nói: “Trong sáu chúng ta có ít nhất i kẻ lừa” (với i = 1, 2, 3, 4, 5, 6). Hỏi trong 6 người có bao nhiêu kẻ lừa?',
     expression: 'Số kẻ lừa trong 6 người = ?',
     steps: [
       {
@@ -338,7 +338,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'van_dung',
     prompt:
-      'Bài 15: Bốn bạn An, Bình, Cường, Dũng xếp thành một hàng dọc (từ vị trí 1 đứng đầu hàng đến vị trí 4 đứng cuối hàng). Biết rằng:\n• An không đứng cuối hàng.\n• Bình đứng ngay sau Cường.\n• Dũng không đứng cạnh Bình.\n• Bình không đứng cuối hàng.\nHãy xác định thứ tự đứng của bốn bạn từ đầu hàng đến cuối hàng.',
+      'Bốn bạn An, Bình, Cường, Dũng xếp thành một hàng dọc (từ vị trí 1 đứng đầu hàng đến vị trí 4 đứng cuối hàng). Biết rằng:\n• An không đứng cuối hàng.\n• Bình đứng ngay sau Cường.\n• Dũng không đứng cạnh Bình.\n• Bình không đứng cuối hàng.\nHãy xác định thứ tự đứng của bốn bạn từ đầu hàng đến cuối hàng.',
     leftColumnTitle: 'Vị trí trong hàng',
     rightColumnTitle: 'Tên bạn',
     pairs: [
@@ -361,7 +361,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'van_dung',
     prompt:
-      'Bài 16: Điền các chữ cái A, B, C vào bảng 3 × 3 (như hình vẽ) sao cho mỗi hàng và mỗi cột đều có đủ ba chữ cái A, B, C. Biết ô (hàng 1, cột 1) là A và ô (hàng 2, cột 2) là B. Hãy ghi kết quả điền của từng hàng (viết liền 3 chữ cái, ví dụ: ACB).',
+      'Điền các chữ cái A, B, C vào bảng 3 × 3 (như hình vẽ) sao cho mỗi hàng và mỗi cột đều có đủ ba chữ cái A, B, C. Biết ô (hàng 1, cột 1) là A và ô (hàng 2, cột 2) là B. Hãy ghi kết quả điền của từng hàng (viết liền 3 chữ cái, ví dụ: ACB).',
     image: 'cl_b016_bang_3x3.svg',
     imageCaption: 'Hình vẽ Bài 16: Bảng 3 × 3 điền A, B, C với A ở (1, 1) và B ở (2, 2).',
     expression: 'Bảng 3 × 3: mỗi hàng và mỗi cột đều có đủ A, B, C',
@@ -399,7 +399,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'co_ban',
     prompt:
-      'Bài 17: Năm bạn An, Bình, Cường, Dũng, Hoa thi chạy (không có hai bạn nào về đích cùng lúc). Biết:\n• Cường về sau Hoa nhưng về trước Dũng.\n• An về sau Dũng.\n• Bình về sau An.\nHãy sắp xếp thứ tự về đích của năm bạn từ thứ 1 đến thứ 5.',
+      'Năm bạn An, Bình, Cường, Dũng, Hoa thi chạy (không có hai bạn nào về đích cùng lúc). Biết:\n• Cường về sau Hoa nhưng về trước Dũng.\n• An về sau Dũng.\n• Bình về sau An.\nHãy sắp xếp thứ tự về đích của năm bạn từ thứ 1 đến thứ 5.',
     leftColumnTitle: 'Thứ tự về đích',
     rightColumnTitle: 'Tên bạn',
     pairs: [
@@ -423,7 +423,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'van_dung',
     prompt:
-      'Bài 18: Năm bạn An, Bình, Cường, Dũng, Em xếp thành một hàng dọc. Biết:\n• An đứng trước Bình.\n• Em đứng sau Bình.\n• Cường đứng sau Em.\n• Cường và Dũng đứng cạnh nhau.\n• Dũng không đứng cuối hàng.\nHãy xác định thứ tự đứng của năm bạn từ vị trí 1 (đầu hàng) đến vị trí 5 (cuối hàng).',
+      'Năm bạn An, Bình, Cường, Dũng, Em xếp thành một hàng dọc. Biết:\n• An đứng trước Bình.\n• Em đứng sau Bình.\n• Cường đứng sau Em.\n• Cường và Dũng đứng cạnh nhau.\n• Dũng không đứng cuối hàng.\nHãy xác định thứ tự đứng của năm bạn từ vị trí 1 (đầu hàng) đến vị trí 5 (cuối hàng).',
     leftColumnTitle: 'Vị trí đứng',
     rightColumnTitle: 'Tên bạn',
     pairs: [
@@ -447,7 +447,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'van_dung',
     prompt:
-      'Bài 19: Ba bạn An, Bình, Cường chơi ba môn thể thao khác nhau: bóng đá, bơi, cờ vua và mặc ba màu áo khác nhau: đỏ, xanh, vàng. Biết:\n(1) Bạn chơi cờ vua mặc áo xanh.\n(2) An không mặc áo vàng và không chơi bơi.\n(3) Bình không chơi cờ vua.\n(4) An không chơi cờ vua.\nHãy ghép đúng mỗi bạn với môn thể thao và màu áo tương ứng.',
+      'Ba bạn An, Bình, Cường chơi ba môn thể thao khác nhau: bóng đá, bơi, cờ vua và mặc ba màu áo khác nhau: đỏ, xanh, vàng. Biết:\n(1) Bạn chơi cờ vua mặc áo xanh.\n(2) An không mặc áo vàng và không chơi bơi.\n(3) Bình không chơi cờ vua.\n(4) An không chơi cờ vua.\nHãy ghép đúng mỗi bạn với môn thể thao và màu áo tương ứng.',
     leftColumnTitle: 'Tên bạn',
     rightColumnTitle: 'Môn thể thao – Màu áo',
     pairs: [
@@ -469,7 +469,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 20: Hoàn thành bảng Sudoku 4 × 4 (như hình vẽ) với các số 1, 2, 3, 4 sao cho mỗi hàng, mỗi cột và mỗi ô vuông con 2 × 2 đều chứa đủ 4 số 1, 2, 3, 4. Hãy điền dãy 4 chữ số (viết liền) của từng hàng từ hàng 1 đến hàng 4.',
+      'Hoàn thành bảng Sudoku 4 × 4 (như hình vẽ) với các số 1, 2, 3, 4 sao cho mỗi hàng, mỗi cột và mỗi ô vuông con 2 × 2 đều chứa đủ 4 số 1, 2, 3, 4. Hãy điền dãy 4 chữ số (viết liền) của từng hàng từ hàng 1 đến hàng 4.',
     image: 'cl_b020_sudoku_4x4.svg',
     imageCaption: 'Hình vẽ Bài 20: Sudoku 4 × 4 (ô cho trước: 2, 1 ở hàng 1; 3, 2 ở hàng 2; 1, 4 ở hàng 3; 4, 3 ở hàng 4).',
     expression: 'Sudoku 4 × 4: mỗi hàng, cột và khối 2 × 2 có đủ 1, 2, 3, 4',
@@ -513,7 +513,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 21: Điền các số 1, 2, 3, 4 vào bảng Sudoku 4 × 4 (như hình vẽ) sao cho mỗi hàng, mỗi cột và mỗi khối 2 × 2 đều chứa đủ 1, 2, 3, 4. Ghi dãy 4 chữ số viết liền của từng hàng.',
+      'Điền các số 1, 2, 3, 4 vào bảng Sudoku 4 × 4 (như hình vẽ) sao cho mỗi hàng, mỗi cột và mỗi khối 2 × 2 đều chứa đủ 1, 2, 3, 4. Ghi dãy 4 chữ số viết liền của từng hàng.',
     image: 'cl_b021_sudoku_4x4.svg',
     imageCaption: 'Hình vẽ Bài 21: Sudoku 4 × 4 với 5 số cho trước: (1,2)=3; (2,3)=3; (2,4)=1; (3,1)=3; (3,2)=4.',
     expression: 'Sudoku 4 × 4: mỗi hàng, cột và khối 2 × 2 có đủ 1, 2, 3, 4',
@@ -557,7 +557,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 22: Có 5 chiếc mũ gồm 3 mũ trắng và 2 mũ đen. Ba bạn A, B, C xếp thành một hàng dọc, cùng nhìn về phía trước: C đứng cuối hàng (nhìn thấy mũ của B và A), B đứng giữa (chỉ nhìn thấy mũ của A), A đứng đầu hàng (không nhìn thấy mũ của ai). Mỗi bạn được đội ngẫu nhiên 1 chiếc mũ và không thấy mũ mình. Lần lượt hỏi C, B, A xem có biết màu mũ mình không:\n• C trả lời: “Không biết.”\n• B nghe C nói rồi trả lời: “Không biết.”\n• A nghe cả hai nói rồi trả lời: “Tôi biết rồi!”\nHỏi mũ của A màu gì?',
+      'Có 5 chiếc mũ gồm 3 mũ trắng và 2 mũ đen. Ba bạn A, B, C xếp thành một hàng dọc, cùng nhìn về phía trước: C đứng cuối hàng (nhìn thấy mũ của B và A), B đứng giữa (chỉ nhìn thấy mũ của A), A đứng đầu hàng (không nhìn thấy mũ của ai). Mỗi bạn được đội ngẫu nhiên 1 chiếc mũ và không thấy mũ mình. Lần lượt hỏi C, B, A xem có biết màu mũ mình không:\n• C trả lời: “Không biết.”\n• B nghe C nói rồi trả lời: “Không biết.”\n• A nghe cả hai nói rồi trả lời: “Tôi biết rồi!”\nHỏi mũ của A màu gì?',
     options: ['Màu trắng', 'Màu đen', 'Không thể xác định chắc chắn', 'Chỉ biết khi biết màu mũ của C'],
     correctIndex: 0,
     explanation:
@@ -575,7 +575,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 23: Có 4 ngôi nhà đánh số 1, 2, 3, 4 từ trái sang phải. Chủ nhân là An, Bình, Cường, Dũng; màu nhà là đỏ, xanh, vàng, trắng; thú cưng là chó, mèo, chim, cá. Biết:\n(1) Nhà màu vàng là nhà số 1.\n(2) Nhà nuôi mèo ở ngay bên phải nhà màu vàng.\n(3) Nhà màu trắng ở ngay bên phải nhà của An.\n(4) Nhà màu xanh nuôi chim.\n(5) Nhà của Bình ở ngay bên phải nhà nuôi chó.\n(6) Nhà của Cường ở cạnh nhà nuôi chó.\nHãy ghép đúng mỗi ngôi nhà (1 → 4) với chủ nhân, màu nhà và thú cưng để biết ai là người nuôi cá.',
+      'Có 4 ngôi nhà đánh số 1, 2, 3, 4 từ trái sang phải. Chủ nhân là An, Bình, Cường, Dũng; màu nhà là đỏ, xanh, vàng, trắng; thú cưng là chó, mèo, chim, cá. Biết:\n(1) Nhà màu vàng là nhà số 1.\n(2) Nhà nuôi mèo ở ngay bên phải nhà màu vàng.\n(3) Nhà màu trắng ở ngay bên phải nhà của An.\n(4) Nhà màu xanh nuôi chim.\n(5) Nhà của Bình ở ngay bên phải nhà nuôi chó.\n(6) Nhà của Cường ở cạnh nhà nuôi chó.\nHãy ghép đúng mỗi ngôi nhà (1 → 4) với chủ nhân, màu nhà và thú cưng để biết ai là người nuôi cá.',
     leftColumnTitle: 'Ngôi nhà',
     rightColumnTitle: 'Chủ nhân – Màu nhà – Thú cưng',
     pairs: [
@@ -598,7 +598,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 24: Tìm mật mã gồm 3 chữ số khác nhau dựa vào các gợi ý sau:\n• 4 2 6: Có 1 chữ số đúng và đúng vị trí.\n• 5 9 8: Không có chữ số nào đúng.\n• 7 1 9: Có 2 chữ số đúng nhưng đều sai vị trí.\n• 5 4 3: Có 1 chữ số đúng nhưng sai vị trí.',
+      'Tìm mật mã gồm 3 chữ số khác nhau dựa vào các gợi ý sau:\n• 4 2 6: Có 1 chữ số đúng và đúng vị trí.\n• 5 9 8: Không có chữ số nào đúng.\n• 7 1 9: Có 2 chữ số đúng nhưng đều sai vị trí.\n• 5 4 3: Có 1 chữ số đúng nhưng sai vị trí.',
     expression: 'Mật mã 3 chữ số khác nhau = ?',
     steps: [
       {
@@ -622,7 +622,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'van_dung',
     prompt:
-      'Bài 25: Có 3 hộp kín dán nhãn lần lượt là “Táo”, “Cam”, “Táo + Cam”. Biết rằng CẢ BA NHÃN ĐỀU DÁN SAI. Chỉ được lấy ra 1 quả từ 1 hộp duy nhất (không nhìn vào trong hộp) để xác định chắc chắn nội dung cả 3 hộp. Ta phải lấy quả từ hộp dán nhãn nào?',
+      'Có 3 hộp kín dán nhãn lần lượt là “Táo”, “Cam”, “Táo + Cam”. Biết rằng CẢ BA NHÃN ĐỀU DÁN SAI. Chỉ được lấy ra 1 quả từ 1 hộp duy nhất (không nhìn vào trong hộp) để xác định chắc chắn nội dung cả 3 hộp. Ta phải lấy quả từ hộp dán nhãn nào?',
     options: [
       'Hộp dán nhãn “Táo + Cam”',
       'Hộp dán nhãn “Táo”',
@@ -645,7 +645,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 26: Điền các số 1, 2, 3, 4 vào bảng Sudoku 4 × 4 (như hình vẽ) sao cho mỗi hàng, mỗi cột và mỗi khối 2 × 2 đều chứa đủ 1, 2, 3, 4. Ghi dãy 4 chữ số viết liền của từng hàng.',
+      'Điền các số 1, 2, 3, 4 vào bảng Sudoku 4 × 4 (như hình vẽ) sao cho mỗi hàng, mỗi cột và mỗi khối 2 × 2 đều chứa đủ 1, 2, 3, 4. Ghi dãy 4 chữ số viết liền của từng hàng.',
     image: 'cl_b026_sudoku_4x4.svg',
     imageCaption: 'Hình vẽ Bài 26: Sudoku 4 × 4 với 4 số cho trước: (1,2)=2; (2,4)=3; (3,1)=4; (4,3)=1.',
     expression: 'Sudoku 4 × 4: mỗi hàng, cột và khối 2 × 2 có đủ 1, 2, 3, 4',
@@ -689,7 +689,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 27: Bốn đội bóng A, B, C, D thi đấu vòng tròn 1 lượt (mỗi đội gặp đúng 3 đội còn lại). Thắng được 3 điểm, hòa 1 điểm, thua 0 điểm. Kết thúc giải:\n• Đội A được 7 điểm.\n• Đội B được 4 điểm.\n• Đội C được 3 điểm.\n• Đội D được 1 điểm.\nHãy xác định kết quả của các trận đấu.',
+      'Bốn đội bóng A, B, C, D thi đấu vòng tròn 1 lượt (mỗi đội gặp đúng 3 đội còn lại). Thắng được 3 điểm, hòa 1 điểm, thua 0 điểm. Kết thúc giải:\n• Đội A được 7 điểm.\n• Đội B được 4 điểm.\n• Đội C được 3 điểm.\n• Đội D được 1 điểm.\nHãy xác định kết quả của các trận đấu.',
     leftColumnTitle: 'Trận đấu',
     rightColumnTitle: 'Kết quả',
     pairs: [
@@ -713,7 +713,7 @@ export const TOAN_CHON_LOC_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd02',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 28: Tìm mật mã gồm 3 chữ số khác nhau dựa vào 5 gợi ý sau:\n• 1 2 3: Có 1 chữ số đúng nhưng sai vị trí.\n• 5 7 2: Có 1 chữ số đúng vị trí và 1 chữ số đúng nhưng sai vị trí.\n• 8 4 0: Không có chữ số nào đúng.\n• 3 5 6: Có 2 chữ số đúng nhưng đều sai vị trí.\n• 9 5 7: Có 1 chữ số đúng vị trí và 1 chữ số đúng nhưng sai vị trí.',
+      'Tìm mật mã gồm 3 chữ số khác nhau dựa vào 5 gợi ý sau:\n• 1 2 3: Có 1 chữ số đúng nhưng sai vị trí.\n• 5 7 2: Có 1 chữ số đúng vị trí và 1 chữ số đúng nhưng sai vị trí.\n• 8 4 0: Không có chữ số nào đúng.\n• 3 5 6: Có 2 chữ số đúng nhưng đều sai vị trí.\n• 9 5 7: Có 1 chữ số đúng vị trí và 1 chữ số đúng nhưng sai vị trí.',
     expression: 'Mật mã 3 chữ số khác nhau = ?',
     steps: [
       {

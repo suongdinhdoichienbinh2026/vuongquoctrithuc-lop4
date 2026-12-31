@@ -274,7 +274,7 @@ export const TOAN_IQ_CD4_PART3_QUESTIONS: Question[] = [
     lessonId: L8_11,
     sourceRef: 'Chuyên đề 4: Cấu tạo số – Loại 8 – Bài 7 (trang 18, 51–52)',
     difficulty: 'nang_cao',
-    prompt: 'Loại 8 – Bài 7: Giải bài toán về năm sinh và tổng các chữ số của năm sinh.',
+    prompt: 'Giải bài toán về năm sinh và tổng các chữ số của năm sinh.',
     problemText:
       'Năm 1990 tuổi của một cầu thủ bóng đá bằng tổng các chữ số của năm sinh cầu thủ đó. Hỏi năm 1991, cầu thủ đó bao nhiêu tuổi?',
     steps: [

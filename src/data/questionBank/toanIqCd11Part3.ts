@@ -18,7 +18,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 34 (tr. 14, 24)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 34: Một phép chia hết có thương là 287. Nếu tăng số bị chia lên 14 lần và giữ nguyên số chia thì thương mới bằng bao nhiêu?',
+      'Một phép chia hết có thương là 287. Nếu tăng số bị chia lên 14 lần và giữ nguyên số chia thì thương mới bằng bao nhiêu?',
     expression: 'Thương mới = 287 × 14',
     steps: [
       {
@@ -42,7 +42,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 35 (tr. 14, 24)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 35: Cho hai số có tích bằng 73 313. Nếu thừa số thứ nhất tăng thêm 52 đơn vị thì tích tăng thêm 8684 đơn vị. Tính tổng của hai số đó.',
+      'Cho hai số có tích bằng 73 313. Nếu thừa số thứ nhất tăng thêm 52 đơn vị thì tích tăng thêm 8684 đơn vị. Tính tổng của hai số đó.',
     expression: 'Thừa số thứ hai = 8684 : 52;  Thừa số thứ nhất = 73 313 : Thừa số thứ hai',
     steps: [
       {
@@ -67,7 +67,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 36 (tr. 14, 24–25)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 36: Tích của hai số tự nhiên bằng 6450. Nếu tăng thừa số thứ nhất thêm 8 đơn vị thì tích tăng thêm 600 đơn vị. Tìm 2 thừa số đó.',
+      'Tích của hai số tự nhiên bằng 6450. Nếu tăng thừa số thứ nhất thêm 8 đơn vị thì tích tăng thêm 600 đơn vị. Tìm 2 thừa số đó.',
     expression: 'Thừa số thứ hai = 600 : 8;  Thừa số thứ nhất = 6450 : Thừa số thứ hai',
     steps: [
       {
@@ -98,7 +98,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 37 (tr. 14, 25)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 37: Khi thực hiện phép nhân, lẽ ra phải nhân số 1945 với 25 bạn An sơ ý viết nhầm số 1945 thành 1954. Hỏi tích tăng bao nhiêu đơn vị?',
+      'Khi thực hiện phép nhân, lẽ ra phải nhân số 1945 với 25 bạn An sơ ý viết nhầm số 1945 thành 1954. Hỏi tích tăng bao nhiêu đơn vị?',
     expression: 'Tích tăng = (1954 − 1945) × 25',
     steps: [
       {
@@ -122,7 +122,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 38 (tr. 14, 25)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 38: Tích của hai số bằng 5355. Nếu thừa số thứ hai giảm đi 13 đơn vị thì tích giảm đi 1105 đơn vị. Tìm hai số đó.',
+      'Tích của hai số bằng 5355. Nếu thừa số thứ hai giảm đi 13 đơn vị thì tích giảm đi 1105 đơn vị. Tìm hai số đó.',
     expression: 'Thừa số thứ nhất = 1105 : 13;  Thừa số thứ hai = 5355 : Thừa số thứ nhất',
     steps: [
       {
@@ -152,7 +152,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     lessonId: L2,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 39 (tr. 14, 25)',
     difficulty: 'co_ban',
-    prompt: 'Bài 39: Cho số 145, số này sẽ gấp lên bao nhiêu lần nếu viết thêm chữ số 0 vào bên phải số đó?',
+    prompt: 'Cho số 145, số này sẽ gấp lên bao nhiêu lần nếu viết thêm chữ số 0 vào bên phải số đó?',
     expression: '1450 : 145',
     steps: [
       {
@@ -176,7 +176,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 40 (tr. 14, 25)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 40: Tích của hai thừa số là 2010. Nếu thừa số thứ nhất gấp lên 2 lần và thừa số thứ hai gấp lên 5 lần thì được tích mới là bao nhiêu?',
+      'Tích của hai thừa số là 2010. Nếu thừa số thứ nhất gấp lên 2 lần và thừa số thứ hai gấp lên 5 lần thì được tích mới là bao nhiêu?',
     expression: 'Tích mới = 2010 × 2 × 5',
     steps: [
       {
@@ -200,7 +200,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 41 (tr. 14, 25)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 41: Một phép chia hết có thương bằng 7125. Nếu giữ nguyên số bị chia và gấp số chia lên 25 lần thì thương mới bằng bao nhiêu?',
+      'Một phép chia hết có thương bằng 7125. Nếu giữ nguyên số bị chia và gấp số chia lên 25 lần thì thương mới bằng bao nhiêu?',
     expression: 'Thương mới = 7125 : 25',
     steps: [
       {
@@ -224,7 +224,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 42 (tr. 14, 25)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 42: Cho hai số có tích bằng 12 878. Nếu thừa số thứ nhất tăng thêm 63 đơn vị thì tích mới bằng 21 509. Tính tổng của hai số đó.',
+      'Cho hai số có tích bằng 12 878. Nếu thừa số thứ nhất tăng thêm 63 đơn vị thì tích mới bằng 21 509. Tính tổng của hai số đó.',
     expression: 'Thừa số thứ hai = (21 509 − 12 878) : 63',
     steps: [
       {
@@ -249,7 +249,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 43 (tr. 15, 26)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 43: Tích của hai số là 450. Nếu tăng thừa số thứ nhất thêm 9 đơn vị thì tích tăng thêm 162 đơn vị. Tìm hai số đó.',
+      'Tích của hai số là 450. Nếu tăng thừa số thứ nhất thêm 9 đơn vị thì tích tăng thêm 162 đơn vị. Tìm hai số đó.',
     expression: 'Thừa số thứ hai = 162 : 9;  Thừa số thứ nhất = 450 : Thừa số thứ hai',
     steps: [
       {
@@ -280,7 +280,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 44 (tr. 15, 26)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 44: Khi nhân một số tự nhiên với 45, bạn An sơ ý viết nhầm số 45 thành 54 nên tích tăng thêm 1134 đơn vị. Em hãy tìm tích đúng.',
+      'Khi nhân một số tự nhiên với 45, bạn An sơ ý viết nhầm số 45 thành 54 nên tích tăng thêm 1134 đơn vị. Em hãy tìm tích đúng.',
     expression: 'Số tự nhiên cần tìm = 1134 : (54 − 45)',
     steps: [
       {
@@ -305,7 +305,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 45 (tr. 15, 26)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 45: Biết thương của một phép chia là 270. Nếu giảm số bị chia 6 lần và tăng số chia lên 5 lần thì thương mới là bao nhiêu?',
+      'Biết thương của một phép chia là 270. Nếu giảm số bị chia 6 lần và tăng số chia lên 5 lần thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 270 : 6 : 5',
     steps: [
       {
@@ -329,7 +329,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 46 (tr. 15, 26)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 46: Khi nhân một số tự nhiên với 63, bạn An sơ ý viết nhầm số 63 thành số 36 nên tích giảm đi 53 325 đơn vị. Em hãy tìm tích đúng.',
+      'Khi nhân một số tự nhiên với 63, bạn An sơ ý viết nhầm số 63 thành số 36 nên tích giảm đi 53 325 đơn vị. Em hãy tìm tích đúng.',
     expression: 'Thừa số thứ nhất = 53 325 : (63 − 36);  Tích đúng = Thừa số thứ nhất × 63',
     steps: [
       {
@@ -354,7 +354,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 47 (tr. 15, 26)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 47: Tìm tích của hai số tự nhiên biết, nếu tăng thừa số thứ nhất thêm 4 đơn vị và giữ nguyên thừa số thứ hai, thì tích tăng thêm 100 đơn vị, còn nếu giữ nguyên thừa số thứ nhất và giảm thừa số thứ hai đi 5 đơn vị thì tích giảm đi 180 đơn vị.',
+      'Tìm tích của hai số tự nhiên biết, nếu tăng thừa số thứ nhất thêm 4 đơn vị và giữ nguyên thừa số thứ hai, thì tích tăng thêm 100 đơn vị, còn nếu giữ nguyên thừa số thứ nhất và giảm thừa số thứ hai đi 5 đơn vị thì tích giảm đi 180 đơn vị.',
     expression: 'Thừa số thứ hai = 100 : 4;  Thừa số thứ nhất = 180 : 5',
     steps: [
       {
@@ -379,7 +379,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 48 (tr. 15, 26–27)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 48: Khi cộng một số tự nhiên với 302, bạn An đã viết nhầm số 302 thành 3002. Hỏi tổng tăng thêm bao nhiêu đơn vị?',
+      'Khi cộng một số tự nhiên với 302, bạn An đã viết nhầm số 302 thành 3002. Hỏi tổng tăng thêm bao nhiêu đơn vị?',
     expression: 'Tổng tăng thêm = 3002 − 302',
     steps: [
       {
@@ -403,7 +403,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 49 (tr. 15; đáp án in tại mục 50 tr. 27)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 49: Tìm tổng của hai số, biết rằng thêm 735 đơn vị vào số hạng thứ nhất và bớt 375 đơn vị ở số hạng thứ hai thì được tổng mới bằng 2011.',
+      'Tìm tổng của hai số, biết rằng thêm 735 đơn vị vào số hạng thứ nhất và bớt 375 đơn vị ở số hạng thứ hai thì được tổng mới bằng 2011.',
     expression: 'Tổng ban đầu = 2011 − 735 + 375',
     steps: [
       {
@@ -428,7 +428,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 50 (tr. 15; đáp án in tại mục 51 tr. 27)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 50: Tìm tích của hai số tự nhiên, biết nếu giảm thừa số thứ nhất đi 6 đơn vị thì tích giảm đi 486 đơn vị, còn nếu tăng thừa số thứ hai thêm 4 đơn vị thì tích tăng thêm 424 đơn vị.',
+      'Tìm tích của hai số tự nhiên, biết nếu giảm thừa số thứ nhất đi 6 đơn vị thì tích giảm đi 486 đơn vị, còn nếu tăng thừa số thứ hai thêm 4 đơn vị thì tích tăng thêm 424 đơn vị.',
     expression: 'Thừa số thứ hai = 486 : 6;  Thừa số thứ nhất = 424 : 4',
     steps: [
       {
@@ -453,7 +453,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 51 (tr. 15; đáp án in tại mục 52 tr. 27)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 51: Tích của hai số là 5320. Nếu gấp một thừa số lên 5 lần, giảm thừa số kia đi 2 lần thì tích mới là bao nhiêu?',
+      'Tích của hai số là 5320. Nếu gấp một thừa số lên 5 lần, giảm thừa số kia đi 2 lần thì tích mới là bao nhiêu?',
     expression: 'Tích mới = 5320 × 5 : 2',
     steps: [
       {
@@ -477,7 +477,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 52 (tr. 15; đáp án in tại mục 53 tr. 27–28)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 52: Khi nhân một số với 136 bạn Bắc đã sơ ý đặt các tích riêng thẳng cột như trong phép cộng nên tìm ra kết quả là 2500. Hãy tìm tích đúng của phép nhân đó giúp Bắc.',
+      'Khi nhân một số với 136 bạn Bắc đã sơ ý đặt các tích riêng thẳng cột như trong phép cộng nên tìm ra kết quả là 2500. Hãy tìm tích đúng của phép nhân đó giúp Bắc.',
     expression: 'Đặt thẳng cột ⇒ nhân với (1 + 3 + 6) = 10',
     steps: [
       {
@@ -502,7 +502,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 53 (tr. 15; đáp án in tại mục 54 tr. 28)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 53: Khi nhân một số với 46 một bạn học sinh đã sơ ý đặt hai tích riêng thẳng cột với nhau rồi cộng như cộng hai số tự nhiên nên tìm được tích là 1250. Em hãy tìm tích đúng.',
+      'Khi nhân một số với 46 một bạn học sinh đã sơ ý đặt hai tích riêng thẳng cột với nhau rồi cộng như cộng hai số tự nhiên nên tìm được tích là 1250. Em hãy tìm tích đúng.',
     expression: 'Đặt thẳng cột ⇒ nhân với (4 + 6) = 10',
     steps: [
       {
@@ -527,7 +527,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 54 (tr. 15; đáp án in tại mục 55 tr. 28)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 54: Cho một phép chia hết có thương bằng 25. Tìm số bị chia biết rằng nếu ta tăng thương lên 6 đơn vị thì số bị chia tăng 966 đơn vị.',
+      'Cho một phép chia hết có thương bằng 25. Tìm số bị chia biết rằng nếu ta tăng thương lên 6 đơn vị thì số bị chia tăng 966 đơn vị.',
     expression: 'Số chia = 966 : 6;  Số bị chia = 25 × Số chia',
     steps: [
       {
@@ -551,7 +551,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 55 (tr. 15; đáp án in tại mục 56 tr. 28)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 55: Tổng 2 số bằng 64. Nếu gấp số thứ nhất lên 6 lần và gấp số thứ hai lên 4 lần thì tổng mới bằng 356. Tìm hiệu hai số đó.',
+      'Tổng 2 số bằng 64. Nếu gấp số thứ nhất lên 6 lần và gấp số thứ hai lên 4 lần thì tổng mới bằng 356. Tìm hiệu hai số đó.',
     expression: 'Gấp cả hai số lên 4 lần ⇒ tổng = 64 × 4 = 256;  2 lần số thứ nhất = 356 − 256',
     steps: [
       {
@@ -576,7 +576,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 56 (tr. 15; đáp án in tại mục 49 tr. 27)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 56: Tìm hiệu của hai số, biết nếu bớt 435 đơn vị ở số bị trừ và thêm 49 đơn vị vào số trừ thì hiệu mới bằng 2010.',
+      'Tìm hiệu của hai số, biết nếu bớt 435 đơn vị ở số bị trừ và thêm 49 đơn vị vào số trừ thì hiệu mới bằng 2010.',
     expression: 'Hiệu ban đầu = 2010 + 435 + 49',
     steps: [
       {
@@ -601,7 +601,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 57 (tr. 16, 28)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 57: Tìm tổng của hai số, biết nếu thêm 735 đơn vị vào số thứ nhất và bớt 357 đơn vị ở số thứ hai thì tổng mới bằng 2005.',
+      'Tìm tổng của hai số, biết nếu thêm 735 đơn vị vào số thứ nhất và bớt 357 đơn vị ở số thứ hai thì tổng mới bằng 2005.',
     expression: 'Tổng ban đầu = 2005 − 735 + 357',
     steps: [
       {
@@ -624,7 +624,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     lessonId: L2,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 58 (tr. 16, 28)',
     difficulty: 'co_ban',
-    prompt: 'Bài 58: Tích hai số bằng 123. Nếu 1 thừa số gấp lên 10 lần thì tích mới là bao nhiêu?',
+    prompt: 'Tích hai số bằng 123. Nếu 1 thừa số gấp lên 10 lần thì tích mới là bao nhiêu?',
     expression: 'Tích mới = 123 × 10',
     steps: [
       {
@@ -648,7 +648,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 59 (tr. 16, 29)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 59: Tích hai số bằng 201. Nếu 1 thừa số gấp lên 5 lần và thừa số kia gấp lên 2 lần thì tích mới là bao nhiêu?',
+      'Tích hai số bằng 201. Nếu 1 thừa số gấp lên 5 lần và thừa số kia gấp lên 2 lần thì tích mới là bao nhiêu?',
     expression: 'Tích mới = 201 × 5 × 2',
     steps: [
       {
@@ -672,7 +672,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 60 (tr. 16, 29)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 60: Thừa số thứ nhất là 328. Nếu tăng thừa số thứ hai thêm 3 đơn vị thì tích bằng 14 760. Tìm thừa số thứ hai.',
+      'Thừa số thứ nhất là 328. Nếu tăng thừa số thứ hai thêm 3 đơn vị thì tích bằng 14 760. Tìm thừa số thứ hai.',
     expression: 'Thừa số thứ hai = 14 760 : 328 − 3',
     steps: [
       {
@@ -696,7 +696,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 61 (tr. 16, 29)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 61: Tích 2 số bằng 21 315. Nếu tăng số thứ nhất thêm 5 đơn vị thì tích bằng 21 560. Tìm số thứ nhất và số thứ hai.',
+      'Tích 2 số bằng 21 315. Nếu tăng số thứ nhất thêm 5 đơn vị thì tích bằng 21 560. Tìm số thứ nhất và số thứ hai.',
     expression: 'Số thứ hai = (21 560 − 21 315) : 5',
     steps: [
       {
@@ -727,7 +727,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 62 (tr. 16, 29)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 62: Thương của 1 phép chia bằng 2010. Nếu giữ nguyên số bị chia, tăng số chia lên 6 lần thì thương mới bằng bao nhiêu?',
+      'Thương của 1 phép chia bằng 2010. Nếu giữ nguyên số bị chia, tăng số chia lên 6 lần thì thương mới bằng bao nhiêu?',
     expression: 'Thương mới = 2010 : 6',
     steps: [
       {
@@ -751,7 +751,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 63 (tr. 16, 29)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 63: Thương của 1 phép chia bằng 2010. Nếu giảm số bị chia đi 5 lần, giữ nguyên số chia thì thương mới bằng bao nhiêu?',
+      'Thương của 1 phép chia bằng 2010. Nếu giảm số bị chia đi 5 lần, giữ nguyên số chia thì thương mới bằng bao nhiêu?',
     expression: 'Thương mới = 2010 : 5',
     steps: [
       {
@@ -775,7 +775,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 64 (tr. 16, 29)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 64: Thương của 2 số bằng 7. Nếu giảm thương đi 3 đơn vị thì số bị chia giảm đi 654 đơn vị. Tìm số chia và số bị chia.',
+      'Thương của 2 số bằng 7. Nếu giảm thương đi 3 đơn vị thì số bị chia giảm đi 654 đơn vị. Tìm số chia và số bị chia.',
     expression: 'Số chia = 654 : 3;  Số bị chia = Số chia × 7',
     steps: [
       {
@@ -805,7 +805,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 65 (tr. 16, 29)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 65: Khi nhân 1 số với 36, một bạn đã đặt tính thẳng cột nên được tích bằng 1935. Tìm tích đúng.',
+      'Khi nhân 1 số với 36, một bạn đã đặt tính thẳng cột nên được tích bằng 1935. Tìm tích đúng.',
     expression: 'Đặt thẳng cột ⇒ nhân với (3 + 6) = 9',
     steps: [
       {
@@ -830,7 +830,7 @@ export const TOAN_IQ_CD11_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 66 (tr. 16, 29–30)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 66: Khi nhân 1 số với 245, một bạn đã đặt tính thẳng cột nên được tích bằng 4257. Tìm tích đúng.',
+      'Khi nhân 1 số với 245, một bạn đã đặt tính thẳng cột nên được tích bằng 4257. Tìm tích đúng.',
     expression: 'Đặt thẳng cột ⇒ nhân với (2 + 4 + 5) = 11',
     steps: [
       {

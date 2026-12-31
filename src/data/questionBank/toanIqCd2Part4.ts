@@ -12,7 +12,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 1",
     difficulty: "co_ban",
-    prompt: "(Phần II – Bài 1) Tính nhẩm các phép tính sau bằng cách hợp lí:",
+    prompt: "Tính nhẩm các phép tính sau bằng cách hợp lí:",
     expression: "Bài 1: Tính nhẩm các phép tính sau bằng cách hợp lí",
     steps: [
       {
@@ -40,7 +40,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 2",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 2) Viết số tự nhiên gồm: a × 100 000 + b × 10 000 + c × 100 + d × 10 + e (với a, b, c, d, e là các chữ số, a khác 0).",
+    prompt: "Viết số tự nhiên gồm: a × 100 000 + b × 10 000 + c × 100 + d × 10 + e (với a, b, c, d, e là các chữ số, a khác 0).",
     expression: "a × 100 000 + b × 10 000 + c × 100 + d × 10 + e = ?",
     steps: [
       {
@@ -62,7 +62,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 3",
     difficulty: "nang_cao",
-    prompt: "(Phần II – Bài 3) Cho số có hai chữ số ab và ba thỏa mãn ba − ab = 9 và biết a + b = 17. Tìm số ab.",
+    prompt: "Cho số có hai chữ số ab và ba thỏa mãn ba − ab = 9 và biết a + b = 17. Tìm số ab.",
     expression: "ba − ab = 9 và a + b = 17 ⇒ Tìm số ab",
     steps: [
       {
@@ -90,7 +90,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 4",
     difficulty: "co_ban",
-    prompt: "(Phần II – Bài 4) Tính giá trị biểu thức:",
+    prompt: "Tính giá trị biểu thức:",
     expression: "Bài 4: Tính giá trị biểu thức",
     steps: [
       {
@@ -130,7 +130,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 5",
     difficulty: "co_ban",
-    prompt: "(Phần II – Bài 5) Tính giá trị biểu thức có dấu ngoặc:",
+    prompt: "Tính giá trị biểu thức có dấu ngoặc:",
     expression: "Bài 5: Tính giá trị biểu thức có dấu ngoặc",
     steps: [
       {
@@ -182,7 +182,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 6",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 6) Tính giá trị biểu thức:",
+    prompt: "Tính giá trị biểu thức:",
     expression: "Bài 6: Tính giá trị biểu thức",
     steps: [
       {
@@ -240,7 +240,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 7",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 7) Tính giá trị biểu thức:",
+    prompt: "Tính giá trị biểu thức:",
     expression: "Bài 7: Tính giá trị biểu thức",
     steps: [
       {
@@ -292,7 +292,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 8",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 8) Tính giá trị biểu thức:",
+    prompt: "Tính giá trị biểu thức:",
     expression: "Bài 8: Tính giá trị biểu thức",
     steps: [
       {
@@ -332,7 +332,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 9",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 9) Tính giá trị biểu thức:",
+    prompt: "Tính giá trị biểu thức:",
     expression: "Bài 9: Tính giá trị biểu thức",
     steps: [
       {
@@ -372,7 +372,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 10",
     difficulty: "nang_cao",
-    prompt: "(Phần II – Bài 10) Tính giá trị biểu thức:",
+    prompt: "Tính giá trị biểu thức:",
     expression: "Bài 10: Tính giá trị biểu thức",
     steps: [
       {
@@ -424,7 +424,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 11",
     difficulty: "nang_cao",
-    prompt: "(Phần II – Bài 11) Tính giá trị biểu thức:",
+    prompt: "Tính giá trị biểu thức:",
     expression: "Bài 11: Tính giá trị biểu thức",
     steps: [
       {
@@ -464,7 +464,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 12",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 12) Cho biểu thức P = m + 527 × n. Tính giá trị của P khi m = 473 và n = 138.",
+    prompt: "Cho biểu thức P = m + 527 × n. Tính giá trị của P khi m = 473 và n = 138.",
     expression: "P = m + 527 × n với m = 473; n = 138",
     steps: [
       { label: "Giá trị của P là:", placeholder: "Nhập kết quả", displayAnswer: "73 199", acceptedAnswers: iqIntAccepted(73199) },
@@ -481,7 +481,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 13",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 13) Cho biểu thức P = 4752 : (x − 28). Thực hiện hai yêu cầu sau:",
+    prompt: "Cho biểu thức P = 4752 : (x − 28). Thực hiện hai yêu cầu sau:",
     expression: "P = 4752 : (x − 28)",
     steps: [
       { label: "a) Tính P khi x = 52:", placeholder: "Nhập giá trị P", displayAnswer: "198", acceptedAnswers: iqIntAccepted(198) },
@@ -499,7 +499,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 14",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 14) Cho biểu thức P = 1496 : (213 − x) + 237. Thực hiện hai yêu cầu sau:",
+    prompt: "Cho biểu thức P = 1496 : (213 − x) + 237. Thực hiện hai yêu cầu sau:",
     expression: "P = 1496 : (213 − x) + 237",
     steps: [
       { label: "a) Tính P khi x = 145:", placeholder: "Nhập giá trị P", displayAnswer: "259", acceptedAnswers: iqIntAccepted(259) },
@@ -517,7 +517,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 15",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 15) Cho biểu thức B = 97 × (x + 396) + 206. Thực hiện hai yêu cầu sau:",
+    prompt: "Cho biểu thức B = 97 × (x + 396) + 206. Thực hiện hai yêu cầu sau:",
     expression: "B = 97 × (x + 396) + 206",
     steps: [
       { label: "a) Tính B khi x = 57:", placeholder: "Nhập giá trị B", displayAnswer: "44 147", acceptedAnswers: iqIntAccepted(44147) },
@@ -535,7 +535,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 16",
     difficulty: "nang_cao",
-    prompt: "(Phần II – Bài 16) Phân tích theo cấu tạo số để so sánh A và B trong từng trường hợp sau (điền dấu >, < hoặc = vào chỗ trống A … B):",
+    prompt: "Phân tích theo cấu tạo số để so sánh A và B trong từng trường hợp sau (điền dấu >, < hoặc = vào chỗ trống A … B):",
     expression: "So sánh A và B bằng phương pháp phân tích cấu tạo số",
     steps: [
       { label: "a) A = 1a26 + 4b4 + 57c và B = ab9 + 199c. Điền dấu (A … B):", placeholder: ">, < hoặc =", displayAnswer: ">", acceptedAnswers: [">", "A > B"] },
@@ -554,7 +554,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 17",
     difficulty: "nang_cao",
-    prompt: "(Phần II – Bài 17) Viết mỗi biểu thức sau thành tích các thừa số (theo hướng dẫn đặt thừa số chung):",
+    prompt: "Viết mỗi biểu thức sau thành tích các thừa số (theo hướng dẫn đặt thừa số chung):",
     expression: "Đặt thừa số chung (6, 11, 101) để viết tổng thành tích",
     steps: [
       { label: "a) 12 + 18 + 24 + 30 + 36 + 42 = 6 × … (điền thừa số còn lại)", placeholder: "Nhập số", displayAnswer: "27", acceptedAnswers: [...iqIntAccepted(27), "6 × 27", "6 x 27"] },
@@ -573,7 +573,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 18",
     difficulty: "nang_cao",
-    prompt: "(Phần II – Bài 18) Cho biểu thức A = 3 × 15 + 18 : 6 + 3. Hãy đặt dấu ngoặc vào vị trí thích hợp để biểu thức A nhận các giá trị sau:",
+    prompt: "Cho biểu thức A = 3 × 15 + 18 : 6 + 3. Hãy đặt dấu ngoặc vào vị trí thích hợp để biểu thức A nhận các giá trị sau:",
     expression: "A = 3 × 15 + 18 : 6 + 3",
     steps: [
       {
@@ -607,7 +607,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 19",
     difficulty: "nang_cao",
-    prompt: "(Phần II – Bài 19) Cho dãy năm chữ số 3: 3  3  3  3  3. Hãy điền dấu phép tính (+, −, ×, :) và dấu ngoặc vào các vị trí thích hợp để được kết quả bằng 1; 2; 3; 4 (gợi ý: xem cách làm mẫu ở mỗi ý):",
+    prompt: "Cho dãy năm chữ số 3: 3  3  3  3  3. Hãy điền dấu phép tính (+, −, ×, :) và dấu ngoặc vào các vị trí thích hợp để được kết quả bằng 1; 2; 3; 4 (gợi ý: xem cách làm mẫu ở mỗi ý):",
     expression: "Điền dấu phép tính và dấu ngoặc cho năm chữ số 3 để được 1, 2, 3, 4",
     steps: [
       {
@@ -647,7 +647,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 20 (a → e)",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 20 (a → e)) Tính nhanh:",
+    prompt: "Tính nhanh:",
     expression: "Bài 20 (a → e): Tính nhanh",
     steps: [
       {
@@ -693,7 +693,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 20 (f → j)",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 20 (f → j)) Tính nhanh:",
+    prompt: "Tính nhanh:",
     expression: "Bài 20 (f → j): Tính nhanh",
     steps: [
       {
@@ -739,7 +739,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 21",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 21) Tính nhanh:",
+    prompt: "Tính nhanh:",
     expression: "Bài 21: Tính nhanh",
     steps: [
       {
@@ -785,7 +785,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 22 (a → d)",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 22 (a → d)) Tính nhanh bằng tính chất phân phối:",
+    prompt: "Tính nhanh bằng tính chất phân phối:",
     expression: "Bài 22 (a → d): Tính nhanh bằng tính chất phân phối",
     steps: [
       {
@@ -825,7 +825,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 22 (e → h)",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 22 (e → h)) Tính nhanh bằng tính chất phân phối:",
+    prompt: "Tính nhanh bằng tính chất phân phối:",
     expression: "Bài 22 (e → h): Tính nhanh bằng tính chất phân phối",
     steps: [
       {
@@ -865,7 +865,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 23",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 23) Tính nhanh tích các thừa số:",
+    prompt: "Tính nhanh tích các thừa số:",
     expression: "Bài 23: Tính nhanh tích các thừa số",
     steps: [
       {
@@ -905,7 +905,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 24",
     difficulty: "nang_cao",
-    prompt: "(Phần II – Bài 24) Tính nhanh nâng cao:",
+    prompt: "Tính nhanh nâng cao:",
     expression: "Bài 24: Tính nhanh nâng cao",
     steps: [
       {
@@ -945,7 +945,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 25",
     difficulty: "nang_cao",
-    prompt: "(Phần II – Bài 25) Tính nhanh nâng cao:",
+    prompt: "Tính nhanh nâng cao:",
     expression: "Bài 25: Tính nhanh nâng cao",
     steps: [
       {
@@ -973,7 +973,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 26",
     difficulty: "nang_cao",
-    prompt: "(Phần II – Bài 26) Tính nhanh các biểu thức nâng cao sau:",
+    prompt: "Tính nhanh các biểu thức nâng cao sau:",
     expression: "Tách số để tạo thừa số chung và nhận biết vế bằng 0",
     steps: [
       { label: "a) 326 × 728 + 327 × 272 =", placeholder: "Nhập kết quả", displayAnswer: "326 272", acceptedAnswers: iqIntAccepted(326272) },
@@ -993,7 +993,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 27",
     difficulty: "nang_cao",
-    prompt: "(Phần II – Bài 27) Tính nhanh giá trị của hai phân số sau:",
+    prompt: "Tính nhanh giá trị của hai phân số sau:",
     expression: "a) (399 × 45 + 55 × 399)/(1995 × 1996 − 1991 × 1995)   và   b) (1996 × 1995 − 996)/(1000 + 1996 × 1994)",
     steps: [
       {
@@ -1021,7 +1021,7 @@ export const TOAN_IQ_CD2_PART4_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p2",
     sourceRef: "Chuyên đề 2, Phần II – Bài 28",
     difficulty: "van_dung",
-    prompt: "(Phần II – Bài 28) Cho A = 2009 × 425 và B = 575 × 2009. Không tính riêng A và B, em hãy tính nhanh kết quả của A + B.",
+    prompt: "Cho A = 2009 × 425 và B = 575 × 2009. Không tính riêng A và B, em hãy tính nhanh kết quả của A + B.",
     expression: "A + B = 2009 × 425 + 575 × 2009",
     steps: [
       { label: "Giá trị của A + B là:", placeholder: "Nhập kết quả", displayAnswer: "2 009 000", acceptedAnswers: iqIntAccepted(2009000) },

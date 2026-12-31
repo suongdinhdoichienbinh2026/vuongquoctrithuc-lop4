@@ -134,7 +134,6 @@ function cleanTrailingPunct(s: string): string {
 
 function buildStandalonePromptAndExpression(
   q: ConvenientCalcQuestion,
-  tag: string,
   body: string,
 ): { prompt: string; expression: string; stepLabel: string } {
   const lid = q.lessonId;
@@ -143,21 +142,21 @@ function buildStandalonePromptAndExpression(
   // CD2 Phần I – Bài 1, 2, 3: pure expressions
   if (lid === 'toan_iq_cd2_p1_b1') {
     return {
-      prompt: `(${tag}) Tính giá trị của biểu thức sau:`,
+      prompt: 'Tính giá trị của biểu thức sau:',
       expression: body.replace(/\s*=\s*$/, '').trim(),
       stepLabel: 'Giá trị biểu thức',
     };
   }
   if (lid === 'toan_iq_cd2_p1_b2') {
     return {
-      prompt: `(${tag}) Tính giá trị của biểu thức có chứa chữ sau:`,
+      prompt: 'Tính giá trị của biểu thức có chứa chữ sau:',
       expression: cleanBody,
       stepLabel: 'Giá trị biểu thức',
     };
   }
   if (lid === 'toan_iq_cd2_p1_b3') {
     return {
-      prompt: `(${tag}) Tính giá trị biểu thức bằng cách thuận tiện nhất:`,
+      prompt: 'Tính giá trị biểu thức bằng cách thuận tiện nhất:',
       expression: body.replace(/\s*=\s*$/, '').trim(),
       stepLabel: 'Kết quả',
     };
@@ -169,7 +168,7 @@ function buildStandalonePromptAndExpression(
     const varMatch = /⇒\s*([a-zA-Z]+)\s*=/.exec(body);
     const varName = varMatch ? varMatch[1] : 'X';
     return {
-      prompt: `(${tag}) Tìm ${varName}, biết:`,
+      prompt: `Tìm ${varName}, biết:`,
       expression: eqOnly,
       stepLabel: `Giá trị của ${varName}`,
     };
@@ -179,7 +178,7 @@ function buildStandalonePromptAndExpression(
   if (lid === 'toan_iq_cd6_d1b' && /^TBC của\s+/i.test(cleanBody)) {
     const nums = cleanBody.replace(/^TBC của\s+/i, '').trim();
     return {
-      prompt: `${tag}: Tìm trung bình cộng của các số ${nums}.`,
+      prompt: `Tìm trung bình cộng của các số ${nums}.`,
       expression: `Trung bình cộng của ${nums}`,
       stepLabel: 'Trung bình cộng',
     };
@@ -188,7 +187,7 @@ function buildStandalonePromptAndExpression(
   // CD6 Dạng 3 (Bài 1–2)
   if (q.id === 'toan_iq_cd6_d3_b1_2') {
     return {
-      prompt: `${tag}: Tìm ${cleanBody.replace(/^TBC\s+/i, 'trung bình cộng ')}.`,
+      prompt: `Tìm ${cleanBody.replace(/^TBC\s+/i, 'trung bình cộng ')}.`,
       expression: cleanBody,
       stepLabel: 'Trung bình cộng',
     };
@@ -197,7 +196,7 @@ function buildStandalonePromptAndExpression(
   // CD6 Dạng 4 (Bài 6–8)
   if (q.id === 'toan_iq_cd6_d4_b6_8') {
     return {
-      prompt: `${tag}: Tìm ${cleanBody.replace(/^TBC\s+/i, 'trung bình cộng ')}.`,
+      prompt: `Tìm ${cleanBody.replace(/^TBC\s+/i, 'trung bình cộng ')}.`,
       expression: cleanBody,
       stepLabel: 'Trung bình cộng',
     };
@@ -206,7 +205,7 @@ function buildStandalonePromptAndExpression(
   // CD6 Dạng 6 (Bài toán mẫu 1–4): preserve shared 4A/4B/4C premise!
   if (q.id === 'toan_iq_cd6_d6_m1_4') {
     return {
-      prompt: `${tag}: Lớp 4A trồng được 21 cây, lớp 4B trồng được 22 cây, lớp 4C trồng được 29 cây. Biết ${cleanBody.charAt(0).toLowerCase() + cleanBody.slice(1)}. Hỏi lớp 4D trồng được bao nhiêu cây?`,
+      prompt: `Lớp 4A trồng được 21 cây, lớp 4B trồng được 22 cây, lớp 4C trồng được 29 cây. Biết ${cleanBody.charAt(0).toLowerCase() + cleanBody.slice(1)}. Hỏi lớp 4D trồng được bao nhiêu cây?`,
       expression: `4A: 21 cây; 4B: 22 cây; 4C: 29 cây | ${cleanBody}`,
       stepLabel: 'Số cây lớp 4D trồng được (cây)',
     };
@@ -215,7 +214,7 @@ function buildStandalonePromptAndExpression(
   // CD6 Dạng 7 (Bài 1–13)
   if (lid === 'toan_iq_cd6_d6_7' && /^toan_iq_cd6_d7_/.test(q.id)) {
     return {
-      prompt: `${tag}: Tìm ${cleanBody.charAt(0).toLowerCase() + cleanBody.slice(1)}.`,
+      prompt: `Tìm ${cleanBody.charAt(0).toLowerCase() + cleanBody.slice(1)}.`,
       expression: cleanBody,
       stepLabel: /bé nhất/i.test(cleanBody) ? 'Số bé nhất' : 'Số lớn nhất',
     };
@@ -224,20 +223,17 @@ function buildStandalonePromptAndExpression(
   // CD7 4 Ví dụ mẫu
   if (q.id === 'toan_iq_cd7_vd1_4') {
     return {
-      prompt: `${tag}: ${cleanBody}.`,
+      prompt: `${cleanBody}.`,
       expression: 'Áp dụng quy tắc rút về đơn vị (Kiểu 1: chia – nhân; Kiểu 2: chia – chia)',
       stepLabel: 'Đáp số',
     };
   }
 
-  // CD4: prepend Loại prefix if not already present in tag
+  // CD4: standalone word problems & number-construction prompts
   if (q.id.startsWith('toan_iq_cd4_')) {
-    const loaiMatch = /^(Loại\s+\d+)\s*[–-]/i.exec(q.prompt);
-    const hasLoai = /^Loại\s+\d+/i.test(tag);
-    const fullTag = loaiMatch && !hasLoai ? `${loaiMatch[1]} – ${tag}` : tag;
     const endPunct = /[?.!]$/.test(cleanBody) ? '' : '.';
     return {
-      prompt: fullTag ? `${fullTag}: ${cleanBody}${endPunct}` : `${cleanBody}${endPunct}`,
+      prompt: `${cleanBody}${endPunct}`,
       expression: q.expression,
       stepLabel: 'Đáp số',
     };
@@ -247,20 +243,17 @@ function buildStandalonePromptAndExpression(
   if (q.id.startsWith('toan_iq_cd5_')) {
     const endPunct = /[?.!]$/.test(cleanBody) ? '' : '.';
     return {
-      prompt: tag ? `${tag}: ${cleanBody}${endPunct}` : `${cleanBody}${endPunct}`,
+      prompt: `${cleanBody}${endPunct}`,
       expression: 'Đọc kỹ đề bài, phân tích quan hệ giữa các đại lượng và tính kết quả',
       stepLabel: 'Đáp số',
     };
   }
 
   // CD1 B3–B6 & CD2 P1 B4: statement/fill items
-  const sectionMatch = /^\(([^)]+?)(?:\s*[–-]\s*Câu|\s*:\s*Câu)/.exec(q.prompt);
-  const sectionPrefix = sectionMatch ? `${sectionMatch[1].trim()} – ` : '';
-  const fullPrefix = tag ? `(${sectionPrefix}${tag}) ` : '';
   const isCompare = /Điền dấu\s*\(>, <, =\)/i.test(cleanBody);
   const endPunct = /[?.!]$/.test(cleanBody) || cleanBody.endsWith('…') ? '' : '.';
   return {
-    prompt: `${fullPrefix}${cleanBody}${endPunct}`,
+    prompt: `${cleanBody}${endPunct}`,
     expression: isCompare ? cleanBody.replace(/^Điền dấu\s*\(>, <, =\)\s*:\s*/i, '') : 'Điền kết quả đúng vào ô trống',
     stepLabel: isCompare ? 'Điền dấu (>, < hoặc =)' : 'Đáp án',
   };
@@ -278,7 +271,7 @@ function splitSpecialMultiSubpart(q: ConvenientCalcQuestion): ConvenientCalcQues
       ...q,
       id: 'toan_iq_cd4_l1_b1',
       points: 1,
-      prompt: `Loại 1 – Bài 1: ${b1Text}`,
+      prompt: b1Text,
       expression: 'Lập số có 3 chữ số khác nhau từ {3; 5; 7}',
       steps: [{ ...s1, id: 's1', label: 'Số lượng số lập được', points: 1 }],
       hints: {
@@ -292,7 +285,7 @@ function splitSpecialMultiSubpart(q: ConvenientCalcQuestion): ConvenientCalcQues
       ...q,
       id: 'toan_iq_cd4_l1_b2',
       points: 4,
-      prompt: 'Loại 1 – Bài 2: Từ ba chữ số 0; 8; 7, hãy thực hiện các yêu cầu sau:',
+      prompt: 'Từ ba chữ số 0; 8; 7, hãy thực hiện các yêu cầu sau:',
       expression: 'Lập số có 3 chữ số từ {0; 8; 7} (chữ số hàng trăm khác 0)',
       steps: q.steps.slice(1).map((st, idx) => ({ ...st, id: `s${idx + 1}`, points: 1 })),
       hints: {
@@ -319,7 +312,7 @@ function splitSpecialMultiSubpart(q: ConvenientCalcQuestion): ConvenientCalcQues
       ...q,
       id: 'toan_iq_cd4_l4_vd1',
       points: 1,
-      prompt: `Loại 4 – Ví dụ 1: ${vd1Text}.`,
+      prompt: `${vd1Text}.`,
       expression: 'ab5 = ab + 689',
       steps: [{ ...s1, id: 's1', label: 'Số có 2 chữ số cần tìm', points: 1 }],
       hints: {
@@ -334,7 +327,7 @@ function splitSpecialMultiSubpart(q: ConvenientCalcQuestion): ConvenientCalcQues
       id: 'toan_iq_cd4_l4_vd2',
       points: 2,
       prompt:
-        'Loại 4 – Ví dụ 2: Cho một số có 2 chữ số. Nếu viết thêm vào bên phải số đó hai chữ số nữa thì được số mới lớn hơn số cũ 1986 đơn vị. Tìm số đã cho và hai chữ số viết thêm.',
+        'Cho một số có 2 chữ số. Nếu viết thêm vào bên phải số đó hai chữ số nữa thì được số mới lớn hơn số cũ 1986 đơn vị. Tìm số đã cho và hai chữ số viết thêm.',
       expression: 'abcd = ab + 1986 ⇒ 99 × ab + cd = 1986',
       steps: q.steps.slice(1).map((st, idx) => ({ ...st, id: `s${idx + 1}`, points: 1 })),
       hints: {
@@ -371,7 +364,7 @@ function unbundleSingleQuestion(q: Question): Question[] {
 
   return q.steps.map((step, idx): ConvenientCalcQuestion => {
     const { tag, body } = parseStepLabel(step.label);
-    const { prompt, expression, stepLabel } = buildStandalonePromptAndExpression(q, tag, body);
+    const { prompt, expression, stepLabel } = buildStandalonePromptAndExpression(q, body);
 
     const itemExpl =
       q.id === 'toan_iq_cd6_d6_m1_4' && cd6D6Rubrics[idx]

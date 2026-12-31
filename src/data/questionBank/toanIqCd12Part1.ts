@@ -13,7 +13,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 1 (tr. 1)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 1: Thực hiện phép chia nhẩm và biểu diễn phép chia có dư cho các số sau:',
+    prompt: 'Thực hiện phép chia nhẩm và biểu diễn phép chia có dư cho các số sau:',
     expression: '27 000 : 9   |   234 : 7   |   998 : 9',
     steps: [
       { label: '27 000 : 9 =', placeholder: 'Nhập thương', displayAnswer: '3000', acceptedAnswers: iqIntAccepted(3000) },
@@ -33,7 +33,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 2 (tr. 1–2)',
     difficulty: 'van_dung',
-    prompt: 'Bài tập minh họa 2: Một phép chia có số bị chia bằng 59, thương bằng 9 và số dư là số dư lớn nhất có thể. Tìm số chia của phép chia đó.',
+    prompt: 'Một phép chia có số bị chia bằng 59, thương bằng 9 và số dư là số dư lớn nhất có thể. Tìm số chia của phép chia đó.',
     expression: 'Số bị chia = 59;  Thương = 9;  Số dư = Số chia − 1',
     steps: [{ label: 'Số chia là', placeholder: 'Nhập số', displayAnswer: '6', acceptedAnswers: iqIntAccepted(6) }],
     hints: {
@@ -49,7 +49,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 3 (tr. 2)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 3:\na) Tính nhanh (45 × 2) : (9 × 2) và (45 : 9) : (9 : 9).\nb) Một phép chia có thương bằng 18. Nếu gấp cả số bị chia và số chia lên 4 lần thì thương mới bằng bao nhiêu?',
+    prompt: 'a) Tính nhanh (45 × 2) : (9 × 2) và (45 : 9) : (9 : 9).\nb) Một phép chia có thương bằng 18. Nếu gấp cả số bị chia và số chia lên 4 lần thì thương mới bằng bao nhiêu?',
     expression: 'Cùng nhân hoặc chia số bị chia và số chia với cùng một số (> 0) thì thương không đổi',
     steps: [
       { label: 'a) Giá trị (45 × 2) : (9 × 2) =', placeholder: 'Nhập số', displayAnswer: '5', acceptedAnswers: iqIntAccepted(5) },
@@ -68,7 +68,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 4 (tr. 2)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 4: Biết 47 : 5 = 9 dư 2 và 58 : 8 = 7 dư 2. Tìm kết quả khi cùng gấp hoặc giảm số bị chia và số chia:',
+    prompt: 'Biết 47 : 5 = 9 dư 2 và 58 : 8 = 7 dư 2. Tìm kết quả khi cùng gấp hoặc giảm số bị chia và số chia:',
     expression: '(47 × 2) : (5 × 2)   |   (58 : 2) : (8 : 2)',
     steps: [
       { label: '(47 × 2) : (5 × 2) =', placeholder: 'VD: 9 dư 4', displayAnswer: '9 dư 4', acceptedAnswers: iqDivRemAccepted(9, 4) },
@@ -87,7 +87,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 5 (tr. 2)',
     difficulty: 'van_dung',
-    prompt: 'Bài tập minh họa 5: Nam thực hiện một phép chia có số dư lớn nhất có thể. Sau khi gấp cả số bị chia và số chia lên 3 lần, phép chia mới có thương là 12 và số dư là 24. Tìm số bị chia và số chia ban đầu.',
+    prompt: 'Nam thực hiện một phép chia có số dư lớn nhất có thể. Sau khi gấp cả số bị chia và số chia lên 3 lần, phép chia mới có thương là 12 và số dư là 24. Tìm số bị chia và số chia ban đầu.',
     expression: 'Gấp 3 lần ⇒ thương vẫn là 12; số dư cũ = 24 : 3',
     steps: [
       { label: 'Số bị chia ban đầu là', placeholder: 'Nhập số', displayAnswer: '116', acceptedAnswers: iqIntAccepted(116) },
@@ -108,7 +108,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     difficulty: 'nang_cao',
     image: 'cd12_btmh6_so_do_ghe.svg',
     imageCaption: 'Sơ đồ đoạn thẳng minh họa khi gấp đôi lượng ghế và năng suất của người thứ nhất',
-    prompt: 'Bài tập minh họa 6: Hai thợ mộc cùng bắt đầu đóng ghế cùng một ngày. Người thứ nhất nhận 26 cái ghế và mỗi ngày đóng 4 cái; người thứ hai nhận 34 cái ghế và mỗi ngày đóng 5 cái. Hỏi sau mấy ngày thì số ghế còn lại của người thứ nhất bằng 1/2 số ghế còn lại của người thứ hai?',
+    prompt: 'Hai thợ mộc cùng bắt đầu đóng ghế cùng một ngày. Người thứ nhất nhận 26 cái ghế và mỗi ngày đóng 4 cái; người thứ hai nhận 34 cái ghế và mỗi ngày đóng 5 cái. Hỏi sau mấy ngày thì số ghế còn lại của người thứ nhất bằng 1/2 số ghế còn lại của người thứ hai?',
     expression: 'Gấp đôi người (1): 52 cái ghế, 8 cái/ngày ⇒ số ghế còn lại bằng người (2)',
     steps: [{ label: 'Số ngày cần làm (ngày)', placeholder: 'Nhập số ngày', displayAnswer: '6', acceptedAnswers: iqIntAccepted(6, 'ngày') }],
     hints: {
@@ -124,7 +124,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 7a (tr. 3)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 7a: Từ 36 : 4 = 9 và 36 : 3 = 12, hãy tính nhanh các biểu thức sau:',
+    prompt: 'Từ 36 : 4 = 9 và 36 : 3 = 12, hãy tính nhanh các biểu thức sau:',
     expression: '(36 × 2) : 4   |   (36 : 2) : 3',
     steps: [
       { label: '(36 × 2) : 4 =', placeholder: 'Nhập số', displayAnswer: '18', acceptedAnswers: iqIntAccepted(18) },
@@ -143,7 +143,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 7b (tr. 3)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 7b: Một phép chia có thương là 70. Nếu gấp số bị chia lên 2 lần và giữ nguyên số chia thì thương mới bằng bao nhiêu?',
+    prompt: 'Một phép chia có thương là 70. Nếu gấp số bị chia lên 2 lần và giữ nguyên số chia thì thương mới bằng bao nhiêu?',
     expression: 'Thương mới = 70 × 2',
     steps: [{ label: 'Thương mới là', placeholder: 'Nhập số', displayAnswer: '140', acceptedAnswers: iqIntAccepted(140) }],
     hints: {
@@ -159,7 +159,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 7c (tr. 4)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 7c: Một phép chia có thương là 70. Nếu giảm số bị chia đi 2 lần và giữ nguyên số chia thì thương mới bằng bao nhiêu?',
+    prompt: 'Một phép chia có thương là 70. Nếu giảm số bị chia đi 2 lần và giữ nguyên số chia thì thương mới bằng bao nhiêu?',
     expression: 'Thương mới = 70 : 2',
     steps: [{ label: 'Thương mới là', placeholder: 'Nhập số', displayAnswer: '35', acceptedAnswers: iqIntAccepted(35) }],
     hints: {
@@ -175,7 +175,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 8 (tr. 4)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 8: Biết 36 : 9 = 4. Áp dụng quy tắc giữ nguyên số bị chia và thay đổi số chia, hãy tính:',
+    prompt: 'Biết 36 : 9 = 4. Áp dụng quy tắc giữ nguyên số bị chia và thay đổi số chia, hãy tính:',
     expression: '36 : (9 × 2)   |   36 : (9 : 3)',
     steps: [
       { label: '36 : (9 × 2) =', placeholder: 'Nhập số', displayAnswer: '2', acceptedAnswers: iqIntAccepted(2) },
@@ -194,7 +194,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 9 (tr. 4)',
     difficulty: 'van_dung',
-    prompt: 'Bài tập minh họa 9: Trong một phép chia, thương bằng 1/6 số bị chia và số chia nhỏ hơn thương 18 đơn vị. Tìm số bị chia.',
+    prompt: 'Trong một phép chia, thương bằng 1/6 số bị chia và số chia nhỏ hơn thương 18 đơn vị. Tìm số bị chia.',
     expression: 'Thương = 1/6 số bị chia ⇒ Số chia = 6',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '144', acceptedAnswers: iqIntAccepted(144) }],
     hints: {
@@ -210,7 +210,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 10 (tr. 4)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 10: Trong một phép chia hết, số bị chia gấp 8 lần thương. Tìm số chia.',
+    prompt: 'Trong một phép chia hết, số bị chia gấp 8 lần thương. Tìm số chia.',
     expression: 'Số bị chia : Thương = Số chia',
     steps: [{ label: 'Số chia là', placeholder: 'Nhập số', displayAnswer: '8', acceptedAnswers: iqIntAccepted(8) }],
     hints: {
@@ -226,7 +226,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 11a (tr. 4)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 11a: Phép chia hết có thương là 20. Giảm số chia đi 4 lần và giữ nguyên số bị chia thì thương mới bằng bao nhiêu?',
+    prompt: 'Phép chia hết có thương là 20. Giảm số chia đi 4 lần và giữ nguyên số bị chia thì thương mới bằng bao nhiêu?',
     expression: 'Thương mới = 20 × 4',
     steps: [{ label: 'Thương mới là', placeholder: 'Nhập số', displayAnswer: '80', acceptedAnswers: iqIntAccepted(80) }],
     hints: {
@@ -242,7 +242,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 11b (tr. 4)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 11b: Phép chia hết có thương là 20. Tăng số chia lên 4 lần và giữ nguyên số bị chia thì thương mới bằng bao nhiêu?',
+    prompt: 'Phép chia hết có thương là 20. Tăng số chia lên 4 lần và giữ nguyên số bị chia thì thương mới bằng bao nhiêu?',
     expression: 'Thương mới = 20 : 4',
     steps: [{ label: 'Thương mới là', placeholder: 'Nhập số', displayAnswer: '5', acceptedAnswers: iqIntAccepted(5) }],
     hints: {
@@ -258,7 +258,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 12 (tr. 4)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 12: Tìm số dư lớn nhất có thể có trong phép chia một số tự nhiên cho 7.',
+    prompt: 'Tìm số dư lớn nhất có thể có trong phép chia một số tự nhiên cho 7.',
     expression: 'Số dư lớn nhất = 7 − 1',
     steps: [{ label: 'Số dư lớn nhất là', placeholder: 'Nhập số', displayAnswer: '6', acceptedAnswers: iqIntAccepted(6) }],
     hints: {
@@ -274,7 +274,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 13 (tr. 4)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 13: Trong phép chia hai số tự nhiên có số dư bằng 4, tìm số chia bé nhất có thể.',
+    prompt: 'Trong phép chia hai số tự nhiên có số dư bằng 4, tìm số chia bé nhất có thể.',
     expression: 'Số chia bé nhất = 4 + 1',
     steps: [{ label: 'Số chia bé nhất là', placeholder: 'Nhập số', displayAnswer: '5', acceptedAnswers: iqIntAccepted(5) }],
     hints: {
@@ -290,7 +290,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 14 (tr. 5)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 14: Trong một phép chia có thương là 3, số dư là 4 (với số chia lớn hơn 12). Nếu gấp số bị chia lên 3 lần và giữ nguyên số chia thì thương mới bằng bao nhiêu?',
+    prompt: 'Trong một phép chia có thương là 3, số dư là 4 (với số chia lớn hơn 12). Nếu gấp số bị chia lên 3 lần và giữ nguyên số chia thì thương mới bằng bao nhiêu?',
     expression: 'Thương mới = 3 × 3',
     steps: [{ label: 'Thương mới là', placeholder: 'Nhập số', displayAnswer: '9', acceptedAnswers: iqIntAccepted(9) }],
     hints: {
@@ -306,7 +306,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 15 (tr. 5)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 15: Theo quy tắc ở mục Lý thuyết (tr. 5), một phép chia có thương là 12, số dư là 3. Nếu giảm phần chia hết của số bị chia đi 4 lần thì thương mới và số dư mới là bao nhiêu?',
+    prompt: 'Theo quy tắc ở mục Lý thuyết (tr. 5), một phép chia có thương là 12, số dư là 3. Nếu giảm phần chia hết của số bị chia đi 4 lần thì thương mới và số dư mới là bao nhiêu?',
     expression: '12 : 4 = 3;  số dư giữ là 3',
     steps: [{ label: 'Thương mới và số dư mới (ghi: thương dư số dư)', placeholder: 'VD: 3 dư 3', displayAnswer: '3 dư 3', acceptedAnswers: iqDivRemAccepted(3, 3) }],
     hints: {
@@ -322,7 +322,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 16 (tr. 5)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 16: Phép chia có số chia là 5, số dư là 3. Phải bớt số bị chia ít nhất bao nhiêu đơn vị để được phép chia hết và thương không đổi?',
+    prompt: 'Phép chia có số chia là 5, số dư là 3. Phải bớt số bị chia ít nhất bao nhiêu đơn vị để được phép chia hết và thương không đổi?',
     expression: 'Cần bớt ít nhất = Số dư',
     steps: [{ label: 'Cần bớt ít nhất (đơn vị)', placeholder: 'Nhập số', displayAnswer: '3', acceptedAnswers: iqIntAccepted(3, 'đơn vị') }],
     hints: {
@@ -338,7 +338,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 17 (tr. 5)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 17: Phép chia có số chia là 5, số dư là 3. Để thành phép chia hết phải thêm vào số bị chia ít nhất bao nhiêu đơn vị?',
+    prompt: 'Phép chia có số chia là 5, số dư là 3. Để thành phép chia hết phải thêm vào số bị chia ít nhất bao nhiêu đơn vị?',
     expression: 'Cần thêm ít nhất = 5 − 3',
     steps: [{ label: 'Cần thêm ít nhất (đơn vị)', placeholder: 'Nhập số', displayAnswer: '2', acceptedAnswers: iqIntAccepted(2, 'đơn vị') }],
     hints: {
@@ -354,7 +354,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 18 (tr. 5)',
     difficulty: 'van_dung',
-    prompt: 'Bài tập minh họa 18: Một phép chia có số chia là 5, thương là 2, số dư là 3. Muốn phép chia thành phép chia hết và thương tăng thêm 3 đơn vị thì phải thêm vào số bị chia bao nhiêu đơn vị?',
+    prompt: 'Một phép chia có số chia là 5, thương là 2, số dư là 3. Muốn phép chia thành phép chia hết và thương tăng thêm 3 đơn vị thì phải thêm vào số bị chia bao nhiêu đơn vị?',
     expression: 'Số đơn vị cần thêm = 5 × 3 − 3',
     steps: [{ label: 'Số bị chia cần tăng thêm (đơn vị)', placeholder: 'Nhập số', displayAnswer: '12', acceptedAnswers: iqIntAccepted(12, 'đơn vị') }],
     hints: {
@@ -370,7 +370,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 19 (tr. 6)',
     difficulty: 'van_dung',
-    prompt: 'Bài tập minh họa 19: Một phép chia có số chia là 5, thương là 7, số dư là 3. Muốn phép chia thành phép chia hết và thương giảm đi 3 đơn vị thì phải bớt ở số bị chia bao nhiêu đơn vị?',
+    prompt: 'Một phép chia có số chia là 5, thương là 7, số dư là 3. Muốn phép chia thành phép chia hết và thương giảm đi 3 đơn vị thì phải bớt ở số bị chia bao nhiêu đơn vị?',
     expression: 'Số đơn vị cần bớt = 5 × 3 + 3',
     steps: [{ label: 'Số bị chia cần giảm đi (đơn vị)', placeholder: 'Nhập số', displayAnswer: '18', acceptedAnswers: iqIntAccepted(18, 'đơn vị') }],
     hints: {
@@ -386,7 +386,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 20 (tr. 6)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 20: Tìm số bị chia trong phép chia có số chia bằng 6, thương bằng 34 và số dư là số dư lớn nhất có thể.',
+    prompt: 'Tìm số bị chia trong phép chia có số chia bằng 6, thương bằng 34 và số dư là số dư lớn nhất có thể.',
     expression: 'Số dư = 5;  Số bị chia = 34 × 6 + 5',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '209', acceptedAnswers: iqIntAccepted(209) }],
     hints: {
@@ -402,7 +402,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 21 (tr. 6)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 21: Tìm số chia biết số bị chia là số lớn nhất có hai chữ số, thương bằng 5 và số dư kém thương 1 đơn vị.',
+    prompt: 'Tìm số chia biết số bị chia là số lớn nhất có hai chữ số, thương bằng 5 và số dư kém thương 1 đơn vị.',
     expression: 'Số bị chia = 99;  Số dư = 4;  Số chia = (99 − 4) : 5',
     steps: [{ label: 'Số chia là', placeholder: 'Nhập số', displayAnswer: '19', acceptedAnswers: iqIntAccepted(19) }],
     hints: {
@@ -418,7 +418,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 22 (tr. 7)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 22: Một số chia hết cho 6 được thương là 8. Lấy số đó chia cho 3 thì được thương bằng bao nhiêu?',
+    prompt: 'Một số chia hết cho 6 được thương là 8. Lấy số đó chia cho 3 thì được thương bằng bao nhiêu?',
     expression: 'Số đó = 8 × 6;  Thương mới = 48 : 3',
     steps: [{ label: 'Thương khi chia cho 3 là', placeholder: 'Nhập số', displayAnswer: '16', acceptedAnswers: iqIntAccepted(16) }],
     hints: {
@@ -434,7 +434,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 23 (tr. 7)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 23: Phép chia có số dư bằng 8, số chia là số chia nhỏ nhất có thể, thương là số lớn nhất có hai chữ số. Tìm số bị chia.',
+    prompt: 'Phép chia có số dư bằng 8, số chia là số chia nhỏ nhất có thể, thương là số lớn nhất có hai chữ số. Tìm số bị chia.',
     expression: 'Số chia = 9;  Thương = 99;  Số bị chia = 99 × 9 + 8',
     steps: [{ label: 'Số bị chia là', placeholder: 'Nhập số', displayAnswer: '899', acceptedAnswers: iqIntAccepted(899) }],
     hints: {
@@ -450,7 +450,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 24 (tr. 7–8)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 24: Có 35 anh bộ đội cần qua sông. Mỗi chuyến đò chở tối đa 8 người kể cả bác lái đò. Hỏi cần chở mấy chuyến để đưa hết 35 anh bộ đội qua sông?',
+    prompt: 'Có 35 anh bộ đội cần qua sông. Mỗi chuyến đò chở tối đa 8 người kể cả bác lái đò. Hỏi cần chở mấy chuyến để đưa hết 35 anh bộ đội qua sông?',
     expression: 'Mỗi chuyến chở: 8 − 1 = 7 (bộ đội);  Số chuyến = 35 : 7',
     steps: [{ label: 'Số chuyến đò cần chở (chuyến)', placeholder: 'Nhập số chuyến', displayAnswer: '5', acceptedAnswers: iqIntAccepted(5, 'chuyến') }],
     hints: {
@@ -466,7 +466,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 25 (tr. 8)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 25: Lớp 3A có 8 bàn, mỗi bàn ngồi 4 học sinh. Nếu đổi sang bàn loại 2 chỗ ngồi thì cần kê ít nhất bao nhiêu bàn cho cả lớp?',
+    prompt: 'Lớp 3A có 8 bàn, mỗi bàn ngồi 4 học sinh. Nếu đổi sang bàn loại 2 chỗ ngồi thì cần kê ít nhất bao nhiêu bàn cho cả lớp?',
     expression: 'Tổng số học sinh = 8 × 4 = 32;  Số bàn = 32 : 2',
     steps: [{ label: 'Số bàn cần kê ít nhất (bàn)', placeholder: 'Nhập số bàn', displayAnswer: '16', acceptedAnswers: iqIntAccepted(16, 'bàn') }],
     hints: {
@@ -482,7 +482,7 @@ export const TOAN_IQ_CD12_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 12 – A. Lý thuyết, Bài tập minh họa 26 (tr. 8)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 26: Mẹ mua 78 kg gạo và chia vào các túi, mỗi túi đựng được 8 kg. Hỏi mẹ cần ít nhất bao nhiêu túi để đựng hết số gạo đó?',
+    prompt: 'Mẹ mua 78 kg gạo và chia vào các túi, mỗi túi đựng được 8 kg. Hỏi mẹ cần ít nhất bao nhiêu túi để đựng hết số gạo đó?',
     expression: '78 : 8 = 9 (túi) dư 6 kg ⇒ 9 + 1 (túi)',
     steps: [{ label: 'Số túi cần ít nhất (túi)', placeholder: 'Nhập số túi', displayAnswer: '10', acceptedAnswers: iqIntAccepted(10, 'túi') }],
     hints: {

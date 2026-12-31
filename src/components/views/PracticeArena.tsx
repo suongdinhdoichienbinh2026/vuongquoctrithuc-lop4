@@ -30,6 +30,9 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Zap,
+  StickyNote,
+  Check,
+  Type,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import {
@@ -79,6 +82,23 @@ import { MathText } from '../practice/MathText';
 import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
 import { shouldUseMultiPartEssay } from '../../utils/essaySubparts';
 import { getSafeMediaUrl } from '../../utils/safeUrl';
+import {
+  MISTAKE_REASON_TAGS,
+  MistakeNoteMap,
+  MistakeReasonTagId,
+  loadMistakeNotes,
+  saveMistakeNotes,
+  toggleMistakeReasonTag,
+} from '../../utils/mistakeNotes';
+import {
+  EliminatedOptionsMap,
+  PracticeTextScale,
+  detectHorizontalSwipe,
+  loadPracticeTextScale,
+  savePracticeTextScale,
+  toggleEliminatedOption,
+  uneliminateOption,
+} from '../../utils/practiceAssistHelper';
 
 interface PracticeArenaProps {
   session: SavedSession;
@@ -163,12 +183,16 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   const [passageExpanded, setPassageExpanded] = useState(false);
   const [autoNextEnabled, setAutoNextEnabled] = useState<boolean>(() => loadAutoNextPreference());
   const [autoAdvancePending, setAutoAdvancePending] = useState(false);
+  const [textScale, setTextScale] = useState<PracticeTextScale>(() => loadPracticeTextScale());
+  const [eliminatedMap, setEliminatedMap] = useState<EliminatedOptionsMap>({});
+  const [mistakeNotes, setMistakeNotes] = useState<MistakeNoteMap>(() => loadMistakeNotes());
   const { settings } = useGameSettings();
 
   const hasAutoSubmittedRef = useRef(false);
   const warnedLowRef = useRef(false);
   const warnedCriticalRef = useRef(false);
   const autoAdvanceTimerRef = useRef<number | null>(null);
+  const touchSwipeStartRef = useRef<{ x: number; y: number; timeMs: number } | null>(null);
   const questionCardRef = useRef<HTMLDivElement | null>(null);
   const latestSessionRef = useRef<SavedSession>(session);
   latestSessionRef.current = session;
@@ -194,6 +218,22 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     });
   }, [cancelAutoAdvance]);
 
+  const toggleTextScale = useCallback(() => {
+    setTextScale((prev) => {
+      const next: PracticeTextScale = prev === 'normal' ? 'large' : 'normal';
+      savePracticeTextScale(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleMistakeTag = useCallback((questionId: string, tagId: MistakeReasonTagId) => {
+    setMistakeNotes((prev) => {
+      const next = toggleMistakeReasonTag(prev, questionId, tagId);
+      saveMistakeNotes(next);
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     return () => {
       if (autoAdvanceTimerRef.current !== null) {
@@ -215,6 +255,8 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     setShowHintDrawer(false);
     setNavFilter('all');
     setSaveNotice(null);
+    setEliminatedMap({});
+    setMistakeNotes(loadMistakeNotes());
     hasAutoSubmittedRef.current = false;
     warnedLowRef.current = false;
     warnedCriticalRef.current = false;
@@ -414,6 +456,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       ) {
         onSimulationInteract?.(currentQuestion.id);
       }
+      if (nextAnswer.kind === 'multiple_choice' && nextAnswer.selectedOptionId) {
+        setEliminatedMap((prev) =>
+          uneliminateOption(prev, currentQuestion.id, nextAnswer.selectedOptionId),
+        );
+      }
       const updatedSession: SavedSession = {
         ...session,
         answers: { ...session.answers, [currentQuestion.id]: nextAnswer },
@@ -465,6 +512,15 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       updatedAtIso: new Date().toISOString(),
     });
   }, [currentQuestion, elapsed, onUpdateSession, session]);
+
+  const handleToggleEliminateCurrentOption = useCallback(
+    (optionId: string) => {
+      if (!currentQuestion) return;
+      if (!isMockExam && isCurrentChecked) return;
+      setEliminatedMap((prev) => toggleEliminatedOption(prev, currentQuestion.id, optionId));
+    },
+    [currentQuestion, isCurrentChecked, isMockExam],
+  );
 
   const handleCheckCurrent = useCallback(() => {
     if (isMockExam || !currentQuestion || isCurrentChecked) return;
@@ -733,7 +789,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         setScratchpadOpen((prev) => !prev);
         return;
       }
-      if (isMockExam && e.key.toLowerCase() === 'f') {
+      if (e.key.toLowerCase() === 'f') {
         e.preventDefault();
         handleToggleFlagCurrent();
         return;
@@ -1012,7 +1068,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       } else {
         style = 'bg-rose-600 border-rose-700 text-white';
       }
-    } else if (isMockExam && flagged) {
+    } else if (flagged) {
       style = attempted
         ? 'bg-amber-100 border-amber-500 text-amber-950'
         : 'bg-amber-50 border-amber-500 text-amber-900';
@@ -1034,12 +1090,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         title={
           isMockExam
             ? `Câu ${idx + 1}${q.audioUrl || q.audioScript ? ' (Bài nghe)' : ''}${attempted ? ' — Đã làm' : ' — Chưa làm'}${flagged ? ' — Đánh dấu xem lại' : ''}`
-            : `Câu ${idx + 1}${q.audioUrl || q.audioScript ? ' (Bài nghe)' : ''}`
+            : `Câu ${idx + 1}${q.audioUrl || q.audioScript ? ' (Bài nghe)' : ''}${flagged ? ' — Đánh dấu xem lại' : ''}`
         }
       >
         {(q.audioUrl || q.audioScript) && <Headphones className="w-3 h-3 shrink-0 opacity-85" />}
         <span>{idx + 1}</span>
-        {isMockExam && flagged && (
+        {flagged && (
           <span
             aria-label="Đã đánh dấu xem lại"
             className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-xs"
@@ -1311,11 +1367,15 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                     <kbd className="font-mono font-bold text-slate-900">S</kbd>
                   </div>
                   <div className="flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5">
-                    <span>{isMockExam ? 'Đánh dấu xem lại' : 'Mở gợi ý'}</span>
-                    <kbd className="font-mono font-bold text-slate-900">
-                      {isMockExam ? 'F' : 'H'}
-                    </kbd>
+                    <span>Đánh dấu xem lại</span>
+                    <kbd className="font-mono font-bold text-slate-900">F</kbd>
                   </div>
+                  {!isMockExam && (
+                    <div className="flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5">
+                      <span>Mở gợi ý</span>
+                      <kbd className="font-mono font-bold text-slate-900">H</kbd>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -1605,9 +1665,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 {[
                   { id: 'all' as const, label: `Tất cả (${questions.length})` },
                   { id: 'unanswered' as const, label: `Chưa làm (${unansweredIndices.length})` },
-                  ...(isMockExam
+                  ...(flaggedIndices.length > 0 || isMockExam
                     ? [{ id: 'flagged' as const, label: `Đánh dấu (${flaggedIndices.length})` }]
-                    : [{ id: 'wrong' as const, label: `Cần xem (${wrongIndices.length})` }]),
+                    : []),
+                  ...(!isMockExam
+                    ? [{ id: 'wrong' as const, label: `Cần xem (${wrongIndices.length})` }]
+                    : []),
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -1683,9 +1746,44 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         }
       >
         <div className="min-w-0 space-y-4">
-      {/* Main Spacious Question Stage (Prompt-First, Integrated Compact Toolbar) */}
+      {/* Main Spacious Question Stage (Prompt-First, Integrated Compact Toolbar + Safe Touch Swipe) */}
       <div
         ref={questionCardRef}
+        onTouchStart={(e) => {
+          if (scratchpadOpen || zoomedImage || e.touches.length !== 1) return;
+          const target = e.target as HTMLElement | null;
+          if (
+            target &&
+            (target.tagName === 'INPUT' ||
+              target.tagName === 'TEXTAREA' ||
+              target.tagName === 'SELECT' ||
+              target.closest('[data-no-swipe="true"]'))
+          ) {
+            return;
+          }
+          const touch = e.touches[0];
+          touchSwipeStartRef.current = {
+            x: touch.clientX,
+            y: touch.clientY,
+            timeMs: Date.now(),
+          };
+        }}
+        onTouchEnd={(e) => {
+          const start = touchSwipeStartRef.current;
+          touchSwipeStartRef.current = null;
+          if (!start || scratchpadOpen || zoomedImage || e.changedTouches.length !== 1) return;
+          const touch = e.changedTouches[0];
+          const dir = detectHorizontalSwipe(
+            touch.clientX - start.x,
+            touch.clientY - start.y,
+            Date.now() - start.timeMs,
+          );
+          if (dir === 'left' && session.currentIndex < questions.length - 1) {
+            goToIndex(session.currentIndex + 1);
+          } else if (dir === 'right' && session.currentIndex > 0) {
+            goToIndex(session.currentIndex - 1);
+          }
+        }}
         className="game-surface rounded-3xl p-4 sm:p-7 space-y-4 sm:space-y-5 scroll-mt-4"
       >
         {/* Question Header Metadata & Single-Place Study Tools (No Duplication) */}
@@ -1721,9 +1819,24 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
+              onClick={toggleTextScale}
+              aria-pressed={textScale === 'large'}
+              title={textScale === 'large' ? 'Thu nhỏ về cỡ chữ chuẩn' : 'Phóng to cỡ chữ dễ đọc hơn'}
+              className={`inline-flex items-center gap-1 min-h-[38px] sm:min-h-[34px] px-2.5 py-1 rounded-xl border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                textScale === 'large'
+                  ? 'bg-slate-900 border-slate-900 text-white'
+                  : 'bg-white border-slate-200 text-slate-700 hover:border-sky-400 hover:text-sky-900'
+              }`}
+            >
+              <Type className="w-3.5 h-3.5 shrink-0" />
+              <span>{textScale === 'large' ? 'A-' : 'A+'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setScratchpadOpen((prev) => !prev)}
               title="Mở bảng nháp vẽ tay / đặt tính (phím S)"
-              className={`inline-flex items-center gap-1.5 min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+              className={`inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
                 scratchpadOpen
                   ? 'bg-sky-600 border-sky-700 text-white'
                   : session.subjectId === 'toan' || session.subjectId === 'toan_violympic'
@@ -1735,14 +1848,14 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               <span>Nháp</span>
             </button>
 
-            {!isMockExam ? (
+            {!isMockExam && (
               <button
                 type="button"
                 onClick={() => {
                   cancelAutoAdvance();
                   setShowHintDrawer((prev) => !prev);
                 }}
-                className={`inline-flex items-center gap-1.5 min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
                   showHintDrawer
                     ? 'bg-amber-500 border-amber-600 text-white'
                     : currentHintLevel > 0
@@ -1762,27 +1875,28 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   <ChevronDown className="w-3.5 h-3.5" />
                 )}
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleToggleFlagCurrent}
-                className={`inline-flex items-center gap-1.5 min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  isCurrentFlagged
-                    ? 'bg-amber-100 border-amber-500 text-amber-950'
-                    : 'bg-white border-slate-200 text-slate-700 hover:border-amber-400 hover:text-amber-900'
-                }`}
-              >
-                <Flag
-                  className={`w-3.5 h-3.5 ${
-                    isCurrentFlagged ? 'text-amber-600 fill-amber-500' : 'text-slate-500'
-                  }`}
-                />
-                <span className="hidden sm:inline">
-                  {isCurrentFlagged ? 'Đã đánh dấu' : 'Đánh dấu xem lại'}
-                </span>
-                <span className="sm:hidden">{isCurrentFlagged ? 'Đã dấu' : 'Xem lại'}</span>
-              </button>
             )}
+
+            <button
+              type="button"
+              onClick={handleToggleFlagCurrent}
+              title="Đánh dấu câu cần xem lại (phím F)"
+              className={`inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                isCurrentFlagged
+                  ? 'bg-amber-100 border-amber-500 text-amber-950'
+                  : 'bg-white border-slate-200 text-slate-700 hover:border-amber-400 hover:text-amber-900'
+              }`}
+            >
+              <Flag
+                className={`w-3.5 h-3.5 ${
+                  isCurrentFlagged ? 'text-amber-600 fill-amber-500' : 'text-slate-500'
+                }`}
+              />
+              <span className="hidden sm:inline">
+                {isCurrentFlagged ? 'Đã đánh dấu' : 'Đánh dấu'}
+              </span>
+              <span className="sm:hidden">{isCurrentFlagged ? 'Đã dấu' : 'Dấu'}</span>
+            </button>
           </div>
         </div>
 
@@ -1804,11 +1918,13 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         )}
 
         {/* Prompt ALWAYS First so students immediately read what is asked */}
-        <MathPromptDisplay
-          prompt={cleanPrompt}
-          subjectId={currentQuestion.subjectId}
-          hideSubparts={shouldUseMultiPartEssay(currentQuestion)}
-        />
+        <div className={textScale === 'large' ? 'text-[1.08rem] sm:text-[1.15rem]' : ''}>
+          <MathPromptDisplay
+            prompt={cleanPrompt}
+            subjectId={currentQuestion.subjectId}
+            hideSubparts={shouldUseMultiPartEssay(currentQuestion)}
+          />
+        </div>
 
         {/* Optional Listening Audio Player */}
         {(currentQuestion.audioUrl || currentQuestion.audioScript) && (
@@ -1838,6 +1954,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               isChecked={isMockExam ? false : isCurrentChecked}
               gradeResult={isMockExam ? undefined : currentGrade}
               showPoints={showPoints}
+              textScale={textScale}
+              eliminatedOptionIds={eliminatedMap[currentQuestion.id]}
+              onToggleEliminateOption={handleToggleEliminateCurrentOption}
               onChangeAnswer={handleChangeAnswer}
               onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
             />
@@ -1871,7 +1990,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 </div>
               )}
               <div
-                className={`px-4 py-3.5 sm:px-5 sm:py-4 text-base sm:text-[17px] whitespace-pre-line ${
+                className={`px-4 py-3.5 sm:px-5 sm:py-4 whitespace-pre-line ${
+                  textScale === 'large'
+                    ? 'text-lg sm:text-[19px]'
+                    : 'text-base sm:text-[17px]'
+                } ${
                   isMathSubject(currentQuestion.subjectId) &&
                   hasMathFraction(currentQuestion.contextPassage)
                     ? 'leading-[2.1]'
@@ -1904,6 +2027,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   isChecked={isMockExam ? false : isCurrentChecked}
                   gradeResult={isMockExam ? undefined : currentGrade}
                   showPoints={showPoints}
+                  textScale={textScale}
+                  eliminatedOptionIds={eliminatedMap[currentQuestion.id]}
+                  onToggleEliminateOption={handleToggleEliminateCurrentOption}
                   onChangeAnswer={handleChangeAnswer}
                   onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
                 />
@@ -1913,7 +2039,13 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         ) : isSplitReadingLayout ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-5 lg:sticky lg:top-4 space-y-4">
-              <div className="reading-paper-surface rounded-2xl p-4 sm:p-5 text-base sm:text-[17px] leading-relaxed whitespace-pre-line max-h-[58vh] overflow-y-auto">
+              <div
+                className={`reading-paper-surface rounded-2xl p-4 sm:p-5 leading-relaxed whitespace-pre-line max-h-[58vh] overflow-y-auto ${
+                  textScale === 'large'
+                    ? 'text-lg sm:text-[19px]'
+                    : 'text-base sm:text-[17px]'
+                }`}
+              >
                 {isMathSubject(currentQuestion.subjectId) ? (
                   <MathText text={currentQuestion.contextPassage ?? ''} />
                 ) : (
@@ -1930,6 +2062,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 isChecked={isMockExam ? false : isCurrentChecked}
                 gradeResult={isMockExam ? undefined : currentGrade}
                 showPoints={showPoints}
+                textScale={textScale}
+                eliminatedOptionIds={eliminatedMap[currentQuestion.id]}
+                onToggleEliminateOption={handleToggleEliminateCurrentOption}
                 onChangeAnswer={handleChangeAnswer}
                 onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
               />
@@ -1948,6 +2083,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 isChecked={isMockExam ? false : isCurrentChecked}
                 gradeResult={isMockExam ? undefined : currentGrade}
                 showPoints={showPoints}
+                textScale={textScale}
+                eliminatedOptionIds={eliminatedMap[currentQuestion.id]}
+                onToggleEliminateOption={handleToggleEliminateCurrentOption}
                 onChangeAnswer={handleChangeAnswer}
                 onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
               />
@@ -1957,7 +2095,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           <div className="space-y-4">
             {currentQuestion.contextPassage && !hideExternalPassage && (
               <div
-                className={`reading-paper-surface rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 text-base sm:text-lg whitespace-pre-line ${
+                className={`reading-paper-surface rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 whitespace-pre-line ${
+                  textScale === 'large'
+                    ? 'text-lg sm:text-[20px]'
+                    : 'text-base sm:text-lg'
+                } ${
                   isMathSubject(currentQuestion.subjectId) &&
                   hasMathFraction(currentQuestion.contextPassage)
                     ? 'leading-[2.1]'
@@ -1994,6 +2136,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   isChecked={isMockExam ? false : isCurrentChecked}
                   gradeResult={isMockExam ? undefined : currentGrade}
                   showPoints={showPoints}
+                  textScale={textScale}
+                  eliminatedOptionIds={eliminatedMap[currentQuestion.id]}
+                  onToggleEliminateOption={handleToggleEliminateCurrentOption}
                   onChangeAnswer={handleChangeAnswer}
                   onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
                 />
@@ -2006,6 +2151,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 isChecked={isMockExam ? false : isCurrentChecked}
                 gradeResult={isMockExam ? undefined : currentGrade}
                 showPoints={showPoints}
+                textScale={textScale}
+                eliminatedOptionIds={eliminatedMap[currentQuestion.id]}
+                onToggleEliminateOption={handleToggleEliminateCurrentOption}
                 onChangeAnswer={handleChangeAnswer}
                 onZoomImage={(url, caption) => setZoomedImage({ url, caption })}
               />
@@ -2142,6 +2290,47 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 </div>
               );
             })()}
+
+            {/* 1-Tap Local Mistake-Reason Tagging while fresh in mind (0 Firestore) */}
+            {currentGrade.status !== 'correct' && (
+              <div className="rounded-2xl bg-indigo-50/55 border border-indigo-200 px-3.5 py-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-bold text-indigo-950">
+                  <span className="inline-flex items-center gap-1.5">
+                    <StickyNote className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                    <span>Ghi nhớ nhanh vì sao sai (tự lưu trên máy):</span>
+                  </span>
+                  {(mistakeNotes[currentQuestion.id]?.tags.length ?? 0) > 0 && (
+                    <span className="inline-flex items-center gap-1 text-emerald-700">
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Đã gắn nhãn</span>
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {MISTAKE_REASON_TAGS.map((tag) => {
+                    const active = Boolean(
+                      mistakeNotes[currentQuestion.id]?.tags.includes(tag.id),
+                    );
+                    return (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => handleToggleMistakeTag(currentQuestion.id, tag.id)}
+                        className={`inline-flex items-center gap-1 min-h-[38px] sm:min-h-[34px] px-3 py-1 rounded-xl border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-indigo-600 border-indigo-700 text-white'
+                            : 'bg-white border-indigo-200 text-indigo-950 hover:bg-indigo-100/70'
+                        }`}
+                      >
+                        {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                        <span>{tag.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -2246,9 +2435,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 {[
                   { id: 'all' as const, label: `Tất cả (${questions.length})` },
                   { id: 'unanswered' as const, label: `Chưa làm (${unansweredIndices.length})` },
-                  ...(isMockExam
+                  ...(flaggedIndices.length > 0 || isMockExam
                     ? [{ id: 'flagged' as const, label: `Đánh dấu (${flaggedIndices.length})` }]
-                    : [{ id: 'wrong' as const, label: `Cần xem (${wrongIndices.length})` }]),
+                    : []),
+                  ...(!isMockExam
+                    ? [{ id: 'wrong' as const, label: `Cần xem (${wrongIndices.length})` }]
+                    : []),
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -2286,12 +2478,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                   <span className="w-3 h-3 rounded bg-white border border-slate-300" />
                   <span>Chưa làm</span>
                 </span>
-                {isMockExam ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded bg-amber-100 border border-amber-500" />
-                    <span>Đánh dấu</span>
-                  </span>
-                ) : (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-3 rounded bg-amber-100 border border-amber-500" />
+                  <span>Đánh dấu</span>
+                </span>
+                {!isMockExam && (
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded bg-emerald-600 border border-emerald-700" />
                     <span>Đúng</span>
@@ -2300,7 +2491,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               </div>
 
               {/* Quick Jump Controls */}
-              {(unansweredIndices.length > 0 || (isMockExam && flaggedIndices.length > 0)) && (
+              {(unansweredIndices.length > 0 || flaggedIndices.length > 0) && (
                 <div className="space-y-2 pt-1">
                   {unansweredIndices.length > 0 && (
                     <button
@@ -2312,7 +2503,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                       <span>Đến câu chưa làm ({unansweredIndices.length})</span>
                     </button>
                   )}
-                  {isMockExam && flaggedIndices.length > 0 && (
+                  {flaggedIndices.length > 0 && (
                     <button
                       type="button"
                       onClick={jumpToNextFlagged}

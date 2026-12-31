@@ -33,6 +33,7 @@ import {
   X,
   Zap,
   Calculator,
+  Printer,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/authContext';
 import { useSharedCurriculum } from '../../firebase/sharedCurriculumContext';
@@ -99,6 +100,7 @@ import { MathSimulationLibraryModal } from './MathSimulationLibraryModal';
 import { MathSimulationViewer } from './MathSimulationViewer';
 import { SubjectBannerCard } from './SubjectBannerCard';
 import { YouTubeVideoLessonViewer } from './YouTubeVideoLessonViewer';
+import { WorksheetPrintRequest } from '../../utils/worksheetPrintBuilder';
 
 type CatalogTabMode = 'adventure' | PracticeMode;
 type MathTrack = 'sgk' | 'iq24' | 'chon_loc';
@@ -150,6 +152,7 @@ interface CatalogViewProps {
   onOpenQuests: () => void;
   onBackToMap: () => void;
   onRequireMember?: (label: string) => void;
+  onOpenPrintWorksheet?: (request: WorksheetPrintRequest) => void;
 }
 
 export const CatalogView: React.FC<CatalogViewProps> = ({
@@ -171,6 +174,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   onOpenQuests,
   onBackToMap,
   onRequireMember,
+  onOpenPrintWorksheet,
 }) => {
   const {
     subjects: SUBJECTS,
@@ -3615,6 +3619,29 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     </button>
                                   );
                                 })()}
+                                {onOpenPrintWorksheet && (
+                                  <button
+                                    type="button"
+                                    title="In đề màu / Lưu PDF chuẩn A4"
+                                    aria-label={`In đề ${exam.title}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onOpenPrintWorksheet({
+                                        subjectId: selectedSubjectId,
+                                        subjectName: getSubjectMeta(selectedSubjectId).name,
+                                        title: exam.title,
+                                        subtitle: `${getSubjectMeta(selectedSubjectId).name} · Lớp 4`,
+                                        durationMinutes: effectiveDuration,
+                                        defaultTemplate: 'exam',
+                                        questions: qs,
+                                      });
+                                    }}
+                                    className="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors"
+                                  >
+                                    <Printer className="w-3.5 h-3.5 shrink-0" />
+                                    <span className="hidden md:inline">In PDF</span>
+                                  </button>
+                                )}
                                 <span
                                   className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
                                     draft || rowIsMock ? 'text-amber-700' : 'text-sky-700'
@@ -4029,6 +4056,29 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     }`}
                                   >
                                     {isDraftOutdated ? `Làm mới (${qs.length} câu)` : 'Làm mới'}
+                                  </button>
+                                )}
+                                {onOpenPrintWorksheet && (
+                                  <button
+                                    type="button"
+                                    title="In phiếu màu / Lưu PDF chuẩn A4"
+                                    aria-label={`In chuyên đề ${scopedTargetTitle}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onOpenPrintWorksheet({
+                                        subjectId: selectedSubjectId,
+                                        subjectName: getSubjectMeta(selectedSubjectId).name,
+                                        title: scopedTargetTitle,
+                                        subtitle: `${getSubjectMeta(selectedSubjectId).name} · Lớp 4`,
+                                        durationMinutes: topicMinutes,
+                                        defaultTemplate: 'worksheet',
+                                        questions: qs,
+                                      });
+                                    }}
+                                    className="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors"
+                                  >
+                                    <Printer className="w-3.5 h-3.5 shrink-0" />
+                                    <span className="hidden md:inline">In PDF</span>
                                   </button>
                                 )}
                                 <span
@@ -4454,6 +4504,28 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                           <span>Chơi Ô chữ</span>
                                         </button>
                                       )}
+                                      {hasQuestions && onOpenPrintWorksheet && (
+                                        <button
+                                          type="button"
+                                          title="In phiếu màu / Lưu PDF chuẩn A4"
+                                          aria-label={`In bài ${lesson.title}`}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            onOpenPrintWorksheet({
+                                              subjectId: selectedSubjectId,
+                                              subjectName: getSubjectMeta(selectedSubjectId).name,
+                                              title: lesson.title,
+                                              subtitle: `${getSubjectMeta(selectedSubjectId).name} · Lớp 4`,
+                                              defaultTemplate: 'worksheet',
+                                              questions: qs,
+                                            });
+                                          }}
+                                          className="inline-flex items-center justify-center gap-1 min-h-[32px] px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors"
+                                        >
+                                          <Printer className="w-3.5 h-3.5 shrink-0" />
+                                          <span className="hidden md:inline">In PDF</span>
+                                        </button>
+                                      )}
                                       {hasQuestions && (
                                         <span
                                           className={`inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold whitespace-nowrap ${
@@ -4669,6 +4741,29 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                     </button>
                                   );
                                 })()}
+                                {onOpenPrintWorksheet && (
+                                  <button
+                                    type="button"
+                                    title="In phiếu màu / Lưu PDF chuẩn A4"
+                                    aria-label={`In bài ${scopedTargetTitle}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onOpenPrintWorksheet({
+                                        subjectId: selectedSubjectId,
+                                        subjectName: getSubjectMeta(selectedSubjectId).name,
+                                        title: scopedTargetTitle,
+                                        subtitle: `${getSubjectMeta(selectedSubjectId).name} · Lớp 4`,
+                                        durationMinutes: lessonMinutes,
+                                        defaultTemplate: 'worksheet',
+                                        questions: qs,
+                                      });
+                                    }}
+                                    className="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors"
+                                  >
+                                    <Printer className="w-3.5 h-3.5 shrink-0" />
+                                    <span className="hidden md:inline">In PDF</span>
+                                  </button>
+                                )}
                                 <span
                                   className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
                                     draft || isMockMode ? 'text-amber-700' : 'text-sky-700'

@@ -471,5 +471,90 @@
   body.learning-report-printing .no-print {
     display: none !important;
   }
+
+  /* ============================================================================
+     FULL-COLOR A4 WORKSHEET & EXAM PDF PRINT LAYOUT
+     ============================================================================ */
+  body.worksheet-a4-printing {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.worksheet-a4-printing > *:not(.worksheet-a4-portal) {
+    display: none !important;
+  }
+
+  body.worksheet-a4-printing .no-print {
+    display: none !important;
+  }
+
+  body.worksheet-a4-printing .worksheet-a4-portal {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body.worksheet-a4-printing .worksheet-a4-modal-shell,
+  body.worksheet-a4-printing .worksheet-a4-preview-pane {
+    display: block !important;
+    position: static !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.worksheet-a4-printing .worksheet-a4-paper-frame {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  body.worksheet-a4-printing .worksheet-a4-sheet,
+  body.worksheet-a4-printing .worksheet-a4-sheet * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.worksheet-a4-printing .worksheet-section-header {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  body.worksheet-a4-printing .worksheet-q-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body.worksheet-a4-printing .worksheet-q-card--long {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  body.worksheet-a4-printing .worksheet-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
 }
+
 

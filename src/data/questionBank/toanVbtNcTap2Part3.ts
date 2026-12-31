@@ -19,7 +19,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     image: 'b60_t2_b4_tu_giac_abcd.svg',
     imageCaption: 'Hình tứ giác ABCD với độ dài bốn cạnh (Bài 60 · Tiết 2 · Bài 4)',
     prompt:
-      'Bài 60 · Tiết 2 · Bài 4: Quan sát hình tứ giác ABCD có độ dài các cạnh lần lượt là AB = 3/5 m, BC = 2/5 m, CD = 4/5 m, DA = 2/5 m. Chu vi của hình tứ giác ABCD là:',
+      'Quan sát hình tứ giác ABCD có độ dài các cạnh lần lượt là AB = 3/5 m, BC = 2/5 m, CD = 4/5 m, DA = 2/5 m. Chu vi của hình tứ giác ABCD là:',
     options: ['A. 9/5 m', 'B. 11/5 m', 'C. 11/20 m', 'D. 2 m'],
     correct: 'b',
     explanation:
@@ -39,7 +39,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     image: 'b60_t3_b1_o_chu_thac_ban_gioc.svg',
     imageCaption: 'Ô chữ địa danh nổi tiếng ở Cao Bằng gồm 11 chữ cái (Bài 60 · Tiết 3 · Bài 1)',
     prompt:
-      'Bài 60 · Tiết 3 · Bài 1: Tính kết quả tối giản của từng phép cộng phân số ứng với mỗi chữ cái rồi điền chữ cái vào ô chữ trên hình để khám phá tên một địa danh nổi tiếng ở tỉnh Cao Bằng:\n- T: 1/2 + 1/3\n- H: 3/8 + 1/2\n- A: 1/4 + 1/2\n- C: 2/5 + 2/5\n- B: 1/6 + 1/2\n- N: 2/9 + 1/3\n- G: 1/4 + 2/3\n- I: 1/5 + 1/2\n- O: 2/5 + 1/2\nTrình bày kết quả các phép tính và viết tên địa danh tìm được.',
+      'Tính kết quả tối giản của từng phép cộng phân số ứng với mỗi chữ cái rồi điền chữ cái vào ô chữ trên hình để khám phá tên một địa danh nổi tiếng ở tỉnh Cao Bằng:\n- T: 1/2 + 1/3\n- H: 3/8 + 1/2\n- A: 1/4 + 1/2\n- C: 2/5 + 2/5\n- B: 1/6 + 1/2\n- N: 2/9 + 1/3\n- G: 1/4 + 2/3\n- I: 1/5 + 1/2\n- O: 2/5 + 1/2\nTrình bày kết quả các phép tính và viết tên địa danh tìm được.',
     placeholder:
       'Bài làm:\nT = ...\nH = ...\n...\nTên địa danh tìm được là: ...',
     criteria: [
@@ -69,7 +69,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b60',
     difficulty: 'van_dung',
     prompt:
-      'Bài 60 · Tiết 3 · Bài 3: Tính bằng cách thuận tiện:\na) 3/7 + 5/9 + 4/7 + 4/9\nb) 5/13 + 7/11 + 8/13 + 4/11',
+      'Tính bằng cách thuận tiện:\na) 3/7 + 5/9 + 4/7 + 4/9\nb) 5/13 + 7/11 + 8/13 + 4/11',
     placeholder: 'Bài làm:\na) ...\nb) ...',
     criteria: [
       {
@@ -102,7 +102,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     image: 'b61_t2_b1_o_chu_cau_rong.svg',
     imageCaption: 'Ô chữ cây cầu nổi tiếng ở Đà Nẵng gồm 7 chữ cái (Bài 61 · Tiết 2 · Bài 1)',
     prompt:
-      'Bài 61 · Tiết 2 · Bài 1: Tính kết quả tối giản của mỗi phép trừ phân số rồi ghép chữ cái vào ô chữ trên hình để biết tên một cây cầu nổi tiếng ở thành phố Đà Nẵng:\n- C: 5/6 − 1/3\n- A: 11/12 − 1/4\n- U: 9/10 − 3/10\n- R: 3/4 − 1/2\n- O: 7/8 − 1/4\n- N: 5/8 − 1/4\n- G: 2/3 − 1/2\nTrình bày các bước tính và viết tên cây cầu tìm được.',
+      'Tính kết quả tối giản của mỗi phép trừ phân số rồi ghép chữ cái vào ô chữ trên hình để biết tên một cây cầu nổi tiếng ở thành phố Đà Nẵng:\n- C: 5/6 − 1/3\n- A: 11/12 − 1/4\n- U: 9/10 − 3/10\n- R: 3/4 − 1/2\n- O: 7/8 − 1/4\n- N: 5/8 − 1/4\n- G: 2/3 − 1/2\nTrình bày các bước tính và viết tên cây cầu tìm được.',
     placeholder:
       'Bài làm:\nC = ...\nA = ...\n...\nTên cây cầu là: ...',
     criteria: [
@@ -132,7 +132,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b61',
     difficulty: 'van_dung',
     prompt:
-      'Bài 61 · Tiết 2 · Bài 3: Một cửa hàng có 7/4 tấn gạo. Buổi sáng cửa hàng bán được 1/2 tấn gạo, buổi chiều bán được 3/8 tấn gạo. Hỏi cửa hàng còn lại bao nhiêu tấn gạo?',
+      'Một cửa hàng có 7/4 tấn gạo. Buổi sáng cửa hàng bán được 1/2 tấn gạo, buổi chiều bán được 3/8 tấn gạo. Hỏi cửa hàng còn lại bao nhiêu tấn gạo?',
     criteria: [
       {
         label: 'Tính đúng tổng số gạo đã bán trong cả ngày là 7/8 tấn',
@@ -163,7 +163,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     image: 'b62_t1_b2_chuoi_mui_ten.svg',
     imageCaption: 'Chuỗi phép tính cộng, trừ phân số theo chiều mũi tên (Bài 62 · Tiết 1 · Bài 2)',
     prompt:
-      'Bài 62 · Tiết 1 · Bài 2: Tính lần lượt theo chiều mũi tên trong hình vẽ (viết kết quả dưới dạng phân số tối giản):',
+      'Tính lần lượt theo chiều mũi tên trong hình vẽ (viết kết quả dưới dạng phân số tối giản):',
     steps: [
       {
         label: 'Ô (1): 11/12 + 3/4 =',
@@ -199,7 +199,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b62',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 62 · Tiết 2 · Bài 4: Một khu vườn trồng hoa và cây ăn quả. Diện tích trồng hoa chiếm 2/5 diện tích khu vườn, diện tích trồng cây ăn quả nhiều hơn diện tích trồng hoa là 1/10 diện tích khu vườn. Phần diện tích còn lại làm lối đi.\na) Diện tích trồng cây ăn quả chiếm bao nhiêu phần diện tích khu vườn?\nb) Phần diện tích làm lối đi chiếm bao nhiêu phần diện tích khu vườn?',
+      'Một khu vườn trồng hoa và cây ăn quả. Diện tích trồng hoa chiếm 2/5 diện tích khu vườn, diện tích trồng cây ăn quả nhiều hơn diện tích trồng hoa là 1/10 diện tích khu vườn. Phần diện tích còn lại làm lối đi.\na) Diện tích trồng cây ăn quả chiếm bao nhiêu phần diện tích khu vườn?\nb) Phần diện tích làm lối đi chiếm bao nhiêu phần diện tích khu vườn?',
     criteria: [
       {
         label: 'Tính đúng diện tích trồng cây ăn quả chiếm 1/2 (hoặc 5/10) diện tích khu vườn',
@@ -234,7 +234,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     image: 'b63_t2_b2_tam_giac_va_vuong.svg',
     imageCaption: 'Hình tam giác đều cạnh 13/4 dm và hình vuông cạnh 21/8 dm (Bài 63 · Tiết 2 · Bài 2)',
     prompt:
-      'Bài 63 · Tiết 2 · Bài 2: Quan sát hình tam giác có ba cạnh bằng nhau (mỗi cạnh 13/4 dm) và hình vuông (cạnh 21/8 dm). Xét các khẳng định sau (ghi Đ nếu đúng, S nếu sai):',
+      'Quan sát hình tam giác có ba cạnh bằng nhau (mỗi cạnh 13/4 dm) và hình vuông (cạnh 21/8 dm). Xét các khẳng định sau (ghi Đ nếu đúng, S nếu sai):',
     items: [
       {
         text: 'a) Chu vi hình tam giác lớn hơn chu vi hình vuông.',
@@ -268,7 +268,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     image: 'b63_t3_b3_hcn_abcd_bmnc.svg',
     imageCaption: 'Hình chữ nhật ABCD (4/3 m × 5/6 m) và hình vuông BMNC cạnh 5/6 m (Bài 63 · Tiết 3 · Bài 3)',
     prompt:
-      'Bài 63 · Tiết 3 · Bài 3: Quan sát hình vẽ gồm hình chữ nhật ABCD có chiều dài 4/3 m, chiều rộng 5/6 m và hình vuông BMNC có cạnh 5/6 m.\na) Diện tích hình chữ nhật ABCD lớn hơn diện tích hình vuông BMNC bao nhiêu mét vuông?\nb) Chu vi hình chữ nhật ABCD lớn hơn chu vi hình vuông BMNC bao nhiêu mét?',
+      'Quan sát hình vẽ gồm hình chữ nhật ABCD có chiều dài 4/3 m, chiều rộng 5/6 m và hình vuông BMNC có cạnh 5/6 m.\na) Diện tích hình chữ nhật ABCD lớn hơn diện tích hình vuông BMNC bao nhiêu mét vuông?\nb) Chu vi hình chữ nhật ABCD lớn hơn chu vi hình vuông BMNC bao nhiêu mét?',
     criteria: [
       {
         label: 'Tính đúng diện tích ABCD = 10/9 m² (40/36) và diện tích BMNC = 25/36 m²',
@@ -303,7 +303,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     image: 'b63_t4_b4_hinh_chu_u.svg',
     imageCaption: 'Hình chữ U với kích thước các cạnh bằng phân số (Bài 63 · Tiết 4 · Bài 4)',
     prompt:
-      'Bài 63 · Tiết 4 · Bài 4: Quan sát hình chữ U trong hình vẽ (chiều rộng đáy 2 m, chiều cao hai bên 5/6 m, độ rộng hai chân và phần khuyết ở giữa đều là 2/3 m, chiều sâu phần khuyết 2/3 m).\na) Tính chu vi của hình chữ U.\nb) Tính diện tích của hình chữ U.',
+      'Quan sát hình chữ U trong hình vẽ (chiều rộng đáy 2 m, chiều cao hai bên 5/6 m, độ rộng hai chân và phần khuyết ở giữa đều là 2/3 m, chiều sâu phần khuyết 2/3 m).\na) Tính chu vi của hình chữ U.\nb) Tính diện tích của hình chữ U.',
     criteria: [
       {
         label: 'Tính đúng chu vi hình chữ U là 7 m',
@@ -338,7 +338,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     image: 'b64_t1_b2_chuoi_nhan_chia.svg',
     imageCaption: 'Chuỗi phép nhân, chia phân số theo chiều mũi tên (Bài 64 · Tiết 1 · Bài 2)',
     prompt:
-      'Bài 64 · Tiết 1 · Bài 2: Tính lần lượt theo chiều mũi tên trong hình vẽ (viết kết quả dưới dạng phân số tối giản):',
+      'Tính lần lượt theo chiều mũi tên trong hình vẽ (viết kết quả dưới dạng phân số tối giản):',
     steps: [
       {
         label: 'Ô (1): 9/8 : 3/5 =',
@@ -376,7 +376,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     image: 'b64_t2_b1_o_chu_vinh_ha_long.svg',
     imageCaption: 'Ô chữ Di sản thiên nhiên thế giới ở Quảng Ninh gồm 10 chữ cái (Bài 64 · Tiết 2 · Bài 1)',
     prompt:
-      'Bài 64 · Tiết 2 · Bài 1: Tính kết quả tối giản của từng phép chia phân số ứng với mỗi chữ cái rồi ghép vào ô chữ trên hình để tìm tên Di sản thiên nhiên thế giới nổi tiếng ở Quảng Ninh:\n- V: 3/4 : 1/2\n- I: 2/3 : 1/2\n- N: 5/8 : 1/2\n- H: 1/5 : 1/2\n- A: 7/12 : 1/2\n- L: 4/5 : 1/2\n- O: 9/8 : 1/2\n- G: 7/6 : 1/2\nTrình bày các phép tính và viết tên di sản tìm được.',
+      'Tính kết quả tối giản của từng phép chia phân số ứng với mỗi chữ cái rồi ghép vào ô chữ trên hình để tìm tên Di sản thiên nhiên thế giới nổi tiếng ở Quảng Ninh:\n- V: 3/4 : 1/2\n- I: 2/3 : 1/2\n- N: 5/8 : 1/2\n- H: 1/5 : 1/2\n- A: 7/12 : 1/2\n- L: 4/5 : 1/2\n- O: 9/8 : 1/2\n- G: 7/6 : 1/2\nTrình bày các phép tính và viết tên di sản tìm được.',
     placeholder:
       'Bài làm:\nV = ...\nI = ...\n...\nTên Di sản thiên nhiên thế giới là: ...',
     criteria: [
@@ -406,7 +406,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b64',
     difficulty: 'van_dung',
     prompt:
-      'Bài 64 · Tiết 2 · Bài 4: Một mảnh vườn hình chữ nhật có diện tích là 15/2 m² và chiều rộng là 5/2 m. Tính chiều dài và chu vi của mảnh vườn hình chữ nhật đó.',
+      'Một mảnh vườn hình chữ nhật có diện tích là 15/2 m² và chiều rộng là 5/2 m. Tính chiều dài và chu vi của mảnh vườn hình chữ nhật đó.',
     criteria: [
       {
         label: 'Tính đúng chiều dài mảnh vườn là 3 m (15/2 : 5/2 = 3)',
@@ -436,7 +436,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     image: 'b65_t2_b4_hcn_28m.svg',
     imageCaption: 'Mảnh đất hình chữ nhật dài 28 m, rộng bằng 5/7 chiều dài (Bài 65 · Tiết 2 · Bài 4)',
     prompt:
-      'Bài 65 · Tiết 2 · Bài 4: Một mảnh đất hình chữ nhật có chiều dài 28 m, chiều rộng bằng 5/7 chiều dài. Chu vi của mảnh đất đó là:',
+      'Một mảnh đất hình chữ nhật có chiều dài 28 m, chiều rộng bằng 5/7 chiều dài. Chu vi của mảnh đất đó là:',
     options: ['A. 48 m', 'B. 88 m', 'C. 96 m', 'D. 560 m'],
     correct: 'c',
     explanation:
@@ -454,7 +454,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b65',
     difficulty: 'van_dung',
     prompt:
-      'Bài 65 · Tiết 2 · Bài 5: Một cửa hàng nhập về 120 kg cam. Ngày thứ nhất cửa hàng bán được 2/5 số cam đó. Ngày thứ hai cửa hàng bán được 3/4 số cam còn lại sau ngày thứ nhất. Hỏi sau hai ngày bán, cửa hàng còn lại bao nhiêu ki-lô-gam cam?',
+      'Một cửa hàng nhập về 120 kg cam. Ngày thứ nhất cửa hàng bán được 2/5 số cam đó. Ngày thứ hai cửa hàng bán được 3/4 số cam còn lại sau ngày thứ nhất. Hỏi sau hai ngày bán, cửa hàng còn lại bao nhiêu ki-lô-gam cam?',
     criteria: [
       {
         label: 'Tính đúng ngày thứ nhất bán 48 kg và còn lại 72 kg',
@@ -489,7 +489,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     image: 'b66_t3_b4_hinh_vuong_1_4.svg',
     imageCaption: 'Hình vuông có diện tích 1/4 m² và hình vuông mới khi gấp đôi cạnh (Bài 66 · Tiết 3 · Bài 4)',
     prompt:
-      'Bài 66 · Tiết 3 · Bài 4: Một hình vuông có diện tích là 1/4 m².\na) Tìm độ dài cạnh và chu vi của hình vuông đó.\nb) Nếu gấp độ dài cạnh của hình vuông đó lên 2 lần thì diện tích hình vuông mới là bao nhiêu mét vuông? Diện tích mới gấp mấy lần diện tích ban đầu?',
+      'Một hình vuông có diện tích là 1/4 m².\na) Tìm độ dài cạnh và chu vi của hình vuông đó.\nb) Nếu gấp độ dài cạnh của hình vuông đó lên 2 lần thì diện tích hình vuông mới là bao nhiêu mét vuông? Diện tích mới gấp mấy lần diện tích ban đầu?',
     criteria: [
       {
         label: 'Tìm đúng cạnh hình vuông là 1/2 m và chu vi là 2 m',
@@ -517,7 +517,7 @@ export const TOAN_VBT_NC_TAP2_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b66',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 66 · Tiết 2 · Bài 3: Tính giá trị của các biểu thức sau bằng cách thuận tiện nhất:\na) 5/7 × 3/8 + 5/7 × 5/8\nb) 4/9 × 11/5 − 4/9 × 6/5',
+      'Tính giá trị của các biểu thức sau bằng cách thuận tiện nhất:\na) 5/7 × 3/8 + 5/7 × 5/8\nb) 4/9 × 11/5 − 4/9 × 6/5',
     placeholder: 'Bài làm:\na) ...\nb) ...',
     criteria: [
       {

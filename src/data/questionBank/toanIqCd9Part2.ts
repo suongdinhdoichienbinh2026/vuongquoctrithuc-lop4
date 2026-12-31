@@ -9,7 +9,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 1 (tr. 14, 24)',
     difficulty: 'co_ban',
-    prompt: 'Bài 1: Từ 7 đến 259 có bao nhiêu số lẻ?',
+    prompt: 'Từ 7 đến 259 có bao nhiêu số lẻ?',
     expression: '(259 − 7) : 2 + 1 = ?',
     steps: [{ label: 'Số các số lẻ', placeholder: 'Nhập số', displayAnswer: '127', acceptedAnswers: iqIntAccepted(127, 'số') }],
     hints: {
@@ -25,7 +25,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 2 (tr. 14, 24)',
     difficulty: 'co_ban',
-    prompt: 'Bài 2: Từ 2 đến 256 có bao nhiêu số chẵn?',
+    prompt: 'Từ 2 đến 256 có bao nhiêu số chẵn?',
     expression: '(256 − 2) : 2 + 1 = ?',
     steps: [{ label: 'Số các số chẵn', placeholder: 'Nhập số', displayAnswer: '128', acceptedAnswers: iqIntAccepted(128, 'số') }],
     hints: {
@@ -41,7 +41,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 3 (tr. 14, 24)',
     difficulty: 'van_dung',
-    prompt: 'Bài 3: Cho dãy số: 1; 2; 3; 4; ...; 1999; 2000. Dãy này có bao nhiêu chữ số?',
+    prompt: 'Cho dãy số: 1; 2; 3; 4; ...; 1999; 2000. Dãy này có bao nhiêu chữ số?',
     expression: '9 × 1 + 90 × 2 + 900 × 3 + 1001 × 4 = ?',
     steps: [{ label: 'Tổng số chữ số', placeholder: 'Nhập số', displayAnswer: '6893', acceptedAnswers: iqIntAccepted(6893, 'chữ số') }],
     hints: {
@@ -58,7 +58,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 4 (tr. 14, 24)',
     difficulty: 'van_dung',
-    prompt: 'Bài 4: Người ta đã dùng 167 chữ số để đánh số trang một cuốn sách bắt đầu từ trang 1. Hỏi cuốn sách dày bao nhiêu trang?',
+    prompt: 'Người ta đã dùng 167 chữ số để đánh số trang một cuốn sách bắt đầu từ trang 1. Hỏi cuốn sách dày bao nhiêu trang?',
     expression: '9 + (số trang 2 chữ số) × 2 = 167',
     steps: [{ label: 'Số trang của cuốn sách', placeholder: 'Nhập số trang', displayAnswer: '88', acceptedAnswers: iqIntAccepted(88, 'trang') }],
     hints: {
@@ -75,7 +75,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 5 (tr. 14, 24)',
     difficulty: 'co_ban',
-    prompt: 'Bài 5: Có bao nhiêu số lẻ có hai chữ số lớn hơn 35?',
+    prompt: 'Có bao nhiêu số lẻ có hai chữ số lớn hơn 35?',
     expression: '37; 39; ...; 99',
     steps: [{ label: 'Số các số thỏa mãn', placeholder: 'Nhập số', displayAnswer: '32', acceptedAnswers: iqIntAccepted(32, 'số') }],
     hints: {
@@ -91,7 +91,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 6 (tr. 14, 24)',
     difficulty: 'co_ban',
-    prompt: 'Bài 6: Trong kì thi học sinh giỏi cấp trường có 37 thí sinh dự thi. Hỏi người ta phải dùng tất cả bao nhiêu chữ số để đánh số báo danh của các thí sinh (từ 1 đến 37)?',
+    prompt: 'Trong kì thi học sinh giỏi cấp trường có 37 thí sinh dự thi. Hỏi người ta phải dùng tất cả bao nhiêu chữ số để đánh số báo danh của các thí sinh (từ 1 đến 37)?',
     expression: '9 × 1 + 28 × 2 = ?',
     steps: [{ label: 'Số chữ số cần dùng', placeholder: 'Nhập số', displayAnswer: '65', acceptedAnswers: iqIntAccepted(65, 'chữ số') }],
     hints: {
@@ -107,7 +107,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 7 (tr. 14, 25)',
     difficulty: 'co_ban',
-    prompt: 'Bài 7: Cần đánh số trang một quyển sách có 168 trang (từ trang 1) thì cần dùng tất cả bao nhiêu chữ số?',
+    prompt: 'Cần đánh số trang một quyển sách có 168 trang (từ trang 1) thì cần dùng tất cả bao nhiêu chữ số?',
     expression: '9 × 1 + 90 × 2 + 69 × 3 = ?',
     steps: [{ label: 'Số chữ số cần dùng', placeholder: 'Nhập số', displayAnswer: '396', acceptedAnswers: iqIntAccepted(396, 'chữ số') }],
     hints: {
@@ -123,7 +123,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 8 (tr. 14, 25)',
     difficulty: 'co_ban',
-    prompt: 'Bài 8: Trong kì thi học sinh giỏi cấp trường có 137 thí sinh dự thi. Hỏi người ta cần dùng tất cả bao nhiêu chữ số để đánh số thứ tự (từ 1 đến 137) cho các thí sinh?',
+    prompt: 'Trong kì thi học sinh giỏi cấp trường có 137 thí sinh dự thi. Hỏi người ta cần dùng tất cả bao nhiêu chữ số để đánh số thứ tự (từ 1 đến 137) cho các thí sinh?',
     expression: '9 × 1 + 90 × 2 + 38 × 3 = ?',
     steps: [{ label: 'Số chữ số cần dùng', placeholder: 'Nhập số', displayAnswer: '303', acceptedAnswers: iqIntAccepted(303, 'chữ số') }],
     hints: {
@@ -139,7 +139,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 9 (tr. 14, 25)',
     difficulty: 'co_ban',
-    prompt: 'Bài 9: Từ 1 đến 2000 có bao nhiêu số lẻ?',
+    prompt: 'Từ 1 đến 2000 có bao nhiêu số lẻ?',
     expression: '(1999 − 1) : 2 + 1 = ?',
     steps: [{ label: 'Số các số lẻ', placeholder: 'Nhập số', displayAnswer: '1000', acceptedAnswers: iqIntAccepted(1000, 'số') }],
     hints: {
@@ -155,7 +155,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 10 (tr. 14, 25)',
     difficulty: 'co_ban',
-    prompt: 'Bài 10: Cho dãy số: 2; 4; 6; 8; ...; 1996; 1998; 2000. Dãy đã cho có bao nhiêu số?',
+    prompt: 'Cho dãy số: 2; 4; 6; 8; ...; 1996; 1998; 2000. Dãy đã cho có bao nhiêu số?',
     expression: '(2000 − 2) : 2 + 1 = ?',
     steps: [{ label: 'Số lượng số của dãy', placeholder: 'Nhập số', displayAnswer: '1000', acceptedAnswers: iqIntAccepted(1000, 'số') }],
     hints: {
@@ -171,7 +171,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 11 (tr. 14, 25)',
     difficulty: 'co_ban',
-    prompt: 'Bài 11: Từ 1 đến 2000 có bao nhiêu số chẵn?',
+    prompt: 'Từ 1 đến 2000 có bao nhiêu số chẵn?',
     expression: '(2000 − 2) : 2 + 1 = ?',
     steps: [{ label: 'Số các số chẵn', placeholder: 'Nhập số', displayAnswer: '1000', acceptedAnswers: iqIntAccepted(1000, 'số') }],
     hints: {
@@ -187,7 +187,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 12 (tr. 14, 25–26)',
     difficulty: 'co_ban',
-    prompt: 'Bài 12: Trong cuộc thi học sinh giỏi cấp trường có 142 thí sinh dự thi. Hỏi người ta phải dùng tất cả bao nhiêu chữ số để đánh số báo danh (từ 1 đến 142) cho các thí sinh?',
+    prompt: 'Trong cuộc thi học sinh giỏi cấp trường có 142 thí sinh dự thi. Hỏi người ta phải dùng tất cả bao nhiêu chữ số để đánh số báo danh (từ 1 đến 142) cho các thí sinh?',
     expression: '9 × 1 + 90 × 2 + 43 × 3 = ?',
     steps: [{ label: 'Số chữ số cần dùng', placeholder: 'Nhập số', displayAnswer: '318', acceptedAnswers: iqIntAccepted(318, 'chữ số') }],
     hints: {
@@ -203,7 +203,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 13 (tr. 14, 26)',
     difficulty: 'co_ban',
-    prompt: 'Bài 13: Có bao nhiêu số lẻ có hai chữ số?',
+    prompt: 'Có bao nhiêu số lẻ có hai chữ số?',
     expression: '11; 13; 15; ...; 99',
     steps: [{ label: 'Số các số lẻ có 2 chữ số', placeholder: 'Nhập số', displayAnswer: '45', acceptedAnswers: iqIntAccepted(45, 'số') }],
     hints: {
@@ -219,7 +219,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 14 (tr. 14, 26)',
     difficulty: 'co_ban',
-    prompt: 'Bài 14: Giữa 2 số chẵn có 8 số chẵn khác thì hiệu của 2 số đó là bao nhiêu?',
+    prompt: 'Giữa 2 số chẵn có 8 số chẵn khác thì hiệu của 2 số đó là bao nhiêu?',
     expression: '8 × 2 + 2 = ?',
     steps: [{ label: 'Hiệu của hai số là', placeholder: 'Nhập số', displayAnswer: '18', acceptedAnswers: iqIntAccepted(18) }],
     hints: {
@@ -235,7 +235,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 15 (tr. 14, 26)',
     difficulty: 'co_ban',
-    prompt: 'Bài 15: Giữa 2 số tự nhiên có 19 số tự nhiên khác thì hiệu của hai số đó là bao nhiêu?',
+    prompt: 'Giữa 2 số tự nhiên có 19 số tự nhiên khác thì hiệu của hai số đó là bao nhiêu?',
     expression: '19 × 1 + 1 = ?',
     steps: [{ label: 'Hiệu của hai số là', placeholder: 'Nhập số', displayAnswer: '20', acceptedAnswers: iqIntAccepted(20) }],
     hints: {
@@ -251,7 +251,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 16 (tr. 14, 26)',
     difficulty: 'co_ban',
-    prompt: 'Bài 16: Có bao nhiêu số có 3 chữ số chia hết cho 3?',
+    prompt: 'Có bao nhiêu số có 3 chữ số chia hết cho 3?',
     expression: '102; 105; ...; 999',
     steps: [{ label: 'Số các số thỏa mãn', placeholder: 'Nhập số', displayAnswer: '300', acceptedAnswers: iqIntAccepted(300, 'số') }],
     hints: {
@@ -267,7 +267,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 17 (tr. 14, 26)',
     difficulty: 'co_ban',
-    prompt: 'Bài 17: Cho dãy số: 1; 4; 7; 10; 13; 16; ... Viết tiếp 3 số tiếp theo của dãy.',
+    prompt: 'Cho dãy số: 1; 4; 7; 10; 13; 16; ... Viết tiếp 3 số tiếp theo của dãy.',
     expression: '1; 4; 7; 10; 13; 16; ..., ..., ...',
     steps: [
       { label: 'Số tiếp theo thứ 1', placeholder: 'Nhập số', displayAnswer: '19', acceptedAnswers: iqIntAccepted(19) },
@@ -287,7 +287,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 18 (tr. 14, 26)',
     difficulty: 'co_ban',
-    prompt: 'Bài 18: Tổng của 5 số lẻ liên tiếp là 975. Tìm số bé nhất.',
+    prompt: 'Tổng của 5 số lẻ liên tiếp là 975. Tìm số bé nhất.',
     expression: 'Số ở giữa = 975 : 5 = 195',
     steps: [{ label: 'Số bé nhất là', placeholder: 'Nhập số', displayAnswer: '191', acceptedAnswers: iqIntAccepted(191) }],
     hints: {
@@ -303,7 +303,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 19 (tr. 14, 26)',
     difficulty: 'co_ban',
-    prompt: 'Bài 19: Tổng của 5 số chẵn liên tiếp bằng 430. Tìm số lớn nhất trong 5 số đó.',
+    prompt: 'Tổng của 5 số chẵn liên tiếp bằng 430. Tìm số lớn nhất trong 5 số đó.',
     expression: 'Số ở giữa = 430 : 5 = 86',
     steps: [{ label: 'Số lớn nhất là', placeholder: 'Nhập số', displayAnswer: '90', acceptedAnswers: iqIntAccepted(90) }],
     hints: {
@@ -319,7 +319,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 20 (tr. 14, 26–27)',
     difficulty: 'van_dung',
-    prompt: 'Bài 20: Tính tổng 20 số chẵn liên tiếp bắt đầu từ số 50.',
+    prompt: 'Tính tổng 20 số chẵn liên tiếp bắt đầu từ số 50.',
     expression: '50 + 52 + ... + 88 (20 số hạng)',
     steps: [{ label: 'Tổng 20 số chẵn đó', placeholder: 'Nhập tổng', displayAnswer: '1380', acceptedAnswers: iqIntAccepted(1380) }],
     hints: {
@@ -335,7 +335,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 21 (tr. 14, 27)',
     difficulty: 'co_ban',
-    prompt: 'Bài 21: Tìm số chẵn có 3 chữ số thứ 25 (biết số chẵn đầu dãy là 100).',
+    prompt: 'Tìm số chẵn có 3 chữ số thứ 25 (biết số chẵn đầu dãy là 100).',
     expression: '100 + (25 − 1) × 2 = ?',
     steps: [{ label: 'Số chẵn thứ 25 là', placeholder: 'Nhập số', displayAnswer: '148', acceptedAnswers: iqIntAccepted(148) }],
     hints: {
@@ -351,7 +351,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 22 (tr. 14, 27)',
     difficulty: 'co_ban',
-    prompt: 'Bài 22: Dãy số 1; 2; 3; 4; 5; ...; 120; 121 có bao nhiêu số chẵn?',
+    prompt: 'Dãy số 1; 2; 3; 4; 5; ...; 120; 121 có bao nhiêu số chẵn?',
     expression: '2; 4; 6; ...; 120',
     steps: [{ label: 'Số các số chẵn', placeholder: 'Nhập số', displayAnswer: '60', acceptedAnswers: iqIntAccepted(60, 'số') }],
     hints: {
@@ -367,7 +367,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 23 (tr. 14, 27)',
     difficulty: 'van_dung',
-    prompt: 'Bài 23: Có bao nhiêu số lẻ có 4 chữ số đều chia hết cho 9?',
+    prompt: 'Có bao nhiêu số lẻ có 4 chữ số đều chia hết cho 9?',
     expression: '1017; 1035; 1053; ...; 9999',
     steps: [{ label: 'Số lượng số thỏa mãn', placeholder: 'Nhập số', displayAnswer: '500', acceptedAnswers: iqIntAccepted(500, 'số') }],
     hints: {
@@ -383,7 +383,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 24 (tr. 14, 27–28)',
     difficulty: 'co_ban',
-    prompt: 'Bài 24: Có bao nhiêu số chẵn có 5 chữ số chia hết cho 5?',
+    prompt: 'Có bao nhiêu số chẵn có 5 chữ số chia hết cho 5?',
     expression: '10 000; 10 010; ...; 99 990',
     steps: [{ label: 'Số lượng số thỏa mãn', placeholder: 'Nhập số', displayAnswer: '9000', acceptedAnswers: iqIntAccepted(9000, 'số') }],
     hints: {
@@ -399,7 +399,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 25 (tr. 14, 28)',
     difficulty: 'co_ban',
-    prompt: 'Bài 25: Có bao nhiêu số chẵn có 4 chữ số chia hết cho 5?',
+    prompt: 'Có bao nhiêu số chẵn có 4 chữ số chia hết cho 5?',
     expression: '1000; 1010; ...; 9990',
     steps: [{ label: 'Số lượng số thỏa mãn', placeholder: 'Nhập số', displayAnswer: '900', acceptedAnswers: iqIntAccepted(900, 'số') }],
     hints: {
@@ -415,7 +415,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 26 (tr. 14, 28)',
     difficulty: 'co_ban',
-    prompt: 'Bài 26: Cho dãy số tự nhiên liên tiếp: 1; 2; 3; 4; 5; ...; 100; 101. Dãy trên có bao nhiêu số chẵn?',
+    prompt: 'Cho dãy số tự nhiên liên tiếp: 1; 2; 3; 4; 5; ...; 100; 101. Dãy trên có bao nhiêu số chẵn?',
     expression: '2; 4; 6; ...; 100',
     steps: [{ label: 'Số các số chẵn', placeholder: 'Nhập số', displayAnswer: '50', acceptedAnswers: iqIntAccepted(50, 'số') }],
     hints: {
@@ -431,7 +431,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 27 (tr. 14, 28)',
     difficulty: 'van_dung',
-    prompt: 'Bài 27: Tính tổng 50 số chẵn liên tiếp bắt đầu từ số 68.',
+    prompt: 'Tính tổng 50 số chẵn liên tiếp bắt đầu từ số 68.',
     expression: '68 + 70 + ... + 166 (50 số hạng)',
     steps: [{ label: 'Tổng 50 số chẵn đó', placeholder: 'Nhập tổng', displayAnswer: '5850', acceptedAnswers: iqIntAccepted(5850) }],
     hints: {
@@ -447,7 +447,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 28 (tr. 14, 28)',
     difficulty: 'van_dung',
-    prompt: 'Bài 28: Hãy cho biết có tất cả bao nhiêu phân số mà tổng của tử số và mẫu số của mỗi phân số đó bằng 2013?',
+    prompt: 'Hãy cho biết có tất cả bao nhiêu phân số mà tổng của tử số và mẫu số của mỗi phân số đó bằng 2013?',
     expression: 'a/b với a + b = 2013 và b ≠ 0',
     steps: [{ label: 'Số phân số thỏa mãn', placeholder: 'Nhập số', displayAnswer: '2013', acceptedAnswers: iqIntAccepted(2013, 'phân số') }],
     hints: {
@@ -464,7 +464,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 29 (tr. 14, 28–29)',
     difficulty: 'van_dung',
-    prompt: 'Bài 29: Hãy cho biết có tất cả bao nhiêu số có 3 chữ số không chia hết cho 5?',
+    prompt: 'Hãy cho biết có tất cả bao nhiêu số có 3 chữ số không chia hết cho 5?',
     expression: '900 − 180 = ?',
     steps: [{ label: 'Số lượng số thỏa mãn', placeholder: 'Nhập số', displayAnswer: '720', acceptedAnswers: iqIntAccepted(720, 'số') }],
     hints: {
@@ -480,7 +480,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 30 (tr. 15, 29)',
     difficulty: 'co_ban',
-    prompt: 'Bài 30: Giữa hai số lẻ có 9 số lẻ khác. Vậy hiệu hai số đó là bao nhiêu?',
+    prompt: 'Giữa hai số lẻ có 9 số lẻ khác. Vậy hiệu hai số đó là bao nhiêu?',
     expression: '9 × 2 + 2 = ?',
     steps: [{ label: 'Hiệu hai số là', placeholder: 'Nhập số', displayAnswer: '20', acceptedAnswers: iqIntAccepted(20) }],
     hints: {
@@ -496,7 +496,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 31 (tr. 15, 29)',
     difficulty: 'co_ban',
-    prompt: 'Bài 31: Cho dãy số: 1; 4; 7; 10; ...; 592; 595; 598. Hỏi dãy đó có tất cả bao nhiêu số hạng?',
+    prompt: 'Cho dãy số: 1; 4; 7; 10; ...; 592; 595; 598. Hỏi dãy đó có tất cả bao nhiêu số hạng?',
     expression: '(598 − 1) : 3 + 1 = ?',
     steps: [{ label: 'Số số hạng của dãy', placeholder: 'Nhập số', displayAnswer: '200', acceptedAnswers: iqIntAccepted(200, 'số hạng') }],
     hints: {
@@ -512,7 +512,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 32 (tr. 15, 29)',
     difficulty: 'co_ban',
-    prompt: 'Bài 32: Hãy cho biết từ 1 đến 2015 có tất cả bao nhiêu số chia hết cho 2?',
+    prompt: 'Hãy cho biết từ 1 đến 2015 có tất cả bao nhiêu số chia hết cho 2?',
     expression: '2; 4; 6; ...; 2014',
     steps: [{ label: 'Số lượng số chia hết cho 2', placeholder: 'Nhập số', displayAnswer: '1007', acceptedAnswers: iqIntAccepted(1007, 'số') }],
     hints: {
@@ -529,7 +529,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 33 (tr. 15, 29)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 33: Cho dãy số: 575; 579; ... Biết rằng dãy số được viết theo quy luật: tổng của 3 số hạng liên tiếp bất kỳ trong dãy bằng 2015. Tìm số thứ 2015 của dãy số đó.',
+      'Cho dãy số: 575; 579; ... Biết rằng dãy số được viết theo quy luật: tổng của 3 số hạng liên tiếp bất kỳ trong dãy bằng 2015. Tìm số thứ 2015 của dãy số đó.',
     expression: '(575; 579; 861); (575; 579; 861); ...',
     steps: [{ label: 'Số thứ 2015 của dãy là', placeholder: 'Nhập số', displayAnswer: '579', acceptedAnswers: iqIntAccepted(579) }],
     hints: {
@@ -546,7 +546,7 @@ export const TOAN_IQ_CD9_PART2_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – B. Bài tập tổng hợp, Bài 34 (tr. 15, 29)',
     difficulty: 'van_dung',
-    prompt: 'Bài 34: Cho dãy số: 6/7; 7/8; 8/9; 9/10; ... Tìm phân số thứ 50 của dãy số trên.',
+    prompt: 'Cho dãy số: 6/7; 7/8; 8/9; 9/10; ... Tìm phân số thứ 50 của dãy số trên.',
     expression: 'Tử số thứ 50 = 6 + (50 − 1) × 1; Mẫu số = Tử số + 1',
     steps: [
       {

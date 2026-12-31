@@ -12,7 +12,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b2",
     sourceRef: "Chuyên đề 2, Phần I – Bài 2, Câu 1 → Câu 5",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 2: Câu 1 → Câu 5) Tính giá trị biểu thức có chứa chữ:",
+    prompt: "Tính giá trị biểu thức có chứa chữ:",
     expression: "Biểu thức có chứa chữ (Câu 1 → Câu 5)",
     steps: [
       {
@@ -58,7 +58,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b2",
     sourceRef: "Chuyên đề 2, Phần I – Bài 2, Câu 6 → Câu 10",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 2: Câu 6 → Câu 10) Tính giá trị biểu thức có chứa chữ:",
+    prompt: "Tính giá trị biểu thức có chứa chữ:",
     expression: "Biểu thức có chứa chữ (Câu 6 → Câu 10)",
     steps: [
       {
@@ -104,7 +104,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b2",
     sourceRef: "Chuyên đề 2, Phần I – Bài 2, Câu 11 → Câu 15",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 2: Câu 11 → Câu 15) Tính giá trị biểu thức có chứa chữ:",
+    prompt: "Tính giá trị biểu thức có chứa chữ:",
     expression: "Biểu thức có chứa chữ (Câu 11 → Câu 15)",
     steps: [
       {
@@ -150,7 +150,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b2",
     sourceRef: "Chuyên đề 2, Phần I – Bài 2, Câu 16 → Câu 20",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 2: Câu 16 → Câu 20) Tính giá trị biểu thức có chứa chữ:",
+    prompt: "Tính giá trị biểu thức có chứa chữ:",
     expression: "Biểu thức có chứa chữ (Câu 16 → Câu 20)",
     steps: [
       {
@@ -196,7 +196,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b2",
     sourceRef: "Chuyên đề 2, Phần I – Bài 2, Câu 21 → Câu 25",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 2: Câu 21 → Câu 25) Tính giá trị biểu thức có chứa chữ:",
+    prompt: "Tính giá trị biểu thức có chứa chữ:",
     expression: "Biểu thức có chứa chữ (Câu 21 → Câu 25)",
     steps: [
       {
@@ -242,7 +242,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b2",
     sourceRef: "Chuyên đề 2, Phần I – Bài 2, Câu 26 → Câu 30",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 2: Câu 26 → Câu 30) Tính giá trị biểu thức có chứa chữ:",
+    prompt: "Tính giá trị biểu thức có chứa chữ:",
     expression: "Biểu thức có chứa chữ (Câu 26 → Câu 30)",
     steps: [
       {
@@ -288,7 +288,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b2",
     sourceRef: "Chuyên đề 2, Phần I – Bài 2, Câu 31 → Câu 35",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 2: Câu 31 → Câu 35) Tính giá trị biểu thức có chứa chữ:",
+    prompt: "Tính giá trị biểu thức có chứa chữ:",
     expression: "Biểu thức có chứa chữ (Câu 31 → Câu 35)",
     steps: [
       {
@@ -334,7 +334,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b2",
     sourceRef: "Chuyên đề 2, Phần I – Bài 2, Câu 36 → Câu 40",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 2: Câu 36 → Câu 40) Tính giá trị biểu thức có chứa chữ:",
+    prompt: "Tính giá trị biểu thức có chứa chữ:",
     expression: "Biểu thức có chứa chữ (Câu 36 → Câu 40)",
     steps: [
       {
@@ -380,7 +380,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b2",
     sourceRef: "Chuyên đề 2, Phần I – Bài 2, Câu 41 → Câu 45",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 2: Câu 41 → Câu 45) Tính giá trị biểu thức có chứa chữ:",
+    prompt: "Tính giá trị biểu thức có chứa chữ:",
     expression: "Biểu thức có chứa chữ (Câu 41 → Câu 45)",
     steps: [
       {
@@ -426,7 +426,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b4",
     sourceRef: "Chuyên đề 2, Phần I – Bài 4, Câu 1 và Câu 3 → Câu 6",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 4: Câu 1, Câu 3 → Câu 6) Viết biểu thức và thực hiện các phép tính sau:",
+    prompt: "Viết biểu thức và thực hiện các phép tính sau:",
     expression: "Biểu thức chữ, tính giá trị biểu thức và phép chia có dư",
     steps: [
       {
@@ -472,7 +472,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b4",
     sourceRef: "Chuyên đề 2, Phần I – Bài 4, Câu 2",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 4 – Câu 2) Hai số có tích bằng 19080 là:",
+    prompt: "Hai số có tích bằng 19080 là:",
     options: ["50 và 415", "60 và 318", "296 và 40", "345 và 12"],
     correctIndex: 1,
     explanation: "Kiểm tra tích từng cặp: 50 × 415 = 20 750; 60 × 318 = 19 080 (đúng); 296 × 40 = 11 840; 345 × 12 = 4140. Chọn B.",
@@ -487,7 +487,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b4",
     sourceRef: "Chuyên đề 2, Phần I – Bài 4, Câu 7 → Câu 12",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 4: Câu 7 → Câu 12) Thực hiện phép tính và điền số thích hợp vào chỗ chấm:",
+    prompt: "Thực hiện phép tính và điền số thích hợp vào chỗ chấm:",
     expression: "Phép chia có dư, tính giá trị biểu thức và tính chất phân phối",
     steps: [
       {
@@ -539,7 +539,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b4",
     sourceRef: "Chuyên đề 2, Phần I – Bài 4, Câu 13 → Câu 20",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 4: Câu 13 → Câu 20) Điền số thích hợp vào chỗ chấm:",
+    prompt: "Điền số thích hợp vào chỗ chấm:",
     expression: "Vận dụng tính chất phân phối và tính chất chia liên tiếp",
     steps: [
       { label: "Câu 13: 1890 × 195 − 1890 × 45 = 1890 × …", placeholder: "Nhập số", displayAnswer: "150", acceptedAnswers: iqIntAccepted(150) },
@@ -563,7 +563,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b4",
     sourceRef: "Chuyên đề 2, Phần I – Bài 4, Câu 21",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 4 – Câu 21) Biểu thức nào sau đây có giá trị lớn nhất?",
+    prompt: "Biểu thức nào sau đây có giá trị lớn nhất?",
     options: [
       "4 × 200 000 + 50",
       "7 × 100 000 + 300",
@@ -583,7 +583,7 @@ export const TOAN_IQ_CD2_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b4",
     sourceRef: "Chuyên đề 2, Phần I – Bài 4, Câu 22 → Câu 24",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 4: Câu 22 → Câu 24) Vận dụng dấu hiệu chia hết cho 9 và điều kiện biểu thức bằng 0 để tìm chữ số a và số X:",
+    prompt: "Vận dụng dấu hiệu chia hết cho 9 và điều kiện biểu thức bằng 0 để tìm chữ số a và số X:",
     expression: "Tìm chữ số a trong tích chia hết cho 9 và tìm X để P = 0",
     steps: [
       {

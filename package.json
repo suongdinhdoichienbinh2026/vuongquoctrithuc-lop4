@@ -17,6 +17,7 @@
     "@google/genai": "^3.9.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/canvas-confetti": "^1.9.0",
+    "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-react": "^6.1.1",
     "canvas-confetti": "^1.9.4",
     "docx": "^9.16.2",
@@ -29,6 +30,7 @@
     "mammoth": "^1.13.1",
     "motion": "^12.23.24",
     "pdfjs-dist": "^6.5.438",
+    "qrcode": "^1.5.4",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "vite": "^8.3.0"

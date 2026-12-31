@@ -22,7 +22,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b38',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 10) Tính tổng, hiệu và tích với số có một chữ số từ các số tự nhiên nhiều chữ số:',
+      'Tính tổng, hiệu và tích với số có một chữ số từ các số tự nhiên nhiều chữ số:',
     points: 3,
     steps: [
       {
@@ -70,7 +70,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b38',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 10 · Bài 1b, 1c) Đặt tính rồi tính hiệu và tích sau:',
+      'Đặt tính rồi tính hiệu và tích sau:',
     points: 1,
     steps: [
       {
@@ -98,7 +98,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 10) Quan sát quy luật của ba bảng số 2 × 2 ở hàng trên và điền số thích hợp vào ô trống góc dưới bên trái ở bảng dưới:',
+      'Quan sát quy luật của ba bảng số 2 × 2 ở hàng trên và điền số thích hợp vào ô trống góc dưới bên trái ở bảng dưới:',
     image: 'tdh_w10_bang_so_2x2.svg',
     imageCaption: 'Ba bảng số 2 × 2 mẫu và bảng cần điền (Tuần 10)',
     points: 1,
@@ -118,7 +118,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b46',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 10) Giải các bài toán tự luận về trung bình cộng và nhiều bước tính:',
+    prompt: 'Giải các bài toán tự luận về trung bình cộng và nhiều bước tính:',
     points: 2.5,
     steps: [
       {
@@ -161,7 +161,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd13',
     lessonId: 'toan_hk2_b68',
     difficulty: 'nang_cao',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 10) Tìm kết quả ĐÚNG trong các bài toán học sinh chép nhầm dấu phép tính:',
+    prompt: 'Tìm kết quả ĐÚNG trong các bài toán học sinh chép nhầm dấu phép tính:',
     points: 2,
     steps: [
       {
@@ -201,7 +201,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b38',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 11) Tính giá trị biểu thức và khôi phục phép tính có dấu ★:',
+    prompt: 'Tính giá trị biểu thức và khôi phục phép tính có dấu ★:',
     points: 3,
     steps: [
       { label: 'a) (212 105 + 108 937) × 3 =', accepted: intAccepted(963126), display: '963 126' },
@@ -233,7 +233,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b38',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 11 · Bài 2b, 2d) Khôi phục phép trừ và phép nhân có chữ số bị ẩn bởi dấu ★:',
+      'Khôi phục phép trừ và phép nhân có chữ số bị ẩn bởi dấu ★:',
     points: 1.5,
     steps: [
       {
@@ -260,7 +260,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd4',
     lessonId: 'toan_sgk_b21',
     difficulty: 'co_ban',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 11) Đổi và so sánh các đơn vị đo diện tích (m², dm², cm²):',
+    prompt: 'Đổi và so sánh các đơn vị đo diện tích (m², dm², cm²):',
     points: 3,
     steps: [
       { label: 'a) 5 m² 3 dm² 25 cm² = … cm²:', accepted: intAccepted(50325), display: '50 325 cm²' },
@@ -299,7 +299,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b4',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 11) Tính giá trị biểu thức chứa chữ và tìm phép nhân, phép chia:',
+    prompt: 'Tính giá trị biểu thức chứa chữ và tìm phép nhân, phép chia:',
     points: 3,
     steps: [
       {
@@ -346,7 +346,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b4',
     difficulty: 'co_ban',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 11 · Bài 6b, 6d) Tính giá trị của hai biểu thức chứa hai chữ:',
+    prompt: 'Tính giá trị của hai biểu thức chứa hai chữ:',
     points: 1,
     steps: [
       {
@@ -374,7 +374,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 11) Điền các số 4, 5 hoặc 11 vào bảng vuông 3 × 3 dưới đây sao cho tổng các số ở mỗi hàng ngang và mỗi cột dọc đều bằng nhau (bằng 20):',
+      'Điền các số 4, 5 hoặc 11 vào bảng vuông 3 × 3 dưới đây sao cho tổng các số ở mỗi hàng ngang và mỗi cột dọc đều bằng nhau (bằng 20):',
     image: 'tdh_w11_ma_phuong_3x3.svg',
     imageCaption: 'Bảng vuông 3 × 3 cần điền các số 4, 5, 11 (Tuần 11)',
     points: 1.5,
@@ -397,7 +397,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b40',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 11) Tính thuận tiện bằng tính chất giao hoán – kết hợp và giải các bài toán tự luận Tuần 11:',
+      'Tính thuận tiện bằng tính chất giao hoán – kết hợp và giải các bài toán tự luận Tuần 11:',
     points: 3,
     steps: [
       { label: 'a) Tính nhanh: 6 × 125 × 275 × 4 =', accepted: intAccepted(825000), display: '825 000' },
@@ -421,7 +421,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b40',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 11 · Tự luận Bài 1b, Bài 7) Tính nhanh và giải bài toán chia hàng cho ba công trình:',
+      'Tính nhanh và giải bài toán chia hàng cho ba công trình:',
     points: 1.5,
     steps: [
       {
@@ -450,7 +450,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 11 · Tự luận Bài 8) Có 8 cây cau, làm thế nào để trồng thành 6 hàng mà mỗi hàng có đúng 3 cây?',
+      'Có 8 cây cau, làm thế nào để trồng thành 6 hàng mà mỗi hàng có đúng 3 cây?',
     options: [
       'Xếp 8 cây nằm trên một đường tròn bất kì',
       'Xếp lưới 3 × 3 gồm 9 vị trí rồi bỏ đi 1 đỉnh góc (còn 8 cây nằm trên 2 hàng ngang, 2 hàng dọc và 2 đường chéo hoặc 4 cạnh + 2 đường chéo chữ X có tâm)',
@@ -477,7 +477,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b43',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 12) Thực hiện phép nhân với số có hai chữ số, đổi thời gian và tìm số theo quy luật:',
+      'Thực hiện phép nhân với số có hai chữ số, đổi thời gian và tìm số theo quy luật:',
     points: 3,
     steps: [
       { label: 'a) 12 403 + 321 × 18 =', accepted: intAccepted(18181), display: '18 181' },
@@ -501,7 +501,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b43',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 12 · Bài 1b, 1c, 1d và Bài 3b) Tính giá trị các biểu thức nhân với số có hai chữ số:',
+      'Tính giá trị các biểu thức nhân với số có hai chữ số:',
     points: 2,
     steps: [
       { label: 'a) 52 348 − 167 × 35 =', accepted: intAccepted(46503), display: '46 503' },
@@ -522,7 +522,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd4',
     lessonId: 'toan_sgk_b21',
     difficulty: 'co_ban',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 12 · Bài 2b, 2c, 2d) Đổi các đơn vị đo thời gian:',
+    prompt: 'Đổi các đơn vị đo thời gian:',
     points: 1.5,
     steps: [
       { label: 'a) 4 giờ 25 phút = … phút:', accepted: intAccepted(265), display: '265 phút' },
@@ -543,7 +543,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b8',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 12) Quan sát lưới gồm 3 đường thẳng nằm ngang vuông góc với 4 đường thẳng thẳng đứng dưới đây. Hình có bao nhiêu cặp đường thẳng song song và bao nhiêu cặp đường thẳng vuông góc?',
+      'Quan sát lưới gồm 3 đường thẳng nằm ngang vuông góc với 4 đường thẳng thẳng đứng dưới đây. Hình có bao nhiêu cặp đường thẳng song song và bao nhiêu cặp đường thẳng vuông góc?',
     image: 'tdh_w12_luoi_duong_thang.svg',
     imageCaption: 'Lưới 3 đường thẳng ngang cắt vuông góc 4 đường thẳng đứng',
     options: [
@@ -569,7 +569,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b42',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 12) Tính thuận tiện bằng tính chất phân phối của phép nhân đối với phép cộng và phép trừ:',
+      'Tính thuận tiện bằng tính chất phân phối của phép nhân đối với phép cộng và phép trừ:',
     points: 3,
     steps: [
       { label: 'a) 4528 × 27 + 44 × 5472 + 73 × 4528 + 5472 × 56 =', accepted: intAccepted(1000000), display: '1 000 000' },
@@ -593,7 +593,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b42',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 12 · Tự luận Bài 2b, 3b) Tính bằng cách thuận tiện nhất:',
+      'Tính bằng cách thuận tiện nhất:',
     points: 1.5,
     steps: [
       { label: 'a) 75 × 224 × 125 =', accepted: intAccepted(2100000), display: '2 100 000' },
@@ -612,7 +612,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b5',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 12) Giải các bài toán tự luận có lời văn sau:',
+    prompt: 'Giải các bài toán tự luận có lời văn sau:',
     points: 2,
     steps: [
       { label: 'a) Quý I bán 102 345 tấn xi măng; nếu quý II bán thêm 250 tấn thì gấp đôi quý I. Cả hai quý bán mấy tấn?', accepted: intAccepted(306785), display: '306 785 tấn' },
@@ -634,7 +634,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 12 · Tự luận Bài 8) Có 9 cây cau, cách trồng nào dưới đây tạo thành đúng 8 hàng mà mỗi hàng đều có 3 cây?',
+      'Có 9 cây cau, cách trồng nào dưới đây tạo thành đúng 8 hàng mà mỗi hàng đều có 3 cây?',
     options: [
       'Xếp 9 cây theo lưới hình vuông 3 × 3 (gồm 3 hàng ngang, 3 hàng dọc và 2 đường chéo)',
       'Xếp 9 cây trên một đường thẳng duy nhất',
@@ -661,7 +661,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b43',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 13) Nhân số có ba chữ số, tính nhanh, tìm y và giải toán tổng – hiệu – TBC:',
+      'Nhân số có ba chữ số, tính nhanh, tìm y và giải toán tổng – hiệu – TBC:',
     points: 3,
     steps: [
       { label: 'a) 830 547 − 335 × 218 =', accepted: intAccepted(757517), display: '757 517' },
@@ -685,7 +685,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b43',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 13 · Bài 1b, 1c, 1d, 2b và 5b) Tính giá trị biểu thức, tính nhanh và tìm y:',
+      'Tính giá trị biểu thức, tính nhanh và tìm y:',
     points: 2.5,
     steps: [
       { label: 'a) 42 308 + 127 × 305 =', accepted: intAccepted(81043), display: '81 043' },
@@ -708,7 +708,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b11',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 13 · Bài 3) Thay dấu ★ bằng chữ số thích hợp (chữ số hàng trăm nghìn khác 0) để có bất đẳng thức đúng:',
+      'Thay dấu ★ bằng chữ số thích hợp (chữ số hàng trăm nghìn khác 0) để có bất đẳng thức đúng:',
     points: 1.5,
     steps: [
       {
@@ -740,7 +740,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd4',
     lessonId: 'toan_sgk_b21',
     difficulty: 'co_ban',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 13 · Bài 4) Nối mỗi số đo khối lượng ở Cột A với giá trị bằng nó ở Cột B:',
+    prompt: 'Nối mỗi số đo khối lượng ở Cột A với giá trị bằng nó ở Cột B:',
     leftTitle: 'Số đo khối lượng',
     rightTitle: 'Đổi sang kg',
     points: 2,
@@ -765,7 +765,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 13) Quan sát bảng số quy luật (Bài 9) và bài ghép 2 mảnh hình chữ nhật (15 cm × 6 cm) cùng 8 mảnh tam giác vuông cân (6 cm × 6 cm) thành 1 hình chữ nhật (Tự luận Bài 5):',
+      'Quan sát bảng số quy luật (Bài 9) và bài ghép 2 mảnh hình chữ nhật (15 cm × 6 cm) cùng 8 mảnh tam giác vuông cân (6 cm × 6 cm) thành 1 hình chữ nhật (Tự luận Bài 5):',
     image: 'tdh_w13_bang_so_va_ghep_hinh.svg',
     imageCaption: 'Bảng số quy luật 2 × 4 (trái) và các mảnh gỗ ghép hình chữ nhật (phải)',
     points: 2,
@@ -788,7 +788,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b52',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 13) Giải các bài toán tự luận về tìm y, diện tích – xây tường và sơ đồ Ven:',
+      'Giải các bài toán tự luận về tìm y, diện tích – xây tường và sơ đồ Ven:',
     points: 3,
     steps: [
       { label: 'a) Tìm y: y : 312 + 23 006 = 475 × 74:', accepted: intAccepted(3788928), display: '3 788 928' },
@@ -812,7 +812,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b43',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 13 · Tự luận Bài 1b, Bài 3) Tìm y và tìm số có năm chữ số:',
+    prompt: 'Tìm y và tìm số có năm chữ số:',
     points: 1.5,
     steps: [
       { label: 'a) Tìm y: (y : 124) : 259 = 14 × 17:', accepted: intAccepted(7643608), display: '7 643 608' },
@@ -835,7 +835,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b48',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 14) Ôn tập chia một số cho một tích, chia một tích cho một số, TBC và tìm y:',
+      'Ôn tập chia một số cho một tích, chia một tích cho một số, TBC và tìm y:',
     points: 3,
     steps: [
       { label: 'a) Điền dấu (>, <, =): số ngày của 1/5 năm thường  □  số ngày 2 tháng đầu năm thường:', placeholder: '>, < hoặc =', accepted: ['>'], display: '>' },
@@ -859,7 +859,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b48',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 14 · Bài 1b, 1c, Bài 3 và Bài 6b, 6c, 6d) So sánh đơn vị thời gian, tính TBC và so sánh biểu thức phép chia:',
+      'So sánh đơn vị thời gian, tính TBC và so sánh biểu thức phép chia:',
     points: 3,
     steps: [
       { label: 'a) Điền dấu (>, <, =): 1/5 thế kỉ  □  20 năm', placeholder: '>, < hoặc =', accepted: ['='], display: '=' },
@@ -882,7 +882,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b48',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 14 · Bài 4b, 4c, 4d và Bài 5b) Tính giá trị biểu thức và tìm y:',
+    prompt: 'Tính giá trị biểu thức và tìm y:',
     points: 2,
     steps: [
       { label: 'a) 715 824 : 8 × 426 =', accepted: intAccepted(38117628), display: '38 117 628' },
@@ -904,7 +904,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b48',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 14) Đúng ghi Đ, sai ghi S cho các quy tắc chia một tích cho một số và chia một số cho một tích:',
+      'Đúng ghi Đ, sai ghi S cho các quy tắc chia một tích cho một số và chia một số cho một tích:',
     points: 2,
     items: [
       {
@@ -942,7 +942,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 14) Theo quy luật của ba bảng số 2 × 2 ở hàng trên, hãy điền số thích hợp vào ô trống góc dưới bên trái ở bảng dưới:',
+      'Theo quy luật của ba bảng số 2 × 2 ở hàng trên, hãy điền số thích hợp vào ô trống góc dưới bên trái ở bảng dưới:',
     image: 'tdh_w14_bang_so_2x2.svg',
     imageCaption: 'Ba bảng số 2 × 2 mẫu và bảng cần điền (Tuần 14)',
     points: 1,
@@ -962,7 +962,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b48',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 14) Giải các bài toán tự luận Tuần 14:',
+    prompt: 'Giải các bài toán tự luận Tuần 14:',
     points: 3,
     steps: [
       { label: 'a) Gấp một số có 5 chữ số lên 7 lần ta được số gấp 3 lần 140 784. Tìm số có 5 chữ số đó:', accepted: intAccepted(60336), display: '60 336' },
@@ -985,7 +985,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b48',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 14 · Tự luận Bài 2 và Bài 4b, 4c, 4d) Tìm số và tính giá trị biểu thức:',
+    prompt: 'Tìm số và tính giá trị biểu thức:',
     points: 2,
     steps: [
       { label: 'a) Gấp một số có sáu chữ số lên 6 lần ta được số lớn gấp 12 lần số nhỏ nhất có sáu chữ số khác nhau (102 345). Tìm số có sáu chữ số đó:', accepted: intAccepted(204690), display: '204 690' },
@@ -1006,7 +1006,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b48',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 14 · Tự luận Bài 5 và Bài 8) Tìm y và giải bài toán chia nước mắm:',
+    prompt: 'Tìm y và giải bài toán chia nước mắm:',
     points: 2,
     steps: [
       { label: 'a) Tìm y: 5 234 508 − 9 × y = 7416 × 143:', accepted: intAccepted(463780), display: '463 780' },
@@ -1030,7 +1030,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b44',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 15) Chia cho số có hai chữ số, chia có dư và tính giá trị biểu thức:',
+      'Chia cho số có hai chữ số, chia có dư và tính giá trị biểu thức:',
     points: 3,
     steps: [
       { label: 'a) 43 764 : 12 + 76 236 : 12 + (3275 × 14 + 2725 × 14) =', accepted: intAccepted(94000), display: '94 000' },
@@ -1054,7 +1054,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b44',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 15 · Bài 1b, 2b, 7 và Bài 10) Tính nhanh, tìm y, phép chia có dư và tìm quy luật nhóm số:',
+      'Tính nhanh, tìm y, phép chia có dư và tìm quy luật nhóm số:',
     points: 2,
     steps: [
       { label: 'a) 189 750 : 550 − 189 750 : 22 : 25 =', accepted: intAccepted(0), display: '0' },
@@ -1075,7 +1075,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b4',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 15 · Bài 4) Tính giá trị của các biểu thức chứa hai chữ:',
+    prompt: 'Tính giá trị của các biểu thức chứa hai chữ:',
     points: 2,
     steps: [
       { label: 'a) 267 840 : (a × b) với a = 24, b = 45:', accepted: intAccepted(248), display: '248' },
@@ -1097,7 +1097,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b44',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 15) Giá trị thích hợp của y để y : 32 = 25 (dư 34) là:',
+      'Giá trị thích hợp của y để y : 32 = 25 (dư 34) là:',
     options: ['834', '800', '832', 'Cả ba đáp án trên đều sai'],
     correct: 'd',
     explanation:
@@ -1115,7 +1115,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b44',
     difficulty: 'nang_cao',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 15) Giải các bài toán tự luận Tuần 15 (chia cho số có hai chữ số):',
+    prompt: 'Giải các bài toán tự luận Tuần 15 (chia cho số có hai chữ số):',
     points: 3,
     steps: [
       { label: 'a) 37 572 : 12 + 82 428 : 12 + (2448 × 18 + 2552 × 18) =', accepted: intAccepted(100000), display: '100 000' },
@@ -1139,7 +1139,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b44',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 15 · Tự luận Bài 1b, 2b, 3 và Bài 7) Tính nhanh, tìm y, phép nhân và bài toán can nước mắm:',
+      'Tính nhanh, tìm y, phép nhân và bài toán can nước mắm:',
     points: 2.5,
     steps: [
       { label: 'a) 696 960 : 15 : 32 − 696 960 : 480 =', accepted: intAccepted(0), display: '0' },
@@ -1164,7 +1164,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b44',
     difficulty: 'co_ban',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 16) Chọn Đ (Đúng) hoặc S (Sai) cho mỗi kết quả biểu thức chia số có ba chữ số:',
+    prompt: 'Chọn Đ (Đúng) hoặc S (Sai) cho mỗi kết quả biểu thức chia số có ba chữ số:',
     points: 3,
     items: [
       { text: 'a) 24 304 − 16 058 : 217 = 38', isTrue: false, explanation: 'Sai: lỗi trừ trước khi chia.' },
@@ -1188,7 +1188,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b45',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 16) Giải các bài toán về thương gần đúng, chia cho số có ba chữ số và quy luật số:',
+      'Giải các bài toán về thương gần đúng, chia cho số có ba chữ số và quy luật số:',
     points: 3,
     steps: [
       { label: 'a) Hiệu của số liền sau số nhỏ nhất có 6 chữ số khác nhau có hàng trăm nghìn là 5 và số liền trước số có 6 chữ số giống nhau hàng chục là 3:', accepted: intAccepted(167903), display: '167 903' },
@@ -1212,7 +1212,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b21',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 16 · Bài 2b và Bài 7) Tính hiệu hai số tự nhiên và so sánh các số đo diện tích, khối lượng:',
+      'Tính hiệu hai số tự nhiên và so sánh các số đo diện tích, khối lượng:',
     points: 2.5,
     steps: [
       { label: 'a) Hiệu của số liền sau số nhỏ nhất có sáu chữ số và số liền trước số lớn nhất có năm chữ số khác nhau là:', accepted: intAccepted(1237), display: '1237' },
@@ -1235,7 +1235,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b8',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 16) Quan sát hình chữ nhật ABCD với điểm M trên AB và điểm N trên BD như hình vẽ rồi kể tên và đếm các tam giác:',
+      'Quan sát hình chữ nhật ABCD với điểm M trên AB và điểm N trên BD như hình vẽ rồi kể tên và đếm các tam giác:',
     image: 'tdh_w16_tam_giac_hcn.svg',
     imageCaption: 'Hình chữ nhật ABCD với đoạn DM, BD và NC (Tuần 16)',
     points: 1.5,
@@ -1271,7 +1271,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b68',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 16) Giải các bài toán tìm kết quả đúng khi mắc sơ suất nhân/chia số có ba chữ số và bài toán tổ hợp:',
+      'Giải các bài toán tìm kết quả đúng khi mắc sơ suất nhân/chia số có ba chữ số và bài toán tổ hợp:',
     points: 3,
     steps: [
       { label: 'a) Nhân x với 235 nhưng đặt các tích riêng thẳng cột nên được 12 340. Tích đúng là:', accepted: intAccepted(289990), display: '289 990' },
@@ -1295,7 +1295,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b68',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 16 · Tự luận Bài 6) Khi chia một số tự nhiên cho 305, do sơ suất, một học sinh đã bỏ quên chữ số 0 của số chia đồng thời chép nhầm dấu chia (:) thành dấu nhân (×) nên nhận được kết quả bằng 1 494 500.',
+      'Khi chia một số tự nhiên cho 305, do sơ suất, một học sinh đã bỏ quên chữ số 0 của số chia đồng thời chép nhầm dấu chia (:) thành dấu nhân (×) nên nhận được kết quả bằng 1 494 500.',
     points: 1.5,
     steps: [
       { label: 'a) Tìm số bị chia x của phép chia đó:', accepted: intAccepted(42700), display: '42 700' },
@@ -1318,7 +1318,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b3',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 17) Kiểm tra dấu hiệu chia hết cho 2, cho 5 và số chẵn, số lẻ. Chọn Đ (Đúng) hoặc S (Sai):',
+      'Kiểm tra dấu hiệu chia hết cho 2, cho 5 và số chẵn, số lẻ. Chọn Đ (Đúng) hoặc S (Sai):',
     points: 3,
     items: [
       { text: 'a) Số có chữ số tận cùng bằng 0 hoặc 2 thì chia hết cho 2.', isTrue: true, explanation: 'Đúng: 0 và 2 đều là chữ số chẵn.' },
@@ -1341,7 +1341,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b3',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 17) Tìm số theo dấu hiệu chia hết cho 2, cho 5 và phép chia có dư:',
+    prompt: 'Tìm số theo dấu hiệu chia hết cho 2, cho 5 và phép chia có dư:',
     points: 3,
     steps: [
       { label: 'a) Số chẵn lớn nhất có năm chữ số chia cho 5 dư 4 là:', accepted: intAccepted(99994), display: '99 994' },
@@ -1365,7 +1365,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b48',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 17) Tính giá trị và nối mỗi biểu thức ở Cột A với kết quả ở Cột B:',
+    prompt: 'Tính giá trị và nối mỗi biểu thức ở Cột A với kết quả ở Cột B:',
     points: 2,
     pairs: [
       ['425 × 4 + 2640 : 12', '1920'],
@@ -1388,7 +1388,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 17) Áp dụng quy luật của ba chữ thập số A, B, C để tìm số thay cho dấu ? ở hình D:',
+      'Áp dụng quy luật của ba chữ thập số A, B, C để tìm số thay cho dấu ? ở hình D:',
     image: 'tdh_w17_chu_thap_so.svg',
     imageCaption: 'Bốn chữ thập số A, B, C, D (Tuần 17)',
     points: 1,
@@ -1409,7 +1409,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 17) Giải tổng hợp các bài toán tự luận Tuần 17 (lập số chia hết cho 2, 5; bài toán thùng đinh; tính nhanh; tư duy):',
+      'Giải tổng hợp các bài toán tự luận Tuần 17 (lập số chia hết cho 2, 5; bài toán thùng đinh; tính nhanh; tư duy):',
     points: 3,
     steps: [
       { label: 'a) Từ năm chữ số 0, 1, 2, 4 và 5, có bao nhiêu số chẵn có 4 chữ số khác nhau chia hết cho 5?', accepted: intAccepted(24), display: '24 số' },
@@ -1434,7 +1434,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 17 · Tự luận Bài 1a, 1c, 1d và Bài 2) Đếm số lập từ các chữ số {0, 1, 2, 4, 5} và tìm số theo dấu hiệu chia hết:',
+      'Đếm số lập từ các chữ số {0, 1, 2, 4, 5} và tìm số theo dấu hiệu chia hết:',
     points: 2,
     steps: [
       { label: 'a) Từ {0, 1, 2, 4, 5}, viết được bao nhiêu số chẵn có bốn chữ số có hàng chục bằng 4?', accepted: intAccepted(60), display: '60 số' },
@@ -1455,7 +1455,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b40',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 17 · Tự luận Bài 6) Tính giá trị các biểu thức bằng cách hợp lí nhất:',
+    prompt: 'Tính giá trị các biểu thức bằng cách hợp lí nhất:',
     points: 2,
     steps: [
       { label: 'a) 25 × 425 × 125 × 8 × 4 =', accepted: intAccepted(42500000), display: '42 500 000' },
@@ -1477,7 +1477,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 17 · Tự luận Bài 8) Không làm phép tính, hãy cho biết mỗi phép tính sau Đúng (Đ) hay Sai (S):',
+      'Không làm phép tính, hãy cho biết mỗi phép tính sau Đúng (Đ) hay Sai (S):',
     points: 1,
     items: [
       {
@@ -1508,7 +1508,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 18) Kiểm tra tính chất chia hết cho 3, cho 9 và nhận xét nhanh phép tính không cần đặt tính. Chọn Đ (Đúng) hoặc S (Sai):',
+      'Kiểm tra tính chất chia hết cho 3, cho 9 và nhận xét nhanh phép tính không cần đặt tính. Chọn Đ (Đúng) hoặc S (Sai):',
     points: 3,
     items: [
       { text: 'a) Số tự nhiên a và tổng các chữ số của nó khi chia cho 9 (hoặc chia cho 3) luôn có cùng số dư.', isTrue: true, explanation: 'Đúng: tính chất cơ bản của dấu hiệu chia hết cho 3 và 9 (Bài 1, 2 đều Đúng).' },
@@ -1532,7 +1532,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 18) Tìm phép tính theo tỉ số và giải ô chữ thập số hình D dưới đây:',
+      'Tìm phép tính theo tỉ số và giải ô chữ thập số hình D dưới đây:',
     image: 'tdh_w18_chu_thap_so.svg',
     imageCaption: 'Bốn chữ thập số A, B, C, D (Tuần 18)',
     points: 2,
@@ -1556,7 +1556,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 18) Giải tổng hợp các bài toán tự luận về dấu hiệu chia hết cho 2, 3, 5, 9 và hình học:',
+      'Giải tổng hợp các bài toán tự luận về dấu hiệu chia hết cho 2, 3, 5, 9 và hình học:',
     points: 3,
     steps: [
       { label: 'a) Tìm số có 4 chữ số khác nhau dạng 2a5b chia hết cho 3 và 5:', accepted: intAccepted(2850), display: '2850' },
@@ -1580,7 +1580,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 18 · Tự luận Bài 2, 6, 7 và Bài 8) Tìm số theo dấu hiệu chia hết cho 3, 5, 9 và tìm số trứng vịt lúc đầu:',
+      'Tìm số theo dấu hiệu chia hết cho 3, 5, 9 và tìm số trứng vịt lúc đầu:',
     points: 2,
     steps: [
       { label: 'a) Tìm số chẵn lớn nhất có 5 chữ số khác nhau dạng a461b chia hết cho 9:', accepted: intAccepted(74610), display: '74 610' },
@@ -1602,7 +1602,7 @@ export const TOAN_BOI_DUONG_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 18 · Tự luận Bài 10) Có 12 que diêm bằng nhau, cách xếp nào dưới đây tạo thành đúng 5 hình tam giác?',
+      'Có 12 que diêm bằng nhau, cách xếp nào dưới đây tạo thành đúng 5 hình tam giác?',
     options: [
       'Xếp 5 hình tam giác rời nhau hoàn toàn',
       'Xếp 1 hình tam giác lớn cạnh bằng 2 que diêm (6 que) và chia bên trong bởi 3 đường trung bình (3 que → 9 que tạo 5 tam giác), còn thừa 3 que',

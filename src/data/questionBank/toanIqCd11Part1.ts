@@ -16,7 +16,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 1. Phép cộng, Bài tập minh họa 1a (tr. 1)',
     difficulty: 'co_ban',
     prompt:
-      'Bài tập minh họa 1a: Ba xe tải chở được 46 bao gạo. Nếu xe thứ nhất chở được thêm 2 bao nữa thì mỗi xe chở được số bao gạo bằng nhau. Hỏi mỗi xe chở được mấy bao gạo?',
+      'Ba xe tải chở được 46 bao gạo. Nếu xe thứ nhất chở được thêm 2 bao nữa thì mỗi xe chở được số bao gạo bằng nhau. Hỏi mỗi xe chở được mấy bao gạo?',
     expression: 'Thêm 2 bao vào xe thứ nhất ⇒ tổng mới = 46 + 2 = 48 (bao)',
     steps: [
       {
@@ -47,7 +47,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 1. Phép cộng, Bài tập minh họa 1b (tr. 1)',
     difficulty: 'co_ban',
     prompt:
-      'Bài tập minh họa 1b: Cho hai số có tổng là 4579. Nếu tăng số hạng thứ nhất thêm 37 đơn vị và giảm số hạng thứ hai đi 98 đơn vị thì tổng mới là bao nhiêu?',
+      'Cho hai số có tổng là 4579. Nếu tăng số hạng thứ nhất thêm 37 đơn vị và giảm số hạng thứ hai đi 98 đơn vị thì tổng mới là bao nhiêu?',
     expression: 'Tổng mới = 4579 + 37 − 98',
     steps: [
       {
@@ -72,7 +72,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 1. Phép cộng, Bài tập minh họa 2 (tr. 1–2)',
     difficulty: 'van_dung',
     prompt:
-      'Bài tập minh họa 2: Một khu vườn hình chữ nhật có chu vi là 92 m. Nếu bớt chiều dài 6 m và thêm vào chiều rộng 6 m thì khu vườn trở thành khu vườn hình vuông. Tính chiều dài và chiều rộng hình chữ nhật đó.',
+      'Một khu vườn hình chữ nhật có chu vi là 92 m. Nếu bớt chiều dài 6 m và thêm vào chiều rộng 6 m thì khu vườn trở thành khu vườn hình vuông. Tính chiều dài và chiều rộng hình chữ nhật đó.',
     expression: 'Nửa chu vi = 92 : 2 = 46 (m); bớt dài 6 m, thêm rộng 6 m ⇒ tổng không đổi',
     steps: [
       {
@@ -102,7 +102,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 1. Phép cộng, Bài tập minh họa 3 (tr. 2)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 3: Tính nhanh: 0 + 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9.',
+    prompt: 'Tính nhanh: 0 + 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9.',
     expression: '0 + 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9',
     steps: [
       {
@@ -127,7 +127,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 1. Phép cộng, Ví dụ a và b (tr. 2)',
     difficulty: 'co_ban',
     prompt:
-      'Ví dụ (Phép cộng):\na) Cho hai số có tổng bằng 4567. Tìm số thứ nhất biết tổng hơn số thứ nhất 3456 đơn vị.\nb) Tìm số hạng thứ nhất, biết tổng hơn số hạng thứ hai 345 đơn vị.',
+      'a) Cho hai số có tổng bằng 4567. Tìm số thứ nhất biết tổng hơn số thứ nhất 3456 đơn vị.\nb) Tìm số hạng thứ nhất, biết tổng hơn số hạng thứ hai 345 đơn vị.',
     expression: 'Tổng − Số hạng thứ nhất = Số hạng thứ hai;  Tổng − Số hạng thứ hai = Số hạng thứ nhất',
     steps: [
       {
@@ -158,7 +158,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 2. Phép trừ, Bài tập minh họa 1 (tr. 3)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 1: Tính nhẩm (bằng cách làm tròn chục) các phép tính sau:',
+    prompt: 'Tính nhẩm (bằng cách làm tròn chục) các phép tính sau:',
     expression: 'a) 75 + 29   |   b) 27 + 84   |   c) 43 − 28   |   d) 86 − 43',
     steps: [
       {
@@ -200,7 +200,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 2. Phép trừ, Bài tập minh họa 2 (tr. 3)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 2: Biết số bị trừ là 789 và số bị trừ lớn hơn hiệu 459 đơn vị. Tìm hiệu.',
+    prompt: 'Biết số bị trừ là 789 và số bị trừ lớn hơn hiệu 459 đơn vị. Tìm hiệu.',
     expression: 'Số bị trừ − Hiệu = Số trừ = 459',
     steps: [
       {
@@ -224,7 +224,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 2. Phép trừ, Bài tập minh họa 3 (tr. 3)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 3: Trong một phép trừ, số bị trừ lớn hơn số trừ 346 đơn vị. Tìm hiệu.',
+    prompt: 'Trong một phép trừ, số bị trừ lớn hơn số trừ 346 đơn vị. Tìm hiệu.',
     expression: 'Số bị trừ − Số trừ = Hiệu',
     steps: [
       {
@@ -249,7 +249,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 2. Phép trừ, Bài tập minh họa 4 (tr. 4)',
     difficulty: 'co_ban',
     prompt:
-      'Bài tập minh họa 4: Cho hai số có hiệu bằng 234.\na) Nếu tăng số lớn lên 35 đơn vị thì hiệu hai số bằng bao nhiêu?\nb) Nếu giảm số lớn đi 54 đơn vị thì hiệu mới bằng bao nhiêu?',
+      'Cho hai số có hiệu bằng 234.\na) Nếu tăng số lớn lên 35 đơn vị thì hiệu hai số bằng bao nhiêu?\nb) Nếu giảm số lớn đi 54 đơn vị thì hiệu mới bằng bao nhiêu?',
     expression: 'Tăng/giảm số bị trừ ⇒ hiệu tăng/giảm bấy nhiêu đơn vị',
     steps: [
       {
@@ -280,7 +280,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 2. Phép trừ, Bài tập minh họa 5 (tr. 4)',
     difficulty: 'co_ban',
     prompt:
-      'Bài tập minh họa 5: Trong một phép trừ có hiệu bằng 980, nếu tăng số trừ lên 10 đơn vị thì hiệu mới là bao nhiêu?',
+      'Trong một phép trừ có hiệu bằng 980, nếu tăng số trừ lên 10 đơn vị thì hiệu mới là bao nhiêu?',
     expression: 'Tăng số trừ 10 đơn vị ⇒ hiệu giảm 10 đơn vị',
     steps: [
       {
@@ -305,7 +305,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 3. Phép nhân, Bài tập minh họa 1 (tr. 4)',
     difficulty: 'van_dung',
     prompt:
-      'Bài tập minh họa 1: Trâm thực hiện một phép nhân có thừa số thứ hai là 7. Anh thực hiện một phép nhân có thừa số thứ hai là 9, còn thừa số thứ nhất ở hai phép tính thì như nhau. Hai bạn đều tính đúng, trong đó tích của Anh tìm được lớn hơn tích của Trâm tìm được là 436. Tìm thừa số thứ nhất ở phép tính mà hai bạn Trâm và Anh đã thực hiện.',
+      'Trâm thực hiện một phép nhân có thừa số thứ hai là 7. Anh thực hiện một phép nhân có thừa số thứ hai là 9, còn thừa số thứ nhất ở hai phép tính thì như nhau. Hai bạn đều tính đúng, trong đó tích của Anh tìm được lớn hơn tích của Trâm tìm được là 436. Tìm thừa số thứ nhất ở phép tính mà hai bạn Trâm và Anh đã thực hiện.',
     expression: 'Tích Anh − Tích Trâm = (9 − 7) × Thừa số thứ nhất = 436',
     steps: [
       {
@@ -330,7 +330,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 3. Phép nhân, Bài tập minh họa 2 (tr. 4–5)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài tập minh họa 2: Lan thực hiện một phép nhân có thừa số thứ hai là một chữ số nhưng Lan viết lộn ngược lại chữ số thứ hai này. Vì thế tích tăng thêm 432 đơn vị. Tìm phép tính Lan thực hiện (tìm thừa số thứ nhất, thừa số thứ hai và tích đúng).',
+      'Lan thực hiện một phép nhân có thừa số thứ hai là một chữ số nhưng Lan viết lộn ngược lại chữ số thứ hai này. Vì thế tích tăng thêm 432 đơn vị. Tìm phép tính Lan thực hiện (tìm thừa số thứ nhất, thừa số thứ hai và tích đúng).',
     expression: 'Chữ số viết lộn ngược làm tích tăng: 6 → 9 (tăng 9 − 6 = 3 lần thừa số thứ nhất)',
     steps: [
       {
@@ -366,7 +366,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 3. Phép nhân, Bài tập minh họa 3 (tr. 5)',
     difficulty: 'co_ban',
-    prompt: 'Bài tập minh họa 3: Tính nhanh biểu thức sau: 1 × 2 × 3 × 4 × 5 × 6 × 7 × 8 × (4 × 9 − 36).',
+    prompt: 'Tính nhanh biểu thức sau: 1 × 2 × 3 × 4 × 5 × 6 × 7 × 8 × (4 × 9 − 36).',
     expression: '1 × 2 × 3 × 4 × 5 × 6 × 7 × 8 × (4 × 9 − 36)',
     steps: [
       {
@@ -393,7 +393,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     image: 'cd11_btmh4_nhan_an.svg',
     imageCaption: 'Phép nhân đặt tính ẩn chữ số: 6* × * = *9',
     prompt:
-      'Bài tập minh họa 4: Quan sát hình phép nhân đặt tính 6* × * = *9 và tìm các số thích hợp thay cho dấu *.',
+      'Quan sát hình phép nhân đặt tính 6* × * = *9 và tìm các số thích hợp thay cho dấu *.',
     expression: '6* × * = *9',
     steps: [
       {
@@ -430,7 +430,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 3. Phép nhân, Bài tập minh họa 5 (tr. 6)',
     difficulty: 'co_ban',
     prompt:
-      'Bài tập minh họa 5: Cho hai số có tích là 90.\na) Tăng thừa số thứ nhất lên 3 lần và giữ nguyên thừa số thứ hai thì tích mới là bao nhiêu?\nb) Giảm thừa số thứ hai đi 3 lần và giữ nguyên thừa số thứ nhất thì tích mới là bao nhiêu?\nc) Tăng thừa số thứ hai lên 6 lần và giảm thừa số thứ nhất đi 3 lần thì tích mới là bao nhiêu?',
+      'Cho hai số có tích là 90.\na) Tăng thừa số thứ nhất lên 3 lần và giữ nguyên thừa số thứ hai thì tích mới là bao nhiêu?\nb) Giảm thừa số thứ hai đi 3 lần và giữ nguyên thừa số thứ nhất thì tích mới là bao nhiêu?\nc) Tăng thừa số thứ hai lên 6 lần và giảm thừa số thứ nhất đi 3 lần thì tích mới là bao nhiêu?',
     expression: 'Tích ban đầu = 90',
     steps: [
       {
@@ -467,7 +467,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – A. Lý thuyết, 3. Phép nhân, Bài tập minh họa 6 (tr. 6)',
     difficulty: 'van_dung',
     prompt:
-      'Bài tập minh họa 6:\na) Cho hai số 56 và 67. Nếu tăng số bé thêm 5 đơn vị thì tích mới tăng bao nhiêu đơn vị?\nb) Cho hai số có tích là 525, nếu tăng thừa số thứ nhất thêm 5 đơn vị thì được tích mới là 650. Tìm thừa số thứ nhất.',
+      'a) Cho hai số 56 và 67. Nếu tăng số bé thêm 5 đơn vị thì tích mới tăng bao nhiêu đơn vị?\nb) Cho hai số có tích là 525, nếu tăng thừa số thứ nhất thêm 5 đơn vị thì được tích mới là 650. Tìm thừa số thứ nhất.',
     expression: 'Tăng thừa số thứ nhất thêm n đơn vị ⇒ tích tăng n × Thừa số thứ hai',
     steps: [
       {
@@ -499,7 +499,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 1 (tr. 6–7)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 1: Tổng hai số là 678. Nếu tăng số hạng thứ nhất 56 đơn vị và giảm số hạng thứ hai 39 đơn vị thì tổng mới là bao nhiêu?',
+      'Tổng hai số là 678. Nếu tăng số hạng thứ nhất 56 đơn vị và giảm số hạng thứ hai 39 đơn vị thì tổng mới là bao nhiêu?',
     expression: 'Tổng mới = 678 + 56 − 39',
     steps: [
       {
@@ -524,7 +524,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 2 (tr. 7)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 2: Hiệu hai số là 145. Nếu giữ nguyên số trừ và tăng số bị trừ 45 đơn vị thì hiệu mới là bao nhiêu?',
+      'Hiệu hai số là 145. Nếu giữ nguyên số trừ và tăng số bị trừ 45 đơn vị thì hiệu mới là bao nhiêu?',
     expression: 'Hiệu mới = 145 + 45',
     steps: [
       {
@@ -548,7 +548,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 3 (tr. 7)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 3: Hai số có tích bằng 36. Nếu giữ nguyên thừa số thứ nhất và thêm vào thừa số thứ hai 5 đơn vị thì được tích mới bằng 56. Tìm thừa số thứ nhất.',
+      'Hai số có tích bằng 36. Nếu giữ nguyên thừa số thứ nhất và thêm vào thừa số thứ hai 5 đơn vị thì được tích mới bằng 56. Tìm thừa số thứ nhất.',
     expression: 'Thừa số thứ nhất = (56 − 36) : 5',
     steps: [
       {
@@ -572,7 +572,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 4 (tr. 8)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 4: Cho tích 32 × Y. Nếu tăng Y lên 3 đơn vị thì tích tăng bao nhiêu?',
+    prompt: 'Cho tích 32 × Y. Nếu tăng Y lên 3 đơn vị thì tích tăng bao nhiêu?',
     expression: 'Tích tăng thêm = 32 × 3',
     steps: [
       {
@@ -595,7 +595,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     lessonId: L_LT,
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 5 (tr. 8)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 5: Cho tích 68 × 6, nếu giảm thừa số thứ hai đi 4 đơn vị thì tích giảm đi bao nhiêu đơn vị?',
+    prompt: 'Cho tích 68 × 6, nếu giảm thừa số thứ hai đi 4 đơn vị thì tích giảm đi bao nhiêu đơn vị?',
     expression: 'Tích giảm đi = 68 × 4',
     steps: [
       {
@@ -619,7 +619,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 6 (tr. 8)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 6: Một phép nhân có thừa số thứ nhất bằng 6, nếu tăng thừa số thứ nhất 4 đơn vị thì tích tăng 36 đơn vị. Hỏi khi chưa tăng, tích của phép nhân bằng bao nhiêu?',
+      'Một phép nhân có thừa số thứ nhất bằng 6, nếu tăng thừa số thứ nhất 4 đơn vị thì tích tăng 36 đơn vị. Hỏi khi chưa tăng, tích của phép nhân bằng bao nhiêu?',
     expression: 'Thừa số thứ hai = 36 : 4;  Tích ban đầu = 6 × Thừa số thứ hai',
     steps: [
       {
@@ -644,7 +644,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 7 (tr. 8–9)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 7: Tích hai số là 84, nếu gấp thừa số thứ nhất lên 2 lần và gấp thừa số thứ hai lên 6 lần thì tích mới bằng bao nhiêu?',
+      'Tích hai số là 84, nếu gấp thừa số thứ nhất lên 2 lần và gấp thừa số thứ hai lên 6 lần thì tích mới bằng bao nhiêu?',
     expression: 'Tích mới = 84 × 2 × 6',
     steps: [
       {
@@ -669,7 +669,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 8 (tr. 9)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 8: Thương hai số là 108, nếu giảm số bị chia 9 lần và giảm số chia 6 lần thì thương mới là bao nhiêu?',
+      'Thương hai số là 108, nếu giảm số bị chia 9 lần và giảm số chia 6 lần thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 108 : 9 × 6',
     steps: [
       {
@@ -694,7 +694,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 9 (tr. 9–10)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 9: Một phép chia hết có số chia là 7, nếu ta thêm 4221 đơn vị vào số bị chia thì thương sẽ tăng bao nhiêu đơn vị?',
+      'Một phép chia hết có số chia là 7, nếu ta thêm 4221 đơn vị vào số bị chia thì thương sẽ tăng bao nhiêu đơn vị?',
     expression: 'Thương tăng thêm = 4221 : 7',
     steps: [
       {
@@ -718,7 +718,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 10 (tr. 10)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 10: Một phép chia có số chia là 7, số dư là 4. Để phép chia đó là phép chia hết và thương tăng thêm 3 đơn vị cần thêm vào số bị chia bao nhiêu đơn vị?',
+      'Một phép chia có số chia là 7, số dư là 4. Để phép chia đó là phép chia hết và thương tăng thêm 3 đơn vị cần thêm vào số bị chia bao nhiêu đơn vị?',
     expression: 'Số đơn vị cần thêm = 7 × 3 − 4',
     steps: [
       {
@@ -743,7 +743,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 11 (tr. 10)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 11: Một phép chia hết có thương là 9, nếu giữ nguyên số chia và tăng số bị chia lên 8 đơn vị thì thương mới là 10 và số dư là 3. Tìm số chia và số bị chia ban đầu.',
+      'Một phép chia hết có thương là 9, nếu giữ nguyên số chia và tăng số bị chia lên 8 đơn vị thì thương mới là 10 và số dư là 3. Tìm số chia và số bị chia ban đầu.',
     expression: 'Thêm 8 vào số bị chia ⇒ thương tăng 1 và dư 3 ⇒ 1 lần số chia + 3 = 8',
     steps: [
       {
@@ -774,7 +774,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 12 (tr. 10–11)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 12: Một phép chia có số chia bằng 5, số dư bằng 1. Hỏi cần thêm vào số bị chia bao nhiêu đơn vị để phép chia là phép chia hết và thương tăng 2 đơn vị?',
+      'Một phép chia có số chia bằng 5, số dư bằng 1. Hỏi cần thêm vào số bị chia bao nhiêu đơn vị để phép chia là phép chia hết và thương tăng 2 đơn vị?',
     expression: 'Số đơn vị cần thêm = 5 × 2 − 1',
     steps: [
       {
@@ -799,7 +799,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 13 (tr. 11)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 13: Khi thực hiện một phép nhân, lẽ ra phải nhân số 2090 với 8 bạn An đã sơ ý viết nhầm số 2090 thành số 2009. Hỏi tích giảm đi bao nhiêu đơn vị?',
+      'Khi thực hiện một phép nhân, lẽ ra phải nhân số 2090 với 8 bạn An đã sơ ý viết nhầm số 2090 thành số 2009. Hỏi tích giảm đi bao nhiêu đơn vị?',
     expression: 'Tích giảm đi = (2090 − 2009) × 8',
     steps: [
       {
@@ -824,7 +824,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 14 (tr. 11)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 14: Khi thực hiện một phép nhân, lẽ ra phải nhân số 1989 với 8 bạn An đã sơ ý viết nhầm số 1989 thành số 1998. Hỏi tích tăng thêm bao nhiêu đơn vị?',
+      'Khi thực hiện một phép nhân, lẽ ra phải nhân số 1989 với 8 bạn An đã sơ ý viết nhầm số 1989 thành số 1998. Hỏi tích tăng thêm bao nhiêu đơn vị?',
     expression: 'Tích tăng thêm = (1998 − 1989) × 8',
     steps: [
       {
@@ -849,7 +849,7 @@ export const TOAN_IQ_CD11_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – Một số dạng thường gặp, Dạng 15 (tr. 12)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 15 (Đặt tích riêng thẳng cột): Khi nhân một số với 235 bạn Bắc đã sơ ý đặt các tích riêng thẳng cột như trong phép cộng nên tìm ra kết quả là 2350. Hãy tìm tích đúng của phép nhân đó giúp Bắc.',
+      'Khi nhân một số với 235 bạn Bắc đã sơ ý đặt các tích riêng thẳng cột như trong phép cộng nên tìm ra kết quả là 2350. Hãy tìm tích đúng của phép nhân đó giúp Bắc.',
     expression: 'Đặt thẳng cột ⇒ nhân với (2 + 3 + 5) = 10',
     steps: [
       {

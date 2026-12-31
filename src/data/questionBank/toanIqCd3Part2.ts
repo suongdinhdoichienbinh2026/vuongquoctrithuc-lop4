@@ -12,7 +12,7 @@ export const TOAN_IQ_CD3_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_2",
     sourceRef: "Chuyên đề 3, Phần A – Câu 51 → Câu 58",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 51 → Câu 58) Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
     expression: "Tìm X, y, a (Câu 51 → Câu 58)",
     steps: [
       {
@@ -76,7 +76,7 @@ export const TOAN_IQ_CD3_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_2",
     sourceRef: "Chuyên đề 3, Phần A – Câu 59",
     difficulty: "co_ban",
-    prompt: "(Phần A – Câu 59) Tìm x, biết: x − 183 = 5949. Giá trị của x là:",
+    prompt: "Tìm x, biết: x − 183 = 5949. Giá trị của x là:",
     options: ["6132", "6032", "6232", "6332"],
     correctIndex: 0,
     explanation: "Muốn tìm số bị trừ, ta lấy hiệu cộng với số trừ: x = 5949 + 183 = 6132. Chọn A.",
@@ -91,7 +91,7 @@ export const TOAN_IQ_CD3_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_2",
     sourceRef: "Chuyên đề 3, Phần A – Câu 60 → Câu 65",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 60 → Câu 65) Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
     expression: "Tìm X, y, a (Câu 60 → Câu 65)",
     steps: [
       {
@@ -143,7 +143,7 @@ export const TOAN_IQ_CD3_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_2",
     sourceRef: "Chuyên đề 3, Phần A – Câu 66 → Câu 71",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 66 → Câu 71) Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
     expression: "Tìm X, y, a (Câu 66 → Câu 71)",
     steps: [
       {
@@ -195,7 +195,7 @@ export const TOAN_IQ_CD3_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_2",
     sourceRef: "Chuyên đề 3, Phần A – Câu 72",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 72) Tìm phân số bé nhất trong các phân số sau: 11/9; 143/141; 225/223; 109/107.",
+    prompt: "Tìm phân số bé nhất trong các phân số sau: 11/9; 143/141; 225/223; 109/107.",
     options: ["11/9", "143/141", "225/223", "109/107"],
     correctIndex: 2,
     explanation: "Cả bốn phân số đều lớn hơn 1 và có tử số hơn mẫu số 2 đơn vị (phần hơn là 2/9; 2/141; 2/223; 2/107). Vì 2/223 là phần hơn bé nhất nên phân số bé nhất là 225/223. Chọn C.",
@@ -210,7 +210,7 @@ export const TOAN_IQ_CD3_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_2",
     sourceRef: "Chuyên đề 3, Phần A – Câu 73",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 73) Phân số nào lớn hơn trong hai phân số sau: 454545/515151 và 650650/910910?",
+    prompt: "Phân số nào lớn hơn trong hai phân số sau: 454545/515151 và 650650/910910?",
     options: [
       "454545/515151 lớn hơn 650650/910910",
       "650650/910910 lớn hơn 454545/515151",
@@ -230,7 +230,7 @@ export const TOAN_IQ_CD3_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_2",
     sourceRef: "Chuyên đề 3, Phần A – Câu 74 → Câu 79",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 74 → Câu 79) Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
     expression: "Tìm X, y, a (Câu 74 → Câu 79)",
     steps: [
       {
@@ -282,7 +282,7 @@ export const TOAN_IQ_CD3_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_2",
     sourceRef: "Chuyên đề 3, Phần A – Câu 80 → Câu 85",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 80 → Câu 85) Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
     expression: "Tìm X, y, a (Câu 80 → Câu 85)",
     steps: [
       {
@@ -334,7 +334,7 @@ export const TOAN_IQ_CD3_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_2",
     sourceRef: "Chuyên đề 3, Phần A – Câu 86 → Câu 91",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 86 → Câu 91) Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
     expression: "Tìm X, y, a (Câu 86 → Câu 91)",
     steps: [
       {
@@ -386,7 +386,7 @@ export const TOAN_IQ_CD3_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_2",
     sourceRef: "Chuyên đề 3, Phần A – Câu 92 → Câu 97",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 92 → Câu 97) Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
     expression: "Tìm X, y, a (Câu 92 → Câu 97)",
     steps: [
       {
@@ -438,7 +438,7 @@ export const TOAN_IQ_CD3_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_2",
     sourceRef: "Chuyên đề 3, Phần A – Câu 98 → Câu 102",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 98 → Câu 102) Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
     expression: "Tìm X, y, a (Câu 98 → Câu 102)",
     steps: [
       {
@@ -484,7 +484,7 @@ export const TOAN_IQ_CD3_PART2_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_2",
     sourceRef: "Chuyên đề 3, Phần A – Câu 103 → Câu 107",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 103 → Câu 107) Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức và phân số sau:",
     expression: "Tìm X, y, a (Câu 103 → Câu 107)",
     steps: [
       {

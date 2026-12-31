@@ -14,7 +14,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'co_ban',
     prompt:
-      'Bài 149: Trung bình cộng của 3 số là 25. Biết số thứ nhất là 20 và số thứ hai là 30. Tìm số thứ ba.',
+      'Trung bình cộng của 3 số là 25. Biết số thứ nhất là 20 và số thứ hai là 30. Tìm số thứ ba.',
     expression: 'TBC của 3 số = 25; số thứ nhất = 20; số thứ hai = 30 ⇒ Số thứ ba = ?',
     steps: [
       {
@@ -38,7 +38,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'co_ban',
     prompt:
-      'Bài 150: Tìm 3 số biết tổng của chúng bằng 180 và 3 số đó tỉ lệ với 1 : 2 : 6 (số thứ hai gấp 2 lần số thứ nhất, số thứ ba gấp 6 lần số thứ nhất).',
+      'Tìm 3 số biết tổng của chúng bằng 180 và 3 số đó tỉ lệ với 1 : 2 : 6 (số thứ hai gấp 2 lần số thứ nhất, số thứ ba gấp 6 lần số thứ nhất).',
     expression: 'Tổng 3 số = 180; tỉ lệ 1 : 2 : 6',
     steps: [
       {
@@ -73,7 +73,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     id: 'toan_cl_b151',
     lessonId: 'toan_cl_cd11',
     difficulty: 'co_ban',
-    prompt: 'Bài 151: Giải bài toán Tìm hai số khi biết tổng và hiệu:',
+    prompt: 'Giải bài toán Tìm hai số khi biết tổng và hiệu:',
     problemText:
       'Tổng số tuổi của mẹ và con hiện nay là 38 tuổi. Biết mẹ hơn con 18 tuổi. Tính tuổi của mẹ hiện nay.',
     steps: [
@@ -124,7 +124,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'co_ban',
     prompt:
-      'Bài 152: Trung bình cộng của 5 số là 12. Nếu bỏ đi một số thì trung bình cộng của 4 số còn lại là 10. Tìm số đã bị bỏ đi.',
+      'Trung bình cộng của 5 số là 12. Nếu bỏ đi một số thì trung bình cộng của 4 số còn lại là 10. Tìm số đã bị bỏ đi.',
     expression: 'TBC 5 số = 12; TBC 4 số còn lại = 10 ⇒ Số bị bỏ đi = ?',
     steps: [
       {
@@ -148,7 +148,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'van_dung',
     prompt:
-      'Bài 153: Tổng của hai số là 2026. Biết rằng nếu lấy số lớn chia cho số bé thì được thương là 4 và dư 1. Tìm hai số đó.',
+      'Tổng của hai số là 2026. Biết rằng nếu lấy số lớn chia cho số bé thì được thương là 4 và dư 1. Tìm hai số đó.',
     expression: 'Tổng = 2026; Số lớn = 4 × Số bé + 1',
     steps: [
       {
@@ -178,7 +178,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'van_dung',
     prompt:
-      'Bài 154: Một tấm vải được cắt làm hai lần: lần đầu cắt đi 2/5 tấm vải, lần sau cắt đi 1/3 số vải còn lại thì cuối cùng còn lại 12 m vải. Hỏi ban đầu tấm vải dài bao nhiêu mét?',
+      'Một tấm vải được cắt làm hai lần: lần đầu cắt đi 2/5 tấm vải, lần sau cắt đi 1/3 số vải còn lại thì cuối cùng còn lại 12 m vải. Hỏi ban đầu tấm vải dài bao nhiêu mét?',
     expression: 'Cắt 2/5 tấm vải, rồi cắt 1/3 phần còn lại ⇒ còn 12 m. Ban đầu = ? m',
     steps: [
       {
@@ -202,7 +202,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'co_ban',
     prompt:
-      'Bài 155: Có ba thùng nước A, B, C chứa tổng cộng 60 lít nước. Biết thùng A nhiều hơn thùng B là 5 lít và thùng B nhiều hơn thùng C là 5 lít. Tính số lít nước ở mỗi thùng.',
+      'Có ba thùng nước A, B, C chứa tổng cộng 60 lít nước. Biết thùng A nhiều hơn thùng B là 5 lít và thùng B nhiều hơn thùng C là 5 lít. Tính số lít nước ở mỗi thùng.',
     expression: 'A + B + C = 60 lít; A − B = 5 lít; B − C = 5 lít',
     steps: [
       {
@@ -238,7 +238,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'van_dung',
     prompt:
-      'Bài 156: An và Bình có tất cả 80 viên bi. Biết rằng 1/3 số bi của An bằng 1/2 số bi của Bình. Tính số bi của mỗi bạn.',
+      'An và Bình có tất cả 80 viên bi. Biết rằng 1/3 số bi của An bằng 1/2 số bi của Bình. Tính số bi của mỗi bạn.',
     expression: 'An + Bình = 80 viên; 1/3 số bi An = 1/2 số bi Bình',
     steps: [
       {
@@ -268,7 +268,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'co_ban',
     prompt:
-      'Bài 157: Có 5 công nhân cùng làm một công việc thì hoàn thành trong 12 ngày (năng suất mỗi người như nhau). Hỏi nếu có 6 công nhân cùng làm công việc đó thì hoàn thành trong bao nhiêu ngày?',
+      'Có 5 công nhân cùng làm một công việc thì hoàn thành trong 12 ngày (năng suất mỗi người như nhau). Hỏi nếu có 6 công nhân cùng làm công việc đó thì hoàn thành trong bao nhiêu ngày?',
     expression: '5 công nhân → 12 ngày ⇒ 6 công nhân → ? ngày',
     steps: [
       {
@@ -292,7 +292,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'van_dung',
     prompt:
-      'Bài 158: Vòi thứ nhất chảy một mình đầy bể trong 6 giờ. Vòi thứ hai chảy một mình đầy bể trong 12 giờ. Hỏi nếu mở đồng thời cả hai vòi cùng lúc thì sau bao nhiêu giờ bể đầy nước?',
+      'Vòi thứ nhất chảy một mình đầy bể trong 6 giờ. Vòi thứ hai chảy một mình đầy bể trong 12 giờ. Hỏi nếu mở đồng thời cả hai vòi cùng lúc thì sau bao nhiêu giờ bể đầy nước?',
     expression: 'Vòi 1: 6 giờ đầy; Vòi 2: 12 giờ đầy ⇒ Mở cả 2 vòi: ? giờ đầy',
     steps: [
       {
@@ -316,7 +316,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'van_dung',
     prompt:
-      'Bài 159: Số bi của An bằng 2/3 số bi của Bình. Nếu Bình cho An 6 viên bi thì số bi của hai bạn bằng nhau. Tính số bi lúc đầu của mỗi bạn.',
+      'Số bi của An bằng 2/3 số bi của Bình. Nếu Bình cho An 6 viên bi thì số bi của hai bạn bằng nhau. Tính số bi lúc đầu của mỗi bạn.',
     expression: 'An = 2/3 Bình; Bình − 6 = An + 6 ⇒ Tìm số bi ban đầu',
     steps: [
       {
@@ -345,7 +345,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     id: 'toan_cl_b160',
     lessonId: 'toan_cl_cd11',
     difficulty: 'van_dung',
-    prompt: 'Bài 160: Giải bài toán về hình chữ nhật có lời văn:',
+    prompt: 'Giải bài toán về hình chữ nhật có lời văn:',
     problemText:
       'Một hình chữ nhật có chiều dài gấp 3 lần chiều rộng. Nếu bớt chiều dài đi 6 m và tăng chiều rộng thêm 6 m thì hình chữ nhật trở thành hình vuông. Tính diện tích hình chữ nhật ban đầu.',
     steps: [
@@ -409,7 +409,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'van_dung',
     prompt:
-      'Bài 161: Thùng A có nhiều hơn thùng B là 30 lít dầu. Nếu rót 6 lít dầu từ thùng A sang thùng B thì số dầu ở thùng A gấp đôi số dầu ở thùng B. Hỏi lúc đầu mỗi thùng có bao nhiêu lít dầu?',
+      'Thùng A có nhiều hơn thùng B là 30 lít dầu. Nếu rót 6 lít dầu từ thùng A sang thùng B thì số dầu ở thùng A gấp đôi số dầu ở thùng B. Hỏi lúc đầu mỗi thùng có bao nhiêu lít dầu?',
     expression: 'A − B = 30 lít; rót 6 lít từ A sang B thì A mới = 2 × B mới',
     steps: [
       {
@@ -439,7 +439,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 162: Lúc đầu số bi của Bình gấp 3 lần số bi của An. Nếu Bình cho An 12 viên bi thì số bi của Bình còn gấp 2 lần số bi của An. Hỏi lúc đầu mỗi bạn có bao nhiêu viên bi?',
+      'Lúc đầu số bi của Bình gấp 3 lần số bi của An. Nếu Bình cho An 12 viên bi thì số bi của Bình còn gấp 2 lần số bi của An. Hỏi lúc đầu mỗi bạn có bao nhiêu viên bi?',
     expression: 'Bình = 3 × An; Bình − 12 = 2 × (An + 12) ⇒ Tìm số bi ban đầu',
     steps: [
       {
@@ -469,7 +469,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'van_dung',
     prompt:
-      'Bài 163: Có ba rổ trứng A, B, C. Người ta chuyển 5 quả trứng từ rổ A sang rổ B, sau đó lại chuyển 8 quả trứng từ rổ B sang rổ C thì lúc này cả ba rổ đều có đúng 30 quả trứng. Hỏi lúc đầu mỗi rổ có bao nhiêu quả trứng?',
+      'Có ba rổ trứng A, B, C. Người ta chuyển 5 quả trứng từ rổ A sang rổ B, sau đó lại chuyển 8 quả trứng từ rổ B sang rổ C thì lúc này cả ba rổ đều có đúng 30 quả trứng. Hỏi lúc đầu mỗi rổ có bao nhiêu quả trứng?',
     expression: 'A − 5 → B + 5 − 8 → C + 8 đều bằng 30 quả ⇒ Tính ngược',
     steps: [
       {
@@ -505,7 +505,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'van_dung',
     prompt:
-      'Bài 164: Tổng của hai số tự nhiên bằng 2024. Biết rằng nếu viết thêm chữ số 0 vào bên phải số bé thì được số lớn. Tìm hai số đó.',
+      'Tổng của hai số tự nhiên bằng 2024. Biết rằng nếu viết thêm chữ số 0 vào bên phải số bé thì được số lớn. Tìm hai số đó.',
     expression: 'Tổng = 2024; Số lớn = 10 × Số bé',
     steps: [
       {
@@ -535,7 +535,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'van_dung',
     prompt:
-      'Bài 165: Mua 5 quyển vở và 3 chiếc bút hết 72 nghìn đồng. Mua 3 quyển vở và 5 chiếc bút cùng loại hết 56 nghìn đồng. Tính giá tiền 1 quyển vở và 1 chiếc bút.',
+      'Mua 5 quyển vở và 3 chiếc bút hết 72 nghìn đồng. Mua 3 quyển vở và 5 chiếc bút cùng loại hết 56 nghìn đồng. Tính giá tiền 1 quyển vở và 1 chiếc bút.',
     expression: '5 vở + 3 bút = 72 nghìn; 3 vở + 5 bút = 56 nghìn',
     steps: [
       {
@@ -565,7 +565,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd11',
     difficulty: 'co_ban',
     prompt:
-      'Bài 166: Lớp 4A có 40 học sinh, điểm trung bình môn Toán của cả lớp là 7 điểm. Biết trong lớp có 20 bạn nam và điểm trung bình môn Toán của các bạn nam là 6 điểm. Tính điểm trung bình môn Toán của các bạn nữ.',
+      'Lớp 4A có 40 học sinh, điểm trung bình môn Toán của cả lớp là 7 điểm. Biết trong lớp có 20 bạn nam và điểm trung bình môn Toán của các bạn nam là 6 điểm. Tính điểm trung bình môn Toán của các bạn nữ.',
     expression: '40 HS (ĐTB 7); 20 nam (ĐTB 6) ⇒ ĐTB của 20 nữ = ?',
     steps: [
       {
@@ -592,7 +592,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'co_ban',
     prompt:
-      'Bài 167: Từ một tấm bìa hình chữ nhật có kích thước 100 cm × 60 cm, người ta cắt thành các miếng hình chữ nhật nhỏ kích thước 20 cm × 15 cm. Hỏi cắt được nhiều nhất bao nhiêu miếng bìa như vậy?',
+      'Từ một tấm bìa hình chữ nhật có kích thước 100 cm × 60 cm, người ta cắt thành các miếng hình chữ nhật nhỏ kích thước 20 cm × 15 cm. Hỏi cắt được nhiều nhất bao nhiêu miếng bìa như vậy?',
     expression: 'Tấm bìa 100 cm × 60 cm cắt thành các miếng 20 cm × 15 cm',
     steps: [
       {
@@ -616,7 +616,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'co_ban',
     prompt:
-      'Bài 168: Một hình thoi có tổng độ dài hai đường chéo là 20 cm và hiệu độ dài hai đường chéo là 4 cm. Tính diện tích hình thoi đó.',
+      'Một hình thoi có tổng độ dài hai đường chéo là 20 cm và hiệu độ dài hai đường chéo là 4 cm. Tính diện tích hình thoi đó.',
     expression: 'Hình thoi: d₁ + d₂ = 20 cm; d₁ − d₂ = 4 cm ⇒ S = ? cm²',
     steps: [
       {
@@ -640,7 +640,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 169: Một hình bình hành có chu vi bằng 56 cm, độ dài cạnh đáy hơn độ dài cạnh bên là 4 cm và chiều cao ứng với cạnh đáy bằng 9 cm. Tính diện tích hình bình hành đó.',
+      'Một hình bình hành có chu vi bằng 56 cm, độ dài cạnh đáy hơn độ dài cạnh bên là 4 cm và chiều cao ứng với cạnh đáy bằng 9 cm. Tính diện tích hình bình hành đó.',
     expression: 'Hình bình hành: chu vi 56 cm, đáy − cạnh bên = 4 cm, cao = 9 cm ⇒ S = ? cm²',
     steps: [
       {
@@ -664,7 +664,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 170: Cho hình vuông lớn có cạnh 12 cm. Nối trung điểm 4 cạnh của hình vuông lớn ta được một hình vuông nhỏ ở bên trong (như hình vẽ). Tính diện tích hình vuông nhỏ đó.',
+      'Cho hình vuông lớn có cạnh 12 cm. Nối trung điểm 4 cạnh của hình vuông lớn ta được một hình vuông nhỏ ở bên trong (như hình vẽ). Tính diện tích hình vuông nhỏ đó.',
     image: 'cl_b170_hinh_vuong_trung_diem.svg',
     imageCaption: 'Hình vẽ Bài 170: Hình vuông cạnh 12 cm và hình vuông tạo bởi 4 trung điểm các cạnh.',
     expression: 'Hình vuông lớn cạnh 12 cm ⇒ Diện tích hình vuông nối 4 trung điểm = ? cm²',
@@ -690,7 +690,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 171: Một hình chữ nhật có chiều dài gấp đôi chiều rộng và chu vi bằng 60 cm. Nếu giảm chiều dài đi 5 cm và tăng chiều rộng thêm 5 cm thì diện tích hình chữ nhật thay đổi như thế nào?',
+      'Một hình chữ nhật có chiều dài gấp đôi chiều rộng và chu vi bằng 60 cm. Nếu giảm chiều dài đi 5 cm và tăng chiều rộng thêm 5 cm thì diện tích hình chữ nhật thay đổi như thế nào?',
     options: [
       'Tăng thêm 25 cm²',
       'Không thay đổi',
@@ -713,7 +713,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'co_ban',
     prompt:
-      'Bài 172: Ghép sát cạnh một hình vuông cạnh 4 cm vào cạnh một hình vuông cạnh 6 cm sao cho hai cạnh đáy nằm trên cùng một đường thẳng (như hình vẽ). Tính chu vi của hình ghép tạo thành.',
+      'Ghép sát cạnh một hình vuông cạnh 4 cm vào cạnh một hình vuông cạnh 6 cm sao cho hai cạnh đáy nằm trên cùng một đường thẳng (như hình vẽ). Tính chu vi của hình ghép tạo thành.',
     image: 'cl_b172_hai_hinh_vuong.svg',
     imageCaption: 'Hình vẽ Bài 172: Hình vuông cạnh 4 cm ghép sát hình vuông cạnh 6 cm.',
     expression: 'Chu vi hình ghép từ hình vuông cạnh 4 cm và hình vuông cạnh 6 cm = ? cm',
@@ -739,7 +739,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 173: Một khu vườn hình chữ nhật có chiều dài 40 m và chiều rộng 25 m. Người ta làm một lối đi rộng 2 m bao quanh bên ngoài khu vườn (như hình vẽ). Tính diện tích phần lối đi đó.',
+      'Một khu vườn hình chữ nhật có chiều dài 40 m và chiều rộng 25 m. Người ta làm một lối đi rộng 2 m bao quanh bên ngoài khu vườn (như hình vẽ). Tính diện tích phần lối đi đó.',
     image: 'cl_b173_loi_di_vuon.svg',
     imageCaption: 'Hình vẽ Bài 173: Khu vườn 40 m × 25 m có lối đi rộng 2 m bao quanh bên ngoài.',
     expression: 'Vườn 40 m × 25 m, lối đi rộng 2 m bao quanh ngoài ⇒ S lối đi = ? m²',
@@ -765,7 +765,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 174: Một hình thoi có diện tích bằng 64 cm² và độ dài đường chéo lớn gấp đôi độ dài đường chéo bé. Tính độ dài mỗi đường chéo của hình thoi đó.',
+      'Một hình thoi có diện tích bằng 64 cm² và độ dài đường chéo lớn gấp đôi độ dài đường chéo bé. Tính độ dài mỗi đường chéo của hình thoi đó.',
     expression: 'Hình thoi: S = 64 cm², d₁ = 2 × d₂ ⇒ Tìm d₂ và d₁',
     steps: [
       {
@@ -795,7 +795,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 175: Ghép 12 hình vuông nhỏ cạnh 1 cm thành một hình chữ nhật (không chồng lên nhau, không để hở). Tìm chu vi lớn nhất và chu vi nhỏ nhất có thể của hình chữ nhật đó.',
+      'Ghép 12 hình vuông nhỏ cạnh 1 cm thành một hình chữ nhật (không chồng lên nhau, không để hở). Tìm chu vi lớn nhất và chu vi nhỏ nhất có thể của hình chữ nhật đó.',
     expression: 'Ghép 12 hình vuông 1 cm × 1 cm thành HCN ⇒ Chu vi lớn nhất và nhỏ nhất',
     steps: [
       {
@@ -825,7 +825,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'co_ban',
     prompt:
-      'Bài 176: Một thửa ruộng hình bình hành có độ dài đáy 50 m và chiều cao 30 m. Người ta trồng lúa trên thửa ruộng đó, biết trung bình cứ 1 m² thu hoạch được 600 g thóc. Hỏi cả thửa ruộng thu hoạch được bao nhiêu ki-lô-gam thóc?',
+      'Một thửa ruộng hình bình hành có độ dài đáy 50 m và chiều cao 30 m. Người ta trồng lúa trên thửa ruộng đó, biết trung bình cứ 1 m² thu hoạch được 600 g thóc. Hỏi cả thửa ruộng thu hoạch được bao nhiêu ki-lô-gam thóc?',
     expression: 'Ruộng hình bình hành 50 m × 30 m; 600 g/m² ⇒ Tổng số kg thóc = ?',
     steps: [
       {
@@ -849,7 +849,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 177: Người ta dán nối tiếp 10 mảnh giấy hình chữ nhật giống nhau, mỗi mảnh dài 6 cm, sao cho hai mảnh liên tiếp chồng lên nhau đúng 1 cm (như hình vẽ). Tính tổng chiều dài của dải giấy thu được.',
+      'Người ta dán nối tiếp 10 mảnh giấy hình chữ nhật giống nhau, mỗi mảnh dài 6 cm, sao cho hai mảnh liên tiếp chồng lên nhau đúng 1 cm (như hình vẽ). Tính tổng chiều dài của dải giấy thu được.',
     image: 'cl_b177_dai_giay.svg',
     imageCaption: 'Hình vẽ Bài 177: Dán nối tiếp 10 mảnh giấy dài 6 cm, mỗi chỗ nối chồng lên nhau 1 cm.',
     expression: '10 mảnh giấy dài 6 cm, 9 chỗ nối chồng 1 cm ⇒ Tổng chiều dài = ? cm',
@@ -875,7 +875,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 178: Một hình vuông được cắt bởi một nhát thẳng song song với một cạnh thành 2 hình chữ nhật có chu vi lần lượt là 30 cm và 36 cm (như hình vẽ). Tính chu vi và diện tích của hình vuông ban đầu.',
+      'Một hình vuông được cắt bởi một nhát thẳng song song với một cạnh thành 2 hình chữ nhật có chu vi lần lượt là 30 cm và 36 cm (như hình vẽ). Tính chu vi và diện tích của hình vuông ban đầu.',
     image: 'cl_b178_cat_hinh_vuong.svg',
     imageCaption: 'Hình vẽ Bài 178: Cắt hình vuông thành 2 hình chữ nhật có chu vi 30 cm và 36 cm.',
     expression: 'Cắt hình vuông thành 2 HCN (chu vi 30 cm và 36 cm) ⇒ Chu vi và diện tích HV',
@@ -907,7 +907,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 179: Xếp 4 hình chữ nhật giống hệt nhau, mỗi hình có kích thước 8 cm × 3 cm, tạo thành một hình vuông lớn có lỗ trống hình vuông ở chính giữa (kiểu chong chóng, như hình vẽ). Tính diện tích phần lỗ trống hình vuông ở giữa.',
+      'Xếp 4 hình chữ nhật giống hệt nhau, mỗi hình có kích thước 8 cm × 3 cm, tạo thành một hình vuông lớn có lỗ trống hình vuông ở chính giữa (kiểu chong chóng, như hình vẽ). Tính diện tích phần lỗ trống hình vuông ở giữa.',
     image: 'cl_b179_chong_chong.svg',
     imageCaption: 'Hình vẽ Bài 179: 4 hình chữ nhật 8 cm × 3 cm xếp chong chóng tạo lỗ vuông ở giữa.',
     expression: '4 HCN 8 cm × 3 cm xếp chong chóng ⇒ Diện tích lỗ trống ở giữa = ? cm²',
@@ -933,7 +933,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 180: Ghép 5 hình vuông cạnh 1 cm sao cho chúng tạo thành một hình liền nhau (các hình vuông ghép khít cạnh với nhau, không chồng lên nhau, như minh họa). Tìm chu vi lớn nhất và chu vi nhỏ nhất có thể của hình ghép tạo thành.',
+      'Ghép 5 hình vuông cạnh 1 cm sao cho chúng tạo thành một hình liền nhau (các hình vuông ghép khít cạnh với nhau, không chồng lên nhau, như minh họa). Tìm chu vi lớn nhất và chu vi nhỏ nhất có thể của hình ghép tạo thành.',
     image: 'cl_b180_5_o_vuong.svg',
     imageCaption: 'Hình vẽ Bài 180: Minh họa hai cách ghép 5 hình vuông cạnh 1 cm.',
     expression: 'Ghép 5 ô vuông 1 cm × 1 cm liền cạnh ⇒ Chu vi lớn nhất và nhỏ nhất',
@@ -965,7 +965,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 181: Trên một bàn cờ vua kích thước 8 × 8 ô vuông, hỏi có tất cả bao nhiêu hình vuông (tính tất cả các cỡ từ 1 × 1 đến 8 × 8)?',
+      'Trên một bàn cờ vua kích thước 8 × 8 ô vuông, hỏi có tất cả bao nhiêu hình vuông (tính tất cả các cỡ từ 1 × 1 đến 8 × 8)?',
     expression: 'Tổng số hình vuông trên bàn cờ 8 × 8 = ?',
     steps: [
       {
@@ -989,7 +989,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 182: Để lát kín nền một căn phòng hình chữ nhật có chiều dài gấp đôi chiều rộng, người ta cần dùng đúng 800 viên gạch hình vuông cạnh 50 cm (coi mạch vữa không đáng kể). Tính chu vi nền căn phòng đó (tính bằng mét).',
+      'Để lát kín nền một căn phòng hình chữ nhật có chiều dài gấp đôi chiều rộng, người ta cần dùng đúng 800 viên gạch hình vuông cạnh 50 cm (coi mạch vữa không đáng kể). Tính chu vi nền căn phòng đó (tính bằng mét).',
     expression: '800 viên gạch HV cạnh 50 cm; dài = 2 × rộng ⇒ Chu vi = ? m',
     steps: [
       {
@@ -1013,7 +1013,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 183: Một hình chữ nhật có chiều dài gấp đôi chiều rộng. Khi cắt đôi hình chữ nhật đó thành hai hình vuông bằng nhau (như hình vẽ), tổng chu vi của hai hình vuông lớn hơn chu vi hình chữ nhật ban đầu là 16 cm. Tính diện tích hình chữ nhật ban đầu.',
+      'Một hình chữ nhật có chiều dài gấp đôi chiều rộng. Khi cắt đôi hình chữ nhật đó thành hai hình vuông bằng nhau (như hình vẽ), tổng chu vi của hai hình vuông lớn hơn chu vi hình chữ nhật ban đầu là 16 cm. Tính diện tích hình chữ nhật ban đầu.',
     image: 'cl_b183_cat_hcn_2hv.svg',
     imageCaption: 'Hình vẽ Bài 183: Cắt hình chữ nhật dài gấp đôi rộng thành 2 hình vuông bằng nhau.',
     expression: 'Cắt HCN thành 2 HV, chu vi tăng 16 cm ⇒ Diện tích HCN = ? cm²',
@@ -1039,7 +1039,7 @@ export const TOAN_CHON_LOC_PART6_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd12',
     difficulty: 'van_dung',
     prompt:
-      'Bài 184: Một hình chữ nhật có chu vi bằng 30 cm. Người ta cắt bỏ đi một hình vuông có cạnh bằng chiều rộng của hình chữ nhật đó thì phần hình chữ nhật còn lại có chu vi bằng 22 cm (như hình vẽ). Tính diện tích hình chữ nhật ban đầu.',
+      'Một hình chữ nhật có chu vi bằng 30 cm. Người ta cắt bỏ đi một hình vuông có cạnh bằng chiều rộng của hình chữ nhật đó thì phần hình chữ nhật còn lại có chu vi bằng 22 cm (như hình vẽ). Tính diện tích hình chữ nhật ban đầu.',
     image: 'cl_b184_cat_bo_hv.svg',
     imageCaption: 'Hình vẽ Bài 184: Cắt bỏ hình vuông cạnh bằng chiều rộng từ hình chữ nhật chu vi 30 cm.',
     expression: 'HCN chu vi 30 cm cắt bỏ HV còn chu vi 22 cm ⇒ S ban đầu = ? cm²',

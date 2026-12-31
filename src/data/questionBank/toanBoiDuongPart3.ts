@@ -23,7 +23,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b21',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 19) Đúng ghi Đ, sai ghi S vào ô trống về ước lượng đơn vị đo diện tích ki-lô-mét vuông (km²):',
+      'Đúng ghi Đ, sai ghi S vào ô trống về ước lượng đơn vị đo diện tích ki-lô-mét vuông (km²):',
     points: 2,
     items: [
       {
@@ -65,7 +65,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b21',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 19) Đổi các đơn vị đo diện tích (1 km² = 1 000 000 m², 1 m² = 100 dm² = 10 000 cm²):',
+      'Đổi các đơn vị đo diện tích (1 km² = 1 000 000 m², 1 m² = 100 dm² = 10 000 cm²):',
     points: 2,
     steps: [
       {
@@ -103,7 +103,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 19) Quan sát Hình 1 (lưới 2 × 2 hình bình hành) trong hình vẽ. Hỏi Hình 1 có tất cả bao nhiêu hình bình hành?',
+      'Quan sát Hình 1 (lưới 2 × 2 hình bình hành) trong hình vẽ. Hỏi Hình 1 có tất cả bao nhiêu hình bình hành?',
     image: 'tdh_w19_hinh_binh_hanh.svg',
     imageCaption: 'Hình 1 (Bài 3), Hình 2 (Bài 4) và các miếng ghép (Bài 6).',
     options: [
@@ -129,7 +129,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 19) Quan sát Hình 2 (gồm 3 tầng hình bình hành xếp chồng nhau) trong hình vẽ. Hỏi Hình 2 có tất cả bao nhiêu hình bình hành?',
+      'Quan sát Hình 2 (gồm 3 tầng hình bình hành xếp chồng nhau) trong hình vẽ. Hỏi Hình 2 có tất cả bao nhiêu hình bình hành?',
     image: 'tdh_w19_hinh_binh_hanh.svg',
     imageCaption: 'Hình 2 (Bài 4): Hình bình hành chia thành 3 tầng song song.',
     options: [
@@ -155,7 +155,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 19) Giải nhanh các bài toán diện tích hình bình hành, ghép hình, đo lường và cấu tạo số (Bài 5 – Bài 9):',
+      'Giải nhanh các bài toán diện tích hình bình hành, ghép hình, đo lường và cấu tạo số (Bài 5 – Bài 9):',
     image: 'tdh_w19_hinh_binh_hanh.svg',
     imageCaption: 'Kích thước miếng ghép cho Bài 6: 8 hình bình hành (đáy 7 cm, cao 4 cm) và 8 tam giác vuông (cạnh góc vuông 3 cm, 4 cm).',
     points: 2.5,
@@ -200,7 +200,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 19) Quan sát 3 nhóm hình trong hình vẽ (mỗi nhóm gồm 4 ô vuông). Hỏi nhóm nào không cùng quy luật với các nhóm còn lại?',
+      'Quan sát 3 nhóm hình trong hình vẽ (mỗi nhóm gồm 4 ô vuông). Hỏi nhóm nào không cùng quy luật với các nhóm còn lại?',
     image: 'tdh_w19_nhom_hinh.svg',
     imageCaption: 'Ba nhóm hình (Bài 10 – Tuần 19).',
     options: [
@@ -226,7 +226,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 19 · Tự luận Bài 1) Giải bài toán tìm diện tích khung hình bình hành sau:',
+      'Giải bài toán tìm diện tích khung hình bình hành sau:',
     problemText:
       'Chú thợ dùng một sợi dây thép dài 2 m để uốn thành một cái khung hình chữ nhật có chiều dài hơn chiều rộng 12 cm. Sau đó chú thợ lại uốn khung đó thành hình bình hành có hai cạnh là hai cạnh của hình chữ nhật và chiều cao 45 cm (ứng với cạnh bé). Tìm diện tích của khung hình bình hành đó.',
     points: 2.5,
@@ -291,7 +291,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 19 · Tự luận Bài 3) Giải bài toán diện tích và trồng cọc rào xung quanh khu đất:',
+      'Giải bài toán diện tích và trồng cọc rào xung quanh khu đất:',
     problemText:
       'Nếu bớt chiều dài một khu đất hình chữ nhật 7 m thì ta sẽ được một khu đất hình vuông có diện tích 81 m². a) Tìm diện tích khu đất hình chữ nhật đó. b) Cần bao nhiêu chiếc cọc để rào xung quanh khu đất đó, biết khoảng cách giữa hai cọc bằng 1 m và ở một góc người ta để lối ra vào rộng 3 m?',
     points: 2.5,
@@ -356,7 +356,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b48',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 19 · Tự luận Bài 2, 4, 5, 6, 7, 8) Giải các bài toán cấu tạo số, đếm số, tính nhanh và tìm y:',
+      'Giải các bài toán cấu tạo số, đếm số, tính nhanh và tìm y:',
     points: 3,
     steps: [
       {
@@ -407,7 +407,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b53',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 20 · Bài 1a–d) Đúng ghi Đ, sai ghi S về tính chất thay đổi tử số và mẫu số của phân số:',
+      'Đúng ghi Đ, sai ghi S về tính chất thay đổi tử số và mẫu số của phân số:',
     points: 2,
     items: [
       {
@@ -445,7 +445,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b54',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 20 · Bài 1e–i) Đúng ghi Đ, sai ghi S về phân số và phép chia số tự nhiên:',
+      'Đúng ghi Đ, sai ghi S về phân số và phép chia số tự nhiên:',
     points: 2,
     items: [
       {
@@ -484,7 +484,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b53',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 20 · Bài 2) Nối cách viết phân số ở Cột A với cách đọc đúng tương ứng ở Cột B:',
+      'Nối cách viết phân số ở Cột A với cách đọc đúng tương ứng ở Cột B:',
     leftTitle: 'Cách viết phân số',
     rightTitle: 'Cách đọc',
     pairs: [
@@ -507,7 +507,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b54',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 20 · Bài 3 – Bài 6) Tìm phân số và viết phép chia, số tự nhiên dưới dạng phân số:',
+      'Tìm phân số và viết phép chia, số tự nhiên dưới dạng phân số:',
     points: 3,
     steps: [
       {
@@ -560,7 +560,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b54',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 20 · Bài 7 – Bài 9) So sánh phân số với 1 và chuyển đổi giữa phân số với phép chia có dư:',
+      'So sánh phân số với 1 và chuyển đổi giữa phân số với phép chia có dư:',
     points: 2.5,
     steps: [
       {
@@ -603,7 +603,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b48',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 20 · Bài 10) Quan sát quy luật của ba bảng số đầu tiên rồi tìm số thích hợp điền vào ô dấu ? ở bảng thứ tư:',
+      'Quan sát quy luật của ba bảng số đầu tiên rồi tìm số thích hợp điền vào ô dấu ? ở bảng thứ tư:',
     image: 'tdh_w20_bang_so_2x2.svg',
     imageCaption: 'Các bảng số 2 × 2 (Bài 10 – Tuần 20).',
     points: 1,
@@ -628,7 +628,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b54',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 20 · Tự luận Bài 1 – Bài 4) Tìm phân số và thành phần phép chia thoả mãn điều kiện cho trước:',
+      'Tìm phân số và thành phần phép chia thoả mãn điều kiện cho trước:',
     points: 3,
     steps: [
       {
@@ -666,7 +666,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b54',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 20 · Tự luận Bài 5, 6, 7) Vận dụng toán Tổng – Hiệu tìm phân số:',
+      'Vận dụng toán Tổng – Hiệu tìm phân số:',
     points: 2.5,
     steps: [
       {
@@ -699,7 +699,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b21',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 20 · Tự luận Bài 8) Giải bài toán tính sản lượng trái cây trên khu vườn:',
+      'Giải bài toán tính sản lượng trái cây trên khu vườn:',
     problemText:
       'Một vườn trái cây hình chữ nhật có chiều dài 3 km và gấp 6 lần chiều rộng. Biết rằng trung bình 1 000 m² thu hoạch được 8 tạ trái cây. Hỏi thu hoạch được trên khu vườn đó bao nhiêu tấn trái cây?',
     points: 2,
@@ -771,7 +771,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b56',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 21 · Bài 1 – Bài 3) Tìm phân số dựa vào tích, trung bình cộng và điều kiện rút gọn:',
+      'Tìm phân số dựa vào tích, trung bình cộng và điều kiện rút gọn:',
     points: 2,
     steps: [
       {
@@ -804,7 +804,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b55',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 21 · Bài 4) Kiểm tra từng phân số sau xem có bằng phân số 3/5 hay không (Đúng ghi Đ, sai ghi S):',
+      'Kiểm tra từng phân số sau xem có bằng phân số 3/5 hay không (Đúng ghi Đ, sai ghi S):',
     points: 2,
     items: [
       {
@@ -852,7 +852,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b56',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 21 · Bài 5) Rút gọn các phân số sau bằng cách phân tích tử và mẫu thành tích các thừa số rồi khử thừa số chung:',
+      'Rút gọn các phân số sau bằng cách phân tích tử và mẫu thành tích các thừa số rồi khử thừa số chung:',
     points: 1.5,
     steps: [
       {
@@ -885,7 +885,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 21 · Bài 6, 7, 8) Tìm quy luật dãy số, toán trồng cây hai bên đường và quy luật bảng số A – B:',
+      'Tìm quy luật dãy số, toán trồng cây hai bên đường và quy luật bảng số A – B:',
     image: 'tdh_w21_bang_so_2x3.svg',
     imageCaption: 'Bảng số A và B (Bài 8 – Tuần 21).',
     points: 3,
@@ -935,7 +935,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b56',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 21 · Tự luận Bài 1, 2, 3) Tìm quy luật dãy số, tính tổng dãy số cách đều và rút gọn biểu thức phân số:',
+      'Tìm quy luật dãy số, tính tổng dãy số cách đều và rút gọn biểu thức phân số:',
     points: 3,
     steps: [
       {
@@ -983,7 +983,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b57',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 21 · Tự luận Bài 4) Quy đồng mẫu số các nhóm ba phân số (chọn mẫu số chung nhỏ nhất):',
+      'Quy đồng mẫu số các nhóm ba phân số (chọn mẫu số chung nhỏ nhất):',
     points: 2,
     steps: [
       {
@@ -1016,7 +1016,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b59',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 21 · Tự luận Bài 5 – Bài 9) Giải các bài toán chia hết, cấu tạo số và tìm phân số:',
+      'Giải các bài toán chia hết, cấu tạo số và tìm phân số:',
     points: 3,
     steps: [
       {
@@ -1062,7 +1062,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b58',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 22 · Bài 1) Đúng ghi Đ, sai ghi S về các phương pháp so sánh phân số:',
+      'Đúng ghi Đ, sai ghi S về các phương pháp so sánh phân số:',
     points: 2.5,
     items: [
       {
@@ -1105,7 +1105,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b58',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 22 · Bài 2 – Bài 5) So sánh và sắp xếp phân số không cần quy đồng mẫu số (dùng phần bù, phần hơn và phân số trung gian):',
+      'So sánh và sắp xếp phân số không cần quy đồng mẫu số (dùng phần bù, phần hơn và phân số trung gian):',
     points: 3,
     steps: [
       {
@@ -1166,7 +1166,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b58',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 22 · Bài 5) Sắp xếp các phân số sau theo thứ tự yêu cầu (không quy đồng mẫu số):',
+      'Sắp xếp các phân số sau theo thứ tự yêu cầu (không quy đồng mẫu số):',
     points: 1.5,
     steps: [
       {
@@ -1200,7 +1200,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 22 · Bài 6) Một miếng tôn hình bình hành có đáy bằng 1 m và chiều cao bằng 7 dm. Vậy diện tích của miếng tôn đó là:',
+      'Một miếng tôn hình bình hành có đáy bằng 1 m và chiều cao bằng 7 dm. Vậy diện tích của miếng tôn đó là:',
     options: ['7 m²', '7 dm²', '70 dm²', '70 m²'],
     correct: 'c',
     explanation: 'Đổi 1 m = 10 dm. Diện tích miếng tôn hình bình hành là: 10 × 7 = 70 dm².',
@@ -1218,7 +1218,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b48',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 22 · Bài 7, 8) Tìm số nhỏ nhất thoả mãn điều kiện chia hết và chia có dư:',
+      'Tìm số nhỏ nhất thoả mãn điều kiện chia hết và chia có dư:',
     points: 1,
     steps: [
       {
@@ -1246,7 +1246,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b59',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 22 · Tự luận Bài 1, 2, 3) Tìm phân số dựa vào phần bù với 1, phần hơn với 1 và cấu tạo chữ số:',
+      'Tìm phân số dựa vào phần bù với 1, phần hơn với 1 và cấu tạo chữ số:',
     points: 3,
     steps: [
       {
@@ -1289,7 +1289,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b58',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 22 · Tự luận Bài 4 – Bài 8) Tìm phân số nằm giữa hai phân số và giải toán Tổng – Hiệu, tích hai số lẻ liên tiếp:',
+      'Tìm phân số nằm giữa hai phân số và giải toán Tổng – Hiệu, tích hai số lẻ liên tiếp:',
     points: 3,
     steps: [
       {
@@ -1332,7 +1332,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 22 · Tự luận Bài 9) Cho hai mảnh bìa hình vuông bằng nhau. Cách cắt ghép nào sau đây dùng ít nhát cắt nhất để ghép hai hình vuông đó thành MỘT hình vuông lớn?',
+      'Cho hai mảnh bìa hình vuông bằng nhau. Cách cắt ghép nào sau đây dùng ít nhát cắt nhất để ghép hai hình vuông đó thành MỘT hình vuông lớn?',
     options: [
       'Cắt đôi mỗi hình vuông theo một đường chéo thành 4 tam giác vuông cân rồi ghép 4 cạnh huyền ra ngoài làm 4 cạnh hình vuông lớn',
       'Cắt mỗi hình vuông thành 2 hình chữ nhật bằng nhau rồi xếp thành một hàng ngang',
@@ -1356,7 +1356,7 @@ export const TOAN_BOI_DUONG_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b73',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 22 · Tự luận Bài 10) Trong kì thi học sinh giỏi, bốn bạn Giang, Dương, Linh, Thuý đạt bốn giải Nhất, Nhì, Ba, Khuyến khích. Biết: Linh không đạt giải Nhất và không đạt Khuyến khích; Dương đạt giải Nhì; Giang không đạt giải Khuyến khích. Nối mỗi bạn với giải đạt được:',
+      'Trong kì thi học sinh giỏi, bốn bạn Giang, Dương, Linh, Thuý đạt bốn giải Nhất, Nhì, Ba, Khuyến khích. Biết: Linh không đạt giải Nhất và không đạt Khuyến khích; Dương đạt giải Nhì; Giang không đạt giải Khuyến khích. Nối mỗi bạn với giải đạt được:',
     leftTitle: 'Học sinh',
     rightTitle: 'Giải thưởng',
     pairs: [

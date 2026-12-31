@@ -46,7 +46,7 @@ const SPECS: Cd8Spec[] = [
     src: 'Chuyên đề 8 – Lý thuyết, Bài toán 1 (tr. 1)',
     img: 'cd8_so_do_tong_hieu.svg',
     cap: 'Sơ đồ đoạn thẳng dạng cơ bản Tìm hai số khi biết Tổng và Hiệu.',
-    prompt: 'Bài toán mẫu 1: Tổng hai số là 98, hiệu hai số là 18. Hãy tìm số lớn.',
+    prompt: 'Tổng hai số là 98, hiệu hai số là 18. Hãy tìm số lớn.',
     expr: 'Tổng = 98 ; Hiệu = 18',
     ans: [{ label: 'Số lớn', val: 58 }],
     h1: 'Dùng công thức: Số lớn = (Tổng + Hiệu) : 2.',
@@ -57,7 +57,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_lt_bt2',
     src: 'Chuyên đề 8 – Lý thuyết, Bài toán 2 (tr. 1)',
-    prompt: 'Bài toán mẫu 2: Hai số có tổng bằng số lớn nhất có 3 chữ số khác nhau và hiệu bằng 105. Tìm số bé.',
+    prompt: 'Hai số có tổng bằng số lớn nhất có 3 chữ số khác nhau và hiệu bằng 105. Tìm số bé.',
     expr: 'Tổng = 987 ; Hiệu = 105',
     ans: [{ label: 'Số bé', val: 441 }],
     h1: 'Xác định tổng bị ẩn: số lớn nhất có 3 chữ số khác nhau là 987.',
@@ -69,7 +69,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_lt_bt3',
     src: 'Chuyên đề 8 – Lý thuyết, Bài toán 3 (tr. 2)',
     diff: 'van_dung',
-    prompt: 'Bài toán mẫu 3: Lớp 4A có 35 học sinh. Khi 3 bạn nữ ở lại lớp thì dưới sân số nam nhiều hơn số nữ là 6 bạn. Tính số học sinh nam và nữ của lớp 4A.',
+    prompt: 'Lớp 4A có 35 học sinh. Khi 3 bạn nữ ở lại lớp thì dưới sân số nam nhiều hơn số nữ là 6 bạn. Tính số học sinh nam và nữ của lớp 4A.',
     expr: 'Tổng = 35 ; Hiệu (Nam − Nữ) = 6 − 3 = 3',
     ans: [
       { label: 'Học sinh nam', val: 19, unit: 'học sinh' },
@@ -83,7 +83,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_lt_bt4',
     src: 'Chuyên đề 8 – Lý thuyết, Bài toán 4 (tr. 2)',
-    prompt: 'Bài toán mẫu 4: Tổng hai số là số lớn nhất có 3 chữ số, hiệu là số lẻ bé nhất có 3 chữ số. Tìm hai số đó.',
+    prompt: 'Tổng hai số là số lớn nhất có 3 chữ số, hiệu là số lẻ bé nhất có 3 chữ số. Tìm hai số đó.',
     expr: 'Tổng = 999 ; Hiệu = 101',
     ans: [
       { label: 'Số lớn', val: 550 },
@@ -98,7 +98,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_lt_bt5',
     src: 'Chuyên đề 8 – Lý thuyết, Bài toán 5 (tr. 2–3)',
     diff: 'van_dung',
-    prompt: 'Bài toán mẫu 5: Hiện nay bố hơn con 25 tuổi. Sau 10 năm nữa tổng tuổi hai bố con là 75 tuổi. Tìm tuổi mỗi người hiện nay.',
+    prompt: 'Hiện nay bố hơn con 25 tuổi. Sau 10 năm nữa tổng tuổi hai bố con là 75 tuổi. Tìm tuổi mỗi người hiện nay.',
     expr: 'Tổng hiện nay = 75 − 10 × 2 = 55 ; Hiệu = 25',
     ans: [
       { label: 'Tuổi bố hiện nay', val: 40, unit: 'tuổi' },
@@ -112,7 +112,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_lt_vd1',
     src: 'Chuyên đề 8 – Lý thuyết, Ví dụ 1 (tr. 3)',
-    prompt: 'Ví dụ 1: Hai số có tổng bằng 357 và hiệu bằng 33. Tìm hai số đó.',
+    prompt: 'Hai số có tổng bằng 357 và hiệu bằng 33. Tìm hai số đó.',
     expr: 'Tổng = 357 ; Hiệu = 33',
     ans: [
       { label: 'Số lớn', val: 195 },
@@ -127,7 +127,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_lt_vd2',
     src: 'Chuyên đề 8 – Lý thuyết, Ví dụ 2 (tr. 3–4)',
     diff: 'van_dung',
-    prompt: 'Ví dụ 2: Tổng hai số là số lẻ lớn nhất có 4 chữ số khác nhau, hiệu là số bé nhất có 4 chữ số khác nhau. Tìm hai số đó.',
+    prompt: 'Tổng hai số là số lẻ lớn nhất có 4 chữ số khác nhau, hiệu là số bé nhất có 4 chữ số khác nhau. Tìm hai số đó.',
     expr: 'Tổng = 9 875 ; Hiệu = 1 023',
     ans: [
       { label: 'Số lớn', val: 5449 },
@@ -142,7 +142,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_lt_vd3',
     src: 'Chuyên đề 8 – Lý thuyết, Ví dụ 3 (tr. 4)',
-    prompt: 'Ví dụ 3: Hiện nay mẹ hơn con 32 tuổi. Hai năm nữa tổng tuổi hai mẹ con bằng 54 tuổi. Tìm tuổi mỗi người hiện nay.',
+    prompt: 'Hiện nay mẹ hơn con 32 tuổi. Hai năm nữa tổng tuổi hai mẹ con bằng 54 tuổi. Tìm tuổi mỗi người hiện nay.',
     expr: 'Tổng hiện nay = 54 − 4 = 50 ; Hiệu = 32',
     ans: [
       { label: 'Tuổi mẹ hiện nay', val: 41, unit: 'tuổi' },
@@ -158,7 +158,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_d1_b1',
     src: 'Chuyên đề 8 – BTTL Dạng 1, Bài 1 (tr. 5, 21)',
-    prompt: 'Dạng 1 – Bài 1: Hình chữ nhật có tổng hai cạnh liên tiếp là 92 cm và hiệu hai cạnh liên tiếp là 24 cm. Tính diện tích hình chữ nhật đó.',
+    prompt: 'Hình chữ nhật có tổng hai cạnh liên tiếp là 92 cm và hiệu hai cạnh liên tiếp là 24 cm. Tính diện tích hình chữ nhật đó.',
     expr: 'Dài + Rộng = 92 cm ; Dài − Rộng = 24 cm',
     ans: [{ label: 'Diện tích (cm²)', val: 1972, unit: 'cm²' }],
     h1: 'Dài = (92 + 24) : 2 = 58 cm; Rộng = 34 cm.',
@@ -172,7 +172,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d2_b1',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 1 (tr. 5, 21)',
     diff: 'van_dung',
-    prompt: 'Dạng 2 – Bài 1: Tìm hai số lẻ có tổng là 186, biết giữa chúng có 5 số lẻ khác.',
+    prompt: 'Tìm hai số lẻ có tổng là 186, biết giữa chúng có 5 số lẻ khác.',
     expr: 'Tổng = 186 ; Hiệu = 5 × 2 + 2 = 12',
     ans: [
       { label: 'Số lớn', val: 99 },
@@ -186,7 +186,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_d2_b2',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 2 (tr. 5, 21)',
-    prompt: 'Dạng 2 – Bài 2: Tổng tuổi hiện nay của hai ông cháu là 68 tuổi. Cách đây 5 năm cháu kém ông 52 tuổi. Tính tuổi mỗi người hiện nay.',
+    prompt: 'Tổng tuổi hiện nay của hai ông cháu là 68 tuổi. Cách đây 5 năm cháu kém ông 52 tuổi. Tính tuổi mỗi người hiện nay.',
     expr: 'Tổng = 68 ; Hiệu = 52',
     ans: [
       { label: 'Tuổi ông', val: 60, unit: 'tuổi' },
@@ -201,7 +201,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d2_b3',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 3 (tr. 5, 21)',
     diff: 'van_dung',
-    prompt: 'Dạng 2 – Bài 3: Hùng và Dũng có tất cả 45 viên bi. Nếu Hùng cho đi 5 viên thì Hùng còn hơn Dũng 14 viên. Tìm số bi ban đầu của mỗi bạn.',
+    prompt: 'Hùng và Dũng có tất cả 45 viên bi. Nếu Hùng cho đi 5 viên thì Hùng còn hơn Dũng 14 viên. Tìm số bi ban đầu của mỗi bạn.',
     expr: 'Tổng = 45 ; Hiệu ban đầu = 14 + 5 = 19',
     ans: [
       { label: 'Bi của Hùng', val: 32, unit: 'viên' },
@@ -216,7 +216,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d2_b4',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 4 (tr. 5, 21)',
     diff: 'van_dung',
-    prompt: 'Dạng 2 – Bài 4: Lớp 4A có 32 học sinh. Hôm nay 3 bạn nữ nghỉ học nên số nam hơn số nữ đi học là 5 bạn. Tìm số học sinh nam và nữ của lớp 4A.',
+    prompt: 'Lớp 4A có 32 học sinh. Hôm nay 3 bạn nữ nghỉ học nên số nam hơn số nữ đi học là 5 bạn. Tìm số học sinh nam và nữ của lớp 4A.',
     expr: 'Tổng = 32 ; Hiệu = 5 − 3 = 2',
     ans: [
       { label: 'Học sinh nam', val: 17, unit: 'học sinh' },
@@ -230,7 +230,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_d2_b5',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 5 (tr. 5, 22)',
-    prompt: 'Dạng 2 – Bài 5: Hùng và Dũng có tổng cộng 46 viên bi. Nếu Hùng cho Dũng 5 viên thì hai bạn bằng nhau. Tìm số bi ban đầu của mỗi bạn.',
+    prompt: 'Hùng và Dũng có tổng cộng 46 viên bi. Nếu Hùng cho Dũng 5 viên thì hai bạn bằng nhau. Tìm số bi ban đầu của mỗi bạn.',
     expr: 'Tổng = 46 ; Hiệu = 5 × 2 = 10',
     ans: [
       { label: 'Bi của Hùng', val: 28, unit: 'viên' },
@@ -245,7 +245,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d2_b6',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 6 (tr. 5, 22)',
     diff: 'van_dung',
-    prompt: 'Dạng 2 – Bài 6: Mảnh đất hình chữ nhật có chu vi 120 m. Nếu tăng chiều rộng 5 m và giảm chiều dài 5 m thì thành hình vuông. Tính diện tích mảnh đất.',
+    prompt: 'Mảnh đất hình chữ nhật có chu vi 120 m. Nếu tăng chiều rộng 5 m và giảm chiều dài 5 m thì thành hình vuông. Tính diện tích mảnh đất.',
     expr: 'Nửa chu vi = 60 m ; Dài − Rộng = 10 m',
     ans: [{ label: 'Diện tích (m²)', val: 875, unit: 'm²' }],
     h1: 'Nửa chu vi = 60 m; chiều dài hơn chiều rộng 5 + 5 = 10 m.',
@@ -256,7 +256,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_d2_b7',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 7 (tr. 5, 22)',
-    prompt: 'Dạng 2 – Bài 7: Hai thùng dầu có tất cả 116 lít. Chuyển 6 lít từ thùng thứ nhất sang thùng thứ hai thì hai thùng bằng nhau. Tìm số dầu mỗi thùng lúc đầu.',
+    prompt: 'Hai thùng dầu có tất cả 116 lít. Chuyển 6 lít từ thùng thứ nhất sang thùng thứ hai thì hai thùng bằng nhau. Tìm số dầu mỗi thùng lúc đầu.',
     expr: 'Tổng = 116 lít ; Hiệu = 12 lít',
     ans: [
       { label: 'Thùng thứ nhất (lít)', val: 64, unit: 'lít' },
@@ -271,7 +271,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d2_b8',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 8 (tr. 5, 22)',
     diff: 'van_dung',
-    prompt: 'Dạng 2 – Bài 8: Hai số có tổng bằng 132. Lấy số lớn trừ số bé rồi cộng với tổng hai số thì được 178. Tìm hai số đó.',
+    prompt: 'Hai số có tổng bằng 132. Lấy số lớn trừ số bé rồi cộng với tổng hai số thì được 178. Tìm hai số đó.',
     expr: 'Hiệu + 132 = 178 ⇒ Hiệu = 46',
     ans: [
       { label: 'Số lớn', val: 89 },
@@ -286,7 +286,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d2_b9',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 9 (tr. 5, 22)',
     diff: 'van_dung',
-    prompt: 'Dạng 2 – Bài 9: Hai số có tổng là 234. Lấy số thứ nhất trừ số thứ hai rồi cộng thêm hiệu của chúng thì được 172. Tìm hai số đó.',
+    prompt: 'Hai số có tổng là 234. Lấy số thứ nhất trừ số thứ hai rồi cộng thêm hiệu của chúng thì được 172. Tìm hai số đó.',
     expr: '2 × Hiệu = 172 ⇒ Hiệu = 86',
     ans: [
       { label: 'Số thứ nhất', val: 160 },
@@ -301,7 +301,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d2_b10',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 10 (tr. 5, 23)',
     diff: 'van_dung',
-    prompt: 'Dạng 2 – Bài 10: An và Bình có 120 viên bi. Nếu An cho Bình 20 viên thì Bình nhiều hơn An 16 viên. Tính số bi ban đầu của mỗi bạn.',
+    prompt: 'An và Bình có 120 viên bi. Nếu An cho Bình 20 viên thì Bình nhiều hơn An 16 viên. Tính số bi ban đầu của mỗi bạn.',
     expr: 'Tổng = 120 ; An − Bình = 20 × 2 − 16 = 24',
     ans: [
       { label: 'Bi của An', val: 72, unit: 'viên' },
@@ -316,7 +316,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d2_b11',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 11 (tr. 5, 23)',
     diff: 'van_dung',
-    prompt: 'Dạng 2 – Bài 11: An và Bình có 120 viên bi. Nếu An cho Bình 20 viên thì Bình vẫn ít hơn An 16 viên. Tính số bi ban đầu của mỗi bạn.',
+    prompt: 'An và Bình có 120 viên bi. Nếu An cho Bình 20 viên thì Bình vẫn ít hơn An 16 viên. Tính số bi ban đầu của mỗi bạn.',
     expr: 'Tổng = 120 ; An − Bình = 20 × 2 + 16 = 56',
     ans: [
       { label: 'Bi của An', val: 88, unit: 'viên' },
@@ -331,7 +331,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d2_b12',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 12 (tr. 5, 23)',
     diff: 'van_dung',
-    prompt: 'Dạng 2 – Bài 12: Hai kho chứa 155 tấn gạo. Nếu thêm vào kho I 8 tấn và kho II 17 tấn thì hai kho bằng nhau. Tìm số gạo lúc đầu ở mỗi kho.',
+    prompt: 'Hai kho chứa 155 tấn gạo. Nếu thêm vào kho I 8 tấn và kho II 17 tấn thì hai kho bằng nhau. Tìm số gạo lúc đầu ở mỗi kho.',
     expr: 'Tổng = 155 ; Kho I − Kho II = 17 − 8 = 9 tấn',
     ans: [
       { label: 'Kho thứ nhất (tấn)', val: 82, unit: 'tấn' },
@@ -346,7 +346,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d2_b13',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 13 (tr. 5, 23)',
     diff: 'van_dung',
-    prompt: 'Dạng 2 – Bài 13: Ngọc có 48 viên bi xanh và đỏ. Nếu lấy bớt 10 bi đỏ và 2 bi xanh thì số bi hai màu bằng nhau. Tìm số bi mỗi loại.',
+    prompt: 'Ngọc có 48 viên bi xanh và đỏ. Nếu lấy bớt 10 bi đỏ và 2 bi xanh thì số bi hai màu bằng nhau. Tìm số bi mỗi loại.',
     expr: 'Tổng = 48 ; Đỏ − Xanh = 10 − 2 = 8',
     ans: [
       { label: 'Bi đỏ', val: 28, unit: 'viên' },
@@ -361,7 +361,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d2_b14',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 14 (tr. 6, 23)',
     diff: 'van_dung',
-    prompt: 'Dạng 2 – Bài 14: Hai thợ dệt tổng cộng 270 m vải. Nếu người I dệt thêm 12 m và người II thêm 8 m thì người I nhiều hơn người II 10 m. Hỏi mỗi người đã dệt bao nhiêu mét vải?',
+    prompt: 'Hai thợ dệt tổng cộng 270 m vải. Nếu người I dệt thêm 12 m và người II thêm 8 m thì người I nhiều hơn người II 10 m. Hỏi mỗi người đã dệt bao nhiêu mét vải?',
     expr: 'Tổng = 270 m ; Hiệu ban đầu = 10 − (12 − 8) = 6 m',
     ans: [
       { label: 'Người thứ nhất (m)', val: 138, unit: 'm' },
@@ -376,7 +376,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d2_b15',
     src: 'Chuyên đề 8 – BTTL Dạng 2, Bài 15 (tr. 6, 24)',
     diff: 'nang_cao',
-    prompt: 'Dạng 2 – Bài 15: Hai thùng có 132 lít dầu. Nếu chuyển 12 lít từ thùng 1 sang thùng 2 và chuyển 7 lít từ thùng 2 sang thùng 1 thì thùng 1 vẫn hơn thùng 2 là 14 lít. Tìm số dầu ban đầu mỗi thùng.',
+    prompt: 'Hai thùng có 132 lít dầu. Nếu chuyển 12 lít từ thùng 1 sang thùng 2 và chuyển 7 lít từ thùng 2 sang thùng 1 thì thùng 1 vẫn hơn thùng 2 là 14 lít. Tìm số dầu ban đầu mỗi thùng.',
     expr: 'Chuyển ròng 5 lít (1 → 2) ⇒ Hiệu ban đầu = 14 + 5 × 2 = 24 lít',
     ans: [
       { label: 'Thùng 1 (lít)', val: 78, unit: 'lít' },
@@ -392,7 +392,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_d3_b1',
     src: 'Chuyên đề 8 – BTTL Dạng 3, Bài 1 (tr. 6, 24)',
-    prompt: 'Dạng 3 – Bài 1: Tổng hai số là số lớn nhất có 3 chữ số chia hết cho 5. Thêm 35 vào số bé được số lớn. Tìm hai số đó.',
+    prompt: 'Tổng hai số là số lớn nhất có 3 chữ số chia hết cho 5. Thêm 35 vào số bé được số lớn. Tìm hai số đó.',
     expr: 'Tổng = 995 ; Hiệu = 35',
     ans: [
       { label: 'Số lớn', val: 515 },
@@ -407,7 +407,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d3_b2',
     src: 'Chuyên đề 8 – BTTL Dạng 3, Bài 2 (tr. 6, 24)',
     diff: 'van_dung',
-    prompt: 'Dạng 3 – Bài 2: Bãi cỏ có tất cả 100 chân gà và chó, số chân chó nhiều hơn số chân gà 12 chân. Hỏi có bao nhiêu con gà, bao nhiêu con chó?',
+    prompt: 'Bãi cỏ có tất cả 100 chân gà và chó, số chân chó nhiều hơn số chân gà 12 chân. Hỏi có bao nhiêu con gà, bao nhiêu con chó?',
     expr: 'Chân chó + Chân gà = 100 ; Hiệu chân = 12',
     ans: [
       { label: 'Số con gà', val: 22, unit: 'con' },
@@ -421,7 +421,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_d3_b3',
     src: 'Chuyên đề 8 – BTTL Dạng 3, Bài 3 (tr. 6, 25)',
-    prompt: 'Dạng 3 – Bài 3: Bãi cỏ đếm được 100 cái mắt gà và chó, biết số chó nhiều hơn số gà 12 con. Tìm số con gà và số con chó.',
+    prompt: 'Bãi cỏ đếm được 100 cái mắt gà và chó, biết số chó nhiều hơn số gà 12 con. Tìm số con gà và số con chó.',
     expr: 'Tổng số con = 100 : 2 = 50 ; Hiệu = 12',
     ans: [
       { label: 'Số con gà', val: 19, unit: 'con' },
@@ -436,7 +436,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d3_b4',
     src: 'Chuyên đề 8 – BTTL Dạng 3, Bài 4 (tr. 6, 25)',
     diff: 'van_dung',
-    prompt: 'Dạng 3 – Bài 4: Hai số có hiệu là 129. Lấy số thứ nhất cộng số thứ hai rồi cộng với tổng của chúng được 2 010. Tìm hai số đó.',
+    prompt: 'Hai số có hiệu là 129. Lấy số thứ nhất cộng số thứ hai rồi cộng với tổng của chúng được 2 010. Tìm hai số đó.',
     expr: '2 × Tổng = 2 010 ⇒ Tổng = 1 005 ; Hiệu = 129',
     ans: [
       { label: 'Số lớn', val: 567 },
@@ -451,7 +451,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d3_b5',
     src: 'Chuyên đề 8 – BTTL Dạng 3, Bài 5 (tr. 6, 25)',
     diff: 'nang_cao',
-    prompt: 'Dạng 3 – Bài 5: Tổng của số bị trừ, số trừ và hiệu là 7 652. Biết hiệu lớn hơn số trừ 798 đơn vị. Tìm số bị trừ, số trừ và hiệu.',
+    prompt: 'Tổng của số bị trừ, số trừ và hiệu là 7 652. Biết hiệu lớn hơn số trừ 798 đơn vị. Tìm số bị trừ, số trừ và hiệu.',
     expr: 'SBT = ST + H = 7 652 : 2 = 3 826 ; H − ST = 798',
     ans: [
       { label: 'Số bị trừ', val: 3826 },
@@ -467,7 +467,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_d3_b6',
     src: 'Chuyên đề 8 – BTTL Dạng 3, Bài 6 (tr. 6, 25)',
-    prompt: 'Dạng 3 – Bài 6: Hai số có hiệu bằng 22. Lấy tổng hai số cộng với hiệu của chúng thì được 116. Tìm hai số đó.',
+    prompt: 'Hai số có hiệu bằng 22. Lấy tổng hai số cộng với hiệu của chúng thì được 116. Tìm hai số đó.',
     expr: 'Tổng = 116 − 22 = 94 ; Hiệu = 22',
     ans: [
       { label: 'Số lớn', val: 58 },
@@ -481,7 +481,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_d3_b7',
     src: 'Chuyên đề 8 – BTTL Dạng 3, Bài 7 (tr. 6, 25)',
-    prompt: 'Dạng 3 – Bài 7: Hai số có hiệu bằng 132. Lấy tổng hai số trừ đi hiệu của chúng thì được 548. Tìm hai số đó.',
+    prompt: 'Hai số có hiệu bằng 132. Lấy tổng hai số trừ đi hiệu của chúng thì được 548. Tìm hai số đó.',
     expr: 'Tổng = 548 + 132 = 680 ; Hiệu = 132',
     ans: [
       { label: 'Số lớn', val: 406 },
@@ -496,7 +496,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d3_b8',
     src: 'Chuyên đề 8 – BTTL Dạng 3, Bài 8 (tr. 6, 26)',
     diff: 'van_dung',
-    prompt: 'Dạng 3 – Bài 8: Lan đi bộ một vòng quanh sân vận động hình chữ nhật hết 15 phút, mỗi phút đi 36 m. Biết chiều dài hơn chiều rộng 24 m. Tính diện tích sân vận động.',
+    prompt: 'Lan đi bộ một vòng quanh sân vận động hình chữ nhật hết 15 phút, mỗi phút đi 36 m. Biết chiều dài hơn chiều rộng 24 m. Tính diện tích sân vận động.',
     expr: 'Chu vi = 15 × 36 = 540 m ⇒ Nửa chu vi = 270 m ; Hiệu = 24 m',
     ans: [{ label: 'Diện tích (m²)', val: 18081, unit: 'm²' }],
     h1: 'Chu vi = 540 m ⇒ nửa chu vi = 270 m.',
@@ -508,7 +508,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d3_b9',
     src: 'Chuyên đề 8 – BTTL Dạng 3, Bài 9 (tr. 6, 26)',
     diff: 'van_dung',
-    prompt: 'Dạng 3 – Bài 9: Hồng hơn Huệ 16 000 đồng. Nếu Hồng có thêm 5 000 đồng và Huệ thêm 11 000 đồng thì hai bạn có tất cả 70 000 đồng. Tìm số tiền ban đầu của mỗi bạn.',
+    prompt: 'Hồng hơn Huệ 16 000 đồng. Nếu Hồng có thêm 5 000 đồng và Huệ thêm 11 000 đồng thì hai bạn có tất cả 70 000 đồng. Tìm số tiền ban đầu của mỗi bạn.',
     expr: 'Tổng ban đầu = 70 000 − 16 000 = 54 000 đồng',
     ans: [
       { label: 'Tiền Hồng (đồng)', val: 35000, unit: 'đồng' },
@@ -523,7 +523,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d3_b10',
     src: 'Chuyên đề 8 – BTTL Dạng 3, Bài 10 (tr. 6, 26)',
     diff: 'van_dung',
-    prompt: 'Dạng 3 – Bài 10: Hồng hơn Huệ 16 000 đồng. Nếu Hồng cho đi 5 000 đồng và Huệ cho đi 11 000 đồng thì cả hai còn 70 000 đồng. Tìm số tiền ban đầu của mỗi bạn.',
+    prompt: 'Hồng hơn Huệ 16 000 đồng. Nếu Hồng cho đi 5 000 đồng và Huệ cho đi 11 000 đồng thì cả hai còn 70 000 đồng. Tìm số tiền ban đầu của mỗi bạn.',
     expr: 'Tổng ban đầu = 70 000 + 16 000 = 86 000 đồng',
     ans: [
       { label: 'Tiền Hồng (đồng)', val: 51000, unit: 'đồng' },
@@ -539,7 +539,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_d4_b1',
     src: 'Chuyên đề 8 – BTTL Dạng 4, Bài 1 (tr. 6, 26)',
-    prompt: 'Dạng 4 – Bài 1: Tổng 2 số là số lớn nhất có 3 chữ số, hiệu là số lẻ bé nhất có 2 chữ số. Tìm hai số đó.',
+    prompt: 'Tổng 2 số là số lớn nhất có 3 chữ số, hiệu là số lẻ bé nhất có 2 chữ số. Tìm hai số đó.',
     expr: 'Tổng = 999 ; Hiệu = 11',
     ans: [
       { label: 'Số lớn', val: 505 },
@@ -553,7 +553,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_d4_b2',
     src: 'Chuyên đề 8 – BTTL Dạng 4, Bài 2 (tr. 7, 26)',
-    prompt: 'Dạng 4 – Bài 2: Tổng hai số là số lớn nhất có 4 chữ số, hiệu là số lẻ bé nhất có 3 chữ số. Tìm hai số đó.',
+    prompt: 'Tổng hai số là số lớn nhất có 4 chữ số, hiệu là số lẻ bé nhất có 3 chữ số. Tìm hai số đó.',
     expr: 'Tổng = 9 999 ; Hiệu = 101',
     ans: [
       { label: 'Số lớn', val: 5050 },
@@ -567,7 +567,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_d4_b3',
     src: 'Chuyên đề 8 – BTTL Dạng 4, Bài 3 (tr. 7, 26)',
-    prompt: 'Dạng 4 – Bài 3: Tổng hai số là số bé nhất có 4 chữ số, hiệu là số chẵn lớn nhất có 2 chữ số. Tìm hai số đó.',
+    prompt: 'Tổng hai số là số bé nhất có 4 chữ số, hiệu là số chẵn lớn nhất có 2 chữ số. Tìm hai số đó.',
     expr: 'Tổng = 1 000 ; Hiệu = 98',
     ans: [
       { label: 'Số lớn', val: 549 },
@@ -581,7 +581,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_d4_b4',
     src: 'Chuyên đề 8 – BTTL Dạng 4, Bài 4 (tr. 7, 27)',
-    prompt: 'Dạng 4 – Bài 4: Hiệu hai số là số bé nhất có 2 chữ số chia hết cho 3, tổng là số lớn nhất có 2 chữ số chia hết cho 2. Tìm hai số đó.',
+    prompt: 'Hiệu hai số là số bé nhất có 2 chữ số chia hết cho 3, tổng là số lớn nhất có 2 chữ số chia hết cho 2. Tìm hai số đó.',
     expr: 'Tổng = 98 ; Hiệu = 12',
     ans: [
       { label: 'Số lớn', val: 55 },
@@ -598,7 +598,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d5_b2',
     src: 'Chuyên đề 8 – BTTL Dạng 5, Bài 2 (tr. 7, 27)',
     diff: 'nang_cao',
-    prompt: 'Dạng 5 – Bài 2: Tổng ba số là 1 978. Số thứ nhất hơn tổng hai số còn lại 58 đơn vị. Bớt số thứ hai đi 36 thì bằng số thứ ba. Tìm ba số đó.',
+    prompt: 'Tổng ba số là 1 978. Số thứ nhất hơn tổng hai số còn lại 58 đơn vị. Bớt số thứ hai đi 36 thì bằng số thứ ba. Tìm ba số đó.',
     expr: 'Số I = (1 978 + 58) : 2 ; Số II − Số III = 36',
     ans: [
       { label: 'Số thứ nhất', val: 1018 },
@@ -614,7 +614,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d5_b3',
     src: 'Chuyên đề 8 – BTTL Dạng 5, Bài 3 (tr. 7, 27)',
     diff: 'van_dung',
-    prompt: 'Dạng 5 – Bài 3: Lan, Đào và Hồng có 27 cái kẹo. Lan cho Đào 5 cái, Đào cho Hồng 3 cái, Hồng cho Lan 1 cái thì cả ba bạn bằng nhau. Tìm số kẹo ban đầu của mỗi bạn.',
+    prompt: 'Lan, Đào và Hồng có 27 cái kẹo. Lan cho Đào 5 cái, Đào cho Hồng 3 cái, Hồng cho Lan 1 cái thì cả ba bạn bằng nhau. Tìm số kẹo ban đầu của mỗi bạn.',
     expr: 'Lúc bằng nhau mỗi bạn có: 27 : 3 = 9 (cái)',
     ans: [
       { label: 'Kẹo của Lan', val: 13, unit: 'cái' },
@@ -630,7 +630,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_d5_b4',
     src: 'Chuyên đề 8 – BTTL Dạng 5, Bài 4 (tr. 7, 27)',
     diff: 'nang_cao',
-    prompt: 'Dạng 5 – Bài 4: Trung bình cộng tuổi bố, An và Hồng là 19 tuổi. Tuổi bố hơn tổng tuổi An và Hồng là 25 tuổi, Hồng kém An 8 tuổi. Tính tuổi mỗi người.',
+    prompt: 'Trung bình cộng tuổi bố, An và Hồng là 19 tuổi. Tuổi bố hơn tổng tuổi An và Hồng là 25 tuổi, Hồng kém An 8 tuổi. Tính tuổi mỗi người.',
     expr: 'Tổng tuổi 3 người = 57 ; Bố − (An + Hồng) = 25',
     ans: [
       { label: 'Tuổi bố', val: 41, unit: 'tuổi' },
@@ -649,7 +649,7 @@ const D5_B1 = iqWordProblem({
   lessonId: L,
   sourceRef: 'Chuyên đề 8 – BTTL Dạng 5, Bài 1 (tr. 7, 27)',
   difficulty: 'nang_cao',
-  prompt: 'Dạng 5 – Bài 1: Giải bài toán tìm số vở của An và Bình.',
+  prompt: 'Giải bài toán tìm số vở của An và Bình.',
   problemText:
     'An và Bình mua chung 45 quyển vở hết 72 000 đồng. An trả nhiều hơn Bình 11 200 đồng. Hỏi mỗi bạn mua bao nhiêu quyển vở?',
   steps: [

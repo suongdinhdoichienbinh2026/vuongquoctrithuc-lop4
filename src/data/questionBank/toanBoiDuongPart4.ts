@@ -23,7 +23,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b60',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 23 · Bài 1) Đúng ghi Đ, sai ghi S về quy tắc cộng hai phân số:',
+      'Đúng ghi Đ, sai ghi S về quy tắc cộng hai phân số:',
     points: 1.5,
     items: [
       {
@@ -57,7 +57,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b60',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 23 · Bài 2, 3, 4) Tìm số thích hợp, tìm phân số bằng số tự nhiên và sắp xếp phân số:',
+      'Tìm số thích hợp, tìm phân số bằng số tự nhiên và sắp xếp phân số:',
     points: 3,
     steps: [
       {
@@ -106,7 +106,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b60',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 23 · Bài 5 – Bài 8) Dãy số quy luật, cộng ba phân số và cắt mảnh bìa hình chữ nhật:',
+      'Dãy số quy luật, cộng ba phân số và cắt mảnh bìa hình chữ nhật:',
     points: 3.5,
     steps: [
       {
@@ -165,7 +165,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 23 · Bài 9) Quan sát Bảng số 4 × 4 (bên trái trong hình vẽ) và tìm số thích hợp thay cho dấu ?:',
+      'Quan sát Bảng số 4 × 4 (bên trái trong hình vẽ) và tìm số thích hợp thay cho dấu ?:',
     image: 'tdh_w23_bang_4x4_va_hbh.svg',
     imageCaption: 'Bảng số quy luật 4 × 4 (Bài 9) và hình bình hành AMCN (Tự luận Bài 2).',
     points: 1,
@@ -190,7 +190,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 23 · Tự luận Bài 1, 2) Rút gọn biểu thức tích và tính diện tích hình bình hành AMCN trong hình chữ nhật ABCD:',
+      'Rút gọn biểu thức tích và tính diện tích hình bình hành AMCN trong hình chữ nhật ABCD:',
     image: 'tdh_w23_bang_4x4_va_hbh.svg',
     imageCaption: 'Hình chữ nhật ABCD có AB = 4 m, BC = 15 dm; M, N là trung điểm AB, CD.',
     points: 2.5,
@@ -225,7 +225,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b60',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 23 · Tự luận Bài 3) Giải bài toán cộng ba phân số khác mẫu:',
+      'Giải bài toán cộng ba phân số khác mẫu:',
     problemText:
       'Ba đội vận tải được giao vận chuyển một lô hàng. Trong ngày đầu, đội thứ nhất vận chuyển được 1/5 số hàng, đội thứ hai vận chuyển được 1/4 số hàng và đội thứ ba vận chuyển được 4/15 số hàng. Hỏi cả ba đội đã vận chuyển được bao nhiêu phần số hàng?',
     points: 2,
@@ -276,7 +276,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 23 · Tự luận Bài 4 – Bài 7) Các bài toán nâng cao về chia có dư, đếm số và dãy số cách đều:',
+      'Các bài toán nâng cao về chia có dư, đếm số và dãy số cách đều:',
     points: 3,
     steps: [
       {
@@ -319,7 +319,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 23 · Tự luận Bài 8) Quan sát 5 hình (A), (B), (C), (D), (E) và hình mẫu ở phía dưới. Hỏi hình nào có NHIỀU đặc điểm giống hình mẫu nhất và hình nào có NHIỀU đặc điểm khác hình mẫu nhất?',
+      'Quan sát 5 hình (A), (B), (C), (D), (E) và hình mẫu ở phía dưới. Hỏi hình nào có NHIỀU đặc điểm giống hình mẫu nhất và hình nào có NHIỀU đặc điểm khác hình mẫu nhất?',
     image: 'tdh_w23_hinh_giong_khac.svg',
     imageCaption: 'So sánh 5 hình (A)–(E) với hình mẫu (Bài 8 – Tuần 23).',
     options: [
@@ -348,7 +348,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b62',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Bài 1, 2) Tìm y và tính giá trị biểu thức cộng, trừ phân số (nhập phân số tối giản dạng a/b):',
+      'Tìm y và tính giá trị biểu thức cộng, trừ phân số (nhập phân số tối giản dạng a/b):',
     points: 4,
     steps: [
       {
@@ -406,7 +406,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b61',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Bài 3, 4, 5) Giải nhanh các bài toán lời văn về cộng, trừ phân số:',
+      'Giải nhanh các bài toán lời văn về cộng, trừ phân số:',
     points: 2.5,
     steps: [
       {
@@ -449,7 +449,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b60',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Bài 6a) Tổng của hai phân số 13/18 và 7/9 là:',
+      'Tổng của hai phân số 13/18 và 7/9 là:',
     options: ['20/27', '20/9', '3/2', '27/9'],
     correct: 'c',
     explanation: '13/18 + 7/9 = 13/18 + 14/18 = 27/18 = 3/2.',
@@ -467,7 +467,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b61',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Bài 6b) Hiệu của hai phân số 37/36 và 11/12 là:',
+      'Hiệu của hai phân số 37/36 và 11/12 là:',
     options: ['26/24', '6/36', '26/12', '1/9'],
     correct: 'd',
     explanation: '37/36 − 11/12 = 37/36 − 33/36 = 4/36 = 1/9.',
@@ -485,7 +485,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b62',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Bài 7a) Giá trị của biểu thức 5/6 − (7/12 − 1/4) là:',
+      'Giá trị của biểu thức 5/6 − (7/12 − 1/4) là:',
     options: ['1/6', '1/2', '1/3', '2/3'],
     correct: 'b',
     explanation: '7/12 − 1/4 = 7/12 − 3/12 = 4/12 = 1/3; sau đó 5/6 − 1/3 = 5/6 − 2/6 = 3/6 = 1/2.',
@@ -503,7 +503,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b62',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Bài 7b) Giá trị của biểu thức 23/9 − (5/6 + 1/2) là:',
+      'Giá trị của biểu thức 23/9 − (5/6 + 1/2) là:',
     options: ['11/9', '20/9', '19/5', '17'],
     correct: 'a',
     explanation: '5/6 + 1/2 = 5/6 + 3/6 = 8/6 = 4/3; sau đó 23/9 − 4/3 = 23/9 − 12/9 = 11/9.',
@@ -521,7 +521,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b62',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Bài 8) Nối mỗi biểu thức cộng, trừ phân số ở Cột A với giá trị đúng của nó ở Cột B:',
+      'Nối mỗi biểu thức cộng, trừ phân số ở Cột A với giá trị đúng của nó ở Cột B:',
     leftTitle: 'Biểu thức',
     rightTitle: 'Giá trị',
     pairs: [
@@ -545,7 +545,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Bài 9) Quan sát quy luật dãy hình chữ A, B, C, D trong hình vẽ. Hình nào trong 4 đáp án A, B, C, D thích hợp để thay vào ô dấu ?:',
+      'Quan sát quy luật dãy hình chữ A, B, C, D trong hình vẽ. Hình nào trong 4 đáp án A, B, C, D thích hợp để thay vào ô dấu ?:',
     image: 'tdh_w24_day_hinh_chu.svg',
     imageCaption: 'Dãy hình quy luật chữ cái (Bài 9 – Tuần 24).',
     options: [
@@ -571,7 +571,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b62',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Tự luận Bài 1 và Bài 6) Tính giá trị các biểu thức phân số bằng cách hợp lí nhất:',
+      'Tính giá trị các biểu thức phân số bằng cách hợp lí nhất:',
     points: 2.5,
     steps: [
       {
@@ -609,7 +609,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b61',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Tự luận Bài 2 – Bài 5) Giải các bài toán tìm phần còn lại và so sánh tổng phân số:',
+      'Giải các bài toán tìm phần còn lại và so sánh tổng phân số:',
     points: 2.5,
     steps: [
       {
@@ -647,7 +647,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b62',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Tự luận Bài 7) Giải bài toán vòi nước nhiều hơn – ít hơn:',
+      'Giải bài toán vòi nước nhiều hơn – ít hơn:',
     problemText:
       'Hai vòi cùng chảy vào một bể nước, vòi thứ nhất chảy được 2/5 bể, vòi thứ hai chảy được ít hơn vòi thứ nhất 1/7 bể. Hỏi cả hai vòi chảy được mấy phần bể nước?',
     points: 2,
@@ -698,7 +698,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b62',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Tự luận Bài 8, 9) Giải bài toán vòi nước và tính chiều cao hình bình hành:',
+      'Giải bài toán vòi nước và tính chiều cao hình bình hành:',
     points: 1.5,
     steps: [
       {
@@ -726,7 +726,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 24 · Tự luận Bài 10) Dùng đúng 22 que diêm bằng nhau xếp thành 13 hình vuông theo cách nào dưới đây?',
+      'Dùng đúng 22 que diêm bằng nhau xếp thành 13 hình vuông theo cách nào dưới đây?',
     options: [
       'Xếp lưới 3 × 3 gồm 9 ô vuông đơn (14 hình vuông) rồi bỏ 2 que ở một góc (mất 3 hình vuông nên chỉ còn 11 hình)',
       'Xếp lưới 2 × 3 (17 que, 8 hình vuông), ghép thêm 1 ô vuông cạnh dưới phải (3 que → 9 hình) rồi đặt 2 que chia dấu cộng ô đó thành 4 ô nhỏ (tổng 22 que và 13 hình vuông)',
@@ -753,7 +753,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b62',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 25 · Bài 1) Điền dấu >, < hoặc = vào ô trống sau khi tính giá trị hai vế:',
+      'Điền dấu >, < hoặc = vào ô trống sau khi tính giá trị hai vế:',
     points: 1.5,
     steps: [
       {
@@ -786,7 +786,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b63',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 25 · Bài 2) Nối mỗi biểu thức nhân phân số ở Cột A với kết quả rút gọn tương ứng ở Cột B:',
+      'Nối mỗi biểu thức nhân phân số ở Cột A với kết quả rút gọn tương ứng ở Cột B:',
     leftTitle: 'Biểu thức',
     rightTitle: 'Giá trị',
     pairs: [
@@ -810,7 +810,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b63',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 25 · Bài 3) Tìm phân số y (viết dưới dạng tối giản a/b):',
+      'Tìm phân số y (viết dưới dạng tối giản a/b):',
     points: 2,
     steps: [
       {
@@ -848,7 +848,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b63',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 25 · Bài 4 – Bài 9) Diện tích hình chữ nhật, trung bình cộng phân số và quy luật nhóm số:',
+      'Diện tích hình chữ nhật, trung bình cộng phân số và quy luật nhóm số:',
     points: 3.5,
     steps: [
       {
@@ -896,7 +896,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b66',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 25 · Tự luận Bài 1, 2, 5, 6) Giải các bài toán tìm phân số biết trung bình cộng và hiệu:',
+      'Giải các bài toán tìm phân số biết trung bình cộng và hiệu:',
     points: 3,
     steps: [
       {
@@ -934,7 +934,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b63',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 25 · Tự luận Bài 3, 4, 7, 8) Tìm y, tính giá trị biểu thức phân số và tính diện tích miếng tôn:',
+      'Tìm y, tính giá trị biểu thức phân số và tính diện tích miếng tôn:',
     points: 4,
     steps: [
       {
@@ -997,7 +997,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 25 · Tự luận Bài 9) Tìm quy luật của Bảng số A để điền ba số còn thiếu vào Bảng số B trong hình vẽ:',
+      'Tìm quy luật của Bảng số A để điền ba số còn thiếu vào Bảng số B trong hình vẽ:',
     image: 'tdh_w25_bang_so_3x3.svg',
     imageCaption: 'Bảng số A và Bảng số B (Bài 9 – Tuần 25).',
     points: 1.5,
@@ -1035,7 +1035,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b66',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 26 · Bài 1) Điền dấu >, < hoặc = vào ô trống:',
+      'Điền dấu >, < hoặc = vào ô trống:',
     points: 1.5,
     steps: [
       {
@@ -1068,7 +1068,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b64',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 26 · Bài 2) Nối mỗi biểu thức nhân, chia phân số ở Cột A với giá trị đúng ở Cột B:',
+      'Nối mỗi biểu thức nhân, chia phân số ở Cột A với giá trị đúng ở Cột B:',
     leftTitle: 'Biểu thức',
     rightTitle: 'Giá trị',
     pairs: [
@@ -1092,7 +1092,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b64',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 26 · Bài 3) Tìm y (nhập phân số tối giản dạng a/b):',
+      'Tìm y (nhập phân số tối giản dạng a/b):',
     points: 2,
     steps: [
       {
@@ -1130,7 +1130,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b65',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 26 · Bài 4 – Bài 8) Giải các bài toán tìm phân số của một số, trung bình cộng phân số và chu vi hình chữ nhật:',
+      'Giải các bài toán tìm phân số của một số, trung bình cộng phân số và chu vi hình chữ nhật:',
     points: 3,
     steps: [
       {
@@ -1173,7 +1173,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b67',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 26 · Bài 9) Quan sát quy luật 4 số trong các hình tròn A, B, C để tìm số thay cho dấu ? trong hình D:',
+      'Quan sát quy luật 4 số trong các hình tròn A, B, C để tìm số thay cho dấu ? trong hình D:',
     image: 'tdh_w26_hinh_tron_so.svg',
     imageCaption: 'Bốn hình tròn A, B, C, D chia 4 phần (Bài 9 – Tuần 26).',
     points: 1,
@@ -1198,7 +1198,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b70',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 26 · Tự luận Bài 1, 2, 3, 8) Tính nhanh và so sánh các biểu thức phân số nâng cao:',
+      'Tính nhanh và so sánh các biểu thức phân số nâng cao:',
     points: 3.5,
     steps: [
       {
@@ -1241,7 +1241,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b73',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 26 · Tự luận Bài 4) Giải bài toán tìm số tiền mang đi mua sách của hai bạn An và Cường:',
+      'Giải bài toán tìm số tiền mang đi mua sách của hai bạn An và Cường:',
     problemText:
       'Hai bạn An và Cường mang tiền đi mua sách. Sau khi An mua hết 1/3 số tiền mang đi và Cường mua hết 2/5 số tiền mang đi thì cả hai bạn còn lại 120 000 đồng, trong đó số tiền còn lại của An ít hơn số tiền còn lại của Cường 12 000 đồng. Hỏi mỗi bạn đã mang bao nhiêu tiền đi mua sách?',
     points: 2.5,
@@ -1324,7 +1324,7 @@ export const TOAN_BOI_DUONG_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b65',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 26 · Tự luận Bài 5, 6, 7) Giải các bài toán tìm phân số tổng hợp về trồng cây, đắp đường và diện tích lối đi:',
+      'Giải các bài toán tìm phân số tổng hợp về trồng cây, đắp đường và diện tích lối đi:',
     points: 3,
     steps: [
       {

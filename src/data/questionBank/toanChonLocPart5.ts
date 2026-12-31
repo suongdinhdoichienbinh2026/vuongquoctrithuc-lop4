@@ -14,7 +14,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'co_ban',
     prompt:
-      'Bài 117: Có bao nhiêu số có 4 chữ số khác nhau đôi một được lập từ các chữ số 1, 2, 3, 4, 5?',
+      'Có bao nhiêu số có 4 chữ số khác nhau đôi một được lập từ các chữ số 1, 2, 3, 4, 5?',
     expression: 'Số các số có 4 chữ số khác nhau lập từ {1; 2; 3; 4; 5} = ?',
     steps: [
       {
@@ -38,7 +38,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'co_ban',
     prompt:
-      'Bài 118: Có bao nhiêu số tự nhiên có 3 chữ số chia hết cho 5?',
+      'Có bao nhiêu số tự nhiên có 3 chữ số chia hết cho 5?',
     expression: 'Số các số có 3 chữ số chia hết cho 5 = ?',
     steps: [
       {
@@ -62,7 +62,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'co_ban',
     prompt:
-      'Bài 119: Có 10 đội bóng thi đấu vòng tròn 2 lượt (lượt đi và lượt về, tức mỗi cặp đội gặp nhau đúng 2 lần). Hỏi có tất cả bao nhiêu trận đấu?',
+      'Có 10 đội bóng thi đấu vòng tròn 2 lượt (lượt đi và lượt về, tức mỗi cặp đội gặp nhau đúng 2 lần). Hỏi có tất cả bao nhiêu trận đấu?',
     expression: 'Tổng số trận đấu của 10 đội (vòng tròn 2 lượt) = ?',
     steps: [
       {
@@ -86,7 +86,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'van_dung',
     prompt:
-      'Bài 120: Một tổ có 5 bạn nam và 4 bạn nữ. Hỏi có bao nhiêu cách chọn 2 bạn cùng giới tính đi trực nhật?',
+      'Một tổ có 5 bạn nam và 4 bạn nữ. Hỏi có bao nhiêu cách chọn 2 bạn cùng giới tính đi trực nhật?',
     expression: 'Số cách chọn 2 bạn cùng giới tính từ 5 nam và 4 nữ = ?',
     steps: [
       {
@@ -110,7 +110,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'co_ban',
     prompt:
-      'Bài 121: Có bao nhiêu số có 2 chữ số mà tổng hai chữ số của nó bằng 9?',
+      'Có bao nhiêu số có 2 chữ số mà tổng hai chữ số của nó bằng 9?',
     expression: 'Số các số có 2 chữ số ab sao cho a + b = 9',
     steps: [
       {
@@ -134,7 +134,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'van_dung',
     prompt:
-      'Bài 122: Từ 5 thẻ số ghi các chữ số 1, 2, 3, 4, 5, chọn ra 3 thẻ rồi xếp thành một số có 3 chữ số lẻ (các chữ số khác nhau). Hỏi lập được tất cả bao nhiêu số như vậy?',
+      'Từ 5 thẻ số ghi các chữ số 1, 2, 3, 4, 5, chọn ra 3 thẻ rồi xếp thành một số có 3 chữ số lẻ (các chữ số khác nhau). Hỏi lập được tất cả bao nhiêu số như vậy?',
     expression: 'Số các số lẻ có 3 chữ số khác nhau lập từ 5 thẻ {1; 2; 3; 4; 5} = ?',
     steps: [
       {
@@ -158,7 +158,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'co_ban',
     prompt:
-      'Bài 123: Gieo đồng thời 2 con xúc xắc (một con màu đỏ và một con màu xanh, mỗi con có 6 mặt đánh chấm từ 1 đến 6). Có bao nhiêu kết quả khác nhau sao cho tổng số chấm trên hai con xúc xắc bằng 8?',
+      'Gieo đồng thời 2 con xúc xắc (một con màu đỏ và một con màu xanh, mỗi con có 6 mặt đánh chấm từ 1 đến 6). Có bao nhiêu kết quả khác nhau sao cho tổng số chấm trên hai con xúc xắc bằng 8?',
     expression: 'Số cặp (đỏ ; xanh) với 1 ≤ đỏ, xanh ≤ 6 sao cho đỏ + xanh = 8',
     steps: [
       {
@@ -182,7 +182,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 124: Một cầu thang có 10 bậc. Mỗi bước đi, An có thể bước lên 1 bậc hoặc 2 bậc. Hỏi An có tất cả bao nhiêu cách bước lên hết 10 bậc cầu thang đó?',
+      'Một cầu thang có 10 bậc. Mỗi bước đi, An có thể bước lên 1 bậc hoặc 2 bậc. Hỏi An có tất cả bao nhiêu cách bước lên hết 10 bậc cầu thang đó?',
     expression: 'Số cách bước lên cầu thang 10 bậc (mỗi bước 1 hoặc 2 bậc) = ?',
     steps: [
       {
@@ -206,7 +206,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 125: Có bao nhiêu cách xếp 5 bạn ngồi quanh một bàn tròn (hai cách xếp chỉ khác nhau bởi phép xoay quanh bàn tròn được coi là giống nhau)?',
+      'Có bao nhiêu cách xếp 5 bạn ngồi quanh một bàn tròn (hai cách xếp chỉ khác nhau bởi phép xoay quanh bàn tròn được coi là giống nhau)?',
     expression: 'Số cách xếp 5 bạn ngồi quanh bàn tròn = ?',
     steps: [
       {
@@ -230,7 +230,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 126: Có bao nhiêu số có 3 chữ số mà chữ số hàng trăm lớn hơn chữ số hàng chục và chữ số hàng chục lớn hơn chữ số hàng đơn vị (a > b > c)?',
+      'Có bao nhiêu số có 3 chữ số mà chữ số hàng trăm lớn hơn chữ số hàng chục và chữ số hàng chục lớn hơn chữ số hàng đơn vị (a > b > c)?',
     expression: 'Số các số abc thỏa mãn a > b > c',
     steps: [
       {
@@ -254,7 +254,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'van_dung',
     prompt:
-      'Bài 127: Trên lưới ô vuông cỡ 3 × 3 (như hình vẽ), một chú kiến đi dọc theo các đường kẻ từ góc dưới trái A đến góc trên phải B, chỉ được đi sang phải hoặc đi lên trên. Hỏi chú kiến có tất cả bao nhiêu đường đi ngắn nhất từ A đến B?',
+      'Trên lưới ô vuông cỡ 3 × 3 (như hình vẽ), một chú kiến đi dọc theo các đường kẻ từ góc dưới trái A đến góc trên phải B, chỉ được đi sang phải hoặc đi lên trên. Hỏi chú kiến có tất cả bao nhiêu đường đi ngắn nhất từ A đến B?',
     image: 'cl_b127_luoi_3x3.svg',
     imageCaption: 'Hình vẽ Bài 127: Lưới ô vuông 3 × 3 từ góc dưới trái A đến góc trên phải B.',
     expression: 'Số đường đi ngắn nhất từ A đến B trên lưới 3 × 3 = ?',
@@ -280,7 +280,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'van_dung',
     prompt:
-      'Bài 128: Trên lưới ô vuông cỡ 3 × 3 (như hình vẽ), hỏi có tất cả bao nhiêu hình chữ nhật (kể cả hình vuông)?',
+      'Trên lưới ô vuông cỡ 3 × 3 (như hình vẽ), hỏi có tất cả bao nhiêu hình chữ nhật (kể cả hình vuông)?',
     image: 'cl_b127_luoi_3x3.svg',
     imageCaption: 'Hình vẽ Bài 128: Lưới ô vuông 3 × 3 gồm 4 đường dọc và 4 đường ngang.',
     expression: 'Số hình chữ nhật (kể cả hình vuông) trong lưới 3 × 3 = ?',
@@ -306,7 +306,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'van_dung',
     prompt:
-      'Bài 129: Cho 6 điểm phân biệt nằm trên một đường tròn (như hình vẽ, không có 3 điểm nào thẳng hàng). Nối các điểm đó với nhau thì tạo được bao nhiêu đoạn thẳng và bao nhiêu hình tam giác có 3 đỉnh là 3 trong 6 điểm đó?',
+      'Cho 6 điểm phân biệt nằm trên một đường tròn (như hình vẽ, không có 3 điểm nào thẳng hàng). Nối các điểm đó với nhau thì tạo được bao nhiêu đoạn thẳng và bao nhiêu hình tam giác có 3 đỉnh là 3 trong 6 điểm đó?',
     image: 'cl_b129_6_diem_tron.svg',
     imageCaption: 'Hình vẽ Bài 129: 6 điểm phân biệt nằm trên một đường tròn.',
     expression: '6 điểm trên đường tròn ⇒ Số đoạn thẳng và số tam giác = ?',
@@ -338,7 +338,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'van_dung',
     prompt:
-      'Bài 130: Có bao nhiêu số tự nhiên có 3 chữ số mà tổng các chữ số của nó bằng 5?',
+      'Có bao nhiêu số tự nhiên có 3 chữ số mà tổng các chữ số của nó bằng 5?',
     expression: 'Số các số abc (a ≥ 1) thỏa mãn a + b + c = 5',
     steps: [
       {
@@ -362,7 +362,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'van_dung',
     prompt:
-      'Bài 131: Trên lưới ô vuông cỡ 2 × 4 (2 hàng, 4 cột như hình vẽ), có tất cả bao nhiêu hình chữ nhật (kể cả hình vuông)?',
+      'Trên lưới ô vuông cỡ 2 × 4 (2 hàng, 4 cột như hình vẽ), có tất cả bao nhiêu hình chữ nhật (kể cả hình vuông)?',
     image: 'cl_b131_luoi_2x4.svg',
     imageCaption: 'Hình vẽ Bài 131: Lưới ô vuông 2 × 4 gồm 3 đường ngang và 5 đường dọc.',
     expression: 'Số hình chữ nhật (kể cả hình vuông) trên lưới 2 × 4 = ?',
@@ -388,7 +388,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd09',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 132: Có 6 bạn (trong đó có An và Bình) xếp thành một hàng ngang để chụp ảnh. Hỏi có bao nhiêu cách xếp sao cho An và Bình luôn đứng cạnh nhau?',
+      'Có 6 bạn (trong đó có An và Bình) xếp thành một hàng ngang để chụp ảnh. Hỏi có bao nhiêu cách xếp sao cho An và Bình luôn đứng cạnh nhau?',
     expression: 'Số cách xếp 6 bạn hàng ngang sao cho An và Bình đứng cạnh nhau = ?',
     steps: [
       {
@@ -415,7 +415,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'co_ban',
     prompt:
-      'Bài 133: Dãy số cách đều 4, 7, 10, 13, …, 301 có tất cả bao nhiêu số hạng?',
+      'Dãy số cách đều 4, 7, 10, 13, …, 301 có tất cả bao nhiêu số hạng?',
     expression: 'Số số hạng của dãy 4, 7, 10, 13, …, 301 = ?',
     steps: [
       {
@@ -439,7 +439,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'co_ban',
     prompt:
-      'Bài 134: Tính tổng của dãy số lẻ: 1 + 3 + 5 + 7 + … + 199.',
+      'Tính tổng của dãy số lẻ: 1 + 3 + 5 + 7 + … + 199.',
     expression: '1 + 3 + 5 + 7 + … + 199 = ?',
     steps: [
       {
@@ -463,7 +463,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'van_dung',
     prompt:
-      'Bài 135: Cho dãy số: 2, 5, 10, 17, 26, … Hãy tìm quy luật và xác định số hạng thứ 20 của dãy số đó.',
+      'Cho dãy số: 2, 5, 10, 17, 26, … Hãy tìm quy luật và xác định số hạng thứ 20 của dãy số đó.',
     expression: 'Dãy 2, 5, 10, 17, 26, … ⇒ Số hạng thứ 20 = ?',
     steps: [
       {
@@ -487,7 +487,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'van_dung',
     prompt:
-      'Bài 136: Cho dãy số: 1, 3, 7, 15, 31, … Tìm số hạng thứ 10 của dãy số đó.',
+      'Cho dãy số: 1, 3, 7, 15, 31, … Tìm số hạng thứ 10 của dãy số đó.',
     expression: 'Dãy 1, 3, 7, 15, 31, … ⇒ Số hạng thứ 10 = ?',
     steps: [
       {
@@ -511,7 +511,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'van_dung',
     prompt:
-      'Bài 137: Cho dãy số cách đều: 1, 4, 7, 10, … Hỏi số 2026 có thuộc dãy số đó không? Nếu có, số 2026 là số hạng thứ mấy của dãy?',
+      'Cho dãy số cách đều: 1, 4, 7, 10, … Hỏi số 2026 có thuộc dãy số đó không? Nếu có, số 2026 là số hạng thứ mấy của dãy?',
     expression: 'Dãy 1, 4, 7, 10, … ⇒ Kiểm tra số 2026',
     steps: [
       {
@@ -541,7 +541,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'van_dung',
     prompt:
-      'Bài 138: Tính nhanh tổng các phân số sau:\n1/2 + 1/6 + 1/12 + 1/20 + 1/30.',
+      'Tính nhanh tổng các phân số sau:\n1/2 + 1/6 + 1/12 + 1/20 + 1/30.',
     expression: '1/2 + 1/6 + 1/12 + 1/20 + 1/30 = ?',
     steps: [
       {
@@ -565,7 +565,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'van_dung',
     prompt:
-      'Bài 139: Cho dãy số: 1, 2, 3, 5, 7, 10, 13, 17, … Tìm quy luật và xác định số hạng thứ 10 của dãy số đó.',
+      'Cho dãy số: 1, 2, 3, 5, 7, 10, 13, 17, … Tìm quy luật và xác định số hạng thứ 10 của dãy số đó.',
     expression: 'Dãy 1, 2, 3, 5, 7, 10, 13, 17, … ⇒ Số hạng thứ 10 = ?',
     steps: [
       {
@@ -589,7 +589,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'van_dung',
     prompt:
-      'Bài 140: Tính tổng của dãy số giảm đều: 100 + 97 + 94 + … + 7 + 4.',
+      'Tính tổng của dãy số giảm đều: 100 + 97 + 94 + … + 7 + 4.',
     expression: '100 + 97 + 94 + … + 7 + 4 = ?',
     steps: [
       {
@@ -613,7 +613,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'van_dung',
     prompt:
-      'Bài 141: Cho dãy số cách đều: 5, 9, 13, 17, … Hỏi trong dãy số này có tất cả bao nhiêu số hạng là số có 3 chữ số?',
+      'Cho dãy số cách đều: 5, 9, 13, 17, … Hỏi trong dãy số này có tất cả bao nhiêu số hạng là số có 3 chữ số?',
     expression: 'Số các số hạng có 3 chữ số trong dãy 5, 9, 13, 17, … = ?',
     steps: [
       {
@@ -637,7 +637,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 142: Viết các số lẻ liên tiếp thành từng nhóm theo quy luật: (1); (3; 5); (7; 9; 11); (13; 15; 17; 19); … (nhóm thứ n gồm đúng n số lẻ). Tính tổng các số trong nhóm thứ 10.',
+      'Viết các số lẻ liên tiếp thành từng nhóm theo quy luật: (1); (3; 5); (7; 9; 11); (13; 15; 17; 19); … (nhóm thứ n gồm đúng n số lẻ). Tính tổng các số trong nhóm thứ 10.',
     expression: 'Tổng các số trong nhóm thứ 10 = ?',
     steps: [
       {
@@ -661,7 +661,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'van_dung',
     prompt:
-      'Bài 143: Đánh số nhà liên tiếp từ 1 đến 2026 trên một con phố. Hỏi cần dùng tất cả bao nhiêu lượt chữ số?',
+      'Đánh số nhà liên tiếp từ 1 đến 2026 trên một con phố. Hỏi cần dùng tất cả bao nhiêu lượt chữ số?',
     expression: 'Số chữ số cần dùng để đánh số từ 1 đến 2026 = ?',
     steps: [
       {
@@ -685,7 +685,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'van_dung',
     prompt:
-      'Bài 144: Cho dãy số: 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, … (mỗi số tự nhiên k xuất hiện đúng k lần liên tiếp). Hỏi số hạng thứ 100 của dãy là số nào?',
+      'Cho dãy số: 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, … (mỗi số tự nhiên k xuất hiện đúng k lần liên tiếp). Hỏi số hạng thứ 100 của dãy là số nào?',
     expression: 'Dãy 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, … ⇒ Số hạng thứ 100 = ?',
     steps: [
       {
@@ -709,7 +709,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'van_dung',
     prompt:
-      'Bài 145: Cho dãy số: 1, 1, 2, 4, 7, 13, 24, … (kể từ số hạng thứ tư, mỗi số bằng tổng của 3 số hạng đứng liền trước nó). Tìm số hạng thứ 10 của dãy số đó.',
+      'Cho dãy số: 1, 1, 2, 4, 7, 13, 24, … (kể từ số hạng thứ tư, mỗi số bằng tổng của 3 số hạng đứng liền trước nó). Tìm số hạng thứ 10 của dãy số đó.',
     expression: 'Dãy 1, 1, 2, 4, 7, 13, 24, … ⇒ Số hạng thứ 10 = ?',
     steps: [
       {
@@ -733,7 +733,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 146: Viết liên tiếp các số tự nhiên từ 1 đến 1000. Hỏi chữ số 1 xuất hiện tất cả bao nhiêu lần?',
+      'Viết liên tiếp các số tự nhiên từ 1 đến 1000. Hỏi chữ số 1 xuất hiện tất cả bao nhiêu lần?',
     expression: 'Số lần xuất hiện của chữ số 1 trong các số từ 1 đến 1000 = ?',
     steps: [
       {
@@ -757,7 +757,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'co_ban',
     prompt:
-      'Bài 147: Để đánh số trang một cuốn sách dày 200 trang (từ trang 1 đến trang 200), cần dùng tất cả bao nhiêu lượt chữ số?',
+      'Để đánh số trang một cuốn sách dày 200 trang (từ trang 1 đến trang 200), cần dùng tất cả bao nhiêu lượt chữ số?',
     expression: 'Số chữ số cần dùng đánh số trang từ 1 đến 200 = ?',
     steps: [
       {
@@ -781,7 +781,7 @@ export const TOAN_CHON_LOC_PART5_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd10',
     difficulty: 'van_dung',
     prompt:
-      'Bài 148: Để đánh số trang một cuốn sách từ trang 1 đến trang cuối cùng, người ta đã dùng hết đúng 1002 lượt chữ số. Hỏi cuốn sách đó dày bao nhiêu trang?',
+      'Để đánh số trang một cuốn sách từ trang 1 đến trang cuối cùng, người ta đã dùng hết đúng 1002 lượt chữ số. Hỏi cuốn sách đó dày bao nhiêu trang?',
     expression: 'Dùng hết 1002 chữ số để đánh số trang từ 1 ⇒ Số trang của cuốn sách = ?',
     steps: [
       {

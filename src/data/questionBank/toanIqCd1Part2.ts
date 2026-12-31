@@ -15,7 +15,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b3',
     sourceRef: 'Chuyên đề 1, Bài 3 – Câu 1 → Câu 5',
     difficulty: 'co_ban',
-    prompt: '(Bài 3 – Câu 1 đến Câu 5) Điền số thích hợp vào chỗ trống:',
+    prompt: 'Điền số thích hợp vào chỗ trống:',
     expression: 'Xác định giá trị theo hàng và chữ số thuộc từng hàng',
     steps: [
       {
@@ -64,7 +64,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b3',
     sourceRef: 'Chuyên đề 1, Bài 3 – Câu 6 → Câu 10',
     difficulty: 'co_ban',
-    prompt: '(Bài 3 – Câu 6 đến Câu 10) Điền số thích hợp vào chỗ trống:',
+    prompt: 'Điền số thích hợp vào chỗ trống:',
     expression: 'Phân tích số và tìm giá trị của chữ số trong số tự nhiên',
     steps: [
       {
@@ -113,7 +113,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b3',
     sourceRef: 'Chuyên đề 1, Bài 3 – Câu 11 → Câu 15',
     difficulty: 'co_ban',
-    prompt: '(Bài 3 – Câu 11 đến Câu 15) Điền số thích hợp vào chỗ trống:',
+    prompt: 'Điền số thích hợp vào chỗ trống:',
     expression: 'Tìm giá trị của chữ số thuộc lớp nghìn, lớp triệu và tách tổng',
     steps: [
       {
@@ -162,7 +162,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b3',
     sourceRef: 'Chuyên đề 1, Bài 3 – Câu 16 → Câu 20',
     difficulty: 'co_ban',
-    prompt: '(Bài 3 – Câu 16 đến Câu 20) Điền số thích hợp vào chỗ trống:',
+    prompt: 'Điền số thích hợp vào chỗ trống:',
     expression: 'Đếm số chữ số và số chữ số 0 trong các số tròn chục, tròn trăm, tròn triệu',
     steps: [
       {
@@ -211,7 +211,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b3',
     sourceRef: 'Chuyên đề 1, Bài 3 – Câu 21 → Câu 25',
     difficulty: 'van_dung',
-    prompt: '(Bài 3 – Câu 21 đến Câu 25) Điền số thích hợp vào chỗ trống:',
+    prompt: 'Điền số thích hợp vào chỗ trống:',
     expression: 'Xác định số chữ số của các số thuộc lớp triệu',
     steps: [
       {
@@ -263,7 +263,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b4',
     sourceRef: 'Chuyên đề 1, Bài 4 – Câu 1 → Câu 5',
     difficulty: 'co_ban',
-    prompt: '(Bài 4 – Câu 1 đến Câu 5) Viết các số sau bằng chữ số:',
+    prompt: 'Viết các số sau bằng chữ số:',
     expression: 'Viết số từ lời đọc và cấu tạo các hàng',
     steps: [
       {
@@ -312,7 +312,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b4',
     sourceRef: 'Chuyên đề 1, Bài 4 – Câu 6 → Câu 10',
     difficulty: 'co_ban',
-    prompt: '(Bài 4 – Câu 6 đến Câu 10) Viết các số sau bằng chữ số:',
+    prompt: 'Viết các số sau bằng chữ số:',
     expression: 'Viết số tự nhiên có đến 9 chữ số',
     steps: [
       {
@@ -361,7 +361,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b4',
     sourceRef: 'Chuyên đề 1, Bài 4 – Câu 11 → Câu 15',
     difficulty: 'van_dung',
-    prompt: '(Bài 4 – Câu 11 đến Câu 15) Viết các số sau bằng chữ số:',
+    prompt: 'Viết các số sau bằng chữ số:',
     expression: 'Viết số lớp triệu và số có các hàng cho không theo thứ tự (lưu ý 1 vạn = 10 000)',
     steps: [
       {
@@ -410,7 +410,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b4',
     sourceRef: 'Chuyên đề 1, Bài 4 – Câu 16 → Câu 20',
     difficulty: 'van_dung',
-    prompt: '(Bài 4 – Câu 16 đến Câu 20) Viết các số sau bằng chữ số:',
+    prompt: 'Viết các số sau bằng chữ số:',
     expression: 'Viết số theo lớp triệu, vạn (chục nghìn), trăm, chục, đơn vị',
     steps: [
       {
@@ -459,7 +459,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b4',
     sourceRef: 'Chuyên đề 1, Bài 4 – Câu 21 → Câu 25',
     difficulty: 'van_dung',
-    prompt: '(Bài 4 – Câu 21 đến Câu 25) Viết các số sau bằng chữ số:',
+    prompt: 'Viết các số sau bằng chữ số:',
     expression: 'Viết số khi các hàng cho đảo thứ tự (chú ý hàng vạn = chục nghìn)',
     steps: [
       {
@@ -508,7 +508,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b4',
     sourceRef: 'Chuyên đề 1, Bài 4 – Câu 26 → Câu 30',
     difficulty: 'van_dung',
-    prompt: '(Bài 4 – Câu 26 đến Câu 30) Viết số và xác định hàng của chữ số:',
+    prompt: 'Viết số và xác định hàng của chữ số:',
     expression: 'Viết số lớp triệu, vạn và xác định hàng của chữ số 8 trong 876940',
     steps: [
       {
@@ -560,7 +560,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b5',
     sourceRef: 'Chuyên đề 1, Bài 5 – Câu 1',
     difficulty: 'co_ban',
-    prompt: '(Bài 5 – Câu 1) Số 103238 được đọc là:',
+    prompt: 'Số 103238 được đọc là:',
     options: [
       'Một trăm linh ba nghìn hai trăm ba tám.',
       'Một trăm ba nghìn hai trăm ba mươi tám.',
@@ -582,7 +582,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b5',
     sourceRef: 'Chuyên đề 1, Bài 5 – Câu 2',
     difficulty: 'co_ban',
-    prompt: '(Bài 5 – Câu 2) Số 236187 được đọc là:',
+    prompt: 'Số 236187 được đọc là:',
     options: [
       'Hai trăm ba mươi sáu nghìn một trăm tám mươi bảy.',
       'Hai trăm ba sáu nghìn một trăm tám bảy.',
@@ -604,7 +604,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b5',
     sourceRef: 'Chuyên đề 1, Bài 5 – Câu 3',
     difficulty: 'co_ban',
-    prompt: '(Bài 5 – Câu 3) Số 714025 được đọc là:',
+    prompt: 'Số 714025 được đọc là:',
     options: [
       'Bảy trăm mười bốn nghìn không trăm hai mươi nhăm',
       'Bảy trăm mười bốn nghìn không trăm hai lăm',
@@ -626,7 +626,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b5',
     sourceRef: 'Chuyên đề 1, Bài 5 – Câu 4',
     difficulty: 'co_ban',
-    prompt: '(Bài 5 – Câu 4) Số 315295 được đọc là:',
+    prompt: 'Số 315295 được đọc là:',
     options: [
       'Ba trăm mười lăm nghìn hai trăm chín mươi lăm',
       'Ba trăm mười năm nghìn hai trăm chín mươi lăm',
@@ -648,7 +648,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b5',
     sourceRef: 'Chuyên đề 1, Bài 5 – Câu 5',
     difficulty: 'co_ban',
-    prompt: '(Bài 5 – Câu 5) Số 603718 được đọc là:',
+    prompt: 'Số 603718 được đọc là:',
     options: [
       'Sáu trăm linh ba nghìn bảy trăm mười tám',
       'Sáu trăm ba nghìn bảy trăm mười tám',
@@ -670,7 +670,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b5',
     sourceRef: 'Chuyên đề 1, Bài 5 – Câu 6 → Câu 9',
     difficulty: 'van_dung',
-    prompt: '(Bài 5 – Câu 6 đến Câu 9) Hoàn thành các câu sau về đọc số và số tròn chục:',
+    prompt: 'Hoàn thành các câu sau về đọc số và số tròn chục:',
     expression: 'Số tròn chục liền trước, đếm chữ số 0 và đọc số lớp triệu',
     steps: [
       {
@@ -721,7 +721,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b5',
     sourceRef: 'Chuyên đề 1, Bài 5 – Câu 10 → Câu 13',
     difficulty: 'van_dung',
-    prompt: '(Bài 5 – Câu 10 đến Câu 13) Xác định hàng, lớp và đọc các số sau:',
+    prompt: 'Xác định hàng, lớp và đọc các số sau:',
     expression: 'Xác định hàng, lớp và viết lời đọc đúng chuẩn',
     steps: [
       {
@@ -779,7 +779,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b6',
     sourceRef: 'Chuyên đề 1, Bài 6 – Câu 1 → Câu 6',
     difficulty: 'van_dung',
-    prompt: '(Bài 6 – Câu 1 đến Câu 6) Tìm số lớn nhất và điền dấu >, <, = thích hợp vào chỗ chấm:',
+    prompt: 'Tìm số lớn nhất và điền dấu >, <, = thích hợp vào chỗ chấm:',
     expression: 'So sánh số và so sánh hai biểu thức bằng tính chất phân phối',
     steps: [
       {
@@ -834,7 +834,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b6',
     sourceRef: 'Chuyên đề 1, Bài 6 – Câu 7',
     difficulty: 'co_ban',
-    prompt: '(Bài 6 – Câu 7) Trong 4 dãy số A, B, C, D dưới đây, dãy nào được xếp theo thứ tự từ lớn đến bé?',
+    prompt: 'Trong 4 dãy số A, B, C, D dưới đây, dãy nào được xếp theo thứ tự từ lớn đến bé?',
     options: [
       '32 640 507; 8 500 658; 830 402 960; 85 000 120.',
       '8 500 658; 830 402 960; 32 640 507; 85 000 120.',
@@ -856,7 +856,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b6',
     sourceRef: 'Chuyên đề 1, Bài 6 – Câu 8',
     difficulty: 'co_ban',
-    prompt: '(Bài 6 – Câu 8) Trong các biểu thức sau, biểu thức có giá trị lớn nhất là:',
+    prompt: 'Trong các biểu thức sau, biểu thức có giá trị lớn nhất là:',
     options: [
       '5000 × 6 + 100 000',
       '7 × 100 000 + 300',
@@ -878,7 +878,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b6',
     sourceRef: 'Chuyên đề 1, Bài 6 – Câu 10',
     difficulty: 'co_ban',
-    prompt: '(Bài 6 – Câu 10) Dãy số được viết theo thứ tự từ bé đến lớn là:',
+    prompt: 'Dãy số được viết theo thứ tự từ bé đến lớn là:',
     options: [
       '89124; 89256; 89194; 98295',
       '89194; 89124; 89295; 89259',
@@ -900,7 +900,7 @@ export const TOAN_IQ_CD1_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_iq_cd1_b6',
     sourceRef: 'Chuyên đề 1, Bài 6 – Câu 9, Câu 11, Câu 12',
     difficulty: 'co_ban',
-    prompt: '(Bài 6 – Câu 9, Câu 11, Câu 12) So sánh và sắp xếp các số sau:',
+    prompt: 'So sánh và sắp xếp các số sau:',
     expression: 'Tìm số lớn nhất, số bé nhất và sắp xếp từ bé đến lớn',
     steps: [
       {

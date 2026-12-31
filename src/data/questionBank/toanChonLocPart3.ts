@@ -14,7 +14,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'van_dung',
     prompt:
-      'Bài 57: Có 10 viên bi bề ngoài giống hệt nhau, trong đó có đúng 1 viên nhẹ hơn các viên còn lại. Dùng cân đĩa (cân thăng bằng hai đĩa, không có quả cân), hỏi cần cân ít nhất bao nhiêu lần để chắc chắn tìm ra viên bi nhẹ hơn đó?',
+      'Có 10 viên bi bề ngoài giống hệt nhau, trong đó có đúng 1 viên nhẹ hơn các viên còn lại. Dùng cân đĩa (cân thăng bằng hai đĩa, không có quả cân), hỏi cần cân ít nhất bao nhiêu lần để chắc chắn tìm ra viên bi nhẹ hơn đó?',
     expression: 'Số lần cân ít nhất cho 10 viên bi (1 viên nhẹ hơn) = ?',
     steps: [
       {
@@ -38,7 +38,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'van_dung',
     prompt:
-      'Bài 58: Có hai đồng hồ cát loại 5 phút và 8 phút. Làm thế nào để đo đúng 11 phút?',
+      'Có hai đồng hồ cát loại 5 phút và 8 phút. Làm thế nào để đo đúng 11 phút?',
     options: [
       'Lật cả hai lúc 0 phút; phút thứ 5 lật lại đồng hồ 5 phút; phút thứ 8 đồng hồ 8 phút hết (lúc này đồng hồ 5 phút đã chảy 3 phút) → lật ngược đồng hồ 5 phút cho chảy nốt 3 phút (8 + 3 = 11 phút)',
       'Chạy hết đồng hồ 8 phút rồi chạy tiếp đồng hồ 5 phút (8 + 5 = 13 phút)',
@@ -61,7 +61,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'van_dung',
     prompt:
-      'Bài 59: Có cân đĩa và 4 quả cân có khối lượng 1 kg, 2 kg, 4 kg, 8 kg (chỉ đặt các quả cân lên cùng một đĩa, đĩa kia đặt vật cần cân). Hỏi có thể cân được tất cả bao nhiêu khối lượng nguyên khác nhau (từ 1 kg đến tối đa bao nhiêu kg)?',
+      'Có cân đĩa và 4 quả cân có khối lượng 1 kg, 2 kg, 4 kg, 8 kg (chỉ đặt các quả cân lên cùng một đĩa, đĩa kia đặt vật cần cân). Hỏi có thể cân được tất cả bao nhiêu khối lượng nguyên khác nhau (từ 1 kg đến tối đa bao nhiêu kg)?',
     expression: 'Các quả cân 1 kg, 2 kg, 4 kg, 8 kg đặt 1 đĩa cân được từ 1 kg đến tối đa ? kg',
     steps: [
       {
@@ -91,7 +91,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'van_dung',
     prompt:
-      'Bài 60: Chỉ dùng 2 chiếc can không vạch chia có dung tích 6 lít và 10 lít (nguồn nước không hạn chế), làm thế nào để đong được đúng 8 lít nước? Chọn chuỗi trạng thái (can 6 lít ; can 10 lít) đúng:',
+      'Chỉ dùng 2 chiếc can không vạch chia có dung tích 6 lít và 10 lít (nguồn nước không hạn chế), làm thế nào để đong được đúng 8 lít nước? Chọn chuỗi trạng thái (can 6 lít ; can 10 lít) đúng:',
     options: [
       '(0; 10) → (6; 4) → (0; 4) → (4; 0) → (4; 10) → (6; 8)',
       '(6; 0) → (0; 6) → (6; 6) → (2; 10) → (0; 8)',
@@ -114,7 +114,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 61: Có một can 8 lít đựng đầy nước và hai can rỗng có dung tích 5 lít và 3 lít (không có vạch chia). Không đổ nước ra ngoài, cần thực hiện ít nhất bao nhiêu lần rót để chia 8 lít nước thành hai phần bằng nhau (mỗi phần 4 lít)?',
+      'Có một can 8 lít đựng đầy nước và hai can rỗng có dung tích 5 lít và 3 lít (không có vạch chia). Không đổ nước ra ngoài, cần thực hiện ít nhất bao nhiêu lần rót để chia 8 lít nước thành hai phần bằng nhau (mỗi phần 4 lít)?',
     expression: 'Số lần rót ít nhất để chia 8 lít thành 4 lít và 4 lít = ?',
     steps: [
       {
@@ -138,7 +138,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 62: Có 4 viên bi bề ngoài giống hệt nhau, trong đó có đúng 1 viên khác khối lượng (nhưng chưa biết nặng hơn hay nhẹ hơn). Dùng cân đĩa (không có quả cân) chỉ cân đúng 2 lần, hỏi có đủ để chắc chắn tìm ra viên bi khác khối lượng đó không (chỉ cần chỉ ra viên nào, không cần biết nặng hay nhẹ)?',
+      'Có 4 viên bi bề ngoài giống hệt nhau, trong đó có đúng 1 viên khác khối lượng (nhưng chưa biết nặng hơn hay nhẹ hơn). Dùng cân đĩa (không có quả cân) chỉ cân đúng 2 lần, hỏi có đủ để chắc chắn tìm ra viên bi khác khối lượng đó không (chỉ cần chỉ ra viên nào, không cần biết nặng hay nhẹ)?',
     options: [
       'Có, 2 lần cân là đủ (Lần 1 cân A với B; Lần 2 cân A với C hoặc C với A)',
       'Không đủ, bắt buộc phải cân 3 lần',
@@ -161,7 +161,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 63: Với cân đĩa được phép đặt quả cân lên CẢ HAI ĐĨA, ta có bộ quả cân 1 kg, 3 kg, 9 kg, 27 kg.\n(a) Biết cân 2 kg bằng cách đặt (vật 2 kg + quả 1 kg) = quả 3 kg; cân 5 kg bằng cách đặt (vật 5 kg + quả 1 kg + quả 3 kg) = quả 9 kg. Hỏi dùng cả 4 quả cân đó cân được khối lượng lớn nhất là bao nhiêu kg?\n(b) Để cân được mọi vật có khối lượng nguyên từ 1 kg đến 40 kg (đặt quả cân lên cả 2 đĩa), cần ít nhất bao nhiêu quả cân?',
+      'Với cân đĩa được phép đặt quả cân lên CẢ HAI ĐĨA, ta có bộ quả cân 1 kg, 3 kg, 9 kg, 27 kg.\n(a) Biết cân 2 kg bằng cách đặt (vật 2 kg + quả 1 kg) = quả 3 kg; cân 5 kg bằng cách đặt (vật 5 kg + quả 1 kg + quả 3 kg) = quả 9 kg. Hỏi dùng cả 4 quả cân đó cân được khối lượng lớn nhất là bao nhiêu kg?\n(b) Để cân được mọi vật có khối lượng nguyên từ 1 kg đến 40 kg (đặt quả cân lên cả 2 đĩa), cần ít nhất bao nhiêu quả cân?',
     expression: 'Bộ quả cân 1, 3, 9, 27 kg đặt 2 đĩa',
     steps: [
       {
@@ -191,7 +191,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'van_dung',
     prompt:
-      'Bài 64: Có 5 túi kẹo, mỗi túi có 10 viên. Trong đó có 4 túi mỗi viên nặng 10 g, và 1 túi mỗi viên nặng 11 g. Chỉ được dùng cân điện tử (hiển thị chính xác số gam) ĐÚNG 1 LẦN, làm thế nào để tìm ra túi có viên nặng 11 g?',
+      'Có 5 túi kẹo, mỗi túi có 10 viên. Trong đó có 4 túi mỗi viên nặng 10 g, và 1 túi mỗi viên nặng 11 g. Chỉ được dùng cân điện tử (hiển thị chính xác số gam) ĐÚNG 1 LẦN, làm thế nào để tìm ra túi có viên nặng 11 g?',
     options: [
       'Đánh số túi 1 đến 5; lấy lần lượt 1, 2, 3, 4, 5 viên từ các túi 1, 2, 3, 4, 5 rồi cân chung: số gam vượt quá 150 g chính là số thứ tự túi nặng',
       'Lấy mỗi túi 2 viên đem cân chung 1 lần',
@@ -214,7 +214,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'van_dung',
     prompt:
-      'Bài 65: Có 2 sợi dây, mỗi sợi đốt cháy hết mất đúng 60 phút nhưng tốc độ cháy KHÔNG ĐỀU (cắt đôi sợi dây không chắc cháy mất 30 phút). Làm thế nào để đo được đúng 45 phút?',
+      'Có 2 sợi dây, mỗi sợi đốt cháy hết mất đúng 60 phút nhưng tốc độ cháy KHÔNG ĐỀU (cắt đôi sợi dây không chắc cháy mất 30 phút). Làm thế nào để đo được đúng 45 phút?',
     options: [
       'Lúc đầu đốt cả 2 đầu dây 1 và 1 đầu dây 2; khi dây 1 cháy hết (được 30 phút) thì đốt ngay đầu còn lại của dây 2 → dây 2 cháy hết sau thêm 15 phút (30 + 15 = 45 phút)',
       'Gấp đôi dây 1 lấy nửa sợi rồi đốt cùng nửa sợi dây 2',
@@ -237,7 +237,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 66: Có hai đồng hồ cát loại 4 phút và 7 phút. Làm thế nào để đo được đúng 9 phút?',
+      'Có hai đồng hồ cát loại 4 phút và 7 phút. Làm thế nào để đo được đúng 9 phút?',
     options: [
       't = 0 lật cả hai; t = 4 lật đồng hồ 4 phút; t = 7 lật đồng hồ 7 phút; t = 8 (đồng hồ 4 phút hết lần 2, đồng hồ 7 phút mới chảy 1 phút) lật ngược đồng hồ 7 phút → t = 9 phút',
       'Chạy đồng hồ 7 phút rồi chạy thêm nửa đồng hồ 4 phút',
@@ -260,7 +260,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 67: Có 12 viên bi bề ngoài giống hệt nhau, trong đó có đúng 1 viên khác khối lượng (chưa biết nặng hơn hay nhẹ hơn). Dùng cân đĩa không có quả cân, hỏi cần ít nhất bao nhiêu lần cân để vừa tìm ra viên bi đó vừa biết nó nặng hơn hay nhẹ hơn?',
+      'Có 12 viên bi bề ngoài giống hệt nhau, trong đó có đúng 1 viên khác khối lượng (chưa biết nặng hơn hay nhẹ hơn). Dùng cân đĩa không có quả cân, hỏi cần ít nhất bao nhiêu lần cân để vừa tìm ra viên bi đó vừa biết nó nặng hơn hay nhẹ hơn?',
     expression: 'Số lần cân ít nhất cho 12 viên bi (chưa biết nặng/nhẹ) = ?',
     steps: [
       {
@@ -284,7 +284,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'van_dung',
     prompt:
-      'Bài 68: Chỉ dùng hai can không vạch chia có dung tích 9 lít và 4 lít (nguồn nước không hạn chế), làm thế nào để đong được đúng 6 lít nước? Chọn chuỗi trạng thái (can 9 lít ; can 4 lít) đúng:',
+      'Chỉ dùng hai can không vạch chia có dung tích 9 lít và 4 lít (nguồn nước không hạn chế), làm thế nào để đong được đúng 6 lít nước? Chọn chuỗi trạng thái (can 9 lít ; can 4 lít) đúng:',
     options: [
       '(9; 0) → (5; 4) → (5; 0) → (1; 4) → (1; 0) → (0; 1) → (9; 1) → (6; 4)',
       '(0; 4) → (4; 0) → (4; 4) → (6; 2)',
@@ -307,7 +307,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'co_ban',
     prompt:
-      'Bài 69: Có 3 túi gạo có khối lượng khác nhau đôi một. Dùng cân đĩa, mỗi lần cân đặt 1 túi vào mỗi đĩa để so sánh nặng – nhẹ. Hỏi cần cân ít nhất bao nhiêu lần để CHẮC CHẮN sắp xếp được 3 túi gạo từ nhẹ nhất đến nặng nhất?',
+      'Có 3 túi gạo có khối lượng khác nhau đôi một. Dùng cân đĩa, mỗi lần cân đặt 1 túi vào mỗi đĩa để so sánh nặng – nhẹ. Hỏi cần cân ít nhất bao nhiêu lần để CHẮC CHẮN sắp xếp được 3 túi gạo từ nhẹ nhất đến nặng nhất?',
     expression: 'Số lần cân ít nhất để chắc chắn sắp xếp 3 túi gạo = ?',
     steps: [
       {
@@ -331,7 +331,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd05',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 70: Dùng hai đồng hồ cát 4 phút và 7 phút để đo đúng 9 phút (bắt đầu từ t = 0 lật cả hai đồng hồ). Hãy điền hai mốc thời điểm (tính bằng phút) ta phải lật lại đồng hồ 7 phút để kết thúc ở đúng phút thứ 9:',
+      'Dùng hai đồng hồ cát 4 phút và 7 phút để đo đúng 9 phút (bắt đầu từ t = 0 lật cả hai đồng hồ). Hãy điền hai mốc thời điểm (tính bằng phút) ta phải lật lại đồng hồ 7 phút để kết thúc ở đúng phút thứ 9:',
     expression: 'Đo 9 phút bằng đồng hồ cát 4 phút và 7 phút',
     steps: [
       {
@@ -364,7 +364,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'van_dung',
     prompt:
-      'Bài 71: Hai bạn chơi trò cộng số bắt đầu từ 0. Mỗi lượt được cộng thêm một số tự nhiên từ 1 đến 6 vào tổng hiện tại. Ai đạt đúng tổng bằng 50 trước là người thắng cuộc. Hỏi người đi trước hay người đi sau có chiến thuật chắc chắn thắng, và bước đi đầu tiên như thế nào?',
+      'Hai bạn chơi trò cộng số bắt đầu từ 0. Mỗi lượt được cộng thêm một số tự nhiên từ 1 đến 6 vào tổng hiện tại. Ai đạt đúng tổng bằng 50 trước là người thắng cuộc. Hỏi người đi trước hay người đi sau có chiến thuật chắc chắn thắng, và bước đi đầu tiên như thế nào?',
     options: [
       'Người đi trước thắng; lượt đầu cộng 1 (đưa tổng về 1), sau đó luôn cộng (7 − k) khi đối thủ cộng k',
       'Người đi sau thắng; luôn cộng (7 − k) khi người đi trước cộng k',
@@ -387,7 +387,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 72: Trên bàn cờ 5 × 5 (như hình vẽ), quân cờ đặt ở góc dưới trái (ô (1; 1)). Hai người luân phiên di chuyển quân cờ: mỗi lượt đi sang phải 1 hoặc 2 ô, hoặc đi lên trên 1 hoặc 2 ô. Ai đưa quân cờ vào ô góc trên phải (ô (5; 5)) là người thắng cuộc. Ai có chiến thuật chắc chắn thắng?',
+      'Trên bàn cờ 5 × 5 (như hình vẽ), quân cờ đặt ở góc dưới trái (ô (1; 1)). Hai người luân phiên di chuyển quân cờ: mỗi lượt đi sang phải 1 hoặc 2 ô, hoặc đi lên trên 1 hoặc 2 ô. Ai đưa quân cờ vào ô góc trên phải (ô (5; 5)) là người thắng cuộc. Ai có chiến thuật chắc chắn thắng?',
     image: 'cl_b072_ban_co_5x5.svg',
     imageCaption: 'Hình vẽ Bài 72: Bàn cờ 5 × 5, đi sang phải 1 hoặc 2 ô hoặc lên trên 1 hoặc 2 ô tới đích.',
     options: [
@@ -412,7 +412,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'van_dung',
     prompt:
-      'Bài 73: Có 3 ô trống tạo thành số có 3 chữ số □ □ □. Hai bạn An và Bình luân phiên điền chữ số (từ 0 đến 9): An điền chữ số hàng trăm (khác 0), Bình điền chữ số hàng chục, rồi An điền chữ số hàng đơn vị. Nếu số 3 chữ số tạo thành chia hết cho 9 thì An thắng, ngược lại Bình thắng. Hỏi ai có chiến thuật chắc chắn thắng?',
+      'Có 3 ô trống tạo thành số có 3 chữ số □ □ □. Hai bạn An và Bình luân phiên điền chữ số (từ 0 đến 9): An điền chữ số hàng trăm (khác 0), Bình điền chữ số hàng chục, rồi An điền chữ số hàng đơn vị. Nếu số 3 chữ số tạo thành chia hết cho 9 thì An thắng, ngược lại Bình thắng. Hỏi ai có chiến thuật chắc chắn thắng?',
     options: [
       'An thắng, vì An điền chữ số cuối cùng nên luôn chọn được chữ số hàng đơn vị làm tổng 3 chữ số chia hết cho 9',
       'Bình thắng, vì Bình có thể chọn chữ số hàng chục sao cho tổng hai chữ số đầu chia hết cho 9',
@@ -435,7 +435,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'van_dung',
     prompt:
-      'Bài 74: Trên một dãy gồm 12 ô vuông liền nhau (đánh số từ 1 đến 12), hai người luân phiên tô màu 1 ô trống hoặc 2 ô trống liền nhau. Ai đến lượt không còn ô để tô là thua cuộc. Hỏi người đi trước hay người đi sau có chiến thuật chắc chắn thắng?',
+      'Trên một dãy gồm 12 ô vuông liền nhau (đánh số từ 1 đến 12), hai người luân phiên tô màu 1 ô trống hoặc 2 ô trống liền nhau. Ai đến lượt không còn ô để tô là thua cuộc. Hỏi người đi trước hay người đi sau có chiến thuật chắc chắn thắng?',
     options: [
       'Người đi trước thắng (lượt đầu tô 2 ô chính giữa là ô 6 và ô 7, sau đó luôn tô đối xứng)',
       'Người đi sau thắng (luôn tô đối xứng qua tâm giữa ô 6 và ô 7)',
@@ -458,7 +458,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 75: Trên bàn cờ 8 × 8, quân cờ đặt ở góc dưới trái (ô (1; 1)). Hai người luân phiên di chuyển quân cờ sang phải 1 hoặc 2 ô, hoặc đi lên trên 1 hoặc 2 ô. Ai đưa quân cờ đến góc trên phải (ô (8; 8)) là người thắng cuộc. Ai có chiến thuật chắc chắn thắng?',
+      'Trên bàn cờ 8 × 8, quân cờ đặt ở góc dưới trái (ô (1; 1)). Hai người luân phiên di chuyển quân cờ sang phải 1 hoặc 2 ô, hoặc đi lên trên 1 hoặc 2 ô. Ai đưa quân cờ đến góc trên phải (ô (8; 8)) là người thắng cuộc. Ai có chiến thuật chắc chắn thắng?',
     options: [
       'Người đi sau thắng (luôn giữ quân cờ trở lại đường chéo chính có hai khoảng cách tới đích bằng nhau)',
       'Người đi trước thắng (lượt đầu đi sang phải 1 ô)',
@@ -481,7 +481,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'co_ban',
     prompt:
-      'Bài 76: Hai người luân phiên đặt các đồng xu giống hệt nhau lên một chiếc bàn tròn (các đồng xu không được chồng lên nhau và phải nằm gọn trên mặt bàn). Ai đến lượt không còn chỗ đặt là thua cuộc. Hỏi ai có chiến thuật chắc chắn thắng?',
+      'Hai người luân phiên đặt các đồng xu giống hệt nhau lên một chiếc bàn tròn (các đồng xu không được chồng lên nhau và phải nằm gọn trên mặt bàn). Ai đến lượt không còn chỗ đặt là thua cuộc. Hỏi ai có chiến thuật chắc chắn thắng?',
     options: [
       'Người đi trước thắng (lượt đầu đặt đồng xu vào đúng tâm bàn tròn, sau đó luôn đặt đối xứng qua tâm)',
       'Người đi sau thắng (luôn đặt đối xứng qua tâm bàn)',
@@ -504,7 +504,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'van_dung',
     prompt:
-      'Bài 77: Hai người luân phiên đặt các quân đô-mi-nô cỡ 1 × 2 lên bàn cờ 8 × 8 (mỗi quân che đúng 2 ô liền kề, không chồng lên nhau). Ai đến lượt không đặt được quân nào nữa là thua cuộc. Hỏi ai có chiến thuật chắc chắn thắng?',
+      'Hai người luân phiên đặt các quân đô-mi-nô cỡ 1 × 2 lên bàn cờ 8 × 8 (mỗi quân che đúng 2 ô liền kề, không chồng lên nhau). Ai đến lượt không đặt được quân nào nữa là thua cuộc. Hỏi ai có chiến thuật chắc chắn thắng?',
     options: [
       'Người đi sau thắng (luôn đặt quân đô-mi-nô đối xứng qua tâm bàn cờ 8 × 8)',
       'Người đi trước thắng (lượt đầu đặt quân ở trung tâm bàn cờ)',
@@ -527,7 +527,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 78: Có 25 que diêm. Hai người luân phiên bốc, mỗi lượt được bốc 1, 3 hoặc 4 que diêm. Ai bốc được que diêm cuối cùng là người thắng cuộc. Hỏi ai có chiến thuật chắc chắn thắng và ở lượt đầu tiên phải bốc bao nhiêu que?',
+      'Có 25 que diêm. Hai người luân phiên bốc, mỗi lượt được bốc 1, 3 hoặc 4 que diêm. Ai bốc được que diêm cuối cùng là người thắng cuộc. Hỏi ai có chiến thuật chắc chắn thắng và ở lượt đầu tiên phải bốc bao nhiêu que?',
     options: [
       'Người đi trước thắng; lượt đầu bốc 4 que diêm (đưa về 21 que)',
       'Người đi trước thắng; lượt đầu bốc 1 que diêm (đưa về 24 que)',
@@ -550,7 +550,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'van_dung',
     prompt:
-      'Bài 79: Có một thanh sô-cô-la hình chữ nhật cỡ 5 × 7 ô vuông (35 ô). Hai người luân phiên bẻ một mảnh bất kì theo một đường rãnh thẳng thành hai mảnh nhỏ hơn (không được chồng hai mảnh để bẻ cùng lúc). Ai đến lượt không bẻ được nữa (tất cả đều là mảnh 1 × 1) là thua cuộc. Ai là người thắng cuộc?',
+      'Có một thanh sô-cô-la hình chữ nhật cỡ 5 × 7 ô vuông (35 ô). Hai người luân phiên bẻ một mảnh bất kì theo một đường rãnh thẳng thành hai mảnh nhỏ hơn (không được chồng hai mảnh để bẻ cùng lúc). Ai đến lượt không bẻ được nữa (tất cả đều là mảnh 1 × 1) là thua cuộc. Ai là người thắng cuộc?',
     options: [
       'Người đi sau luôn thắng (dù chơi theo cách nào, trò chơi luôn kết thúc sau đúng 34 lần bẻ — số chẵn)',
       'Người đi trước thắng bằng cách bẻ đôi theo đường dài',
@@ -573,7 +573,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 80: Trên bảng ghi số 2026. Hai người luân phiên chơi: đến lượt mình, người chơi chọn một ước số dương x của số hiện tại trên bảng (với 0 < x < số hiện tại) rồi trừ số trên bảng đi x. Ai làm cho số trên bảng về 1 (khiến đối thủ không còn ước x nào nhỏ hơn 1) là thắng cuộc. Ai có chiến thuật chắc chắn thắng?',
+      'Trên bảng ghi số 2026. Hai người luân phiên chơi: đến lượt mình, người chơi chọn một ước số dương x của số hiện tại trên bảng (với 0 < x < số hiện tại) rồi trừ số trên bảng đi x. Ai làm cho số trên bảng về 1 (khiến đối thủ không còn ước x nào nhỏ hơn 1) là thắng cuộc. Ai có chiến thuật chắc chắn thắng?',
     options: [
       'Người đi trước thắng (luôn trừ 1 để đưa cho đối thủ một số lẻ)',
       'Người đi sau thắng (luôn trừ đi ước lớn nhất)',
@@ -596,7 +596,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'van_dung',
     prompt:
-      'Bài 81: Có 30 que diêm. Hai người luân phiên bốc, mỗi lượt được bốc 1, 2 hoặc 5 que diêm. Ai bốc được que diêm cuối cùng là thắng cuộc. Ai có chiến thuật chắc chắn thắng?',
+      'Có 30 que diêm. Hai người luân phiên bốc, mỗi lượt được bốc 1, 2 hoặc 5 que diêm. Ai bốc được que diêm cuối cùng là thắng cuộc. Ai có chiến thuật chắc chắn thắng?',
     options: [
       'Người đi sau thắng (luôn đưa số que còn lại về bội của 3: đối thủ bốc 1→bốc 2, bốc 2→bốc 1, bốc 5→bốc 1)',
       'Người đi trước thắng (lượt đầu bốc 5 que)',
@@ -619,7 +619,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 82: Có 3 đống sỏi lần lượt gồm 1 viên, 2 viên và 3 viên (trò chơi Nim). Hai người luân phiên chơi: mỗi lượt chọn 1 đống bất kì và bốc đi ít nhất 1 viên (có thể bốc hết đống đó). Ai bốc viên sỏi cuối cùng là người thắng cuộc. Ai có chiến thuật chắc chắn thắng?',
+      'Có 3 đống sỏi lần lượt gồm 1 viên, 2 viên và 3 viên (trò chơi Nim). Hai người luân phiên chơi: mỗi lượt chọn 1 đống bất kì và bốc đi ít nhất 1 viên (có thể bốc hết đống đó). Ai bốc viên sỏi cuối cùng là người thắng cuộc. Ai có chiến thuật chắc chắn thắng?',
     options: [
       'Người đi sau thắng',
       'Người đi trước thắng (lượt đầu bốc hết đống 3 viên)',
@@ -642,7 +642,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 83: Hai người chơi trò nhân số bắt đầu từ số 1. Mỗi lượt, người chơi nhân số hiện tại với một số tự nhiên từ 2 đến 9. Ai tạo được số lớn hơn hoặc bằng 1000 trước là người thắng cuộc. Hỏi ai có chiến thuật chắc chắn thắng và ở lượt đầu nên nhân với số nào?',
+      'Hai người chơi trò nhân số bắt đầu từ số 1. Mỗi lượt, người chơi nhân số hiện tại với một số tự nhiên từ 2 đến 9. Ai tạo được số lớn hơn hoặc bằng 1000 trước là người thắng cuộc. Hỏi ai có chiến thuật chắc chắn thắng và ở lượt đầu nên nhân với số nào?',
     options: [
       'Người đi trước thắng; lượt đầu nhân với 4, 5 hoặc 6',
       'Người đi sau thắng; luôn ghép tích hai lượt bằng 18',
@@ -665,7 +665,7 @@ export const TOAN_CHON_LOC_PART3_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd06',
     difficulty: 'van_dung',
     prompt:
-      'Bài 84: Hai người luân phiên đặt quân đô-mi-nô cỡ 1 × 2 lên bảng ô vuông cỡ 2 × 7 (không chồng lên nhau). Ai đến lượt không đặt được quân nào nữa là thua cuộc. Hỏi ai có chiến thuật chắc chắn thắng?',
+      'Hai người luân phiên đặt quân đô-mi-nô cỡ 1 × 2 lên bảng ô vuông cỡ 2 × 7 (không chồng lên nhau). Ai đến lượt không đặt được quân nào nữa là thua cuộc. Hỏi ai có chiến thuật chắc chắn thắng?',
     options: [
       'Người đi trước thắng (lượt đầu đặt 1 quân đứng chiếm trọn cột chính giữa là cột 4, sau đó đặt đối xứng)',
       'Người đi sau thắng (luôn đặt đối xứng qua cột 4)',

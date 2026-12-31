@@ -112,7 +112,7 @@ export const TOAN_IQ_CD5_PART3_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 5 – Bài 86 (trang 8, 28)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 86: Một cây cầu dài 100 m gồm 5 nhịp; có 4 nhịp bằng nhau và nhịp chính giữa dài hơn mỗi nhịp kia là 10 m. Vậy nhịp chính giữa dài số mét là:',
+      'Một cây cầu dài 100 m gồm 5 nhịp; có 4 nhịp bằng nhau và nhịp chính giữa dài hơn mỗi nhịp kia là 10 m. Vậy nhịp chính giữa dài số mét là:',
     options: ['24 m', '26 m', '28 m', '30 m'],
     correctIndex: 2,
     explanation:

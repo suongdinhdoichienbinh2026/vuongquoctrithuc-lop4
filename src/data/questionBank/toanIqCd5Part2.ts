@@ -99,7 +99,7 @@ export const TOAN_IQ_CD5_PART2_QUESTIONS: Question[] = [
     lessonId: P2,
     sourceRef: 'Chuyên đề 5 – Bài 46 (trang 5, 19)',
     difficulty: 'nang_cao',
-    prompt: 'Bài 46: Quan sát sơ đồ đoạn thẳng và tìm lượng mì chính cần chuyển từ thùng thứ hai sang thùng thứ nhất.',
+    prompt: 'Quan sát sơ đồ đoạn thẳng và tìm lượng mì chính cần chuyển từ thùng thứ hai sang thùng thứ nhất.',
     problemText:
       'Hai thùng mì chính chứa tất cả 84 kg. Thùng thứ hai chứa 27 kg. Hỏi phải chuyển bao nhiêu ki-lô-gam từ thùng thứ hai sang thùng thứ nhất để số mì chính ở thùng thứ nhất gấp 3 lần số mì chính của thùng thứ hai?',
     image: 'cd5_b46_michinh.svg',
@@ -301,7 +301,7 @@ export const TOAN_IQ_CD5_PART2_QUESTIONS: Question[] = [
     lessonId: P2,
     sourceRef: 'Chuyên đề 5 – Bài 63 (trang 6, 22–23)',
     difficulty: 'nang_cao',
-    prompt: 'Bài 63: Quan sát sơ đồ đoạn thẳng và tìm số học sinh khối lớp Năm.',
+    prompt: 'Quan sát sơ đồ đoạn thẳng và tìm số học sinh khối lớp Năm.',
     problemText:
       'Ở một trường tiểu học, tổng số học sinh khối lớp Ba, lớp Bốn và lớp Năm là 704 học sinh. Khối lớp Ba nhiều hơn khối lớp Bốn là 17 học sinh, khối lớp Bốn nhiều hơn khối lớp Năm là 12 học sinh. Hỏi khối lớp Năm có bao nhiêu học sinh?',
     image: 'cd5_b63_khoilop.svg',
@@ -384,7 +384,7 @@ export const TOAN_IQ_CD5_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 5 – Bài 66 (trang 6, 24)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 66: Trong một cuộc thi chạy, Hùng chạy hết 3 phút 12 giây, Nam chạy hết 2 phút 45 giây, Toàn chạy hết 3 phút 5 giây. Tổng thời gian chạy của cả ba bạn là:',
+      'Trong một cuộc thi chạy, Hùng chạy hết 3 phút 12 giây, Nam chạy hết 2 phút 45 giây, Toàn chạy hết 3 phút 5 giây. Tổng thời gian chạy của cả ba bạn là:',
     options: ['8 phút 57 giây', '9 phút', '9 phút 2 giây', '92 giây'],
     correctIndex: 2,
     explanation:
@@ -402,7 +402,7 @@ export const TOAN_IQ_CD5_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 5 – Bài 67 (trang 6, 24)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 67: Một nông trường trồng 498 217 cây lấy gỗ và 75 306 cây ăn quả. Nông trường trồng được tất cả số cây là:',
+      'Một nông trường trồng 498 217 cây lấy gỗ và 75 306 cây ăn quả. Nông trường trồng được tất cả số cây là:',
     options: ['583 523 cây', '573 532 cây', '558 3532 cây', '573 523 cây'],
     correctIndex: 3,
     explanation: 'Tổng số cây nông trường trồng được là: 498 217 + 75 306 = 573 523 (cây). Chọn D.',

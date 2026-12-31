@@ -12,7 +12,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 1 → Câu 6",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 3: Câu 1 → Câu 6) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 1 → Câu 6)",
     steps: [
       {
@@ -64,7 +64,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 7 → Câu 12",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 3: Câu 7 → Câu 12) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 7 → Câu 12)",
     steps: [
       {
@@ -116,7 +116,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 13 → Câu 18",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 3: Câu 13 → Câu 18) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 13 → Câu 18)",
     steps: [
       {
@@ -168,7 +168,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 19 → Câu 24",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 3: Câu 19 → Câu 24) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 19 → Câu 24)",
     steps: [
       {
@@ -220,7 +220,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 25 → Câu 30",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 3: Câu 25 → Câu 30) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 25 → Câu 30)",
     steps: [
       {
@@ -272,7 +272,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 31 → Câu 36",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 3: Câu 31 → Câu 36) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 31 → Câu 36)",
     steps: [
       {
@@ -324,7 +324,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 37 → Câu 42",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 3: Câu 37 → Câu 42) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 37 → Câu 42)",
     steps: [
       {
@@ -376,7 +376,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 43 → Câu 48",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 3: Câu 43 → Câu 48) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 43 → Câu 48)",
     steps: [
       {
@@ -428,7 +428,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 49 → Câu 54",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 3: Câu 49 → Câu 54) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 49 → Câu 54)",
     steps: [
       {
@@ -480,7 +480,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 55 → Câu 60",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 3: Câu 55 → Câu 60) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 55 → Câu 60)",
     steps: [
       {
@@ -532,7 +532,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 61 → Câu 66",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 3: Câu 61 → Câu 66) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 61 → Câu 66)",
     steps: [
       {
@@ -584,7 +584,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 67 → Câu 72",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 3: Câu 67 → Câu 72) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 67 → Câu 72)",
     steps: [
       {
@@ -636,7 +636,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 73 → Câu 78",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 3: Câu 73 → Câu 78) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 73 → Câu 78)",
     steps: [
       {
@@ -688,7 +688,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 79 → Câu 84",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 3: Câu 79 → Câu 84) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 79 → Câu 84)",
     steps: [
       {
@@ -740,7 +740,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 85 → Câu 90",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 3: Câu 85 → Câu 90) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 85 → Câu 90)",
     steps: [
       {
@@ -792,7 +792,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 91 → Câu 96",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 3: Câu 91 → Câu 96) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 91 → Câu 96)",
     steps: [
       {
@@ -844,7 +844,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 97 → Câu 102",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 3: Câu 97 → Câu 102) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 97 → Câu 102)",
     steps: [
       {
@@ -896,7 +896,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 103 → Câu 108",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 3: Câu 103 → Câu 108) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 103 → Câu 108)",
     steps: [
       {
@@ -948,7 +948,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 109 → Câu 114",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 3: Câu 109 → Câu 114) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 109 → Câu 114)",
     steps: [
       {
@@ -1000,7 +1000,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 115 → Câu 120",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 3: Câu 115 → Câu 120) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 115 → Câu 120)",
     steps: [
       {
@@ -1052,7 +1052,7 @@ export const TOAN_IQ_CD2_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b3",
     sourceRef: "Chuyên đề 2, Phần I – Bài 3, Câu 121 → Câu 123",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 3: Câu 121 → Câu 123) Tính bằng cách thuận tiện nhất:",
+    prompt: "Tính bằng cách thuận tiện nhất:",
     expression: "Tính nhanh (Câu 121 → Câu 123)",
     steps: [
       {

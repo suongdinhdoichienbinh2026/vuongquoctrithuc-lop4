@@ -12,7 +12,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 1 → Câu 6",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 1: Câu 1 → Câu 6) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 1 → Câu 6)",
     steps: [
       {
@@ -64,7 +64,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 7 → Câu 12",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 1: Câu 7 → Câu 12) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 7 → Câu 12)",
     steps: [
       {
@@ -116,7 +116,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 13 → Câu 18",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 1: Câu 13 → Câu 18) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 13 → Câu 18)",
     steps: [
       {
@@ -168,7 +168,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 19 → Câu 24",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 1: Câu 19 → Câu 24) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 19 → Câu 24)",
     steps: [
       {
@@ -220,7 +220,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 25 → Câu 30",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 1: Câu 25 → Câu 30) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 25 → Câu 30)",
     steps: [
       {
@@ -272,7 +272,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 31 → Câu 36",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 1: Câu 31 → Câu 36) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 31 → Câu 36)",
     steps: [
       {
@@ -324,7 +324,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 37 → Câu 42",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 1: Câu 37 → Câu 42) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 37 → Câu 42)",
     steps: [
       {
@@ -376,7 +376,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 43 → Câu 48",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 1: Câu 43 → Câu 48) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 43 → Câu 48)",
     steps: [
       {
@@ -428,7 +428,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 49 → Câu 54",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 1: Câu 49 → Câu 54) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 49 → Câu 54)",
     steps: [
       {
@@ -480,7 +480,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 55 → Câu 60",
     difficulty: "co_ban",
-    prompt: "(Phần I – Bài 1: Câu 55 → Câu 60) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 55 → Câu 60)",
     steps: [
       {
@@ -532,7 +532,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 61 → Câu 66",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 61 → Câu 66) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 61 → Câu 66)",
     steps: [
       {
@@ -584,7 +584,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 67 → Câu 72",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 67 → Câu 72) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 67 → Câu 72)",
     steps: [
       {
@@ -636,7 +636,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 73 → Câu 78",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 73 → Câu 78) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 73 → Câu 78)",
     steps: [
       {
@@ -688,7 +688,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 79 → Câu 84",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 79 → Câu 84) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 79 → Câu 84)",
     steps: [
       {
@@ -740,7 +740,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 85 → Câu 90",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 85 → Câu 90) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 85 → Câu 90)",
     steps: [
       {
@@ -792,7 +792,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 91 → Câu 96",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 91 → Câu 96) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 91 → Câu 96)",
     steps: [
       {
@@ -844,7 +844,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 97 → Câu 102",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 97 → Câu 102) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 97 → Câu 102)",
     steps: [
       {
@@ -896,7 +896,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 103 → Câu 108",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 103 → Câu 108) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 103 → Câu 108)",
     steps: [
       {
@@ -948,7 +948,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 109 → Câu 114",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 109 → Câu 114) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 109 → Câu 114)",
     steps: [
       {
@@ -1000,7 +1000,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 115 → Câu 120",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 115 → Câu 120) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 115 → Câu 120)",
     steps: [
       {
@@ -1052,7 +1052,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 121 → Câu 126",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 121 → Câu 126) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 121 → Câu 126)",
     steps: [
       {
@@ -1104,7 +1104,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 127 → Câu 132",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 127 → Câu 132) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 127 → Câu 132)",
     steps: [
       {
@@ -1156,7 +1156,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 133 → Câu 138",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 133 → Câu 138) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 133 → Câu 138)",
     steps: [
       {
@@ -1208,7 +1208,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 139 → Câu 144",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 139 → Câu 144) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 139 → Câu 144)",
     steps: [
       {
@@ -1260,7 +1260,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 145 → Câu 150",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 145 → Câu 150) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 145 → Câu 150)",
     steps: [
       {
@@ -1312,7 +1312,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 151 → Câu 156",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 151 → Câu 156) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 151 → Câu 156)",
     steps: [
       {
@@ -1364,7 +1364,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 157 → Câu 162",
     difficulty: "van_dung",
-    prompt: "(Phần I – Bài 1: Câu 157 → Câu 162) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 157 → Câu 162)",
     steps: [
       {
@@ -1416,7 +1416,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 163 → Câu 168",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 1: Câu 163 → Câu 168) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 163 → Câu 168)",
     steps: [
       {
@@ -1468,7 +1468,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 169 → Câu 174",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 1: Câu 169 → Câu 174) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 169 → Câu 174)",
     steps: [
       {
@@ -1520,7 +1520,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 175 → Câu 180",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 1: Câu 175 → Câu 180) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 175 → Câu 180)",
     steps: [
       {
@@ -1572,7 +1572,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 181 → Câu 186",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 1: Câu 181 → Câu 186) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 181 → Câu 186)",
     steps: [
       {
@@ -1624,7 +1624,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 187 → Câu 192",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 1: Câu 187 → Câu 192) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 187 → Câu 192)",
     steps: [
       {
@@ -1676,7 +1676,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 193 → Câu 198",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 1: Câu 193 → Câu 198) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 193 → Câu 198)",
     steps: [
       {
@@ -1728,7 +1728,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 199 → Câu 204",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 1: Câu 199 → Câu 204) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 199 → Câu 204)",
     steps: [
       {
@@ -1780,7 +1780,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 205 → Câu 210",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 1: Câu 205 → Câu 210) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 205 → Câu 210)",
     steps: [
       {
@@ -1832,7 +1832,7 @@ export const TOAN_IQ_CD2_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd2_p1_b1",
     sourceRef: "Chuyên đề 2, Phần I – Bài 1, Câu 211 → Câu 214",
     difficulty: "nang_cao",
-    prompt: "(Phần I – Bài 1: Câu 211 → Câu 214) Tính giá trị của các biểu thức sau:",
+    prompt: "Tính giá trị của các biểu thức sau:",
     expression: "Tính giá trị biểu thức (Câu 211 → Câu 214)",
     steps: [
       {

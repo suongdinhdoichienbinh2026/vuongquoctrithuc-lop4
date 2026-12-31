@@ -22,6 +22,10 @@ import {
   Layers,
   StickyNote,
   X,
+  ChevronsUpDown,
+  SlidersHorizontal,
+  Eye,
+  Printer,
 } from 'lucide-react';
 import { getQuestionTypeLabel } from '../../data/questionBank';
 import { TRAINING_VALLEY_HERO_URL } from '../../data/subjects';
@@ -67,6 +71,13 @@ import {
   matchesValleySearch,
   resolveWrongRecordSemester,
 } from '../../utils/valleyInsightsHelper';
+import {
+  ValleySortMode,
+  loadValleyPrefs,
+  saveValleyPrefs,
+  sortValleyLessonEntries,
+} from '../../utils/practiceAssistHelper';
+import { WorksheetPrintRequest } from '../../utils/worksheetPrintBuilder';
 
 interface TrainingValleyViewProps {
   wrongBank: WrongQuestionBankMap;
@@ -89,6 +100,7 @@ interface TrainingValleyViewProps {
   onClearMastered: (subjectId?: SubjectId) => void;
   onOpenCatalog: (subjectId?: SubjectId) => void;
   onBackToMap: () => void;
+  onOpenPrintWorksheet?: (request: WorksheetPrintRequest) => void;
 }
 
 type StatusTab = 'due_srs' | 'needs_review' | 'mastered' | 'all';
@@ -109,6 +121,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   onClearMastered,
   onOpenCatalog,
   onBackToMap,
+  onOpenPrintWorksheet,
 }) => {
   const { settings } = useGameSettings();
   const {
@@ -199,7 +212,18 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [mistakeNotes, setMistakeNotes] = useState<MistakeNoteMap>(() => loadMistakeNotes());
   const [editingNoteQuestionId, setEditingNoteQuestionId] = useState<string | null>(null);
-  const [sprintSize, setSprintSize] = useState<5 | 10>(10);
+  const [initialValleyPrefs] = useState(() => loadValleyPrefs());
+  const [sprintSize, setSprintSize] = useState<5 | 10>(initialValleyPrefs.sprintSize);
+  const [sortMode, setSortMode] = useState<ValleySortMode>(initialValleyPrefs.sortMode);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [flashcardDeck, setFlashcardDeck] = useState<{
+    questionIds: string[];
+    index: number;
+    flipped: boolean;
+    showHint1: boolean;
+    masteredInDeck: number;
+    keptInDeck: number;
+  } | null>(null);
   const [actionFeedback, setActionFeedback] = useState<{
     message: string;
     tone: 'emerald' | 'sky';
@@ -235,6 +259,10 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
       }
     };
   }, []);
+
+  useEffect(() => {
+    saveValleyPrefs({ sprintSize, sortMode });
+  }, [sortMode, sprintSize]);
 
   const handleMarkQuestionMastered = (questionId: string) => {
     audioManager.play('correct');
@@ -392,7 +420,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
     [mistakeNotes, subjectRawQuestionIds],
   );
 
-  // Apply lesson filter, mistake-note filter & diacritic-insensitive keyword search
+  // Apply lesson filter, mistake-note filter, diacritic-insensitive keyword search & chosen sort order
   const filteredTopicGroups = useMemo(() => {
     const q = searchQuery.trim();
     return rawTopicGroups
@@ -403,34 +431,37 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
               selectedLessonFilterId === 'all' || lg.lessonId === selectedLessonFilterId,
           )
           .map((lg) => {
-            if (!q && noteFilter === 'all') return lg;
-            const matchedEntries = lg.entries.filter((entry) => {
-              const noteRec = mistakeNotes[entry.question.id];
-              if (noteFilter === 'has_note' && !hasMistakeNoteContent(noteRec)) {
-                return false;
-              }
-              if (
-                noteFilter !== 'all' &&
-                noteFilter !== 'has_note' &&
-                !noteRec?.tags.includes(noteFilter)
-              ) {
-                return false;
-              }
-              if (!q) return true;
-              return matchesValleySearch(q, [
-                entry.question.prompt,
-                lg.lessonTitle,
-                tg.topicTitle,
-                entry.record.lastSourceTitle,
-                noteRec?.note,
-              ]);
-            });
+            const matchedEntries =
+              !q && noteFilter === 'all'
+                ? lg.entries
+                : lg.entries.filter((entry) => {
+                    const noteRec = mistakeNotes[entry.question.id];
+                    if (noteFilter === 'has_note' && !hasMistakeNoteContent(noteRec)) {
+                      return false;
+                    }
+                    if (
+                      noteFilter !== 'all' &&
+                      noteFilter !== 'has_note' &&
+                      !noteRec?.tags.includes(noteFilter)
+                    ) {
+                      return false;
+                    }
+                    if (!q) return true;
+                    return matchesValleySearch(q, [
+                      entry.question.prompt,
+                      lg.lessonTitle,
+                      tg.topicTitle,
+                      entry.record.lastSourceTitle,
+                      noteRec?.note,
+                    ]);
+                  });
+            const sortedEntries = sortValleyLessonEntries(matchedEntries, sortMode);
             return {
               ...lg,
-              entries: matchedEntries,
-              pendingCount: matchedEntries.filter((e) => e.record.status === 'needs_review')
+              entries: sortedEntries,
+              pendingCount: sortedEntries.filter((e) => e.record.status === 'needs_review')
                 .length,
-              masteredCount: matchedEntries.filter((e) => e.record.status === 'mastered')
+              masteredCount: sortedEntries.filter((e) => e.record.status === 'mastered')
                 .length,
             };
           })
@@ -444,7 +475,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
         };
       })
       .filter((tg) => tg.lessons.length > 0);
-  }, [mistakeNotes, noteFilter, rawTopicGroups, searchQuery, selectedLessonFilterId]);
+  }, [mistakeNotes, noteFilter, rawTopicGroups, searchQuery, selectedLessonFilterId, sortMode]);
 
   // All visible question IDs in the current filtered view
   const visibleQuestionIds = useMemo(() => {
@@ -520,6 +551,30 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
 
   const toggleLessonExpanded = (lessonId: string) => {
     setExpandedLessons((prev) => ({ ...prev, [lessonId]: !prev[lessonId] }));
+  };
+
+  const visibleLessonIds = useMemo(() => {
+    const ids: string[] = [];
+    for (const tg of filteredTopicGroups) {
+      for (const lg of tg.lessons) {
+        ids.push(lg.lessonId);
+      }
+    }
+    return ids;
+  }, [filteredTopicGroups]);
+
+  const areAllLessonsExpanded = useMemo(() => {
+    if (visibleLessonIds.length === 0) return false;
+    return visibleLessonIds.every((id) => Boolean(expandedLessons[id]));
+  }, [expandedLessons, visibleLessonIds]);
+
+  const toggleExpandAllLessons = () => {
+    const nextVal = !areAllLessonsExpanded;
+    const nextMap: Record<string, boolean> = {};
+    for (const id of visibleLessonIds) {
+      nextMap[id] = nextVal;
+    }
+    setExpandedLessons(nextMap);
   };
 
   const toggleHintExpanded = (questionId: string) => {
@@ -662,11 +717,30 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
   const showLessonFilter = availableLessonOptions.length > 1;
   const showNoteFilter = notedCountInSubject > 0;
   const showSearchInput = activeSubjectStats.total > 4;
+  const showSortControl = visibleQuestionIds.length > 1;
+  const hasFilterToolbar = showLessonFilter || showNoteFilter || showSearchInput || showSortControl;
   const hasActiveFilters =
-    Boolean(searchQuery.trim()) || selectedLessonFilterId !== 'all' || noteFilter !== 'all';
+    Boolean(searchQuery.trim()) ||
+    selectedLessonFilterId !== 'all' ||
+    noteFilter !== 'all' ||
+    sortMode !== 'default';
   const showBulkBar =
     validSelectedIds.length > 0 ||
     (activeSubjectStats.mastered > 0 && statusTab !== 'needs_review');
+
+  const openQuickFlashcards = () => {
+    const deckIds = quickDrillSprintIds.filter((id) => Boolean(questionMap[id]));
+    if (deckIds.length === 0) return;
+    audioManager.play('click');
+    setFlashcardDeck({
+      questionIds: deckIds,
+      index: 0,
+      flipped: false,
+      showHint1: false,
+      masteredInDeck: 0,
+      keptInDeck: 0,
+    });
+  };
 
   const semesterOptions: Array<{
     id: ReportSemesterFilter;
@@ -1480,8 +1554,8 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                   ))}
                 </div>
 
-                {/* Primary CTA + Optional Bite-Sized 5/10 Sprint Selector */}
-                <div className="flex items-center gap-2 shrink-0">
+                {/* Primary CTA + Quick Flashcard Mode + Optional Bite-Sized 5/10 Sprint Selector */}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {sprintChoices.length > 1 && (
                     <div
                       className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/80"
@@ -1495,7 +1569,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                             key={count}
                             type="button"
                             onClick={() => setSprintSize(count as 5 | 10)}
-                            className={`min-h-[36px] px-2.5 rounded-lg text-xs font-extrabold tabular-nums whitespace-nowrap cursor-pointer transition-colors ${
+                            className={`min-h-[38px] px-2.5 rounded-lg text-xs font-extrabold tabular-nums whitespace-nowrap cursor-pointer transition-colors ${
                               active
                                 ? 'bg-white text-sky-900 shadow-xs'
                                 : 'text-slate-500 hover:text-slate-900'
@@ -1509,14 +1583,49 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                   )}
 
                   {quickDrillSprintIds.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => launchSubjectRetry()}
-                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold shadow-xs whitespace-nowrap cursor-pointer transition-colors"
-                    >
-                      <RotateCcw className="w-4 h-4 shrink-0" />
-                      <span>Ôn nhanh {quickDrillSprintIds.length} câu</span>
-                    </button>
+                    <>
+                      {onOpenPrintWorksheet && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const printableQs = quickDrillSprintIds
+                              .map((id) => questionMap[id])
+                              .filter((q): q is NonNullable<typeof q> => Boolean(q));
+                            if (printableQs.length === 0) return;
+                            onOpenPrintWorksheet({
+                              subjectId: activeSubjectId,
+                              subjectName: activeSubject.name,
+                              title: `Phiếu ôn câu sai — ${activeSubject.name}`,
+                              subtitle: `Thung lũng Rèn luyện · ${activeSubject.name} Lớp 4`,
+                              defaultTemplate: 'worksheet',
+                              questions: printableQs,
+                            });
+                          }}
+                          title="In phiếu luyện tập màu / Lưu PDF A4 cho các câu cần ôn"
+                          className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-950 text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          <Printer className="w-4 h-4 text-emerald-700 shrink-0" />
+                          <span>In phiếu A4</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={openQuickFlashcards}
+                        title="Ôn nhẩm nhanh kiểu thẻ lật ngay tại đây — không cần tải lại"
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-950 text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer transition-colors"
+                      >
+                        <Layers className="w-4 h-4 text-indigo-700 shrink-0" />
+                        <span>Thẻ lật</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => launchSubjectRetry()}
+                        className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold shadow-xs whitespace-nowrap cursor-pointer transition-colors"
+                      >
+                        <RotateCcw className="w-4 h-4 shrink-0" />
+                        <span>Ôn nhanh {quickDrillSprintIds.length} câu</span>
+                      </button>
+                    </>
                   ) : (
                     <button
                       type="button"
@@ -1576,11 +1685,49 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                 </div>
               )}
 
-              {/* Conditional Lesson Filter, Mistake-Note Filter & Diacritic-Insensitive Search Row */}
-              {(showLessonFilter || showNoteFilter || showSearchInput) && (
-                <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              {/* Mobile Compact Filter + Expand-All Row (keeps first lesson higher above the fold on phones) */}
+              {(hasFilterToolbar || visibleLessonIds.length >= 2) && (
+                <div className="sm:hidden pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                  {hasFilterToolbar && (
+                    <button
+                      type="button"
+                      aria-expanded={mobileFiltersOpen || hasActiveFilters}
+                      onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                      className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap cursor-pointer ${
+                        mobileFiltersOpen || hasActiveFilters
+                          ? 'bg-sky-50 border-sky-300 text-sky-900'
+                          : 'bg-slate-50 border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {hasActiveFilters ? 'Bộ lọc & Tìm kiếm (đang bật)' : 'Lọc, sắp xếp & Tìm'}
+                      </span>
+                    </button>
+                  )}
+
+                  {visibleLessonIds.length >= 2 && (
+                    <button
+                      type="button"
+                      onClick={toggleExpandAllLessons}
+                      className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                    >
+                      <ChevronsUpDown className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                      <span>{areAllLessonsExpanded ? 'Thu gọn' : 'Mở hết'}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Conditional Lesson Filter, Mistake-Note Filter, Sort Order & Search Row */}
+              {(hasFilterToolbar || visibleLessonIds.length >= 2) && (
+                <div
+                  className={`${
+                    mobileFiltersOpen || hasActiveFilters ? 'flex' : 'hidden sm:flex'
+                  } pt-3 border-t border-slate-100 flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5`}
+                >
                   {showLessonFilter && (
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-[180px]">
                       <label htmlFor="valley-lesson-filter" className="sr-only">
                         Lọc theo bài học
                       </label>
@@ -1603,7 +1750,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                   )}
 
                   {showNoteFilter && (
-                    <div className="sm:w-48 shrink-0">
+                    <div className="sm:w-44 shrink-0">
                       <label htmlFor="valley-note-filter" className="sr-only">
                         Lọc theo ghi chú lỗi sai
                       </label>
@@ -1626,8 +1773,26 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                     </div>
                   )}
 
+                  {showSortControl && (
+                    <div className="sm:w-44 shrink-0">
+                      <label htmlFor="valley-sort-mode" className="sr-only">
+                        Sắp xếp câu hỏi
+                      </label>
+                      <select
+                        id="valley-sort-mode"
+                        value={sortMode}
+                        onChange={(e) => setSortMode(e.target.value as ValleySortMode)}
+                        className="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-sky-600"
+                      >
+                        <option value="default">Sắp xếp: Ưu tiên ôn</option>
+                        <option value="most_missed">Sai nhiều lần nhất</option>
+                        <option value="newest">Mới sai gần đây</option>
+                      </select>
+                    </div>
+                  )}
+
                   {showSearchInput && (
-                    <div className="sm:w-56 relative">
+                    <div className="sm:w-52 relative">
                       <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
@@ -1649,6 +1814,17 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                     </div>
                   )}
 
+                  {visibleLessonIds.length >= 2 && (
+                    <button
+                      type="button"
+                      onClick={toggleExpandAllLessons}
+                      className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <ChevronsUpDown className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                      <span>{areAllLessonsExpanded ? 'Thu gọn bài' : 'Mở hết bài'}</span>
+                    </button>
+                  )}
+
                   {hasActiveFilters && (
                     <button
                       type="button"
@@ -1656,6 +1832,7 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
                         setSearchQuery('');
                         setSelectedLessonFilterId('all');
                         setNoteFilter('all');
+                        setSortMode('default');
                       }}
                       className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 whitespace-nowrap shrink-0 cursor-pointer"
                     >
@@ -2408,6 +2585,295 @@ export const TrainingValleyView: React.FC<TrainingValleyViewProps> = ({
             )}
           </div>
         </section>
+      )}
+
+      {/* Quick Active-Recall Flashcard Modal (100% Client-Side, 0 Extra Firestore Reads/Writes) */}
+      {flashcardDeck && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ôn nhanh kiểu thẻ lật"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-2.5 sm:p-4"
+        >
+          <div className="w-full max-w-2xl bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            {(() => {
+              const totalCards = flashcardDeck.questionIds.length;
+              const isDone = flashcardDeck.index >= totalCards;
+              const currentId = !isDone ? flashcardDeck.questionIds[flashcardDeck.index] : null;
+              const cardQuestion = currentId ? questionMap[currentId] : null;
+              const cardRecord = currentId ? scopedWrongBank[currentId] : null;
+              const cardNote = currentId ? mistakeNotes[currentId] : undefined;
+              const cardReasonLabels = cardNote ? formatMistakeReasonLabels(cardNote.tags) : [];
+              const progressPercent =
+                totalCards > 0
+                  ? Math.round((Math.min(flashcardDeck.index, totalCards) / totalCards) * 100)
+                  : 100;
+
+              return (
+                <>
+                  {/* Modal Header */}
+                  <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50/80">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-700">
+                        <Layers className="w-4 h-4 shrink-0" />
+                        <span>Ôn nhẩm thẻ lật · {activeSubject.name}</span>
+                      </div>
+                      <p className="text-xs font-bold text-slate-500 tabular-nums mt-0.5">
+                        {isDone
+                          ? `Hoàn thành ${totalCards}/${totalCards} thẻ`
+                          : `Thẻ ${flashcardDeck.index + 1}/${totalCards}`}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setFlashcardDeck(null)}
+                      aria-label="Đóng thẻ lật"
+                      className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer shrink-0"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  {/* Slim Progress Bar */}
+                  <div className="h-1.5 bg-slate-100 w-full">
+                    <div
+                      className="h-full bg-indigo-600 transition-all duration-300"
+                      style={{ width: `${isDone ? 100 : Math.max(8, progressPercent)}%` }}
+                    />
+                  </div>
+
+                  {/* Card Body */}
+                  <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+                    {isDone || !cardQuestion ? (
+                      <div className="py-6 text-center space-y-4">
+                        <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                          <Trophy className="w-7 h-7" />
+                        </div>
+                        <div className="space-y-1">
+                          <h3 className="font-display text-xl font-extrabold text-slate-950">
+                            Đã lật xong {totalCards} thẻ ôn nhẩm!
+                          </h3>
+                          <p className="text-sm font-medium text-slate-600">
+                            Đã nhớ vững:{' '}
+                            <strong className="text-emerald-700 tabular-nums">
+                              {flashcardDeck.masteredInDeck}
+                            </strong>{' '}
+                            câu · Giữ lại ôn tiếp:{' '}
+                            <strong className="text-amber-700 tabular-nums">
+                              {flashcardDeck.keptInDeck}
+                            </strong>{' '}
+                            câu
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                          {quickDrillSprintIds.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFlashcardDeck(null);
+                                launchSubjectRetry();
+                              }}
+                              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-extrabold cursor-pointer"
+                            >
+                              <Play className="w-4 h-4" />
+                              <span>Vào luyện làm bài ngay</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setFlashcardDeck(null)}
+                            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold cursor-pointer"
+                          >
+                            Đóng
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Card Metadata */}
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-slate-600 tabular-nums">
+                          {cardRecord && (
+                            <>
+                              <span className="text-rose-700">Sai {cardRecord.wrongCount} lần</span>
+                              <span className="text-slate-300" aria-hidden="true">·</span>
+                              <span className="text-indigo-700">
+                                {formatSrsScheduleLabel(cardRecord)}
+                              </span>
+                              <span className="text-slate-300" aria-hidden="true">·</span>
+                            </>
+                          )}
+                          <span className="text-slate-500">
+                            {getQuestionTypeLabel(cardQuestion.type, cardQuestion.subjectId)}
+                          </span>
+                        </div>
+
+                        {/* Question Prompt */}
+                        <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-3">
+                          <p
+                            className={`font-display text-base sm:text-lg font-bold text-slate-950 whitespace-pre-line ${
+                              isMathSubject(cardQuestion.subjectId) &&
+                              hasMathFraction(cardQuestion.prompt)
+                                ? 'leading-[2.05]'
+                                : 'leading-relaxed'
+                            }`}
+                          >
+                            {isMathSubject(cardQuestion.subjectId) ? (
+                              <MathText text={cardQuestion.prompt} />
+                            ) : (
+                              cardQuestion.prompt
+                            )}
+                          </p>
+
+                          {cardQuestion.contextPassage && (
+                            <div className="rounded-xl bg-amber-50/70 border border-amber-200/80 p-3 text-sm text-slate-800 whitespace-pre-line max-h-40 overflow-y-auto">
+                              {isMathSubject(cardQuestion.subjectId) ? (
+                                <MathText text={cardQuestion.contextPassage} />
+                              ) : (
+                                cardQuestion.contextPassage
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Saved Personal Note Reminder */}
+                        {hasMistakeNoteContent(cardNote) && (
+                          <div className="rounded-xl bg-indigo-50/70 border border-indigo-200 px-3.5 py-2.5 text-xs sm:text-sm text-indigo-950 space-y-1">
+                            <p className="font-bold flex items-center gap-1.5">
+                              <StickyNote className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
+                              <span>
+                                Ghi chú của con
+                                {cardReasonLabels.length > 0
+                                  ? ` · ${cardReasonLabels.join(' · ')}`
+                                  : ''}
+                              </span>
+                            </p>
+                            {cardNote?.note.trim() && (
+                              <p className="text-slate-800 whitespace-pre-line">{cardNote.note}</p>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Front vs Back Active Recall Area */}
+                        {!flashcardDeck.flipped ? (
+                          <div className="space-y-2.5">
+                            {flashcardDeck.showHint1 ? (
+                              <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 text-sm text-slate-800">
+                                <p className="text-xs font-extrabold text-amber-950 mb-1">
+                                  Gợi ý định hướng (Bước 1)
+                                </p>
+                                <p className="whitespace-pre-line leading-relaxed">
+                                  {isMathSubject(cardQuestion.subjectId) ? (
+                                    <MathText text={cardQuestion.hints.step1} />
+                                  ) : (
+                                    cardQuestion.hints.step1
+                                  )}
+                                </p>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setFlashcardDeck((prev) =>
+                                    prev ? { ...prev, showHint1: true } : null,
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50/70 hover:bg-amber-100 text-amber-950 text-xs sm:text-sm font-bold cursor-pointer"
+                              >
+                                <Lightbulb className="w-4 h-4 text-amber-600 shrink-0" />
+                                <span>Xem gợi ý nhỏ trước</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFlashcardDeck((prev) =>
+                                  prev ? { ...prev, flipped: true } : null,
+                                )
+                              }
+                              className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm sm:text-base font-extrabold shadow-xs cursor-pointer transition-colors"
+                            >
+                              <Eye className="w-4 h-4 shrink-0" />
+                              <span>Lật xem đáp án &amp; lời giải</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            <div className="rounded-2xl bg-emerald-50/85 border border-emerald-200 p-4 space-y-2 text-sm text-slate-900">
+                              <p className="text-xs font-extrabold text-emerald-950">
+                                Lời giải chi tiết &amp; Đáp án chuẩn
+                              </p>
+                              <p
+                                className={`whitespace-pre-line ${
+                                  isMathSubject(cardQuestion.subjectId) &&
+                                  hasMathFraction(cardQuestion.hints.step3)
+                                    ? 'leading-[2.05]'
+                                    : 'leading-relaxed'
+                                }`}
+                              >
+                                {isMathSubject(cardQuestion.subjectId) ? (
+                                  <MathText text={cardQuestion.hints.step3} />
+                                ) : (
+                                  cardQuestion.hints.step3
+                                )}
+                              </p>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  audioManager.play('click');
+                                  setFlashcardDeck((prev) =>
+                                    prev
+                                      ? {
+                                          ...prev,
+                                          index: prev.index + 1,
+                                          flipped: false,
+                                          showHint1: false,
+                                          keptInDeck: prev.keptInDeck + 1,
+                                        }
+                                      : null,
+                                  );
+                                }}
+                                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2.5 rounded-2xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-sm font-extrabold cursor-pointer transition-colors"
+                              >
+                                <RotateCcw className="w-4 h-4 shrink-0" />
+                                <span>Chưa chắc, giữ ôn lại</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  handleMarkQuestionMastered(cardQuestion.id);
+                                  setFlashcardDeck((prev) =>
+                                    prev
+                                      ? {
+                                          ...prev,
+                                          index: prev.index + 1,
+                                          flipped: false,
+                                          showHint1: false,
+                                          masteredInDeck: prev.masteredInDeck + 1,
+                                        }
+                                      : null,
+                                  );
+                                }}
+                                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold cursor-pointer transition-colors"
+                              >
+                                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                                <span>Đã nhớ vững</span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        </div>
       )}
     </div>
   );

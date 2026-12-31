@@ -11,7 +11,7 @@ export const TOAN_IQ_CD3_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_1",
     sourceRef: "Chuyên đề 3, Phần A – Câu 1 → Câu 5",
     difficulty: "co_ban",
-    prompt: "(Phần A – Câu 1 → Câu 5) Tìm thành phần chưa biết trong các biểu thức sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức sau:",
     expression: "Tìm X, Y, a (Câu 1 → Câu 5)",
     steps: [
       {
@@ -57,7 +57,7 @@ export const TOAN_IQ_CD3_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_1",
     sourceRef: "Chuyên đề 3, Phần A – Câu 6 → Câu 10",
     difficulty: "co_ban",
-    prompt: "(Phần A – Câu 6 → Câu 10) Tìm thành phần chưa biết trong các biểu thức sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức sau:",
     expression: "Tìm X, Y, a (Câu 6 → Câu 10)",
     steps: [
       {
@@ -103,7 +103,7 @@ export const TOAN_IQ_CD3_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_1",
     sourceRef: "Chuyên đề 3, Phần A – Câu 11 → Câu 15",
     difficulty: "co_ban",
-    prompt: "(Phần A – Câu 11 → Câu 15) Tìm thành phần chưa biết trong các biểu thức sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức sau:",
     expression: "Tìm X, Y, a (Câu 11 → Câu 15)",
     steps: [
       {
@@ -149,7 +149,7 @@ export const TOAN_IQ_CD3_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_1",
     sourceRef: "Chuyên đề 3, Phần A – Câu 16 → Câu 20",
     difficulty: "van_dung",
-    prompt: "(Phần A – Câu 16 → Câu 20) Tìm thành phần chưa biết trong các biểu thức sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức sau:",
     expression: "Tìm X, Y, a (Câu 16 → Câu 20)",
     steps: [
       {
@@ -195,7 +195,7 @@ export const TOAN_IQ_CD3_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_1",
     sourceRef: "Chuyên đề 3, Phần A – Câu 21 → Câu 25",
     difficulty: "van_dung",
-    prompt: "(Phần A – Câu 21 → Câu 25) Tìm thành phần chưa biết trong các biểu thức sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức sau:",
     expression: "Tìm X, Y, a (Câu 21 → Câu 25)",
     steps: [
       {
@@ -241,7 +241,7 @@ export const TOAN_IQ_CD3_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_1",
     sourceRef: "Chuyên đề 3, Phần A – Câu 26 → Câu 30",
     difficulty: "van_dung",
-    prompt: "(Phần A – Câu 26 → Câu 30) Tìm thành phần chưa biết trong các biểu thức sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức sau:",
     expression: "Tìm X, Y, a (Câu 26 → Câu 30)",
     steps: [
       {
@@ -287,7 +287,7 @@ export const TOAN_IQ_CD3_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_1",
     sourceRef: "Chuyên đề 3, Phần A – Câu 31 → Câu 35",
     difficulty: "van_dung",
-    prompt: "(Phần A – Câu 31 → Câu 35) Tìm thành phần chưa biết trong các biểu thức sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức sau:",
     expression: "Tìm X, Y, a (Câu 31 → Câu 35)",
     steps: [
       {
@@ -333,7 +333,7 @@ export const TOAN_IQ_CD3_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_1",
     sourceRef: "Chuyên đề 3, Phần A – Câu 36 → Câu 40",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 36 → Câu 40) Tìm thành phần chưa biết trong các biểu thức sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức sau:",
     expression: "Tìm X, Y, a (Câu 36 → Câu 40)",
     steps: [
       {
@@ -379,7 +379,7 @@ export const TOAN_IQ_CD3_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_1",
     sourceRef: "Chuyên đề 3, Phần A – Câu 41 → Câu 45",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 41 → Câu 45) Tìm thành phần chưa biết trong các biểu thức sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức sau:",
     expression: "Tìm X, Y, a (Câu 41 → Câu 45)",
     steps: [
       {
@@ -425,7 +425,7 @@ export const TOAN_IQ_CD3_PART1_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pa_1",
     sourceRef: "Chuyên đề 3, Phần A – Câu 46 → Câu 50",
     difficulty: "nang_cao",
-    prompt: "(Phần A – Câu 46 → Câu 50) Tìm thành phần chưa biết trong các biểu thức sau:",
+    prompt: "Tìm thành phần chưa biết trong các biểu thức sau:",
     expression: "Tìm X, Y, a (Câu 46 → Câu 50)",
     steps: [
       {

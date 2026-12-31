@@ -14,7 +14,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 1 (tr. 12, 19)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 1: Khi nhân một số tự nhiên với 44, một bạn đã viết các tích riêng thẳng cột như trong phép cộng, do đó được kết quả là 2096. Tìm tích đúng của phép nhân đó.',
+      'Khi nhân một số tự nhiên với 44, một bạn đã viết các tích riêng thẳng cột như trong phép cộng, do đó được kết quả là 2096. Tìm tích đúng của phép nhân đó.',
     expression: 'Đặt thẳng cột ⇒ nhân với (4 + 4) = 8',
     steps: [
       {
@@ -38,7 +38,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 2 (tr. 12, 19)',
     difficulty: 'co_ban',
-    prompt: 'Bài 2: Tích của hai số tự nhiên là 3564. Nếu thừa số thứ nhất gấp lên 7 lần thì tích mới là bao nhiêu?',
+    prompt: 'Tích của hai số tự nhiên là 3564. Nếu thừa số thứ nhất gấp lên 7 lần thì tích mới là bao nhiêu?',
     expression: 'Tích mới = 3564 × 7',
     steps: [
       {
@@ -62,7 +62,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 3 (tr. 12, 19)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 3: Một phép chia hết có thương là 562. Nếu giữ nguyên số chia và tăng số bị chia lên 45 lần thì thương mới là bao nhiêu?',
+      'Một phép chia hết có thương là 562. Nếu giữ nguyên số chia và tăng số bị chia lên 45 lần thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 562 × 45',
     steps: [
       {
@@ -86,7 +86,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 4 (tr. 12, 19)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 4: Một phép chia hết có thương là 345. Nếu giữ nguyên số chia và tăng số bị chia lên 12 lần thì thương mới là bao nhiêu?',
+      'Một phép chia hết có thương là 345. Nếu giữ nguyên số chia và tăng số bị chia lên 12 lần thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 345 × 12',
     steps: [
       {
@@ -110,7 +110,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 5 (tr. 12, 19)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 5: Một phép chia hết có thương là 562. Nếu giữ nguyên số chia và tăng số bị chia lên 10 lần thì thương mới là bao nhiêu?',
+      'Một phép chia hết có thương là 562. Nếu giữ nguyên số chia và tăng số bị chia lên 10 lần thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 562 × 10',
     steps: [
       {
@@ -133,7 +133,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 6 (tr. 12, 19)',
     difficulty: 'co_ban',
-    prompt: 'Bài 6: Hiệu hai số là 2350. Nếu ta cùng gấp mỗi số lên 10 lần thì hiệu mới là bao nhiêu?',
+    prompt: 'Hiệu hai số là 2350. Nếu ta cùng gấp mỗi số lên 10 lần thì hiệu mới là bao nhiêu?',
     expression: 'Hiệu mới = 2350 × 10',
     steps: [
       {
@@ -157,7 +157,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 7 (tr. 12, 20)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 7: Nếu một phép chia có thương là 2010, nếu giữ nguyên số bị chia và tăng số chia lên 5 lần thì thương mới là bao nhiêu?',
+      'Nếu một phép chia có thương là 2010, nếu giữ nguyên số bị chia và tăng số chia lên 5 lần thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 2010 : 5',
     steps: [
       {
@@ -181,7 +181,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 8 (tr. 12, 20)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 8: Thương của một phép chia bằng 2012. Nếu giảm số bị chia 4 lần và giữ nguyên số chia thì thương mới là bao nhiêu?',
+      'Thương của một phép chia bằng 2012. Nếu giảm số bị chia 4 lần và giữ nguyên số chia thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 2012 : 4',
     steps: [
       {
@@ -205,7 +205,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 9 (tr. 12, 20)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 9: Thương của một phép chia bằng 2008. Nếu giảm số bị chia 4 lần và giữ nguyên số chia thì thương mới là bao nhiêu?',
+      'Thương của một phép chia bằng 2008. Nếu giảm số bị chia 4 lần và giữ nguyên số chia thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 2008 : 4',
     steps: [
       {
@@ -229,7 +229,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 10 (tr. 13, 20)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 10: Một phép chia có thương bằng 2015. Nếu giữ nguyên số bị chia và tăng số chia lên 5 lần thì thương mới là bao nhiêu?',
+      'Một phép chia có thương bằng 2015. Nếu giữ nguyên số bị chia và tăng số chia lên 5 lần thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 2015 : 5',
     steps: [
       {
@@ -252,7 +252,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 11 (tr. 13, 20)',
     difficulty: 'co_ban',
-    prompt: 'Bài 11: Hỏi nếu cạnh của một hình vuông tăng lên gấp 5 lần thì diện tích hình vuông đó tăng lên mấy lần?',
+    prompt: 'Hỏi nếu cạnh của một hình vuông tăng lên gấp 5 lần thì diện tích hình vuông đó tăng lên mấy lần?',
     expression: 'Diện tích = cạnh × cạnh ⇒ tăng 5 × 5 (lần)',
     steps: [
       {
@@ -275,7 +275,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 12 (tr. 13, 20)',
     difficulty: 'co_ban',
-    prompt: 'Bài 12: Hỏi nếu cạnh của một hình vuông tăng lên gấp 4 lần thì diện tích hình vuông đó tăng lên mấy lần?',
+    prompt: 'Hỏi nếu cạnh của một hình vuông tăng lên gấp 4 lần thì diện tích hình vuông đó tăng lên mấy lần?',
     expression: 'Diện tích tăng lên: 4 × 4 (lần)',
     steps: [
       {
@@ -299,7 +299,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 13 (tr. 13, 20–21)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 13: Tổng hai số thay đổi thế nào nếu tăng số hạng thứ I thêm 284 đơn vị và bớt số hạng thứ II đi 256 đơn vị?',
+      'Tổng hai số thay đổi thế nào nếu tăng số hạng thứ I thêm 284 đơn vị và bớt số hạng thứ II đi 256 đơn vị?',
     options: ['Tăng thêm 28 đơn vị', 'Giảm đi 28 đơn vị', 'Tăng thêm 540 đơn vị', 'Không thay đổi'],
     correctIndex: 0,
     explanation: 'Tổng hai số tăng thêm: 284 − 256 = 28 (đơn vị).',
@@ -315,7 +315,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 14 (tr. 13, 21)',
     difficulty: 'co_ban',
-    prompt: 'Bài 14: Cho số 2679, số đó thay đổi thế nào nếu viết thêm vào tận cùng bên phải số đó một chữ số 8?',
+    prompt: 'Cho số 2679, số đó thay đổi thế nào nếu viết thêm vào tận cùng bên phải số đó một chữ số 8?',
     options: [
       'Tăng thêm 24 119 đơn vị',
       'Tăng thêm 24 111 đơn vị',
@@ -336,7 +336,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 15 (tr. 13, 21)',
     difficulty: 'co_ban',
-    prompt: 'Bài 15: Tổng hai số thay đổi thế nào nếu gấp cả hai số lên 5 lần?',
+    prompt: 'Tổng hai số thay đổi thế nào nếu gấp cả hai số lên 5 lần?',
     options: ['Tổng tăng gấp 5 lần', 'Tổng tăng gấp 10 lần', 'Tổng tăng gấp 25 lần', 'Tổng không thay đổi'],
     correctIndex: 0,
     explanation: 'a × 5 + b × 5 = (a + b) × 5, nên tổng của hai số tăng gấp 5 lần.',
@@ -352,7 +352,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 16 (tr. 13, 21)',
     difficulty: 'co_ban',
-    prompt: 'Bài 16: Cho số 13 052, số đó thay đổi thế nào nếu xóa đi chữ số 2 và chữ số 5?',
+    prompt: 'Cho số 13 052, số đó thay đổi thế nào nếu xóa đi chữ số 2 và chữ số 5?',
     options: [
       'Giảm đi 12 922 đơn vị',
       'Giảm đi 13 000 đơn vị',
@@ -374,7 +374,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 17 (tr. 13, 21)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 17: Hiệu của hai số là 1456. Nếu bớt số bị trừ đi 555 đơn vị và tăng số trừ thêm 256 đơn vị thì hiệu mới là bao nhiêu?',
+      'Hiệu của hai số là 1456. Nếu bớt số bị trừ đi 555 đơn vị và tăng số trừ thêm 256 đơn vị thì hiệu mới là bao nhiêu?',
     expression: 'Hiệu mới = 1456 − 555 − 256',
     steps: [
       {
@@ -397,7 +397,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 18 (tr. 13, 21)',
     difficulty: 'co_ban',
-    prompt: 'Bài 18: Hỏi nếu cạnh của một hình vuông giảm đi 3 lần thì diện tích hình vuông đó giảm đi mấy lần?',
+    prompt: 'Hỏi nếu cạnh của một hình vuông giảm đi 3 lần thì diện tích hình vuông đó giảm đi mấy lần?',
     expression: 'Diện tích giảm đi: 3 × 3 (lần)',
     steps: [
       {
@@ -421,7 +421,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 19 (tr. 13, 21–22)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 19: Nếu chiều dài của một hình chữ nhật tăng lên gấp 3 lần, chiều rộng tăng lên gấp 2 lần thì diện tích hình chữ nhật đó tăng lên mấy lần?',
+      'Nếu chiều dài của một hình chữ nhật tăng lên gấp 3 lần, chiều rộng tăng lên gấp 2 lần thì diện tích hình chữ nhật đó tăng lên mấy lần?',
     expression: 'Diện tích tăng lên: 3 × 2 (lần)',
     steps: [
       {
@@ -445,7 +445,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 20 (tr. 13, 22)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 20: Hỏi nếu chiều dài của một hình chữ nhật tăng lên gấp 4 lần, chiều rộng giảm đi một nửa thì diện tích hình chữ nhật đó tăng lên mấy lần?',
+      'Hỏi nếu chiều dài của một hình chữ nhật tăng lên gấp 4 lần, chiều rộng giảm đi một nửa thì diện tích hình chữ nhật đó tăng lên mấy lần?',
     expression: 'Diện tích tăng lên: 4 : 2 (lần)',
     steps: [
       {
@@ -469,7 +469,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 21 (tr. 13, 22)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 21: Cho hai số có tích bằng 8030. Tìm hai số đó biết rằng nếu bớt thừa số thứ hai đi 26 đơn vị và giữ nguyên thừa số thứ nhất thì tích giảm đi 1430 đơn vị.',
+      'Cho hai số có tích bằng 8030. Tìm hai số đó biết rằng nếu bớt thừa số thứ hai đi 26 đơn vị và giữ nguyên thừa số thứ nhất thì tích giảm đi 1430 đơn vị.',
     expression: 'Thừa số thứ nhất = 1430 : 26;  Thừa số thứ hai = 8030 : Thừa số thứ nhất',
     steps: [
       {
@@ -500,7 +500,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 22 (tr. 13, 22)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 22: Một phép chia hết có thương là 448. Nếu tăng số bị chia lên 4 lần và tăng số chia lên 2 lần thì thương mới là bao nhiêu?',
+      'Một phép chia hết có thương là 448. Nếu tăng số bị chia lên 4 lần và tăng số chia lên 2 lần thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 448 × 4 : 2',
     steps: [
       {
@@ -524,7 +524,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 23 (tr. 13, 22)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 23: Một phép chia hết có thương là 308. Nếu giữ nguyên số bị chia và tăng số chia lên 4 lần thì thương mới là bao nhiêu?',
+      'Một phép chia hết có thương là 308. Nếu giữ nguyên số bị chia và tăng số chia lên 4 lần thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 308 : 4',
     steps: [
       {
@@ -548,7 +548,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 24 (tr. 13, 22)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 24: Một phép chia hết có thương là 240. Nếu giảm số bị chia 5 lần và giảm số chia 6 lần thì thương mới là bao nhiêu?',
+      'Một phép chia hết có thương là 240. Nếu giảm số bị chia 5 lần và giảm số chia 6 lần thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 240 : 5 × 6',
     steps: [
       {
@@ -572,7 +572,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 25 (tr. 13, 22–23)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 25: Thừa số thứ nhất là 328. Tìm thừa số thứ hai biết rằng nếu tăng thừa số thứ hai lên 3 đơn vị thì được tích là 6560.',
+      'Thừa số thứ nhất là 328. Tìm thừa số thứ hai biết rằng nếu tăng thừa số thứ hai lên 3 đơn vị thì được tích là 6560.',
     expression: 'Thừa số thứ hai = 6560 : 328 − 3',
     steps: [
       {
@@ -596,7 +596,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 26 (tr. 13, 23)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 26: Cho một phép chia có thương bằng 7. Tìm số bị chia biết rằng nếu ta giảm thương xuống 3 đơn vị thì số bị chia giảm 654 đơn vị.',
+      'Cho một phép chia có thương bằng 7. Tìm số bị chia biết rằng nếu ta giảm thương xuống 3 đơn vị thì số bị chia giảm 654 đơn vị.',
     expression: 'Số chia = 654 : 3;  Số bị chia = Số chia × 7',
     steps: [
       {
@@ -620,7 +620,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 27 (tr. 14, 23)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 27: Biết tổng của hai số là 43, nếu ta gấp số hạng thứ nhất lên 4 lần, gấp số hạng thứ hai lên 2 lần thì tổng mới là 122. Tìm hiệu hai số.',
+      'Biết tổng của hai số là 43, nếu ta gấp số hạng thứ nhất lên 4 lần, gấp số hạng thứ hai lên 2 lần thì tổng mới là 122. Tìm hiệu hai số.',
     expression: 'Gấp cả hai số lên 2 lần ⇒ tổng = 43 × 2 = 86;  2 lần số thứ nhất = 122 − 86',
     steps: [
       {
@@ -644,7 +644,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 28 (tr. 14, 23)',
     difficulty: 'co_ban',
-    prompt: 'Bài 28: Cho số 2568, số đó thay đổi thế nào nếu đổi chỗ chữ số 6 và chữ số 8 cho nhau?',
+    prompt: 'Cho số 2568, số đó thay đổi thế nào nếu đổi chỗ chữ số 6 và chữ số 8 cho nhau?',
     options: ['Tăng thêm 18 đơn vị', 'Giảm đi 18 đơn vị', 'Tăng thêm 20 đơn vị', 'Tăng thêm 2 đơn vị'],
     correctIndex: 0,
     explanation: 'Số mới là 2586. Số mới tăng so với số cũ là: 2586 − 2568 = 18 (đơn vị).',
@@ -660,7 +660,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     lessonId: L1,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 29 (tr. 14, 23)',
     difficulty: 'co_ban',
-    prompt: 'Bài 29: Nếu xóa chữ số 0 ở hàng đơn vị của một số tự nhiên thì số đó sẽ thay đổi như thế nào?',
+    prompt: 'Nếu xóa chữ số 0 ở hàng đơn vị của một số tự nhiên thì số đó sẽ thay đổi như thế nào?',
     options: ['Giảm đi 10 lần', 'Tăng lên 10 lần', 'Giảm đi 10 đơn vị', 'Giảm đi 100 lần'],
     correctIndex: 0,
     explanation: 'Xóa chữ số 0 ở hàng đơn vị của một số tự nhiên (tận cùng bằng 0) tức là chia số đó cho 10, nên số đó giảm đi 10 lần.',
@@ -677,7 +677,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 30 (tr. 14, 23)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 30: Khi nhân một số với 68 bạn An đã viết nhầm số 68 thành 86 nên tích tăng thêm 1890 đơn vị. Tìm tích đúng.',
+      'Khi nhân một số với 68 bạn An đã viết nhầm số 68 thành 86 nên tích tăng thêm 1890 đơn vị. Tìm tích đúng.',
     expression: 'Thừa số cần tìm = 1890 : (86 − 68);  Tích đúng = Thừa số × 68',
     steps: [
       {
@@ -702,7 +702,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 31 (tr. 14, 24)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 31: Khi thực hiện một phép nhân một số tự nhiên với 235, do nhầm lẫn, một học sinh đã quên viết chữ số 3 ở hàng chục thừa số thứ hai nên tích giảm đi 11 760 đơn vị. Tìm số thứ nhất.',
+      'Khi thực hiện một phép nhân một số tự nhiên với 235, do nhầm lẫn, một học sinh đã quên viết chữ số 3 ở hàng chục thừa số thứ hai nên tích giảm đi 11 760 đơn vị. Tìm số thứ nhất.',
     expression: 'Quên chữ số 3 ⇒ 235 thành 25;  Số thứ nhất = 11 760 : (235 − 25)',
     steps: [
       {
@@ -727,7 +727,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 32 (tr. 14, 24)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 32: Một phép chia hết có thương bằng 5537. Nếu giữ nguyên số bị chia và gấp số chia lên 49 lần thì thương mới bằng bao nhiêu?',
+      'Một phép chia hết có thương bằng 5537. Nếu giữ nguyên số bị chia và gấp số chia lên 49 lần thì thương mới bằng bao nhiêu?',
     expression: 'Thương mới = 5537 : 49',
     steps: [
       {
@@ -751,7 +751,7 @@ export const TOAN_IQ_CD11_PART2_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 33 (tr. 14, 24)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 33: Khi thực hiện một phép nhân, lẽ ra phải nhân số 1975 với 39, bạn Huyền sơ ý viết nhầm số 1975 thành số 1957. Hỏi tích giảm đi bao nhiêu đơn vị?',
+      'Khi thực hiện một phép nhân, lẽ ra phải nhân số 1975 với 39, bạn Huyền sơ ý viết nhầm số 1975 thành số 1957. Hỏi tích giảm đi bao nhiêu đơn vị?',
     expression: 'Tích giảm đi = (1975 − 1957) × 39',
     steps: [
       {

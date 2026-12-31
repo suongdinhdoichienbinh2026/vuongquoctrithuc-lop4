@@ -14,7 +14,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'van_dung',
     prompt:
-      'Bài 85: Một sợi dây dài 28 cm được uốn thành một hình chữ nhật có chiều dài và chiều rộng đều là số tự nhiên (tính bằng cm). Tìm diện tích lớn nhất và diện tích nhỏ nhất có thể của hình chữ nhật đó.',
+      'Một sợi dây dài 28 cm được uốn thành một hình chữ nhật có chiều dài và chiều rộng đều là số tự nhiên (tính bằng cm). Tìm diện tích lớn nhất và diện tích nhỏ nhất có thể của hình chữ nhật đó.',
     expression: 'Chu vi = 28 cm (nửa chu vi = 14 cm) ⇒ Tìm S lớn nhất và S nhỏ nhất',
     steps: [
       {
@@ -44,7 +44,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'van_dung',
     prompt:
-      'Bài 86: Hai số tự nhiên có tổng bằng 2026. Tìm giá trị lớn nhất của tích hai số đó.',
+      'Hai số tự nhiên có tổng bằng 2026. Tìm giá trị lớn nhất của tích hai số đó.',
     expression: 'a + b = 2026 ⇒ Giá trị lớn nhất của a × b = ?',
     steps: [
       {
@@ -68,7 +68,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'van_dung',
     prompt:
-      'Bài 87: Tìm số tự nhiên lớn nhất có 5 chữ số khác nhau đôi một và chia hết cho 9.',
+      'Tìm số tự nhiên lớn nhất có 5 chữ số khác nhau đôi một và chia hết cho 9.',
     expression: 'Số lớn nhất có 5 chữ số khác nhau chia hết cho 9 = ?',
     steps: [
       {
@@ -92,7 +92,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'van_dung',
     prompt:
-      'Bài 88: Tìm số tự nhiên nhỏ nhất có 4 chữ số khác nhau đôi một và chia hết cho 9.',
+      'Tìm số tự nhiên nhỏ nhất có 4 chữ số khác nhau đôi một và chia hết cho 9.',
     expression: 'Số nhỏ nhất có 4 chữ số khác nhau chia hết cho 9 = ?',
     steps: [
       {
@@ -116,7 +116,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'co_ban',
     prompt:
-      'Bài 89: Chia 30 chiếc kẹo cho 4 bạn sao cho mỗi bạn đều nhận ít nhất 1 chiếc kẹo và số kẹo của 4 bạn khác nhau đôi một. Hỏi bạn nhận được nhiều kẹo nhất có thể nhận tối đa bao nhiêu chiếc kẹo?',
+      'Chia 30 chiếc kẹo cho 4 bạn sao cho mỗi bạn đều nhận ít nhất 1 chiếc kẹo và số kẹo của 4 bạn khác nhau đôi một. Hỏi bạn nhận được nhiều kẹo nhất có thể nhận tối đa bao nhiêu chiếc kẹo?',
     expression: '30 chiếc kẹo chia cho 4 bạn (số kẹo khác nhau, ≥ 1) ⇒ Bạn nhiều nhất tối đa = ?',
     steps: [
       {
@@ -140,7 +140,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 90: Tìm số tự nhiên nhỏ nhất có tích các chữ số bằng 360.',
+      'Tìm số tự nhiên nhỏ nhất có tích các chữ số bằng 360.',
     expression: 'Số tự nhiên nhỏ nhất có tích các chữ số bằng 360 = ?',
     steps: [
       {
@@ -164,7 +164,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'van_dung',
     prompt:
-      'Bài 91: Có thể chọn được nhiều nhất bao nhiêu số trong các số tự nhiên từ 1 đến 20 sao cho không có 2 số nào được chọn là hai số liên tiếp?',
+      'Có thể chọn được nhiều nhất bao nhiêu số trong các số tự nhiên từ 1 đến 20 sao cho không có 2 số nào được chọn là hai số liên tiếp?',
     expression: 'Số lượng số nhiều nhất chọn trong 1..20 (không có 2 số liên tiếp) = ?',
     steps: [
       {
@@ -188,7 +188,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 92: Có thể chọn được nhiều nhất bao nhiêu số trong các số tự nhiên từ 1 đến 30 sao cho không có số nào gấp đôi số khác?',
+      'Có thể chọn được nhiều nhất bao nhiêu số trong các số tự nhiên từ 1 đến 30 sao cho không có số nào gấp đôi số khác?',
     expression: 'Số lượng số nhiều nhất chọn trong 1..30 (không có số nào gấp đôi số khác) = ?',
     steps: [
       {
@@ -212,7 +212,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 93: Tìm số tự nhiên lớn nhất có các chữ số khác nhau đôi một và tổng các chữ số bằng 20.',
+      'Tìm số tự nhiên lớn nhất có các chữ số khác nhau đôi một và tổng các chữ số bằng 20.',
     expression: 'Số lớn nhất có các chữ số khác nhau, tổng chữ số = 20',
     steps: [
       {
@@ -236,7 +236,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 94: Dùng 5 chữ số 1, 2, 3, 4, 5 (mỗi chữ số dùng đúng 1 lần) để lập một số có 3 chữ số và một số có 2 chữ số sao cho tích của chúng lớn nhất. Tìm giá trị lớn nhất của tích đó.',
+      'Dùng 5 chữ số 1, 2, 3, 4, 5 (mỗi chữ số dùng đúng 1 lần) để lập một số có 3 chữ số và một số có 2 chữ số sao cho tích của chúng lớn nhất. Tìm giá trị lớn nhất của tích đó.',
     expression: 'Tích lớn nhất của (số 3 chữ số) × (số 2 chữ số) lập từ {1; 2; 3; 4; 5}',
     steps: [
       {
@@ -260,7 +260,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 95: Bác nông dân có 40 m hàng rào muốn rào một khu vườn hình chữ nhật dựa vào một bức tường có sẵn (bức tường làm 1 cạnh dài của khu vườn, chỉ cần rào 3 cạnh còn lại). Hỏi diện tích lớn nhất của khu vườn có thể đạt được là bao nhiêu mét vuông?',
+      'Bác nông dân có 40 m hàng rào muốn rào một khu vườn hình chữ nhật dựa vào một bức tường có sẵn (bức tường làm 1 cạnh dài của khu vườn, chỉ cần rào 3 cạnh còn lại). Hỏi diện tích lớn nhất của khu vườn có thể đạt được là bao nhiêu mét vuông?',
     expression: '2 × rộng + dài = 40 m ⇒ Diện tích lớn nhất = ? m²',
     steps: [
       {
@@ -284,7 +284,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'van_dung',
     prompt:
-      'Bài 96: Chia 30 chiếc kẹo cho 4 bạn sao cho số kẹo của 4 bạn khác nhau đôi một. Hỏi bạn nhận được ÍT kẹo nhất có thể nhận nhiều nhất bao nhiêu chiếc kẹo?',
+      'Chia 30 chiếc kẹo cho 4 bạn sao cho số kẹo của 4 bạn khác nhau đôi một. Hỏi bạn nhận được ÍT kẹo nhất có thể nhận nhiều nhất bao nhiêu chiếc kẹo?',
     expression: '30 chiếc kẹo chia 4 bạn (khác nhau đôi một) ⇒ Bạn ít nhất tối đa = ?',
     steps: [
       {
@@ -308,7 +308,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 97: Có thể chọn được nhiều nhất bao nhiêu số trong các số tự nhiên từ 1 đến 50 sao cho không có 2 số nào được chọn hơn kém nhau 1 hoặc 2?',
+      'Có thể chọn được nhiều nhất bao nhiêu số trong các số tự nhiên từ 1 đến 50 sao cho không có 2 số nào được chọn hơn kém nhau 1 hoặc 2?',
     expression: 'Số lượng số nhiều nhất chọn trong 1..50 (hiệu 2 số bất kì ≥ 3) = ?',
     steps: [
       {
@@ -332,7 +332,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd07',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 98: Viết số 12 thành tổng của một vài số tự nhiên rồi nhân các số đó lại với nhau. Tìm giá trị lớn nhất có thể của tích thu được.',
+      'Viết số 12 thành tổng của một vài số tự nhiên rồi nhân các số đó lại với nhau. Tìm giá trị lớn nhất có thể của tích thu được.',
     expression: 'Tách 12 thành tổng các số tự nhiên ⇒ Tích lớn nhất = ?',
     steps: [
       {
@@ -359,7 +359,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'van_dung',
     prompt:
-      'Bài 99: Tìm một số có 2 chữ số, biết rằng nếu viết thêm chữ số 0 vào giữa hai chữ số của nó thì được số mới gấp 9 lần số ban đầu.',
+      'Tìm một số có 2 chữ số, biết rằng nếu viết thêm chữ số 0 vào giữa hai chữ số của nó thì được số mới gấp 9 lần số ban đầu.',
     expression: 'a0b = 9 × ab ⇒ Tìm số có 2 chữ số ab',
     steps: [
       {
@@ -383,7 +383,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'co_ban',
     prompt:
-      'Bài 100: Tìm tất cả các số có dạng 2a5b (a, b là các chữ số) chia hết cho 45.',
+      'Tìm tất cả các số có dạng 2a5b (a, b là các chữ số) chia hết cho 45.',
     options: ['2250 và 2655', '2150 và 2655', '2250 và 2755', '2055 và 2955'],
     correctIndex: 0,
     explanation:
@@ -401,7 +401,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'co_ban',
     prompt:
-      'Bài 101: Tìm hai số tự nhiên liên tiếp có tích bằng 1190.',
+      'Tìm hai số tự nhiên liên tiếp có tích bằng 1190.',
     expression: 'n × (n + 1) = 1190 ⇒ Tìm hai số đó',
     steps: [
       {
@@ -431,7 +431,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'van_dung',
     prompt:
-      'Bài 102: Trong một phép chia có dư, thương bằng 7 và số dư bằng 5. Biết tổng của số bị chia, số chia, thương và số dư bằng 129. Tìm số bị chia.',
+      'Trong một phép chia có dư, thương bằng 7 và số dư bằng 5. Biết tổng của số bị chia, số chia, thương và số dư bằng 129. Tìm số bị chia.',
     expression: 'SBC + SC + 7 + 5 = 129 và SBC = 7 × SC + 5 ⇒ Tìm SBC',
     steps: [
       {
@@ -455,7 +455,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'van_dung',
     prompt:
-      'Bài 103: Tìm các chữ số a, b khác 0 sao cho tích hai số có hai chữ số ab × ba = 736.',
+      'Tìm các chữ số a, b khác 0 sao cho tích hai số có hai chữ số ab × ba = 736.',
     options: [
       'a = 2, b = 3 hoặc a = 3, b = 2 (tức 23 × 32 = 736)',
       'a = 1, b = 6 hoặc a = 6, b = 1',
@@ -478,7 +478,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'van_dung',
     prompt:
-      'Bài 104: Có bao nhiêu số có 3 chữ số chia hết cho 6, có chữ số hàng đơn vị bằng 4 và tổng các chữ số bằng 12?',
+      'Có bao nhiêu số có 3 chữ số chia hết cho 6, có chữ số hàng đơn vị bằng 4 và tổng các chữ số bằng 12?',
     expression: 'Số có dạng ab4 chia hết cho 6 với a + b + 4 = 12',
     steps: [
       {
@@ -502,7 +502,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'van_dung',
     prompt:
-      'Bài 105: Tìm chữ số a, b để số 1a2b chia hết cho 3 và chia cho 5 dư 2. Hỏi có tất cả bao nhiêu số thỏa mãn và số lớn nhất trong các số đó là số nào?',
+      'Tìm chữ số a, b để số 1a2b chia hết cho 3 và chia cho 5 dư 2. Hỏi có tất cả bao nhiêu số thỏa mãn và số lớn nhất trong các số đó là số nào?',
     expression: '1a2b chia hết cho 3 và chia 5 dư 2',
     steps: [
       {
@@ -532,7 +532,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 106: Tìm tất cả các số có 2 chữ số mà giá trị của số đó bằng đúng 3 lần tích hai chữ số của nó.',
+      'Tìm tất cả các số có 2 chữ số mà giá trị của số đó bằng đúng 3 lần tích hai chữ số của nó.',
     options: ['15 và 24', '15 và 36', '12 và 24', 'Chỉ có số 15'],
     correctIndex: 0,
     explanation:
@@ -550,7 +550,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'co_ban',
     prompt:
-      'Bài 107: Tìm số tự nhiên nhỏ nhất lớn hơn 1 mà khi chia cho 2, 3, 4, 5 và 6 đều dư 1.',
+      'Tìm số tự nhiên nhỏ nhất lớn hơn 1 mà khi chia cho 2, 3, 4, 5 và 6 đều dư 1.',
     expression: 'Số tự nhiên nhỏ nhất (> 1) chia 2, 3, 4, 5, 6 đều dư 1 = ?',
     steps: [
       {
@@ -574,7 +574,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'van_dung',
     prompt:
-      'Bài 108: Tìm các chữ số khác nhau A, B, C, D (A ≠ 0, B ≠ 0) thỏa mãn phép cộng:\nAB + AC = BBD.',
+      'Tìm các chữ số khác nhau A, B, C, D (A ≠ 0, B ≠ 0) thỏa mãn phép cộng:\nAB + AC = BBD.',
     expression: 'AB + AC = BBD (A, B, C, D là các chữ số khác nhau)',
     steps: [
       {
@@ -616,7 +616,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 109: Tìm các chữ số khác nhau A, B, C, D (A ≠ 0, B ≠ 0) thỏa mãn phép cộng:\nAC + BA = BDB.',
+      'Tìm các chữ số khác nhau A, B, C, D (A ≠ 0, B ≠ 0) thỏa mãn phép cộng:\nAC + BA = BDB.',
     expression: 'AC + BA = BDB (A, B, C, D là các chữ số khác nhau)',
     steps: [
       {
@@ -658,7 +658,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'van_dung',
     prompt:
-      'Bài 110: Tìm các chữ số khác nhau T, O, G, U (T ≠ 0, G ≠ 0, O ≠ 0) thỏa mãn phép cộng:\nTO + GO = OUT.',
+      'Tìm các chữ số khác nhau T, O, G, U (T ≠ 0, G ≠ 0, O ≠ 0) thỏa mãn phép cộng:\nTO + GO = OUT.',
     expression: 'TO + GO = OUT (T, O, G, U là các chữ số khác nhau)',
     steps: [
       {
@@ -700,7 +700,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 111: Tìm số có 4 chữ số ABCD (A ≠ 0, D ≠ 0) sao cho:\nABCD × 9 = DCBA.',
+      'Tìm số có 4 chữ số ABCD (A ≠ 0, D ≠ 0) sao cho:\nABCD × 9 = DCBA.',
     expression: 'ABCD × 9 = DCBA ⇒ Tìm số ABCD',
     steps: [
       {
@@ -724,7 +724,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 112: Tìm số có 3 chữ số bằng đúng 11 lần tổng các chữ số của nó.',
+      'Tìm số có 3 chữ số bằng đúng 11 lần tổng các chữ số của nó.',
     expression: 'abc = 11 × (a + b + c) ⇒ Tìm số abc',
     steps: [
       {
@@ -748,7 +748,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 113: Tìm số tự nhiên lớn nhất có 3 chữ số mà khi chia cho 7 thì dư 3 và khi chia cho 5 thì dư 4.',
+      'Tìm số tự nhiên lớn nhất có 3 chữ số mà khi chia cho 7 thì dư 3 và khi chia cho 5 thì dư 4.',
     expression: 'Số 3 chữ số lớn nhất chia 7 dư 3 và chia 5 dư 4 = ?',
     steps: [
       {
@@ -772,7 +772,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'van_dung',
     prompt:
-      'Bài 114: Tìm số tự nhiên nhỏ nhất có 3 chữ số mà khi chia cho 4 dư 1, chia cho 5 dư 2 và chia cho 6 dư 3.',
+      'Tìm số tự nhiên nhỏ nhất có 3 chữ số mà khi chia cho 4 dư 1, chia cho 5 dư 2 và chia cho 6 dư 3.',
     expression: 'Số 3 chữ số nhỏ nhất chia 4 dư 1, chia 5 dư 2, chia 6 dư 3 = ?',
     steps: [
       {
@@ -796,7 +796,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'co_ban',
     prompt:
-      'Bài 115: Tìm số tự nhiên nhỏ nhất mà khi chia cho 7 dư 5 và khi chia cho 9 dư 7.',
+      'Tìm số tự nhiên nhỏ nhất mà khi chia cho 7 dư 5 và khi chia cho 9 dư 7.',
     expression: 'Số tự nhiên nhỏ nhất chia 7 dư 5 và chia 9 dư 7 = ?',
     steps: [
       {
@@ -820,7 +820,7 @@ export const TOAN_CHON_LOC_PART4_QUESTIONS: Question[] = [
     lessonId: 'toan_cl_cd08',
     difficulty: 'van_dung',
     prompt:
-      'Bài 116: Tìm số tự nhiên nhỏ nhất (lớn hơn 0) mà khi chia cho 9 dư 8, chia cho 10 dư 9 và chia cho 11 dư 10.',
+      'Tìm số tự nhiên nhỏ nhất (lớn hơn 0) mà khi chia cho 9 dư 8, chia cho 10 dư 9 và chia cho 11 dư 10.',
     expression: 'Số tự nhiên nhỏ nhất chia 9 dư 8, chia 10 dư 9, chia 11 dư 10 = ?',
     steps: [
       {

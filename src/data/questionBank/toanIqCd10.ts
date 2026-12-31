@@ -13,7 +13,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     image: 'cd10_so_do_tinh_nguoc.svg',
     imageCaption: 'Sơ đồ đảo ngược phép tính: (+) đổi thành (−), (:) đổi thành (×).',
     prompt:
-      'Bài toán mẫu: Tìm một số biết rằng lấy số đó chia cho 7 rồi cộng với 20 thì được kết quả là 90.',
+      'Tìm một số biết rằng lấy số đó chia cho 7 rồi cộng với 20 thì được kết quả là 90.',
     expression: 'Số cần tìm : 7 + 20 = 90',
     steps: [
       {
@@ -39,7 +39,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 1 (tr. 1, 4)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 1: Tìm một số tự nhiên, biết rằng nếu lấy số đó trừ đi 7 822 rồi chia cho 8 thì được kết quả là 63 876.',
+      'Tìm một số tự nhiên, biết rằng nếu lấy số đó trừ đi 7 822 rồi chia cho 8 thì được kết quả là 63 876.',
     expression: '(Số cần tìm − 7 822) : 8 = 63 876',
     steps: [
       {
@@ -63,7 +63,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 2 (tr. 1, 4)',
     difficulty: 'co_ban',
-    prompt: 'Bài 2: Tìm một số tự nhiên, biết rằng 1/7 của số đó là 107 305.',
+    prompt: 'Tìm một số tự nhiên, biết rằng 1/7 của số đó là 107 305.',
     expression: '1/7 của số cần tìm = 107 305',
     steps: [
       {
@@ -86,7 +86,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 3 (tr. 1, 4)',
     difficulty: 'co_ban',
-    prompt: 'Bài 3: Tìm một số biết rằng nếu lấy số đó chia cho 318 thì được thương là 78.',
+    prompt: 'Tìm một số biết rằng nếu lấy số đó chia cho 318 thì được thương là 78.',
     expression: 'Số cần tìm : 318 = 78',
     steps: [
       {
@@ -109,7 +109,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 4 (tr. 1, 4)',
     difficulty: 'van_dung',
-    prompt: 'Bài 4: Giải bài toán tính ngược tìm số nhãn vở ban đầu của Hải.',
+    prompt: 'Giải bài toán tính ngược tìm số nhãn vở ban đầu của Hải.',
     problemText:
       'Hải có một số nhãn vở. Hải cho Huy 1/4 số nhãn vở, cho Hà 12 nhãn vở thì Hải còn lại 15 nhãn vở. Hỏi lúc đầu Hải có bao nhiêu nhãn vở?',
     steps: [
@@ -160,7 +160,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 5 (tr. 1, 4)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 5: Tổng của hai số bằng 1 884. Tìm hai số đó biết rằng nếu gấp 5 lần số thứ nhất rồi cộng với số thứ hai thì được kết quả bằng 6 652.',
+      'Tổng của hai số bằng 1 884. Tìm hai số đó biết rằng nếu gấp 5 lần số thứ nhất rồi cộng với số thứ hai thì được kết quả bằng 6 652.',
     expression: 'Số I + Số II = 1 884 ; 5 × Số I + Số II = 6 652',
     steps: [
       {
@@ -191,7 +191,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 6 (tr. 1, 4–5)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 6: Tổng của hai số bằng 3 884. Tìm hai số đó biết rằng nếu gấp 4 lần số hạng thứ nhất rồi cộng với số hạng thứ hai thì được kết quả bằng 9 731.',
+      'Tổng của hai số bằng 3 884. Tìm hai số đó biết rằng nếu gấp 4 lần số hạng thứ nhất rồi cộng với số hạng thứ hai thì được kết quả bằng 9 731.',
     expression: 'Số I + Số II = 3 884 ; 4 × Số I + Số II = 9 731',
     steps: [
       {
@@ -222,7 +222,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 7 (tr. 1, 5)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 7: Hai kho chứa 260 tấn thóc. Biết nếu chuyển từ kho thứ nhất sang kho thứ hai 24 tấn thì số thóc ở 2 kho bằng nhau. Tìm số thóc lúc đầu ở mỗi kho.',
+      'Hai kho chứa 260 tấn thóc. Biết nếu chuyển từ kho thứ nhất sang kho thứ hai 24 tấn thì số thóc ở 2 kho bằng nhau. Tìm số thóc lúc đầu ở mỗi kho.',
     expression: 'Sau khi chuyển: mỗi kho = 260 : 2 = 130 (tấn)',
     steps: [
       {
@@ -253,7 +253,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 8 (tr. 2, 5)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 8: Hai kho chứa 250 tấn thóc. Biết nếu chuyển từ kho A sang kho B 18 tấn thì số thóc ở 2 kho bằng nhau. Tìm số thóc lúc đầu ở kho A và kho B.',
+      'Hai kho chứa 250 tấn thóc. Biết nếu chuyển từ kho A sang kho B 18 tấn thì số thóc ở 2 kho bằng nhau. Tìm số thóc lúc đầu ở kho A và kho B.',
     expression: 'Sau khi chuyển: mỗi kho = 250 : 2 = 125 (tấn)',
     steps: [
       {
@@ -284,7 +284,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 9 (tr. 2, 5)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 9: Bác Lan nhập về một số gạo và chia đều vào các thùng. Biết mỗi thùng đựng được 45 kg gạo. Tính số gạo bác Lan mua về biết rằng bác đổ đầy vào 12 thùng và còn thừa ra 35 kg.',
+      'Bác Lan nhập về một số gạo và chia đều vào các thùng. Biết mỗi thùng đựng được 45 kg gạo. Tính số gạo bác Lan mua về biết rằng bác đổ đầy vào 12 thùng và còn thừa ra 35 kg.',
     expression: '12 × 45 + 35 = ?',
     steps: [
       {
@@ -308,7 +308,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 10 (tr. 2, 5)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 10: Tính số học sinh lớp 4A biết một nửa số học sinh của lớp đi đá bóng, một nửa số bạn còn lại đi chơi cờ vua. Cuối cùng còn lại 8 bạn đang đọc truyện trong lớp.',
+      'Tính số học sinh lớp 4A biết một nửa số học sinh của lớp đi đá bóng, một nửa số bạn còn lại đi chơi cờ vua. Cuối cùng còn lại 8 bạn đang đọc truyện trong lớp.',
     expression: '8 bạn → nhân 2 → nhân 2',
     steps: [
       {
@@ -333,7 +333,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 11 (tr. 2, 6)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 11: Thảo được mẹ cho một số tiền. Thảo ăn sáng hết 2/3 số tiền đó, nửa số tiền còn lại Thảo dùng để mua giấy màu. Cuối cùng Thảo còn lại 2 nghìn đồng. Tính số tiền mẹ cho Thảo.',
+      'Thảo được mẹ cho một số tiền. Thảo ăn sáng hết 2/3 số tiền đó, nửa số tiền còn lại Thảo dùng để mua giấy màu. Cuối cùng Thảo còn lại 2 nghìn đồng. Tính số tiền mẹ cho Thảo.',
     expression: 'Còn lại 2 nghìn đồng ← mua giấy màu (1/2) ← ăn sáng (2/3)',
     steps: [
       {
@@ -358,7 +358,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 12 (tr. 2, 6)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 12: Bạn Bình được mẹ cho một số tiền. Bình ăn sáng hết một nửa số tiền đó, một nửa số tiền còn lại Bình mua vở. Cuối cùng Bình còn 3 nghìn đồng. Tính số tiền mẹ cho Bình.',
+      'Bạn Bình được mẹ cho một số tiền. Bình ăn sáng hết một nửa số tiền đó, một nửa số tiền còn lại Bình mua vở. Cuối cùng Bình còn 3 nghìn đồng. Tính số tiền mẹ cho Bình.',
     expression: '3 × 2 × 2 = ?',
     steps: [
       {
@@ -382,7 +382,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 13 (tr. 2, 6)',
     difficulty: 'co_ban',
-    prompt: 'Bài 13: Một số tự nhiên nhân với 67 thì được tích là 21 708. Tìm số tự nhiên đó.',
+    prompt: 'Một số tự nhiên nhân với 67 thì được tích là 21 708. Tìm số tự nhiên đó.',
     expression: 'Số cần tìm × 67 = 21 708',
     steps: [
       {
@@ -406,7 +406,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 14 (tr. 2, 6)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 14: Một số tự nhiên nhân với số lớn nhất có 2 chữ số thì được tích là 21 087. Tìm số tự nhiên đó.',
+      'Một số tự nhiên nhân với số lớn nhất có 2 chữ số thì được tích là 21 087. Tìm số tự nhiên đó.',
     expression: 'Số cần tìm × 99 = 21 087',
     steps: [
       {
@@ -431,7 +431,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 15 (tr. 2, 6)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 15: Tuấn và Tú có tất cả 152 viên bi. Biết nếu Tuấn cho Tú 12 viên bi thì số bi của hai bạn bằng nhau. Hỏi Tuấn có bao nhiêu viên bi?',
+      'Tuấn và Tú có tất cả 152 viên bi. Biết nếu Tuấn cho Tú 12 viên bi thì số bi của hai bạn bằng nhau. Hỏi Tuấn có bao nhiêu viên bi?',
     expression: '152 : 2 + 12 = ?',
     steps: [
       {
@@ -456,7 +456,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 16 (tr. 2, 6–7)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 16: Huy và Thành có tất cả 56 viên bi. Nếu Huy cho Thành 6 viên bi thì số bi của hai bạn bằng nhau. Hỏi Huy có bao nhiêu viên bi?',
+      'Huy và Thành có tất cả 56 viên bi. Nếu Huy cho Thành 6 viên bi thì số bi của hai bạn bằng nhau. Hỏi Huy có bao nhiêu viên bi?',
     expression: '56 : 2 + 6 = ?',
     steps: [
       {
@@ -480,7 +480,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 17 (tr. 2, 7)',
     difficulty: 'nang_cao',
-    prompt: 'Bài 17: Giải bài toán tính ngược qua 3 lần bán thóc liên tiếp.',
+    prompt: 'Giải bài toán tính ngược qua 3 lần bán thóc liên tiếp.',
     problemText:
       'Một cửa hàng lần thứ nhất bán được 1/3 số thóc trong kho, lần thứ hai bán được 1/3 số thóc còn lại sau khi bán lần đầu, lần thứ ba bán được 1/3 số thóc còn lại sau khi bán lần thứ hai. Sau ba lần bán, trong kho còn lại 600 kg thóc. Hỏi lúc đầu trong kho có bao nhiêu ki-lô-gam thóc?',
     steps: [
@@ -545,7 +545,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 18 (tr. 3, 7)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 18: Một người bán 1 can dầu; lần thứ nhất bán 1/3 can; lần thứ hai bán 3/4 số dầu còn lại. Cuối cùng còn lại 6 lít trong can. Hỏi lúc đầu can chứa bao nhiêu lít dầu?',
+      'Một người bán 1 can dầu; lần thứ nhất bán 1/3 can; lần thứ hai bán 3/4 số dầu còn lại. Cuối cùng còn lại 6 lít trong can. Hỏi lúc đầu can chứa bao nhiêu lít dầu?',
     expression: '6 : (1 − 3/4) → : (1 − 1/3)',
     steps: [
       {
@@ -570,7 +570,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 19 (tr. 3, 7–8)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 19: Một người bán 1 bao gạo; lần thứ nhất bán 3 kg; lần thứ hai bán 1/3 số còn lại thì còn lại 18 kg. Hỏi lúc đầu bao gạo nặng bao nhiêu ki-lô-gam?',
+      'Một người bán 1 bao gạo; lần thứ nhất bán 3 kg; lần thứ hai bán 1/3 số còn lại thì còn lại 18 kg. Hỏi lúc đầu bao gạo nặng bao nhiêu ki-lô-gam?',
     expression: '18 : (1 − 1/3) + 3 = ?',
     steps: [
       {
@@ -595,7 +595,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 20 (tr. 3, 8)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 20: Một kho nhập về 2 đợt được 168 tấn. Nếu đợt thứ nhất bớt đi 34 tấn và đợt thứ hai nhập thêm 34 tấn thì số tấn nhập 2 đợt bằng nhau. Tìm số tấn nhập về ở mỗi đợt.',
+      'Một kho nhập về 2 đợt được 168 tấn. Nếu đợt thứ nhất bớt đi 34 tấn và đợt thứ hai nhập thêm 34 tấn thì số tấn nhập 2 đợt bằng nhau. Tìm số tấn nhập về ở mỗi đợt.',
     expression: 'Tổng không đổi = 168 tấn; lúc bằng nhau mỗi đợt = 168 : 2 = 84 tấn',
     steps: [
       {
@@ -626,7 +626,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 21 (tr. 3, 8)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 21: Tìm độ dài một cuộn dây, biết nếu lấy 1/4 cuộn dây bớt đi 1/7 phần đó rồi gấp 3 lần thì được 18 m.',
+      'Tìm độ dài một cuộn dây, biết nếu lấy 1/4 cuộn dây bớt đi 1/7 phần đó rồi gấp 3 lần thì được 18 m.',
     expression: '18 : 3 → : (1 − 1/7) → × 4',
     steps: [
       {
@@ -650,7 +650,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 22 (tr. 3, 8)',
     difficulty: 'co_ban',
-    prompt: 'Bài 22: Tìm một số biết rằng nếu cộng số đó với 1 359 thì được tổng là 4 372.',
+    prompt: 'Tìm một số biết rằng nếu cộng số đó với 1 359 thì được tổng là 4 372.',
     expression: 'Số cần tìm + 1 359 = 4 372',
     steps: [
       {
@@ -673,7 +673,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 23 (tr. 3, 8)',
     difficulty: 'co_ban',
-    prompt: 'Bài 23: Tìm một số biết rằng nếu trừ số đó cho 3 168 thì được 4 527.',
+    prompt: 'Tìm một số biết rằng nếu trừ số đó cho 3 168 thì được 4 527.',
     expression: 'Số cần tìm − 3 168 = 4 527',
     steps: [
       {
@@ -696,7 +696,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 24 (tr. 3, 8)',
     difficulty: 'co_ban',
-    prompt: 'Bài 24: Tìm một số biết rằng nếu nhân số đó với 45 thì được 27 045.',
+    prompt: 'Tìm một số biết rằng nếu nhân số đó với 45 thì được 27 045.',
     expression: 'Số cần tìm × 45 = 27 045',
     steps: [
       {
@@ -719,7 +719,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 25 (tr. 3, 8)',
     difficulty: 'co_ban',
-    prompt: 'Bài 25: Tìm một số biết rằng nếu chia số đó cho 57 thì được 426.',
+    prompt: 'Tìm một số biết rằng nếu chia số đó cho 57 thì được 426.',
     expression: 'Số cần tìm : 57 = 426',
     steps: [
       {
@@ -743,7 +743,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 26 (tr. 3, 8–9)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 26: Tìm một số biết lấy số đó cộng với 6 rồi chia cho 5, lấy thương tìm được trừ đi 2, được bao nhiêu nhân với 8 thì kết quả cuối cùng là 32.',
+      'Tìm một số biết lấy số đó cộng với 6 rồi chia cho 5, lấy thương tìm được trừ đi 2, được bao nhiêu nhân với 8 thì kết quả cuối cùng là 32.',
     expression: '[(Số cần tìm + 6) : 5 − 2] × 8 = 32',
     steps: [
       {
@@ -768,7 +768,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 27 (tr. 3, 9)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 27: Một quầy vải bán lần thứ nhất 2 m, lần thứ hai bán 1/2 số mét vải còn lại và 1/2 m, lần thứ ba bán 1/2 số mét vải còn lại sau 2 lần bán và 1/2 m, lần thứ tư bán 1/2 số mét vải còn lại sau 3 lần bán và 1/2 m, như vậy là vừa hết. Hỏi quầy đã bán tất cả bao nhiêu mét vải?',
+      'Một quầy vải bán lần thứ nhất 2 m, lần thứ hai bán 1/2 số mét vải còn lại và 1/2 m, lần thứ ba bán 1/2 số mét vải còn lại sau 2 lần bán và 1/2 m, lần thứ tư bán 1/2 số mét vải còn lại sau 3 lần bán và 1/2 m, như vậy là vừa hết. Hỏi quầy đã bán tất cả bao nhiêu mét vải?',
     expression: 'Lần 4 vừa hết → tính ngược về lần 3, lần 2, lần 1',
     steps: [
       {
@@ -793,7 +793,7 @@ export const TOAN_IQ_CD10_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 10 – B. Bài tập, Bài 28 (tr. 3, 9)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 28: Tìm một số biết lấy số đó gấp lên 2 lần rồi cộng với 10, được bao nhiêu chia cho 4 thì kết quả bằng 20.',
+      'Tìm một số biết lấy số đó gấp lên 2 lần rồi cộng với 10, được bao nhiêu chia cho 4 thì kết quả bằng 20.',
     expression: '(Số cần tìm × 2 + 10) : 4 = 20',
     steps: [
       {

@@ -22,7 +22,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b2',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 1) Điền dấu thích hợp (>, < hoặc =) vào ô trống khi so sánh giá trị hai biểu thức:',
+      'Điền dấu thích hợp (>, < hoặc =) vào ô trống khi so sánh giá trị hai biểu thức:',
     points: 2,
     steps: [
       {
@@ -65,7 +65,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b2',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 1) Tìm giá trị thích hợp của x trong mỗi biểu thức sau:',
+      'Tìm giá trị thích hợp của x trong mỗi biểu thức sau:',
     points: 2,
     steps: [
       {
@@ -103,7 +103,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b4',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 1) Tính giá trị của các biểu thức chứa một chữ sau:',
+      'Tính giá trị của các biểu thức chứa một chữ sau:',
     points: 2,
     steps: [
       {
@@ -141,7 +141,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b11',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 1) Quan sát tia số dưới đây (các vạch chia cách đều nhau) và điền điểm, đoạn thẳng hoặc số thích hợp vào chỗ trống:',
+      'Quan sát tia số dưới đây (các vạch chia cách đều nhau) và điền điểm, đoạn thẳng hoặc số thích hợp vào chỗ trống:',
     image: 'tdh_w01_tia_so.svg',
     imageCaption: 'Tia số gồm các điểm A, B, C, D, E, F cách đều nhau',
     points: 2,
@@ -184,7 +184,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b5',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 1) Bài toán đổi tiền Việt Nam (100 000 đồng): điền số tờ thích hợp vào chỗ trống:',
+      'Bài toán đổi tiền Việt Nam (100 000 đồng): điền số tờ thích hợp vào chỗ trống:',
     points: 2,
     steps: [
       {
@@ -226,7 +226,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 1) Cho hình chữ nhật ABCD được chia bởi đoạn thẳng MN song song với AB (hình bên). Biết AB = 8 cm, AM = MD = 2 cm. Tổng chu vi của TẤT CẢ các hình chữ nhật tạo thành trong hình là:',
+      'Cho hình chữ nhật ABCD được chia bởi đoạn thẳng MN song song với AB (hình bên). Biết AB = 8 cm, AM = MD = 2 cm. Tổng chu vi của TẤT CẢ các hình chữ nhật tạo thành trong hình là:',
     image: 'tdh_w01_hcn_mn.svg',
     imageCaption: 'Hình chữ nhật ABCD với đoạn thẳng MN chia đôi chiều rộng',
     options: ['24 cm', '40 cm', '64 cm', '48 cm'],
@@ -247,7 +247,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 1) Cũng với hình chữ nhật ABCD chia bởi đoạn MN như hình bên, biết AB = 10 cm, AM = 3 cm và MD = 2 cm. Tổng diện tích của TẤT CẢ các hình chữ nhật tạo thành trong hình là:',
+      'Cũng với hình chữ nhật ABCD chia bởi đoạn MN như hình bên, biết AB = 10 cm, AM = 3 cm và MD = 2 cm. Tổng diện tích của TẤT CẢ các hình chữ nhật tạo thành trong hình là:',
     image: 'tdh_w01_hcn_mn.svg',
     imageCaption: 'Hình chữ nhật ABCD với đoạn thẳng MN song song với AB',
     options: ['50 cm²', '100 cm²', '80 cm²', '70 cm²'],
@@ -268,7 +268,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b4',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 1) Xét các khẳng định về GIÁ TRỊ của biểu thức chứa chữ sau. Chọn Đ (Đúng) hoặc S (Sai) cho mỗi ý:',
+      'Xét các khẳng định về GIÁ TRỊ của biểu thức chứa chữ sau. Chọn Đ (Đúng) hoặc S (Sai) cho mỗi ý:',
     points: 3,
     items: [
       {
@@ -317,7 +317,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 1) Quan sát quy luật của dãy hình dưới đây và chọn hình thích hợp thay cho dấu ?:',
+      'Quan sát quy luật của dãy hình dưới đây và chọn hình thích hợp thay cho dấu ?:',
     image: 'tdh_w01_day_hinh.svg',
     imageCaption: 'Dãy hình theo quy luật số đoạn thẳng / số cạnh',
     options: [
@@ -342,7 +342,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b5',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 1) Giải bài toán có ba bước tính sau:',
+    prompt: 'Giải bài toán có ba bước tính sau:',
     problemText:
       'Một cửa hàng buổi sáng bán được 5678 kg gạo. Người bán hàng thấy rằng nếu buổi sáng bán thêm 214 kg nữa thì sẽ gấp ba lần số gạo bán được trong buổi chiều. Hỏi cả ngày hôm đó cửa hàng bán được bao nhiêu ki-lô-gam gạo?',
     points: 2,
@@ -406,7 +406,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b5',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 1) Giải bài toán sau:',
+    prompt: 'Giải bài toán sau:',
     problemText:
       'Một phân xưởng dệt trong quý I sản xuất được 23 470 m vải hoa. Nếu bớt số vải hoa đi 322 m thì số vải hoa gấp 4 lần số vải trắng. Hỏi trong quý I phân xưởng đó dệt được tất cả bao nhiêu mét vải hoa và vải trắng?',
     points: 2,
@@ -471,7 +471,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b5',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 1) Giải các bài toán lời văn nhiều bước sau (gồm bài trồng rừng và bài toán mẫu theo sơ đồ/hai phép tính):',
+      'Giải các bài toán lời văn nhiều bước sau (gồm bài trồng rừng và bài toán mẫu theo sơ đồ/hai phép tính):',
     points: 2,
     steps: [
       {
@@ -512,7 +512,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b2',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 1) Tìm y trong mỗi đẳng thức sau:',
+    prompt: 'Tìm y trong mỗi đẳng thức sau:',
     points: 2,
     steps: [
       {
@@ -549,7 +549,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b4',
     difficulty: 'co_ban',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 1) Tính giá trị của mỗi biểu thức sau:',
+    prompt: 'Tính giá trị của mỗi biểu thức sau:',
     points: 2,
     steps: [
       {
@@ -587,7 +587,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b39',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 1) Tìm thành phần phép chia và phép nhân trong hai bài toán suy luận sau:',
+      'Tìm thành phần phép chia và phép nhân trong hai bài toán suy luận sau:',
     points: 2,
     steps: [
       {
@@ -617,7 +617,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 1 – Trò chơi "Đoán trước tổng") Lan viết số 4569 lên bảng; sau đó mỗi lần ba bạn Cúc, Hồng, Phượng đưa ra một số có không quá 4 chữ số (3405; 309; 99), Lan đều viết ngay bên dưới một số tương ứng (6594; 9690; 9900). Cuối cùng tổng 7 số đúng bằng 34 566 mà Lan đã ghi sẵn trong phong bì. Bí quyết để Lan đoán trước đúng tổng là gì?',
+      'Lan viết số 4569 lên bảng; sau đó mỗi lần ba bạn Cúc, Hồng, Phượng đưa ra một số có không quá 4 chữ số (3405; 309; 99), Lan đều viết ngay bên dưới một số tương ứng (6594; 9690; 9900). Cuối cùng tổng 7 số đúng bằng 34 566 mà Lan đã ghi sẵn trong phong bì. Bí quyết để Lan đoán trước đúng tổng là gì?',
     options: [
       'Mỗi cặp số bạn đưa ra và số Lan góp đều có tổng bằng 9999, nên tổng 7 số luôn là 4569 + 3 × 9999 = 34 566',
       'Mỗi cặp số bạn đưa ra và số Lan góp đều có tổng bằng 10 000, nên tổng 7 số là 4569 + 30 000',
@@ -644,7 +644,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b11',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 2) Ôn tập viết số, đọc số và cấu tạo hàng, lớp của các số có sáu chữ số:',
+      'Ôn tập viết số, đọc số và cấu tạo hàng, lớp của các số có sáu chữ số:',
     points: 2,
     steps: [
       {
@@ -682,7 +682,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b12',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 2) Hoàn thành các số theo hàng và lớp nghìn, lớp triệu dưới đây:',
+      'Hoàn thành các số theo hàng và lớp nghìn, lớp triệu dưới đây:',
     points: 2,
     steps: [
       {
@@ -720,7 +720,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b16',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 2) Đếm số lượng và tìm số lớn nhất, nhỏ nhất có sáu chữ số:',
+      'Đếm số lượng và tìm số lớn nhất, nhỏ nhất có sáu chữ số:',
     points: 2,
     steps: [
       {
@@ -758,7 +758,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b11',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 2) Chữ số 5 trong lớp nghìn của số 507 125 có giá trị lớn hơn chữ số 5 trong lớp đơn vị của số đó là bao nhiêu?',
+      'Chữ số 5 trong lớp nghìn của số 507 125 có giá trị lớn hơn chữ số 5 trong lớp đơn vị của số đó là bao nhiêu?',
     options: ['450', '499 995', '507 120', '0 đơn vị'],
     correct: 'b',
     explanation:
@@ -777,7 +777,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b11',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 2) Chữ số 8 trong lớp nghìn của số 814 604 có giá trị lớn gấp mấy lần chữ số 4 trong lớp đơn vị của số đó?',
+      'Chữ số 8 trong lớp nghìn của số 814 604 có giá trị lớn gấp mấy lần chữ số 4 trong lớp đơn vị của số đó?',
     options: ['2 lần', '20 lần', '200 000 lần', '79 996 lần'],
     correct: 'c',
     explanation:
@@ -796,7 +796,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 2) Quan sát quy luật bảng 3 × 3 hình vẽ dưới đây và chọn hình thích hợp điền vào ô trống góc dưới bên phải:',
+      'Quan sát quy luật bảng 3 × 3 hình vẽ dưới đây và chọn hình thích hợp điền vào ô trống góc dưới bên phải:',
     image: 'tdh_w02_ma_tran_hinh.svg',
     imageCaption: 'Bảng ma trận 3 × 3 hình học và 6 phương án (A)–(H)',
     options: [
@@ -821,7 +821,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b5',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 2) Giải bài toán về tỉ số gấp lần sau:',
+    prompt: 'Giải bài toán về tỉ số gấp lần sau:',
     problemText:
       'Trong đợt Tết trồng cây gây rừng, khối lớp Năm trồng được 2460 cây và gấp 5 lần số cây của khối lớp Hai đã trồng. Hỏi khối lớp Hai trồng được ít hơn khối lớp Năm bao nhiêu cây?',
     points: 2,
@@ -872,7 +872,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b47',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 2) Giải các bài toán rút về đơn vị sau (cũng gồm bài gà – vịt của nhà Mai):',
+      'Giải các bài toán rút về đơn vị sau (cũng gồm bài gà – vịt của nhà Mai):',
     points: 2,
     steps: [
       {
@@ -910,7 +910,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b16',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 2) Giải các bài toán đếm và lập số có sáu chữ số theo điều kiện:',
+      'Giải các bài toán đếm và lập số có sáu chữ số theo điều kiện:',
     points: 3,
     steps: [
       {
@@ -958,7 +958,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b5',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 2) Quan sát hai sơ đồ đoạn thẳng dưới đây (biểu diễn đại lượng lớn gấp 4 lần đại lượng bé và tìm phần hơn) và giải hai bài toán tương ứng:',
+      'Quan sát hai sơ đồ đoạn thẳng dưới đây (biểu diễn đại lượng lớn gấp 4 lần đại lượng bé và tìm phần hơn) và giải hai bài toán tương ứng:',
     image: 'tdh_w02_so_do_doan_thang.svg',
     imageCaption: 'Sơ đồ đoạn thẳng cho Bài 8 (kg) và Bài 9 (lít)',
     points: 2,
@@ -990,7 +990,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 2 – Trò chơi bốc diêm) Trên bàn có 25 que diêm, hai người lần lượt lấy từ 1 đến 5 que, ai lấy được que cuối cùng là thắng. Để CHẮC CHẮN thắng cuộc, em phải chọn chiến thuật nào?',
+      'Trên bàn có 25 que diêm, hai người lần lượt lấy từ 1 đến 5 que, ai lấy được que cuối cùng là thắng. Để CHẮC CHẮN thắng cuộc, em phải chọn chiến thuật nào?',
     options: [
       'Đi trước, lần đầu lấy 1 que; mỗi lần sau lấy số que bằng 6 − số que đối phương vừa lấy',
       'Đi sau; mỗi lần lấy số que bằng 6 − số que đối phương vừa lấy',
@@ -1017,7 +1017,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b12',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 3) Viết số đến lớp triệu, lớp tỉ và phân tích theo chục, trăm, nghìn:',
+      'Viết số đến lớp triệu, lớp tỉ và phân tích theo chục, trăm, nghìn:',
     points: 2.5,
     steps: [
       {
@@ -1060,7 +1060,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b16',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 3) Điền số thích hợp về các số có chín chữ số:',
+      'Điền số thích hợp về các số có chín chữ số:',
     points: 2,
     steps: [
       {
@@ -1098,7 +1098,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b12',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 3) Chữ số 7 trong số 470 235 000 có giá trị là bao nhiêu? (Đồng thời chữ số 5 trong lớp triệu của 256 560 431 thuộc hàng chục triệu)',
+      'Chữ số 7 trong số 470 235 000 có giá trị là bao nhiêu? (Đồng thời chữ số 5 trong lớp triệu của 256 560 431 thuộc hàng chục triệu)',
     options: ['7', '70', '70 000 000', '70 235 000'],
     correct: 'c',
     explanation:
@@ -1117,7 +1117,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b12',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 3) Chữ số 5 trong lớp triệu của số 507 653 125 có giá trị lớn hơn chữ số 5 trong lớp nghìn của số đó là bao nhiêu?',
+      'Chữ số 5 trong lớp triệu của số 507 653 125 có giá trị lớn hơn chữ số 5 trong lớp nghìn của số đó là bao nhiêu?',
     options: ['450', '499 950 000', '507 600 000', '0 đơn vị'],
     correct: 'b',
     explanation:
@@ -1136,7 +1136,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b12',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 3 · Bài 4b) Trong số 84 072 604, giá trị chữ số 8 ở lớp triệu gấp mấy lần giá trị chữ số 4 ở lớp đơn vị?',
+      'Trong số 84 072 604, giá trị chữ số 8 ở lớp triệu gấp mấy lần giá trị chữ số 4 ở lớp đơn vị?',
     options: ['2 lần', '20 000 lần', '2 000 000 lần', '20 000 000 lần'],
     correct: 'd',
     explanation:
@@ -1155,7 +1155,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 3) Quan sát hình vẽ dưới đây và cho biết trong hình có tất cả bao nhiêu hình tam giác:',
+      'Quan sát hình vẽ dưới đây và cho biết trong hình có tất cả bao nhiêu hình tam giác:',
     image: 'tdh_w03_dem_tam_giac.svg',
     imageCaption: 'Hình tam giác lớn được chia bởi đường cao và các đoạn bên trong',
     options: ['6 hình tam giác', '9 hình tam giác', '11 hình tam giác', '13 hình tam giác'],
@@ -1176,7 +1176,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b14',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 3) Sắp xếp các số có nhiều chữ số theo thứ tự yêu cầu (điền số đứng đầu và số đứng cuối):',
+      'Sắp xếp các số có nhiều chữ số theo thứ tự yêu cầu (điền số đứng đầu và số đứng cuối):',
     points: 2,
     steps: [
       {
@@ -1214,7 +1214,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 3) Quan sát bảng 3 × 3 đa giác dưới đây, tìm quy luật số cạnh trên mỗi hàng rồi chọn hình thích hợp điền vào ô trống:',
+      'Quan sát bảng 3 × 3 đa giác dưới đây, tìm quy luật số cạnh trên mỗi hàng rồi chọn hình thích hợp điền vào ô trống:',
     image: 'tdh_w03_ma_tran_da_giac.svg',
     imageCaption: 'Ma trận quy luật số cạnh đa giác và 6 hình lựa chọn (A)–(H)',
     options: [
@@ -1239,7 +1239,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b5',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 3) Giải bài toán liên quan đến phân số 1/3 sau:',
+    prompt: 'Giải bài toán liên quan đến phân số 1/3 sau:',
     problemText:
       'Một cửa hàng tuần đầu bán được 428 m vải. Người bán hàng thấy rằng nếu bán thêm 34 m nữa thì sẽ bằng 1/3 số vải bán được trong tuần thứ hai. Hỏi cả hai tuần cửa hàng bán được tất cả bao nhiêu mét vải?',
     points: 2,
@@ -1304,7 +1304,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b5',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 3) Giải các bài toán tìm số và giải toán có lời văn sau:',
+      'Giải các bài toán tìm số và giải toán có lời văn sau:',
     points: 2.5,
     steps: [
       {
@@ -1352,7 +1352,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b16',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 3) Giải các bài toán đếm và lập số có chín chữ số:',
+      'Giải các bài toán đếm và lập số có chín chữ số:',
     points: 3,
     steps: [
       {
@@ -1400,7 +1400,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b51',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 3) Giải hai bài toán tổ hợp hình học sau:',
+      'Giải hai bài toán tổ hợp hình học sau:',
     points: 2,
     steps: [
       {
@@ -1432,7 +1432,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b14',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 4) Thay dấu ★ bởi chữ số thích hợp (nhập số hoàn chỉnh sau khi điền):',
+      'Thay dấu ★ bởi chữ số thích hợp (nhập số hoàn chỉnh sau khi điền):',
     points: 1.5,
     steps: [
       {
@@ -1466,7 +1466,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd4',
     lessonId: 'toan_sgk_b21',
     difficulty: 'co_ban',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 4) Nối mỗi số đo khối lượng ở Cột A với giá trị bằng nó ở Cột B:',
+    prompt: 'Nối mỗi số đo khối lượng ở Cột A với giá trị bằng nó ở Cột B:',
     leftTitle: 'Số đo khối lượng',
     rightTitle: 'Đổi sang kg',
     points: 2,
@@ -1490,7 +1490,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd4',
     lessonId: 'toan_sgk_b21',
     difficulty: 'co_ban',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 4) Nối mỗi khối lượng (kg) ở Cột A với cách viết tương ứng ở Cột B:',
+    prompt: 'Nối mỗi khối lượng (kg) ở Cột A với cách viết tương ứng ở Cột B:',
     leftTitle: 'Khối lượng (kg)',
     rightTitle: 'Tấn, tạ, yến, kg',
     points: 2,
@@ -1514,7 +1514,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd4',
     lessonId: 'toan_sgk_b21',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 4) Tính và nối mỗi biểu thức khối lượng ở Cột A với kết quả đúng ở Cột B:',
+    prompt: 'Tính và nối mỗi biểu thức khối lượng ở Cột A với kết quả đúng ở Cột B:',
     leftTitle: 'Biểu thức khối lượng',
     rightTitle: 'Kết quả (kg)',
     points: 2,
@@ -1538,7 +1538,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd4',
     lessonId: 'toan_sgk_b21',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 4) Đổi đơn vị đo thời gian (giờ, phút, giây, thế kỉ):',
+    prompt: 'Đổi đơn vị đo thời gian (giờ, phút, giây, thế kỉ):',
     points: 3.5,
     steps: [
       {
@@ -1592,7 +1592,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 4) Cho 4 mảnh bìa tam giác vuông cân Hình A (cạnh 3 cm, 3 cm) và 2 mảnh bìa tam giác vuông Hình B (cạnh 6 cm, 3 cm) như hình vẽ. Ghép cả 6 mảnh bìa đó thành một hình vuông. Tính chu vi của hình vuông ghép được (cm):',
+      'Cho 4 mảnh bìa tam giác vuông cân Hình A (cạnh 3 cm, 3 cm) và 2 mảnh bìa tam giác vuông Hình B (cạnh 6 cm, 3 cm) như hình vẽ. Ghép cả 6 mảnh bìa đó thành một hình vuông. Tính chu vi của hình vuông ghép được (cm):',
     image: 'tdh_w04_ghep_6_tam_giac.svg',
     imageCaption: '4 mảnh tam giác Hình A (3 cm × 3 cm) và 2 mảnh Hình B (6 cm × 3 cm)',
     points: 1.5,
@@ -1627,7 +1627,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 4) Quan sát kim tự tháp chữ cái dưới đây và chọn hình thích hợp thay cho dấu ? trên đỉnh:',
+      'Quan sát kim tự tháp chữ cái dưới đây và chọn hình thích hợp thay cho dấu ? trên đỉnh:',
     image: 'tdh_w04_kim_tu_thap_chu.svg',
     imageCaption: 'Kim tự tháp chữ cái và 5 hình chọn H1–H5',
     options: ['H1 (AB)', 'H2 (CD)', 'H4 (ABCD)', 'H5 (ACD)'],
@@ -1647,7 +1647,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd4',
     lessonId: 'toan_sgk_b21',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 4) Giải bài toán về khối lượng (tấn – kg) sau:',
+    prompt: 'Giải bài toán về khối lượng (tấn – kg) sau:',
     problemText:
       'Một hợp tác xã đánh cá trong tháng Hai đánh bắt được 46 tấn cá. Nếu tháng Giêng hợp tác xã đánh bắt thêm 124 kg nữa thì bằng một nửa số cá của tháng Hai. Hỏi cả hai tháng hợp tác xã đó đánh bắt được bao nhiêu ki-lô-gam cá?',
     points: 2,
@@ -1712,7 +1712,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b21',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 4) Giải các bài toán về đơn vị đo khối lượng, thời gian và rút về đơn vị:',
+      'Giải các bài toán về đơn vị đo khối lượng, thời gian và rút về đơn vị:',
     points: 3,
     steps: [
       {
@@ -1759,7 +1759,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd3',
     lessonId: 'toan_sgk_b16',
     difficulty: 'nang_cao',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 4) Tìm số tự nhiên thoả mãn điều kiện cho trước:',
+    prompt: 'Tìm số tự nhiên thoả mãn điều kiện cho trước:',
     points: 2,
     steps: [
       {
@@ -1787,7 +1787,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 4 – Trò chơi bốc diêm ngược) Trên bàn có 40 que diêm, hai người lần lượt lấy từ 1 đến 5 que, ai lấy que cuối cùng là THUA cuộc. Để CHẮC CHẮN thắng, chiến thuật đúng là:',
+      'Trên bàn có 40 que diêm, hai người lần lượt lấy từ 1 đến 5 que, ai lấy que cuối cùng là THUA cuộc. Để CHẮC CHẮN thắng, chiến thuật đúng là:',
     options: [
       'Đi trước, lần đầu lấy 3 que; mỗi lần sau lấy số que bằng 6 − số que đối phương vừa lấy',
       'Đi trước, lần đầu lấy 4 que; mỗi lần sau lấy số que bằng 6 − số que đối phương vừa lấy',
@@ -1813,7 +1813,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd4',
     lessonId: 'toan_sgk_b21',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 5) Điền dấu thích hợp (>, < hoặc =) vào chỗ trống:',
+    prompt: 'Điền dấu thích hợp (>, < hoặc =) vào chỗ trống:',
     points: 1.5,
     steps: [
       {
@@ -1848,7 +1848,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b46',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 5) Giải các bài toán về số trung bình cộng:',
+    prompt: 'Giải các bài toán về số trung bình cộng:',
     points: 1.5,
     steps: [
       {
@@ -1880,7 +1880,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd4',
     lessonId: 'toan_sgk_b21',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 5) Giải các bài toán về lịch, ngày tháng và đếm đoạn thẳng:',
+    prompt: 'Giải các bài toán về lịch, ngày tháng và đếm đoạn thẳng:',
     points: 2.5,
     steps: [
       {
@@ -1923,7 +1923,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b21',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 5) Chọn đáp án đúng cho cả hai phép đổi: (1) 2 giờ 5 giây = … ; (2) 3 tấn 5 kg = … kg.',
+      'Chọn đáp án đúng cho cả hai phép đổi: (1) 2 giờ 5 giây = … ; (2) 3 tấn 5 kg = … kg.',
     options: [
       '(1) 125 giây ; (2) 35 kg',
       '(1) 7205 giây ; (2) 3005 kg',
@@ -1947,7 +1947,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 5) Quan sát quy luật dãy hình dưới đây và chọn hình thích hợp thay cho dấu ?:',
+      'Quan sát quy luật dãy hình dưới đây và chọn hình thích hợp thay cho dấu ?:',
     image: 'tdh_w05_day_hinh_canh.svg',
     imageCaption: 'Dãy hình tăng dần số cạnh và 5 hình H1–H5',
     options: [
@@ -1973,7 +1973,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b46',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 5) Giải các bài toán tự luận nâng cao về thế kỉ và số trung bình cộng:',
+      'Giải các bài toán tự luận nâng cao về thế kỉ và số trung bình cộng:',
     points: 3,
     steps: [
       {
@@ -2024,7 +2024,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b50',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 5) Quan sát biểu đồ số lương thực thu hoạch của xã A trong 4 năm (mỗi ô chữ nhật biểu diễn 40 tấn thóc) và trả lời:',
+      'Quan sát biểu đồ số lương thực thu hoạch của xã A trong 4 năm (mỗi ô chữ nhật biểu diễn 40 tấn thóc) và trả lời:',
     image: 'tdh_w05_bieu_do_thoc.svg',
     imageCaption: 'Biểu đồ lượng thóc thu hoạch của xã A (2008–2011)',
     points: 2,
@@ -2064,7 +2064,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b51',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 5) Có 14 cây cau, muốn trồng thành 7 hàng sao cho mỗi hàng đều có đúng 4 cây thì cách sắp xếp nào sau đây thoả mãn?',
+      'Có 14 cây cau, muốn trồng thành 7 hàng sao cho mỗi hàng đều có đúng 4 cây thì cách sắp xếp nào sau đây thoả mãn?',
     options: [
       'Trồng 14 cây thành 1 hàng thẳng dài duy nhất',
       'Lấy lưới 3 × 3 (9 cây ở 4 cạnh, 4 góc và tâm), thêm 4 cây trên các tia kéo dài và 1 cây góc tạo thành 3 hàng ngang, 2 hàng dọc và 2 đường chéo mỗi hàng 4 cây',
@@ -2091,7 +2091,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b50',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 6) Quan sát biểu đồ vật nuôi của bốn gia đình dưới đây và điền thông tin thích hợp:',
+      'Quan sát biểu đồ vật nuôi của bốn gia đình dưới đây và điền thông tin thích hợp:',
     image: 'tdh_w06_bieu_do_vat_nuoi.svg',
     imageCaption: 'Biểu đồ vật nuôi của 4 gia đình cô Hoa, cô Lan, cô Hạnh, cô Phúc',
     points: 2,
@@ -2135,7 +2135,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b50',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 6) Quan sát biểu đồ cột số cây các lớp khối Bốn và khối Năm đã trồng được và điền vào chỗ trống:',
+      'Quan sát biểu đồ cột số cây các lớp khối Bốn và khối Năm đã trồng được và điền vào chỗ trống:',
     image: 'tdh_w06_bieu_do_cot_cay.svg',
     imageCaption: 'Biểu đồ số cây trồng được của các lớp 4A, 4B, 5A, 5B',
     points: 2,
@@ -2177,7 +2177,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b50',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 6) Quan sát biểu đồ số tiền quyên góp ủng hộ vùng lũ lụt của năm khối lớp và điền số thích hợp:',
+      'Quan sát biểu đồ số tiền quyên góp ủng hộ vùng lũ lụt của năm khối lớp và điền số thích hợp:',
     image: 'tdh_w06_bieu_do_quyen_gop.svg',
     imageCaption: 'Biểu đồ số tiền quyên góp của các khối Một đến Năm',
     points: 2,
@@ -2207,7 +2207,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b50',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 6) Quan sát biểu đồ số táo bán được trong 7 ngày của một cửa hàng (mỗi giỏ biểu diễn 14 kg táo) và trả lời:',
+      'Quan sát biểu đồ số táo bán được trong 7 ngày của một cửa hàng (mỗi giỏ biểu diễn 14 kg táo) và trả lời:',
     image: 'tdh_w06_bieu_do_tao.svg',
     imageCaption: 'Biểu đồ số giỏ táo bán được từ thứ Hai đến Chủ nhật',
     points: 2,
@@ -2241,7 +2241,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd5',
     lessonId: 'toan_sgk_b22',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 6) Lập số theo điều kiện rồi tính tổng và hiệu:',
+    prompt: 'Lập số theo điều kiện rồi tính tổng và hiệu:',
     points: 2,
     steps: [
       {
@@ -2270,7 +2270,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b2',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 6) Tính giá trị và nối mỗi biểu thức ở Cột A với kết quả ở Cột B:',
+    prompt: 'Tính giá trị và nối mỗi biểu thức ở Cột A với kết quả ở Cột B:',
     points: 2,
     pairs: [
       ['57 + 64 + 43 + 36 + 49', '249'],
@@ -2293,7 +2293,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b11',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 6) Cho số tự nhiên 638 523. Chọn Đ (Đúng) hoặc S (Sai) cho mỗi nhận xét sau:',
+      'Cho số tự nhiên 638 523. Chọn Đ (Đúng) hoặc S (Sai) cho mỗi nhận xét sau:',
     points: 2.5,
     items: [
       {
@@ -2336,7 +2336,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 6 & Tuần 7) Theo quy luật của bảng số mẫu 3 × 3 bên trái, hãy điền ba số thích hợp vào cột cuối của bảng số bên phải:',
+      'Theo quy luật của bảng số mẫu 3 × 3 bên trái, hãy điền ba số thích hợp vào cột cuối của bảng số bên phải:',
     image: 'tdh_w06_bang_so_3x3.svg',
     imageCaption: 'Bảng số quy luật 3 × 3 (tổng hai ô đầu bằng ô thứ ba)',
     points: 1.5,
@@ -2359,7 +2359,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b49',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 6) Khai thác dãy số liệu thống kê trước khi lập biểu đồ:\n• Cửa hàng vải năm 2011 — Quý I: 8650 m hoa, 5420 m trắng; Quý II: 7430 m hoa, 6420 m trắng; Quý III: 9240 m hoa, 10 340 m trắng; Quý IV: 12 050 m hoa, 9480 m trắng.\n• Ba đội trồng rừng quý I — Đội I: 12 400 cây; Đội II: 14 700 cây; Đội III: 9300 cây.',
+      'Khai thác dãy số liệu thống kê trước khi lập biểu đồ:\n• Cửa hàng vải năm 2011 — Quý I: 8650 m hoa, 5420 m trắng; Quý II: 7430 m hoa, 6420 m trắng; Quý III: 9240 m hoa, 10 340 m trắng; Quý IV: 12 050 m hoa, 9480 m trắng.\n• Ba đội trồng rừng quý I — Đội I: 12 400 cây; Đội II: 14 700 cây; Đội III: 9300 cây.',
     points: 2,
     steps: [
       {
@@ -2396,7 +2396,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b46',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 6) Giải các bài toán về thế kỉ và số trung bình cộng:',
+    prompt: 'Giải các bài toán về thế kỉ và số trung bình cộng:',
     points: 2,
     steps: [
       {
@@ -2429,7 +2429,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd7',
     lessonId: 'toan_sgk_b37',
     difficulty: 'nang_cao',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 6) Giải các bài toán tư duy, dãy số và cấu tạo phép trừ:',
+    prompt: 'Giải các bài toán tư duy, dãy số và cấu tạo phép trừ:',
     points: 2.5,
     steps: [
       {
@@ -2472,7 +2472,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b23',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 7) Tìm kết quả ĐÚNG trong các bài toán học sinh mắc sơ suất khi tính cộng, trừ:',
+      'Tìm kết quả ĐÚNG trong các bài toán học sinh mắc sơ suất khi tính cộng, trừ:',
     points: 2,
     steps: [
       {
@@ -2510,7 +2510,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b4',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 7) Giải bài toán thời gian tháng Tám và tính giá trị biểu thức hai chữ:',
+      'Giải bài toán thời gian tháng Tám và tính giá trị biểu thức hai chữ:',
     points: 2.5,
     steps: [
       {
@@ -2553,7 +2553,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b4',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 7) Tính đúng cả hai biểu thức: (1) a − (b − c × 5) với a = 384, b = 67, c = 3; và (2) a × (b + 24 048 : c) với a = 5, b = 5080, c = 8:',
+      'Tính đúng cả hai biểu thức: (1) a − (b − c × 5) với a = 384, b = 67, c = 3; và (2) a × (b + 24 048 : c) với a = 5, b = 5080, c = 8:',
     options: [
       '(1) 1570 và (2) 6181',
       '(1) 332 và (2) 40 430',
@@ -2577,7 +2577,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b11',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 7) Xét hai câu hỏi về giá trị chữ số: (1) Chữ số 8 lớp nghìn của số 807 185 hơn chữ số 8 lớp đơn vị bao nhiêu? (2) Chữ số 9 lớp triệu của số 904 634 552 gấp mấy lần chữ số 3 lớp nghìn?',
+      'Xét hai câu hỏi về giá trị chữ số: (1) Chữ số 8 lớp nghìn của số 807 185 hơn chữ số 8 lớp đơn vị bao nhiêu? (2) Chữ số 9 lớp triệu của số 904 634 552 gấp mấy lần chữ số 3 lớp nghìn?',
     options: [
       '(1) 720 và (2) 3 lần',
       '(1) 799 920 và (2) 30 000 lần',
@@ -2601,7 +2601,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b11',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 7 · Bài 8b, 9b) Xác định giá trị và hàng của chữ số trong các số tự nhiên sau:',
+      'Xác định giá trị và hàng của chữ số trong các số tự nhiên sau:',
     points: 1,
     steps: [
       {
@@ -2630,7 +2630,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b22',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 7) Khôi phục các phép tính có ẩn dấu ★ hoặc ẩn chữ cái (nhập kết quả phép tính hoặc số cần tìm):',
+      'Khôi phục các phép tính có ẩn dấu ★ hoặc ẩn chữ cái (nhập kết quả phép tính hoặc số cần tìm):',
     points: 2.5,
     steps: [
       {
@@ -2673,7 +2673,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b23',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 7) Quan sát sơ đồ đặt tính lệch cột sang trái một hàng (khiến số hạng / số trừ tăng gấp 10 lần) và tìm kết quả đúng cho từng bài toán:',
+      'Quan sát sơ đồ đặt tính lệch cột sang trái một hàng (khiến số hạng / số trừ tăng gấp 10 lần) và tìm kết quả đúng cho từng bài toán:',
     image: 'tdh_w07_dat_tinh_lech.svg',
     imageCaption: 'Bốn trường hợp đặt tính lệch cột (Bài 3, 4, 5, 6 Tuần 7)',
     points: 2,
@@ -2712,7 +2712,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd7',
     lessonId: 'toan_sgk_b37',
     difficulty: 'nang_cao',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 7) Giải ba bài toán tư duy logic sau:',
+    prompt: 'Giải ba bài toán tư duy logic sau:',
     points: 2,
     steps: [
       {
@@ -2747,7 +2747,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b2',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 8) Tính giá trị và nối mỗi biểu thức ở Cột A với kết quả tương ứng ở Cột B:',
+    prompt: 'Tính giá trị và nối mỗi biểu thức ở Cột A với kết quả tương ứng ở Cột B:',
     points: 2,
     pairs: [
       ['43 + 73 + 61 + 57 + 49', '283'],
@@ -2770,7 +2770,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b8',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 8) Quan sát hai hình vẽ dưới đây và đếm số góc nhọn, góc vuông, góc tù, góc bẹt:',
+      'Quan sát hai hình vẽ dưới đây và đếm số góc nhọn, góc vuông, góc tù, góc bẹt:',
     image: 'tdh_w08_dem_goc_1.svg',
     imageCaption: 'Hình bài 2 (trái) và hình bài 3 (phải) đếm các loại góc',
     points: 2,
@@ -2813,7 +2813,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b2',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 8) Chọn Đ (Đúng) hoặc S (Sai) cho mỗi kết quả tính giá trị biểu thức sau:',
+      'Chọn Đ (Đúng) hoặc S (Sai) cho mỗi kết quả tính giá trị biểu thức sau:',
     points: 3,
     items: [
       {
@@ -2861,7 +2861,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b4',
     difficulty: 'co_ban',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 8) Chọn đáp án đúng cho giá trị hai biểu thức: (1) a × (b − c : 3) với a = 1024, b = 9, c = 15; (2) a − (b + 7544 : c) với a = 84 032, b = 32 608, c = 8:',
+      'Chọn đáp án đúng cho giá trị hai biểu thức: (1) a × (b − c : 3) với a = 1024, b = 9, c = 15; (2) a − (b + 7544 : c) với a = 84 032, b = 32 608, c = 8:',
     options: [
       '(1) 3067 và (2) 7371',
       '(1) 4096 và (2) 50 481',
@@ -2884,7 +2884,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_hk2_cd8',
     lessonId: 'toan_hk2_b46',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 8) Giải các bài toán về trung bình cộng và tổng – hiệu:',
+    prompt: 'Giải các bài toán về trung bình cộng và tổng – hiệu:',
     points: 2,
     steps: [
       {
@@ -2920,7 +2920,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 8) Áp dụng quy luật các số trong tam giác A để điền hai số thay cho dấu ? trong tam giác B:',
+      'Áp dụng quy luật các số trong tam giác A để điền hai số thay cho dấu ? trong tam giác B:',
     image: 'tdh_w08_tam_giac_so.svg',
     imageCaption: 'Quy luật tam giác số A và B (Tuần 8)',
     points: 1.5,
@@ -2942,7 +2942,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b46',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 8) Tính nhanh bằng tính chất phép cộng và giải bài toán TBC các số tự nhiên liên tiếp:',
+      'Tính nhanh bằng tính chất phép cộng và giải bài toán TBC các số tự nhiên liên tiếp:',
     points: 2.5,
     steps: [
       {
@@ -2985,7 +2985,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     topicId: 'toan_sgk_cd1',
     lessonId: 'toan_sgk_b5',
     difficulty: 'van_dung',
-    prompt: '(Bồi dưỡng Toán 4 – Tuần 8) Giải bài toán tổng – hiệu về tuổi cha và con:',
+    prompt: 'Giải bài toán tổng – hiệu về tuổi cha và con:',
     problemText:
       'Năm năm trước, cha hơn con 32 tuổi. Năm nay tổng số tuổi của hai cha con bằng 48 tuổi. Tìm tuổi của cha hiện nay.',
     points: 2,
@@ -3036,7 +3036,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b5',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 8 · Tự luận Bài 6) Tìm hai số có hiệu đúng bằng 540, biết rằng khi thực hiện phép trừ một học sinh đã chép nhầm dấu trừ (−) thành dấu cộng (+) nên nhận được kết quả bằng 2012:',
+      'Tìm hai số có hiệu đúng bằng 540, biết rằng khi thực hiện phép trừ một học sinh đã chép nhầm dấu trừ (−) thành dấu cộng (+) nên nhận được kết quả bằng 2012:',
     points: 1.5,
     steps: [
       { label: 'a) Số lớn là:', accepted: intAccepted(1276), display: '1276' },
@@ -3056,7 +3056,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b8',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 8) Quan sát hai hình vẽ dưới đây và thực hiện yêu cầu đếm góc và phân loại tam giác:',
+      'Quan sát hai hình vẽ dưới đây và thực hiện yêu cầu đếm góc và phân loại tam giác:',
     image: 'tdh_w08_dem_goc_tam_giac.svg',
     imageCaption: 'Hình bài 7 (chùm tia đếm góc) và hình bài 8 (tam giác vuông ABC có đường cao AH)',
     points: 2.5,
@@ -3103,7 +3103,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 8 – Trò chơi bốc diêm) Trên bàn có 30 que diêm, hai người lần lượt lấy từ 1 đến 4 que, ai lấy que cuối cùng là thắng. Chiến thuật chắc thắng là:',
+      'Trên bàn có 30 que diêm, hai người lần lượt lấy từ 1 đến 4 que, ai lấy que cuối cùng là thắng. Chiến thuật chắc thắng là:',
     options: [
       'Chọn đi sau; mỗi lần lấy số que bằng 5 − số que đối phương vừa lấy',
       'Chọn đi trước lấy 1 que; mỗi lần sau lấy 5 − số que đối phương vừa lấy',
@@ -3130,7 +3130,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b8',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 9) Quan sát ba hình vẽ về hai đường thẳng song song và vuông góc dưới đây rồi điền số lượng chính xác:',
+      'Quan sát ba hình vẽ về hai đường thẳng song song và vuông góc dưới đây rồi điền số lượng chính xác:',
     image: 'tdh_w09_song_song_vuong_goc.svg',
     imageCaption: 'Hình bài 1 (trái), bài 2 (giữa) và Tự luận bài 4 (phải)',
     points: 2,
@@ -3170,7 +3170,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 9) Cho 8 mảnh gỗ hình vuông kích thước như nhau. Ghép 4 mảnh thành một hình vuông (2 × 2) và 4 mảnh còn lại thành một hình chữ nhật (1 × 4). Chọn Đ (Đúng) hoặc S (Sai):',
+      'Cho 8 mảnh gỗ hình vuông kích thước như nhau. Ghép 4 mảnh thành một hình vuông (2 × 2) và 4 mảnh còn lại thành một hình chữ nhật (1 × 4). Chọn Đ (Đúng) hoặc S (Sai):',
     points: 3,
     items: [
       {
@@ -3218,7 +3218,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b21',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 9) Giải tổng hợp các bài toán đổi đơn vị đo, diện tích và số tự nhiên:',
+      'Giải tổng hợp các bài toán đổi đơn vị đo, diện tích và số tự nhiên:',
     points: 3,
     steps: [
       {
@@ -3271,7 +3271,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b37',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 9) Áp dụng quy luật của tam giác số A để điền hai số thay cho dấu ? trong tam giác số B:',
+      'Áp dụng quy luật của tam giác số A để điền hai số thay cho dấu ? trong tam giác số B:',
     image: 'tdh_w09_tam_giac_so.svg',
     imageCaption: 'Tam giác số A và B (Tuần 9)',
     points: 1.5,
@@ -3293,7 +3293,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'nang_cao',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 9) Giải các bài toán tự luận về chu vi và diện tích hình vuông, hình chữ nhật:',
+      'Giải các bài toán tự luận về chu vi và diện tích hình vuông, hình chữ nhật:',
     points: 2,
     steps: [
       {
@@ -3331,7 +3331,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b71',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 9) Quan sát lưới hình vuông 2 × 2 (mỗi ô nhỏ cạnh 4 cm) dưới đây rồi trả lời:',
+      'Quan sát lưới hình vuông 2 × 2 (mỗi ô nhỏ cạnh 4 cm) dưới đây rồi trả lời:',
     image: 'tdh_w09_luoi_vuong_2x2.svg',
     imageCaption: 'Lưới hình vuông 2 × 2 với mỗi ô nhỏ có cạnh 4 cm',
     points: 2,
@@ -3367,7 +3367,7 @@ export const TOAN_BOI_DUONG_PART1_QUESTIONS: Question[] = [
     lessonId: 'toan_sgk_b5',
     difficulty: 'van_dung',
     prompt:
-      '(Bồi dưỡng Toán 4 – Tuần 9) Giải ba bài toán tổng – hiệu, đếm số tròn chục và chiến thuật trò chơi bốc diêm:',
+      'Giải ba bài toán tổng – hiệu, đếm số tròn chục và chiến thuật trò chơi bốc diêm:',
     points: 2,
     steps: [
       {

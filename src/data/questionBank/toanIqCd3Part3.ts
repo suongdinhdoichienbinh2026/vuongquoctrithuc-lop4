@@ -11,7 +11,7 @@ export const TOAN_IQ_CD3_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pb",
     sourceRef: "Chuyên đề 3, Phần B – Bài 1",
     difficulty: "van_dung",
-    prompt: "(Phần B – Bài 1) Tìm x:",
+    prompt: "Tìm x:",
     expression: "Bài 1: Tìm x",
     steps: [
       {
@@ -39,7 +39,7 @@ export const TOAN_IQ_CD3_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pb",
     sourceRef: "Chuyên đề 3, Phần B – Bài 2",
     difficulty: "van_dung",
-    prompt: "(Phần B – Bài 2) Tìm Y:",
+    prompt: "Tìm Y:",
     expression: "Bài 2: Tìm Y",
     steps: [
       {
@@ -67,7 +67,7 @@ export const TOAN_IQ_CD3_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pb",
     sourceRef: "Chuyên đề 3, Phần B – Bài 3",
     difficulty: "nang_cao",
-    prompt: "(Phần B – Bài 3) Tìm X theo cấu tạo số:",
+    prompt: "Tìm X theo cấu tạo số:",
     expression: "Bài 3: Tìm X theo cấu tạo số",
     steps: [
       {
@@ -89,7 +89,7 @@ export const TOAN_IQ_CD3_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pb",
     sourceRef: "Chuyên đề 3, Phần B – Bài 4",
     difficulty: "co_ban",
-    prompt: "(Phần B – Bài 4) Tìm X (các phép tính cơ bản):",
+    prompt: "Tìm X (các phép tính cơ bản):",
     expression: "Bài 4: Tìm X (các phép tính cơ bản)",
     steps: [
       {
@@ -153,7 +153,7 @@ export const TOAN_IQ_CD3_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pb",
     sourceRef: "Chuyên đề 3, Phần B – Bài 5",
     difficulty: "co_ban",
-    prompt: "(Phần B – Bài 5) Tìm X (rút gọn vế phải trước):",
+    prompt: "Tìm X (rút gọn vế phải trước):",
     expression: "Bài 5: Tìm X (rút gọn vế phải trước)",
     steps: [
       {
@@ -193,7 +193,7 @@ export const TOAN_IQ_CD3_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pb",
     sourceRef: "Chuyên đề 3, Phần B – Bài 6",
     difficulty: "van_dung",
-    prompt: "(Phần B – Bài 6) Tìm X (rút gọn vế phải với nhân, chia):",
+    prompt: "Tìm X (rút gọn vế phải với nhân, chia):",
     expression: "Bài 6: Tìm X (rút gọn vế phải với nhân, chia)",
     steps: [
       {
@@ -233,7 +233,7 @@ export const TOAN_IQ_CD3_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pb",
     sourceRef: "Chuyên đề 3, Phần B – Bài 7",
     difficulty: "van_dung",
-    prompt: "(Phần B – Bài 7) Tìm x (biểu thức có dấu ngoặc):",
+    prompt: "Tìm x (biểu thức có dấu ngoặc):",
     expression: "Bài 7: Tìm x (biểu thức có dấu ngoặc)",
     steps: [
       {
@@ -273,7 +273,7 @@ export const TOAN_IQ_CD3_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pb",
     sourceRef: "Chuyên đề 3, Phần B – Bài 8",
     difficulty: "van_dung",
-    prompt: "(Phần B – Bài 8) Tìm X (biểu thức hai phép tính):",
+    prompt: "Tìm X (biểu thức hai phép tính):",
     expression: "Bài 8: Tìm X (biểu thức hai phép tính)",
     steps: [
       {
@@ -337,7 +337,7 @@ export const TOAN_IQ_CD3_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pb",
     sourceRef: "Chuyên đề 3, Phần B – Bài 9",
     difficulty: "van_dung",
-    prompt: "(Phần B – Bài 9) Tìm X (biểu thức nhiều bước):",
+    prompt: "Tìm X (biểu thức nhiều bước):",
     expression: "Bài 9: Tìm X (biểu thức nhiều bước)",
     steps: [
       {
@@ -401,7 +401,7 @@ export const TOAN_IQ_CD3_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pb",
     sourceRef: "Chuyên đề 3, Phần B – Bài 10",
     difficulty: "nang_cao",
-    prompt: "(Phần B – Bài 10) Tìm X (nâng cao với ẩn ở số trừ và số chia):",
+    prompt: "Tìm X (nâng cao với ẩn ở số trừ và số chia):",
     expression: "Bài 10: Tìm X (nâng cao với ẩn ở số trừ và số chia)",
     steps: [
       {
@@ -465,7 +465,7 @@ export const TOAN_IQ_CD3_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pb",
     sourceRef: "Chuyên đề 3, Phần B – Bài 11",
     difficulty: "nang_cao",
-    prompt: "(Phần B – Bài 11) Tìm X (đặt thừa số chung / số chia chung):",
+    prompt: "Tìm X (đặt thừa số chung / số chia chung):",
     expression: "Bài 11: Tìm X (đặt thừa số chung / số chia chung)",
     steps: [
       {
@@ -523,7 +523,7 @@ export const TOAN_IQ_CD3_PART3_QUESTIONS: Question[] = [
     lessonId: "toan_iq_cd3_pb",
     sourceRef: "Chuyên đề 3, Phần B – Bài 12",
     difficulty: "nang_cao",
-    prompt: "(Phần B – Bài 12) Tìm X (theo cấu tạo số đặc biệt):",
+    prompt: "Tìm X (theo cấu tạo số đặc biệt):",
     expression: "Bài 12: Tìm X (theo cấu tạo số đặc biệt)",
     steps: [
       {

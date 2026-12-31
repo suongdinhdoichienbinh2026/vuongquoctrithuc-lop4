@@ -10,7 +10,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 1, Bài minh họa 1 (tr. 2)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 1 – Bài minh họa 1: Điền thêm 3 số hạng tiếp theo vào dãy số: 1, 3, 4, 7, 11, 18, 29, 47, ...',
+    prompt: 'Điền thêm 3 số hạng tiếp theo vào dãy số: 1, 3, 4, 7, 11, 18, 29, 47, ...',
     expression: '1, 3, 4, 7, 11, 18, 29, 47, ..., ..., ...',
     steps: [
       { label: 'Số hạng tiếp theo thứ 1', placeholder: 'Nhập số', displayAnswer: '76', acceptedAnswers: iqIntAccepted(76) },
@@ -31,7 +31,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 1, Bài minh họa 2 (tr. 2–3)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 1 – Bài minh họa 2: Viết tiếp 3 số hạng vào dãy số: 1, 2, 3, 6, 11, 20, ...',
+    prompt: 'Viết tiếp 3 số hạng vào dãy số: 1, 2, 3, 6, 11, 20, ...',
     expression: '1, 2, 3, 6, 11, 20, ..., ..., ...',
     steps: [
       { label: 'Số hạng tiếp theo thứ 1', placeholder: 'Nhập số', displayAnswer: '37', acceptedAnswers: iqIntAccepted(37) },
@@ -53,7 +53,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 1, Bài minh họa 3 (tr. 3)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 1 – Bài minh họa 3: Tìm số hạng đầu tiên của mỗi dãy số sau, biết rằng mỗi dãy có 10 số hạng:\na) ..., ..., 32, 64, 128, 256, 512, 1024\nb) ..., ..., 40, 50, 60, 70, 80, 90, 100',
+      'Tìm số hạng đầu tiên của mỗi dãy số sau, biết rằng mỗi dãy có 10 số hạng:\na) ..., ..., 32, 64, 128, 256, 512, 1024\nb) ..., ..., 40, 50, 60, 70, 80, 90, 100',
     expression: 'Mỗi dãy gồm đúng 10 số hạng',
     steps: [
       { label: 'Câu a: Số hạng đầu tiên', placeholder: 'Nhập số', displayAnswer: '2', acceptedAnswers: iqIntAccepted(2) },
@@ -74,7 +74,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 1, Bài minh họa 4 (tr. 3–4)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 1 – Bài minh họa 4: Tìm các số còn thiếu trong hai dãy số sau:\na) 3, 6, 12, ..., ..., 96\nb) 3, 5, 9, ..., ..., 65',
+      'Tìm các số còn thiếu trong hai dãy số sau:\na) 3, 6, 12, ..., ..., 96\nb) 3, 5, 9, ..., ..., 65',
     expression: 'a) 3, 6, 12, ?, ?, 96  |  b) 3, 5, 9, ?, ?, 65',
     steps: [
       { label: 'Câu a – Số còn thiếu thứ nhất', placeholder: 'Nhập số', displayAnswer: '24', acceptedAnswers: iqIntAccepted(24) },
@@ -97,7 +97,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 1, Bài minh họa 5 (tr. 4)',
     difficulty: 'nang_cao',
     prompt:
-      'Dạng 1 – Bài minh họa 5: Lúc 6 giờ sáng, một người đi từ A đến C và một người đi từ C đến A; cả hai cùng đến đích lúc 3 giờ chiều. Người đi từ A giờ đầu đi được 20 km, cứ mỗi giờ sau giảm đi 2 km. Người đi từ C giờ cuối cùng đi được 20 km, cứ mỗi giờ trước đó giảm 2 km. Tính quãng đường AC.',
+      'Lúc 6 giờ sáng, một người đi từ A đến C và một người đi từ C đến A; cả hai cùng đến đích lúc 3 giờ chiều. Người đi từ A giờ đầu đi được 20 km, cứ mỗi giờ sau giảm đi 2 km. Người đi từ C giờ cuối cùng đi được 20 km, cứ mỗi giờ trước đó giảm 2 km. Tính quãng đường AC.',
     expression: 'Từ 6 giờ đến 15 giờ = 9 giờ; quãng đường mỗi giờ: 20, 18, 16, ..., 4',
     steps: [
       { label: 'Quãng đường AC (km)', placeholder: 'Nhập số km', displayAnswer: '108', acceptedAnswers: iqIntAccepted(108, 'km') },
@@ -117,7 +117,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 1, Bài tập tự luyện Bài 1 (tr. 4, 17)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 1 – Bài 1: Cho dãy số: 13, 19, 25, 31, ...\n"Dãy số vừa được viết ra / Ba số viết tiếp là ba số nào?" Hãy viết 3 số tiếp theo.',
+      'Cho dãy số: 13, 19, 25, 31, ...\n"Dãy số vừa được viết ra / Ba số viết tiếp là ba số nào?" Hãy viết 3 số tiếp theo.',
     expression: '13, 19, 25, 31, ..., ..., ...',
     steps: [
       { label: 'Số tiếp theo thứ 1', placeholder: 'Nhập số', displayAnswer: '37', acceptedAnswers: iqIntAccepted(37) },
@@ -139,7 +139,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 1, Bài tập tự luyện Bài 2 (tr. 4, 17)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 1 – Bài 2: Tìm và viết ra các số hạng còn thiếu trong các dãy số sau:\na) 7, 11, 15, ..., ..., 27, 31\nb) 103, 99, 95, ..., ..., ..., 79, 75',
+      'Tìm và viết ra các số hạng còn thiếu trong các dãy số sau:\na) 7, 11, 15, ..., ..., 27, 31\nb) 103, 99, 95, ..., ..., ..., 79, 75',
     expression: 'a) tăng dần (+4)  |  b) giảm dần (−4)',
     steps: [
       { label: 'Câu a – Số thiếu 1', placeholder: 'Nhập số', displayAnswer: '19', acceptedAnswers: iqIntAccepted(19) },
@@ -163,7 +163,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 1, Bài tập tự luyện Bài 3 (tr. 4, 17–18)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 1 – Bài 3: Viết tiếp 3 số hạng vào mỗi dãy số sau (nhập 3 số cách nhau bởi dấu chấm phẩy `;`):\na) 1; 3; 4; 7; 11; 18; ...\nb) 0; 2; 4; 6; 12; 22; ...\nc) 0; 3; 7; 12; ...\nd) 1; 2; 6; 24; ...',
+      'Viết tiếp 3 số hạng vào mỗi dãy số sau (nhập 3 số cách nhau bởi dấu chấm phẩy `;`):\na) 1; 3; 4; 7; 11; 18; ...\nb) 0; 2; 4; 6; 12; 22; ...\nc) 0; 3; 7; 12; ...\nd) 1; 2; 6; 24; ...',
     expression: 'Viết tiếp 3 số hạng cho từng dãy a, b, c, d',
     steps: [
       {
@@ -206,7 +206,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 2, Bài minh họa 1 (tr. 5)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 2 – Bài minh họa 1: Cho dãy số: 3, 6, 9, 12, ... Hỏi số 2015 có phải là số hạng của dãy không? Vì sao?',
+    prompt: 'Cho dãy số: 3, 6, 9, 12, ... Hỏi số 2015 có phải là số hạng của dãy không? Vì sao?',
     options: [
       'Không, vì mọi số hạng của dãy đều chia hết cho 3, còn 2015 không chia hết cho 3',
       'Có, vì 2015 là số lẻ lớn hơn 12',
@@ -229,7 +229,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 2, Bài minh họa 2 (tr. 5)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 2 – Bài minh họa 2: Cho dãy số: 2, 6, 10, 14, 18, 22, ...\nViết tiếp 3 số hạng tiếp theo và cho biết số 2015 có thuộc dãy trên không (điền "Có" hoặc "Không").',
+      'Cho dãy số: 2, 6, 10, 14, 18, 22, ...\nViết tiếp 3 số hạng tiếp theo và cho biết số 2015 có thuộc dãy trên không (điền "Có" hoặc "Không").',
     expression: '2, 6, 10, 14, 18, 22, ... (khoảng cách d = 4)',
     steps: [
       {
@@ -259,7 +259,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 2, Bài minh họa 3 (tr. 6)',
     difficulty: 'van_dung',
-    prompt: 'Dạng 2 – Bài minh họa 3: Xác định tính Đúng / Sai của các nhận định sau về các dãy số cho trước:',
+    prompt: 'Xác định tính Đúng / Sai của các nhận định sau về các dãy số cho trước:',
     statements: [
       {
         label: 'a1',
@@ -300,7 +300,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 2, Bài minh họa 4 (tr. 6)',
     difficulty: 'van_dung',
-    prompt: 'Dạng 2 – Bài minh họa 4: Cho dãy số: 1; 2,6; 4,2; ...; 10,6; 12,2. Nếu viết tiếp thì số 35,8 có thuộc dãy số trên không?',
+    prompt: 'Cho dãy số: 1; 2,6; 4,2; ...; 10,6; 12,2. Nếu viết tiếp thì số 35,8 có thuộc dãy số trên không?',
     options: [
       'Không, vì (35,8 − 1) : 1,6 = 21,75 không phải là số tự nhiên',
       'Có, vì 35,8 lớn hơn 12,2 và có một chữ số ở phần thập phân',
@@ -323,7 +323,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 2, Bài minh họa 5 (tr. 6–7)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 2 – Bài minh họa 5: Cho dãy số: 1996, 1993, 1990, 1987, ..., 55, 52, 49.\nTrong các số 100, 123, 456, 789, 1900, 1436, 2015, những số nào thuộc dãy số đã cho?',
+      'Cho dãy số: 1996, 1993, 1990, 1987, ..., 55, 52, 49.\nTrong các số 100, 123, 456, 789, 1900, 1436, 2015, những số nào thuộc dãy số đã cho?',
     expression: '49 ≤ số hạng ≤ 1996 và số hạng chia 3 dư 1',
     steps: [
       {
@@ -347,7 +347,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 2, Bài tập tự luyện Bài 1 (tr. 7, 19)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 2 – Bài 1: Cho dãy số: 1, 6, 11, 16, ... Chọn Đúng / Sai cho các khẳng định sau:',
+    prompt: 'Cho dãy số: 1, 6, 11, 16, ... Chọn Đúng / Sai cho các khẳng định sau:',
     statements: [
       {
         label: 'a',
@@ -382,7 +382,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 2, Bài tập tự luyện Bài 2 (tr. 7, 19)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 2 – Bài 2: Cho dãy số: 1004, 1012, 1020, ..., 2020. Xác định Đúng / Sai:',
+    prompt: 'Cho dãy số: 1004, 1012, 1020, ..., 2020. Xác định Đúng / Sai:',
     statements: [
       {
         label: 'a',
@@ -412,7 +412,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 2, Bài tập tự luyện Bài 3 (tr. 7, 19)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 2 – Bài 3: Cho dãy số: 1, 9, 17, 25, ...\na) Viết tiếp 3 số hạng tiếp theo của dãy.\nb) Trong hai số 1999 và 2017, số nào thuộc dãy số trên?',
+      'Cho dãy số: 1, 9, 17, 25, ...\na) Viết tiếp 3 số hạng tiếp theo của dãy.\nb) Trong hai số 1999 và 2017, số nào thuộc dãy số trên?',
     expression: '1, 9, 17, 25, ... (khoảng cách d = 8, mỗi số chia 8 dư 1)',
     steps: [
       {
@@ -442,7 +442,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 2, Bài tập tự luyện Bài 4 (tr. 7, 19–20)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 2 – Bài 4: Cho dãy số: 3, 8, 13, 18, ... Hỏi có số tự nhiên nào có chữ số tận cùng là 9 mà thuộc dãy số trên không?',
+    prompt: 'Cho dãy số: 3, 8, 13, 18, ... Hỏi có số tự nhiên nào có chữ số tận cùng là 9 mà thuộc dãy số trên không?',
     options: [
       'Không, vì mọi số hạng của dãy chia 5 đều dư 3 (tận cùng 3 hoặc 8), còn số tận cùng là 9 chia 5 dư 4',
       'Có, số 19 và số 29 thuộc dãy số trên',
@@ -464,7 +464,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 2, Bài tập tự luyện Bài 5 (tr. 7, 20)',
     difficulty: 'nang_cao',
-    prompt: 'Dạng 2 – Bài 5: Cho dãy số tam giác: 1, 3, 6, 10, 15, ..., 45, 55, ... Xác định Đúng / Sai:',
+    prompt: 'Cho dãy số tam giác: 1, 3, 6, 10, 15, ..., 45, 55, ... Xác định Đúng / Sai:',
     statements: [
       {
         label: 'a',
@@ -494,7 +494,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 3, Bài minh họa 1 (tr. 7–8)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 3 – Bài minh họa 1: Cho dãy số: 2; 4; 6; 8; 10; 12; ... Tìm số hạng thứ 2016 của dãy số trên.',
+    prompt: 'Cho dãy số: 2; 4; 6; 8; 10; 12; ... Tìm số hạng thứ 2016 của dãy số trên.',
     expression: 'Số hạng thứ n = (n − 1) × d + Số đầu',
     steps: [
       { label: 'Số hạng thứ 2016 là', placeholder: 'Nhập số', displayAnswer: '4032', acceptedAnswers: iqIntAccepted(4032) },
@@ -512,7 +512,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 3, Bài minh họa 2 (tr. 8)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 3 – Bài minh họa 2: Cho dãy số: 11; 14; 17; ...; 65; 68. Hãy xác định dãy trên có bao nhiêu số hạng?',
+    prompt: 'Cho dãy số: 11; 14; 17; ...; 65; 68. Hãy xác định dãy trên có bao nhiêu số hạng?',
     expression: '(68 − 11) : 3 + 1 = ?',
     steps: [
       { label: 'Số số hạng của dãy', placeholder: 'Nhập số', displayAnswer: '20', acceptedAnswers: iqIntAccepted(20, 'số hạng') },
@@ -530,7 +530,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 3, Bài minh họa 3 (tr. 8)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 3 – Bài minh họa 3: Cho dãy số: 2, 4, 6, 8, 10, ..., 1992. Hãy xác định dãy trên có bao nhiêu số hạng?',
+    prompt: 'Cho dãy số: 2, 4, 6, 8, 10, ..., 1992. Hãy xác định dãy trên có bao nhiêu số hạng?',
     expression: '(1992 − 2) : 2 + 1 = ?',
     steps: [
       { label: 'Số số hạng của dãy', placeholder: 'Nhập số', displayAnswer: '996', acceptedAnswers: iqIntAccepted(996, 'số hạng') },
@@ -548,7 +548,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 3, Bài minh họa 4 (tr. 8)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 3 – Bài minh họa 4: Cho 1, 3, 5, 7, ... là dãy số lẻ liên tiếp đầu tiên. Hỏi số 1981 là số hạng thứ bao nhiêu trong dãy số này?',
+    prompt: 'Cho 1, 3, 5, 7, ... là dãy số lẻ liên tiếp đầu tiên. Hỏi số 1981 là số hạng thứ bao nhiêu trong dãy số này?',
     expression: '(1981 − 1) : 2 + 1 = ?',
     steps: [
       { label: 'Số 1981 là số hạng thứ', placeholder: 'Nhập thứ tự', displayAnswer: '991', acceptedAnswers: iqIntAccepted(991) },
@@ -566,7 +566,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 3, Bài minh họa 5 (tr. 9)',
     difficulty: 'nang_cao',
-    prompt: 'Dạng 3 – Bài minh họa 5: Cho dãy số: 3, 18, 48, 93, 153, ...\na) Tìm số hạng thứ 100 của dãy.\nb) Số 11 703 là số hạng thứ bao nhiêu của dãy?',
+    prompt: 'Cho dãy số: 3, 18, 48, 93, 153, ...\na) Tìm số hạng thứ 100 của dãy.\nb) Số 11 703 là số hạng thứ bao nhiêu của dãy?',
     expression: 'Số hạng thứ n = 3 + 15 × (1 + 2 + ... + (n − 1))',
     steps: [
       { label: 'a) Số hạng thứ 100', placeholder: 'Nhập số', displayAnswer: '74253', acceptedAnswers: iqIntAccepted(74253) },
@@ -586,7 +586,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 3, Bài minh họa 6 (tr. 9)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 3 – Bài minh họa 6: Trong các số có ba chữ số, có bao nhiêu số chia hết cho 4?',
+    prompt: 'Trong các số có ba chữ số, có bao nhiêu số chia hết cho 4?',
     expression: '100, 104, 108, ..., 996',
     steps: [
       { label: 'Số lượng số thỏa mãn', placeholder: 'Nhập số', displayAnswer: '225', acceptedAnswers: iqIntAccepted(225, 'số') },
@@ -605,7 +605,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 3, Bài tập tự luyện Bài 1 (tr. 10, 21)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 3 – Bài 1: Cho dãy số: 3, 8, 13, 18, 23, ..., 2018. Tìm xem dãy số có bao nhiêu số hạng?',
+    prompt: 'Cho dãy số: 3, 8, 13, 18, 23, ..., 2018. Tìm xem dãy số có bao nhiêu số hạng?',
     expression: '(2018 − 3) : 5 + 1 = ?',
     steps: [
       { label: 'Số số hạng của dãy', placeholder: 'Nhập số', displayAnswer: '404', acceptedAnswers: iqIntAccepted(404, 'số hạng') },
@@ -623,7 +623,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 3, Bài tập tự luyện Bài 2 (tr. 10, 21)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 3 – Bài 2: Tìm số số hạng của dãy số sau: 1, 4, 7, 10, ..., 2017.',
+    prompt: 'Tìm số số hạng của dãy số sau: 1, 4, 7, 10, ..., 2017.',
     expression: '(2017 − 1) : 3 + 1 = ?',
     steps: [
       { label: 'Số số hạng của dãy', placeholder: 'Nhập số', displayAnswer: '673', acceptedAnswers: iqIntAccepted(673, 'số hạng') },
@@ -641,7 +641,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 3, Bài tập tự luyện Bài 3 (tr. 10, 21)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 3 – Bài 3: Xét dãy số: 100, 101, ..., 789. Dãy này có bao nhiêu số hạng?',
+    prompt: 'Xét dãy số: 100, 101, ..., 789. Dãy này có bao nhiêu số hạng?',
     expression: '(789 − 100) : 1 + 1 = ?',
     steps: [
       { label: 'Số số hạng của dãy', placeholder: 'Nhập số', displayAnswer: '690', acceptedAnswers: iqIntAccepted(690, 'số') },
@@ -659,7 +659,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 3, Bài tập tự luyện Bài 4 (tr. 10, 21)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 3 – Bài 4: Có bao nhiêu số tự nhiên chia cho 4 dư 1 mà nhỏ hơn 2017?',
+    prompt: 'Có bao nhiêu số tự nhiên chia cho 4 dư 1 mà nhỏ hơn 2017?',
     expression: '1; 5; 9; ...; 2013',
     steps: [
       { label: 'Số lượng số thỏa mãn', placeholder: 'Nhập số', displayAnswer: '504', acceptedAnswers: iqIntAccepted(504, 'số') },
@@ -679,7 +679,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 3, Bài tập tự luyện Bài 5 (tr. 10, 21)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 3 – Bài 5: Người ta trồng cây hai bên đường của một đoạn đường quốc lộ dài 21 km. Hỏi phải dùng bao nhiêu cây để đủ trồng trên đoạn đường đó? Biết rằng cây nọ cách cây kia 5 m và hai đầu đường đều có cây.',
+      'Người ta trồng cây hai bên đường của một đoạn đường quốc lộ dài 21 km. Hỏi phải dùng bao nhiêu cây để đủ trồng trên đoạn đường đó? Biết rằng cây nọ cách cây kia 5 m và hai đầu đường đều có cây.',
     expression: 'Đổi 21 km = 21 000 m; trồng cả 2 bên đường',
     steps: [
       { label: 'Tổng số cây phải trồng', placeholder: 'Nhập số cây', displayAnswer: '8402', acceptedAnswers: iqIntAccepted(8402, 'cây') },
@@ -699,7 +699,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 4, Bài minh họa 1 (tr. 10)',
     difficulty: 'co_ban',
-    prompt: 'Dạng 4 – Bài minh họa 1: Tính giá trị của A biết: A = 1 + 2 + 3 + 4 + ... + 2016.',
+    prompt: 'Tính giá trị của A biết: A = 1 + 2 + 3 + 4 + ... + 2016.',
     expression: 'A = (2016 + 1) × 2016 : 2',
     steps: [
       { label: 'Giá trị của A', placeholder: 'Nhập số', displayAnswer: '2033136', acceptedAnswers: iqIntAccepted(2033136) },
@@ -718,7 +718,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     lessonId: L,
     sourceRef: 'Chuyên đề 9 – Dạng 4, Bài minh họa 2 (tr. 10–11)',
     difficulty: 'van_dung',
-    prompt: 'Dạng 4 – Bài minh họa 2: Tính tổng 50 số lẻ liên tiếp biết số lẻ lớn nhất trong dãy đó là 2015.',
+    prompt: 'Tính tổng 50 số lẻ liên tiếp biết số lẻ lớn nhất trong dãy đó là 2015.',
     expression: 'Số bé nhất = 2015 − (50 − 1) × 2',
     steps: [
       { label: 'Tổng 50 số lẻ đó là', placeholder: 'Nhập tổng', displayAnswer: '98300', acceptedAnswers: iqIntAccepted(98300) },
@@ -738,7 +738,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 4, Bài minh họa 3 (tr. 11)',
     difficulty: 'nang_cao',
     prompt:
-      'Dạng 4 – Bài minh họa 3: Một dãy phố có 15 nhà. Số nhà của 15 nhà đó được đánh là các số lẻ liên tiếp, biết tổng của 15 số nhà bằng 915. Hãy cho biết số nhà đầu tiên của dãy phố đó là số nào?',
+      'Một dãy phố có 15 nhà. Số nhà của 15 nhà đó được đánh là các số lẻ liên tiếp, biết tổng của 15 số nhà bằng 915. Hãy cho biết số nhà đầu tiên của dãy phố đó là số nào?',
     expression: 'Tổng = 915; 15 số lẻ liên tiếp (d = 2)',
     steps: [
       { label: 'Số nhà đầu tiên là', placeholder: 'Nhập số nhà', displayAnswer: '47', acceptedAnswers: iqIntAccepted(47) },
@@ -759,7 +759,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 5, Bài minh họa 1 (tr. 11)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 5 – Bài minh họa 1: Người ta viết liên tiếp nhóm chữ HOCSINHGIOITINH thành một dãy chữ liên tiếp: HOCSINHGIOITINHHOCSINHGIOI... Hỏi chữ cái thứ 2015 của dãy là chữ cái nào?',
+      'Người ta viết liên tiếp nhóm chữ HOCSINHGIOITINH thành một dãy chữ liên tiếp: HOCSINHGIOITINHHOCSINHGIOI... Hỏi chữ cái thứ 2015 của dãy là chữ cái nào?',
     expression: 'HOCSINHGIOITINH gồm 15 chữ cái; 2015 : 15 = 134 (dư 5)',
     steps: [
       { label: 'Chữ cái thứ 2015 là chữ', placeholder: 'Nhập 1 chữ cái', displayAnswer: 'I', acceptedAnswers: ['I', 'i'] },
@@ -779,7 +779,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 5, Bài minh họa 2 (tr. 12)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 5 – Bài minh họa 2: Một người viết liên tiếp nhóm chữ THIXAHAIDUONG thành dãy THIXAHAIDUONGTHIXAHAIDUONG...\na) Chữ cái thứ 2015 trong dãy là chữ gì?\nb) Nếu đếm được 50 chữ H thì có bao nhiêu chữ A và bao nhiêu chữ N?\nc) Bạn Hải đếm được 2015 chữ A. Bạn ấy đếm Đúng hay Sai?\nd) Tô màu các chữ cái theo thứ tự Xanh, Đỏ, Tím, Vàng lặp lại. Chữ cái thứ 2015 được tô màu gì?',
+      'Một người viết liên tiếp nhóm chữ THIXAHAIDUONG thành dãy THIXAHAIDUONGTHIXAHAIDUONG...\na) Chữ cái thứ 2015 trong dãy là chữ gì?\nb) Nếu đếm được 50 chữ H thì có bao nhiêu chữ A và bao nhiêu chữ N?\nc) Bạn Hải đếm được 2015 chữ A. Bạn ấy đếm Đúng hay Sai?\nd) Tô màu các chữ cái theo thứ tự Xanh, Đỏ, Tím, Vàng lặp lại. Chữ cái thứ 2015 được tô màu gì?',
     expression: 'THIXAHAIDUONG (13 chữ: 2H, 2A, 1N)',
     steps: [
       { label: 'a) Chữ cái thứ 2015', placeholder: 'Nhập chữ cái', displayAnswer: 'G', acceptedAnswers: ['G', 'g'] },
@@ -803,7 +803,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 5, Bài minh họa 3 (tr. 12–13)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 5 – Bài minh họa 3: Bạn Hải Anh cho các viên bi vào hộp lần lượt theo thứ tự: bi xanh, bi đỏ, bi vàng rồi lại xanh, đỏ, vàng... cứ như vậy.\na) Viên bi thứ 2015 có màu gì?\nb) Muốn có 100 viên bi đỏ thì phải bỏ vào hộp ít nhất bao nhiêu viên bi?',
+      'Bạn Hải Anh cho các viên bi vào hộp lần lượt theo thứ tự: bi xanh, bi đỏ, bi vàng rồi lại xanh, đỏ, vàng... cứ như vậy.\na) Viên bi thứ 2015 có màu gì?\nb) Muốn có 100 viên bi đỏ thì phải bỏ vào hộp ít nhất bao nhiêu viên bi?',
     expression: 'Chu kỳ 3 màu: Xanh (1) – Đỏ (2) – Vàng (3)',
     steps: [
       { label: 'a) Màu viên bi thứ 2015', placeholder: 'Xanh/Đỏ/Vàng', displayAnswer: 'Đỏ', acceptedAnswers: ['Đỏ', 'đỏ', 'ĐỎ', 'Do', 'do', 'bi đỏ'] },
@@ -824,7 +824,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 5, Bài tập tự luyện Bài 1 (tr. 13, 22)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 5 – Bài 1: Một người viết liên tiếp nhóm chữ TOANNAM thành dãy: TOANNAMTOANNAMTOAN...\na) Chữ cái thứ 2017 trong dãy là chữ gì?\nb) Nếu đếm được 50 chữ N thì dãy có bao nhiêu chữ A và bao nhiêu chữ O?\nc) Một người đếm được 2017 chữ A. Người đó đếm Đúng hay Sai?\nd) Tô màu các chữ cái theo thứ tự Xanh, Đỏ, Tím, Vàng lặp lại. Chữ cái thứ 2017 được tô màu gì?',
+      'Một người viết liên tiếp nhóm chữ TOANNAM thành dãy: TOANNAMTOANNAMTOAN...\na) Chữ cái thứ 2017 trong dãy là chữ gì?\nb) Nếu đếm được 50 chữ N thì dãy có bao nhiêu chữ A và bao nhiêu chữ O?\nc) Một người đếm được 2017 chữ A. Người đó đếm Đúng hay Sai?\nd) Tô màu các chữ cái theo thứ tự Xanh, Đỏ, Tím, Vàng lặp lại. Chữ cái thứ 2017 được tô màu gì?',
     expression: 'TOANNAM gồm 7 chữ cái (2N, 2A, 1O)',
     steps: [
       { label: 'a) Chữ cái thứ 2017', placeholder: 'Nhập chữ cái', displayAnswer: 'T', acceptedAnswers: ['T', 't'] },
@@ -848,7 +848,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 5, Bài tập tự luyện Bài 2 (tr. 13, 22)',
     difficulty: 'nang_cao',
     prompt:
-      'Dạng 5 – Bài 2: Người ta viết các chữ cái D, A, Y, T, O, T, H, O, C, T, O, T, ... thành dãy DAYTOTHOCTOTDAYTOT... bằng 3 màu Xanh, Đỏ, Tím, mỗi tiếng một màu (DAY xanh, TOT đỏ, HOC tím, TOT xanh, ...). Hỏi chữ cái thứ 2017 là chữ cái gì và có màu gì?',
+      'Người ta viết các chữ cái D, A, Y, T, O, T, H, O, C, T, O, T, ... thành dãy DAYTOTHOCTOTDAYTOT... bằng 3 màu Xanh, Đỏ, Tím, mỗi tiếng một màu (DAY xanh, TOT đỏ, HOC tím, TOT xanh, ...). Hỏi chữ cái thứ 2017 là chữ cái gì và có màu gì?',
     expression: 'Mỗi nhóm DAYTOTHOCTOT gồm 12 chữ cái (4 tiếng)',
     steps: [
       { label: 'Chữ cái thứ 2017 là chữ', placeholder: 'Nhập chữ cái', displayAnswer: 'D', acceptedAnswers: ['D', 'd'] },
@@ -869,7 +869,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 5, Bài tập tự luyện Bài 3 (tr. 13, 22–23)',
     difficulty: 'co_ban',
     prompt:
-      'Dạng 5 – Bài 3: Bạn Dương viết liên tiếp nhóm chữ DIENBIENPHU thành dãy: DIENBIENPHUDIENBIENPHU...\na) Chữ cái thứ 1954 là chữ gì?\nb) Nếu trong dãy đã viết có 2016 chữ E thì có bao nhiêu chữ H?',
+      'Bạn Dương viết liên tiếp nhóm chữ DIENBIENPHU thành dãy: DIENBIENPHUDIENBIENPHU...\na) Chữ cái thứ 1954 là chữ gì?\nb) Nếu trong dãy đã viết có 2016 chữ E thì có bao nhiêu chữ H?',
     expression: 'DIENBIENPHU gồm 11 chữ cái (2E, 1H)',
     steps: [
       { label: 'a) Chữ cái thứ 1954', placeholder: 'Nhập chữ cái', displayAnswer: 'E', acceptedAnswers: ['E', 'e'] },
@@ -890,7 +890,7 @@ export const TOAN_IQ_CD9_PART1_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 9 – Dạng 5, Bài tập tự luyện Bài 4 (tr. 13, 23)',
     difficulty: 'van_dung',
     prompt:
-      'Dạng 5 – Bài 4: Một người viết liên tiếp nhóm chữ TOQUOCVIETNAM thành dãy TOQUOCVIETNAMTOQUOCVIETNAM...\na) Chữ cái thứ 2017 trong dãy là chữ gì?\nb) Nếu đếm được 550 chữ T thì dãy có bao nhiêu chữ O và bao nhiêu chữ I?\nc) Bạn An đếm được 2017 chữ O. Bạn ấy đếm Đúng hay Sai?\nd) Tô màu các chữ cái theo thứ tự Xanh, Đỏ, Tím, Vàng lặp lại. Chữ cái thứ 2017 được tô màu gì?',
+      'Một người viết liên tiếp nhóm chữ TOQUOCVIETNAM thành dãy TOQUOCVIETNAMTOQUOCVIETNAM...\na) Chữ cái thứ 2017 trong dãy là chữ gì?\nb) Nếu đếm được 550 chữ T thì dãy có bao nhiêu chữ O và bao nhiêu chữ I?\nc) Bạn An đếm được 2017 chữ O. Bạn ấy đếm Đúng hay Sai?\nd) Tô màu các chữ cái theo thứ tự Xanh, Đỏ, Tím, Vàng lặp lại. Chữ cái thứ 2017 được tô màu gì?',
     expression: 'TOQUOCVIETNAM gồm 13 chữ cái (2T, 2O, 1I)',
     steps: [
       { label: 'a) Chữ cái thứ 2017', placeholder: 'Nhập chữ cái', displayAnswer: 'O', acceptedAnswers: ['O', 'o'] },

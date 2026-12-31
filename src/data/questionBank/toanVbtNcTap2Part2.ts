@@ -17,7 +17,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b49',
     difficulty: 'co_ban',
     prompt:
-      'Bài 49 · Tiết 1 · Bài 1: Cho dãy số liệu về số quyển sách mà 5 bạn đọc được trong một tháng: 6 quyển; 9 quyển; 5 quyển; 12 quyển; 8 quyển. Điền số thích hợp vào chỗ chấm:',
+      'Cho dãy số liệu về số quyển sách mà 5 bạn đọc được trong một tháng: 6 quyển; 9 quyển; 5 quyển; 12 quyển; 8 quyển. Điền số thích hợp vào chỗ chấm:',
     steps: [
       {
         label: 'a) Dãy số liệu trên có tất cả bao nhiêu số?',
@@ -53,7 +53,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b49',
     difficulty: 'van_dung',
     prompt:
-      'Bài 49 · Tiết 1 · Bài 3: Bảng dưới đây ghi lại chiều cao của 5 bạn trong tổ 1:\n\n| Tên bạn | An | Bình | Chi | Dũng | Hà |\n| --- | --- | --- | --- | --- | --- |\n| Chiều cao (cm) | 138 | 145 | 136 | 142 | 139 |\n\na) Viết dãy số liệu chiều cao của 5 bạn theo thứ tự từ bé đến lớn.\nb) Bạn nào cao nhất? Bạn nào thấp nhất? Bạn cao nhất hơn bạn thấp nhất bao nhiêu xăng-ti-mét?\nc) Tính chiều cao trung bình của 5 bạn trong tổ 1.',
+      'Bảng dưới đây ghi lại chiều cao của 5 bạn trong tổ 1:\n\n| Tên bạn | An | Bình | Chi | Dũng | Hà |\n| --- | --- | --- | --- | --- | --- |\n| Chiều cao (cm) | 138 | 145 | 136 | 142 | 139 |\n\na) Viết dãy số liệu chiều cao của 5 bạn theo thứ tự từ bé đến lớn.\nb) Bạn nào cao nhất? Bạn nào thấp nhất? Bạn cao nhất hơn bạn thấp nhất bao nhiêu xăng-ti-mét?\nc) Tính chiều cao trung bình của 5 bạn trong tổ 1.',
     placeholder:
       'Bài làm:\na) Dãy số liệu từ bé đến lớn: ...\nb) Bạn cao nhất, thấp nhất và hiệu chiều cao: ...\nc) Chiều cao trung bình: ...',
     criteria: [
@@ -88,7 +88,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b49',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 49 · Tiết 2 · Bài 4: Số cây xanh 4 lớp khối 4 trồng được trong Tết trồng cây lần lượt là: 4A trồng 32 cây, 4B trồng 38 cây, 4C trồng 35 cây, 4D trồng nhiều hơn trung bình cộng số cây của cả 4 lớp là 3 cây.\na) Tính tổng số cây của ba lớp 4A, 4B, 4C.\nb) Tính số cây lớp 4D trồng được và trung bình mỗi lớp trồng được bao nhiêu cây?',
+      'Số cây xanh 4 lớp khối 4 trồng được trong Tết trồng cây lần lượt là: 4A trồng 32 cây, 4B trồng 38 cây, 4C trồng 35 cây, 4D trồng nhiều hơn trung bình cộng số cây của cả 4 lớp là 3 cây.\na) Tính tổng số cây của ba lớp 4A, 4B, 4C.\nb) Tính số cây lớp 4D trồng được và trung bình mỗi lớp trồng được bao nhiêu cây?',
     criteria: [
       {
         label: 'Tính đúng tổng số cây của 3 lớp 4A, 4B, 4C là 105 cây',
@@ -122,7 +122,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b50_t1_b1_bieu_do_hac_giay.svg',
     imageCaption: 'Biểu đồ số con hạc giấy các bạn đã gấp (Bài 50 · Tiết 1 · Bài 1)',
     prompt:
-      'Bài 50 · Tiết 1 · Bài 1: Quan sát biểu đồ cột về số con hạc giấy các bạn đã gấp rồi điền đáp án đúng vào chỗ chấm:',
+      'Quan sát biểu đồ cột về số con hạc giấy các bạn đã gấp rồi điền đáp án đúng vào chỗ chấm:',
     steps: [
       {
         label: 'a) Bạn gấp được nhiều con hạc giấy nhất là:',
@@ -160,7 +160,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b50_t1_b2_bieu_do_diem_10.svg',
     imageCaption: 'Biểu đồ số điểm 10 môn Toán của các lớp khối 4 (Bài 50 · Tiết 1 · Bài 2)',
     prompt:
-      'Bài 50 · Tiết 1 · Bài 2: Dựa vào biểu đồ cột về số điểm 10 môn Toán của các lớp khối 4, trả lời các câu hỏi sau:\na) Những lớp nào có cùng số điểm 10? Đó là bao nhiêu điểm 10?\nb) Lớp nào có nhiều điểm 10 nhất? Lớp nào có ít điểm 10 nhất?\nc) Trung bình mỗi lớp khối 4 đạt được bao nhiêu điểm 10 môn Toán?',
+      'Dựa vào biểu đồ cột về số điểm 10 môn Toán của các lớp khối 4, trả lời các câu hỏi sau:\na) Những lớp nào có cùng số điểm 10? Đó là bao nhiêu điểm 10?\nb) Lớp nào có nhiều điểm 10 nhất? Lớp nào có ít điểm 10 nhất?\nc) Trung bình mỗi lớp khối 4 đạt được bao nhiêu điểm 10 môn Toán?',
     criteria: [
       {
         label: 'Nêu đúng lớp 4A và 4C cùng có 8 điểm 10',
@@ -195,7 +195,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b50_t1_b3_bieu_do_hoa_viec_tot.svg',
     imageCaption: 'Biểu đồ số bông hoa việc tốt của các lớp khối 4 (Bài 50 · Tiết 1 · Bài 3)',
     prompt:
-      'Bài 50 · Tiết 1 · Bài 3: Quan sát biểu đồ số bông hoa việc tốt của các lớp khối 4 rồi thực hiện yêu cầu:\na) Tính tổng số bông hoa việc tốt của cả 6 lớp khối 4.\nb) Trung bình mỗi lớp làm được bao nhiêu bông hoa việc tốt?\nc) Có bao nhiêu lớp đạt số bông hoa việc tốt nhiều hơn mức trung bình của cả khối? Kể tên các lớp đó.',
+      'Quan sát biểu đồ số bông hoa việc tốt của các lớp khối 4 rồi thực hiện yêu cầu:\na) Tính tổng số bông hoa việc tốt của cả 6 lớp khối 4.\nb) Trung bình mỗi lớp làm được bao nhiêu bông hoa việc tốt?\nc) Có bao nhiêu lớp đạt số bông hoa việc tốt nhiều hơn mức trung bình của cả khối? Kể tên các lớp đó.',
     criteria: [
       {
         label: 'Tính đúng tổng số bông hoa việc tốt là 240 bông hoa',
@@ -228,7 +228,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b50_t2_b1_bieu_do_khach_mua.svg',
     imageCaption: 'Biểu đồ số lượt khách mua hàng trong tuần (Bài 50 · Tiết 2 · Bài 1)',
     prompt:
-      'Bài 50 · Tiết 2 · Bài 1: Dựa vào biểu đồ cột số lượt khách mua hàng trong tuần của một cửa hàng:\na) Hai ngày cuối tuần (Thứ Bảy và Chủ nhật) có tất cả bao nhiêu lượt khách mua hàng?\nb) Năm ngày đầu tuần (từ Thứ Hai đến Thứ Sáu) có tất cả bao nhiêu lượt khách mua hàng?\nc) Trung bình mỗi ngày trong tuần cửa hàng đón bao nhiêu lượt khách mua hàng?',
+      'Dựa vào biểu đồ cột số lượt khách mua hàng trong tuần của một cửa hàng:\na) Hai ngày cuối tuần (Thứ Bảy và Chủ nhật) có tất cả bao nhiêu lượt khách mua hàng?\nb) Năm ngày đầu tuần (từ Thứ Hai đến Thứ Sáu) có tất cả bao nhiêu lượt khách mua hàng?\nc) Trung bình mỗi ngày trong tuần cửa hàng đón bao nhiêu lượt khách mua hàng?',
     criteria: [
       {
         label: 'Tính đúng hai ngày cuối tuần có 182 lượt khách',
@@ -261,7 +261,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b50_t2_b2_bieu_do_nang_nong.svg',
     imageCaption: 'Biểu đồ số ngày nắng nóng từ tháng 4 đến tháng 7 (Bài 50 · Tiết 2 · Bài 2)',
     prompt:
-      'Bài 50 · Tiết 2 · Bài 2: Quan sát biểu đồ số ngày nắng nóng từ tháng 4 đến tháng 7 tại một địa phương rồi điền vào chỗ chấm:',
+      'Quan sát biểu đồ số ngày nắng nóng từ tháng 4 đến tháng 7 tại một địa phương rồi điền vào chỗ chấm:',
     steps: [
       {
         label: 'a) Tháng có nhiều ngày nắng nóng nhất là:',
@@ -299,7 +299,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b50_t2_b3_bieu_do_bach_thao.svg',
     imageCaption: 'Biểu đồ số lượt khách tham quan Công viên Bách Thảo (Bài 50 · Tiết 2 · Bài 3)',
     prompt:
-      'Bài 50 · Tiết 2 · Bài 3: Quan sát biểu đồ số lượt khách tham quan Công viên Bách Thảo trong một tuần:\na) Ngày nào có số lượt khách đông nhất? Vì sao ngày đó có thể đông đột biến hơn cả cuối tuần?\nb) Tính tổng số lượt khách tham quan công viên trong cả tuần.\nc) Trung bình mỗi ngày công viên đón bao nhiêu lượt khách?',
+      'Quan sát biểu đồ số lượt khách tham quan Công viên Bách Thảo trong một tuần:\na) Ngày nào có số lượt khách đông nhất? Vì sao ngày đó có thể đông đột biến hơn cả cuối tuần?\nb) Tính tổng số lượt khách tham quan công viên trong cả tuần.\nc) Trung bình mỗi ngày công viên đón bao nhiêu lượt khách?',
     criteria: [
       {
         label: 'Nêu đúng Thứ Năm đông khách nhất với 1 400 lượt',
@@ -335,7 +335,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b51_t2_b1_bang_kiem_oan_tu_ti.svg',
     imageCaption: 'Bảng kiểm đếm số lượt thắng trò chơi oẳn tù tì (Bài 51 · Tiết 2 · Bài 1)',
     prompt:
-      'Bài 51 · Tiết 2 · Bài 1: Rô-bốt và Mai chơi trò chơi oẳn tù tì nhiều lượt (không tính các lượt hòa) và ghi lại số lượt thắng vào bảng kiểm đếm như hình vẽ.\na) Đếm số gạch kiểm đếm và cho biết mỗi bạn đã thắng bao nhiêu lượt.\nb) Rô-bốt thắng nhiều hơn Mai bao nhiêu lượt?\nc) Hai bạn đã chơi tổng cộng bao nhiêu lượt phân thắng bại?',
+      'Rô-bốt và Mai chơi trò chơi oẳn tù tì nhiều lượt (không tính các lượt hòa) và ghi lại số lượt thắng vào bảng kiểm đếm như hình vẽ.\na) Đếm số gạch kiểm đếm và cho biết mỗi bạn đã thắng bao nhiêu lượt.\nb) Rô-bốt thắng nhiều hơn Mai bao nhiêu lượt?\nc) Hai bạn đã chơi tổng cộng bao nhiêu lượt phân thắng bại?',
     criteria: [
       {
         label: 'Đếm đúng Rô-bốt thắng 14 lượt và Mai thắng 5 lượt',
@@ -368,7 +368,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b51_t2_b3_vong_quay.svg',
     imageCaption: 'Vòng quay may mắn chia 6 phần bằng nhau (Bài 51 · Tiết 2 · Bài 3)',
     prompt:
-      'Bài 51 · Tiết 2 · Bài 3: Quan sát vòng quay may mắn gồm 6 phần bằng nhau ghi các số 1, 1, 1, 2, 3, 4. Quay vòng quay một lần rồi xét các khẳng định sau (ghi Đ nếu đúng, S nếu sai):',
+      'Quan sát vòng quay may mắn gồm 6 phần bằng nhau ghi các số 1, 1, 1, 2, 3, 4. Quay vòng quay một lần rồi xét các khẳng định sau (ghi Đ nếu đúng, S nếu sai):',
     items: [
       {
         text: 'a) Kim có thể dừng lại ở ô ghi số 1, số 2, số 3 hoặc số 4.',
@@ -404,7 +404,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b51',
     difficulty: 'van_dung',
     prompt:
-      'Bài 51 · Tiết 1 · Bài 2: Tung một đồng xu 20 lần liên tiếp, Nam ghi lại thấy mặt sấp (S) xuất hiện 11 lần, còn lại là mặt ngửa (N).\na) Mặt ngửa (N) xuất hiện bao nhiêu lần?\nb) Mặt sấp xuất hiện nhiều hơn mặt ngửa bao nhiêu lần?\nc) Nếu tung tiếp 1 lần nữa, mặt nào có thể xuất hiện?',
+      'Tung một đồng xu 20 lần liên tiếp, Nam ghi lại thấy mặt sấp (S) xuất hiện 11 lần, còn lại là mặt ngửa (N).\na) Mặt ngửa (N) xuất hiện bao nhiêu lần?\nb) Mặt sấp xuất hiện nhiều hơn mặt ngửa bao nhiêu lần?\nc) Nếu tung tiếp 1 lần nữa, mặt nào có thể xuất hiện?',
     criteria: [
       {
         label: 'Tính đúng mặt ngửa xuất hiện 9 lần',
@@ -439,7 +439,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b52_b3_bieu_do_di_muon.svg',
     imageCaption: 'Biểu đồ số học sinh đi học muộn trong tuần của 5 lớp (Bài 52 · Bài 3)',
     prompt:
-      'Bài 52 · Bài 3: Quan sát biểu đồ cột ghi lại số học sinh đi học muộn trong một tuần của 5 lớp (2A, 3B, 4A, 4D, 5C):\na) Lớp nào có ít học sinh đi học muộn nhất? Lớp nào có nhiều học sinh đi học muộn nhất?\nb) Tổng số học sinh đi học muộn của cả 5 lớp là bao nhiêu em?\nc) Trung bình mỗi lớp có bao nhiêu học sinh đi học muộn? Em có lời khuyên gì để giúp các bạn khắc phục tình trạng đi học muộn?',
+      'Quan sát biểu đồ cột ghi lại số học sinh đi học muộn trong một tuần của 5 lớp (2A, 3B, 4A, 4D, 5C):\na) Lớp nào có ít học sinh đi học muộn nhất? Lớp nào có nhiều học sinh đi học muộn nhất?\nb) Tổng số học sinh đi học muộn của cả 5 lớp là bao nhiêu em?\nc) Trung bình mỗi lớp có bao nhiêu học sinh đi học muộn? Em có lời khuyên gì để giúp các bạn khắc phục tình trạng đi học muộn?',
     criteria: [
       {
         label: 'Nêu đúng 4A ít nhất (2 học sinh) và 3B nhiều nhất (7 học sinh)',
@@ -470,7 +470,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b52',
     difficulty: 'van_dung',
     prompt:
-      'Bài 52 · Bài 2: Trong một chiếc hộp kín có 4 viên bi xanh và 1 viên bi đỏ có kích thước giống nhau. Không nhìn vào hộp, lấy ngẫu nhiên cùng lúc 2 viên bi. Sự kiện nào sau đây CHẮC CHẮN xảy ra?',
+      'Trong một chiếc hộp kín có 4 viên bi xanh và 1 viên bi đỏ có kích thước giống nhau. Không nhìn vào hộp, lấy ngẫu nhiên cùng lúc 2 viên bi. Sự kiện nào sau đây CHẮC CHẮN xảy ra?',
     options: [
       'A. Cả 2 viên bi lấy ra đều màu đỏ.',
       'B. Có ít nhất 1 viên bi lấy ra màu xanh.',
@@ -501,7 +501,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b53_t1_b1_to_mau_phan_so.svg',
     imageCaption: 'Bốn hình được chia thành các phần bằng nhau và tô màu (Bài 53 · Tiết 1 · Bài 1)',
     prompt:
-      'Bài 53 · Tiết 1 · Bài 1: Quan sát hình vẽ rồi viết phân số chỉ phần đã tô màu của mỗi hình (dạng a/b):',
+      'Quan sát hình vẽ rồi viết phân số chỉ phần đã tô màu của mỗi hình (dạng a/b):',
     steps: [
       {
         label: 'Hình a (tô màu mấy phần của hình tròn?):',
@@ -538,7 +538,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     difficulty: 'co_ban',
     leftTitle: 'Cách đọc phân số',
     rightTitle: 'Viết phân số',
-    prompt: 'Bài 53 · Tiết 2 · Bài 2: Nối cách đọc phân số ở Cột A với phân số viết đúng tương ứng ở Cột B:',
+    prompt: 'Nối cách đọc phân số ở Cột A với phân số viết đúng tương ứng ở Cột B:',
     pairs: [
       ['Năm phần bảy', '5/7'],
       ['Chín phần mười một', '9/11'],
@@ -562,7 +562,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b54_t2_b3_can_dia_phan_so.svg',
     imageCaption: 'Hai cân đĩa ở trạng thái thăng bằng (Bài 54 · Tiết 2 · Bài 3)',
     prompt:
-      'Bài 54 · Tiết 2 · Bài 3: Quan sát hai cân đĩa đang thăng bằng trong hình vẽ. Viết phân số thích hợp chỉ cân nặng của mỗi vật:',
+      'Quan sát hai cân đĩa đang thăng bằng trong hình vẽ. Viết phân số thích hợp chỉ cân nặng của mỗi vật:',
     steps: [
       {
         label: 'a) Cân nặng của túi gạo là (đơn vị: kg):',
@@ -590,7 +590,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b54_t2_b5_doan_thang_ab_cd.svg',
     imageCaption: 'So sánh độ dài các đoạn thẳng AB, CD, MN (Bài 54 · Tiết 2 · Bài 5)',
     prompt:
-      'Bài 54 · Tiết 2 · Bài 5: Quan sát hình vẽ các đoạn thẳng AB, CD, MN được chia thành các phần bằng nhau rồi viết phân số thích hợp vào chỗ chấm:',
+      'Quan sát hình vẽ các đoạn thẳng AB, CD, MN được chia thành các phần bằng nhau rồi viết phân số thích hợp vào chỗ chấm:',
     steps: [
       {
         label: 'a) Độ dài đoạn thẳng CD bằng mấy phần độ dài đoạn thẳng AB?',
@@ -621,7 +621,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b54',
     difficulty: 'van_dung',
     prompt:
-      'Bài 54 · Tiết 1 · Bài 4: Có 5 cái bánh giống nhau chia đều cho 4 bạn nhỏ. Hỏi mỗi bạn nhận được bao nhiêu phần của cái bánh? Hãy trình bày phép chia viết dưới dạng phân số và giải thích vì sao phân số đó lớn hơn 1.',
+      'Có 5 cái bánh giống nhau chia đều cho 4 bạn nhỏ. Hỏi mỗi bạn nhận được bao nhiêu phần của cái bánh? Hãy trình bày phép chia viết dưới dạng phân số và giải thích vì sao phân số đó lớn hơn 1.',
     criteria: [
       {
         label: 'Viết đúng phép chia 5 : 4 = 5/4 (cái bánh)',
@@ -653,7 +653,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b55_t2_b3_xoai_cam_phan_so.svg',
     imageCaption: 'Tìm số thích hợp thay cho quả xoài và quả cam (Bài 55 · Tiết 2 · Bài 3)',
     prompt:
-      'Bài 55 · Tiết 2 · Bài 3: Quan sát đẳng thức phân số trong hình vẽ: 3/10 = Xoài/20 = Cam/50. Tìm số thích hợp thay cho mỗi loại quả:',
+      'Quan sát đẳng thức phân số trong hình vẽ: 3/10 = Xoài/20 = Cam/50. Tìm số thích hợp thay cho mỗi loại quả:',
     steps: [
       {
         label: 'a) Số thích hợp thay cho quả xoài là:',
@@ -684,7 +684,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b55',
     difficulty: 'co_ban',
     prompt:
-      'Bài 55 · Tiết 1 · Bài 2: Áp dụng tính chất cơ bản của phân số, điền số tự nhiên thích hợp vào chỗ chấm:\na) 4/7 = .../28\nb) 36/48 = .../4\nc) 5/9 = 35/...\nd) 45/60 = 3/...',
+      'Áp dụng tính chất cơ bản của phân số, điền số tự nhiên thích hợp vào chỗ chấm:\na) 4/7 = .../28\nb) 36/48 = .../4\nc) 5/9 = 35/...\nd) 45/60 = 3/...',
     steps: [
       { label: 'a) 4/7 = (...)/28 → tử số là:', accepted: ['16'], display: '16' },
       { label: 'b) 36/48 = (...)/4 → tử số là:', accepted: ['3'], display: '3' },
@@ -708,7 +708,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b56_t2_b3_coc_nuoc_phan_so.svg',
     imageCaption: 'Sáu cốc nước ghi các phân số bằng nhau từng cặp (Bài 56 · Tiết 2 · Bài 3)',
     prompt:
-      'Bài 56 · Tiết 2 · Bài 3: Quan sát sáu cốc nước ghi các phân số trong hình vẽ. Hãy nối mỗi phân số ở Cột A với phân số bằng nó ở Cột B:',
+      'Quan sát sáu cốc nước ghi các phân số trong hình vẽ. Hãy nối mỗi phân số ở Cột A với phân số bằng nó ở Cột B:',
     leftTitle: 'Nhóm cốc nước 1',
     rightTitle: 'Nhóm cốc nước 2',
     pairs: [
@@ -729,7 +729,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b56',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 56 · Tiết 2 · Bài 5: Tính rồi rút gọn biểu thức sau thành phân số tối giản bằng cách thuận tiện nhất:\nA = (1 × 2 × 3 × 4 × 5 × 6 × 7) / (2 × 3 × 4 × 5 × 6 × 7 × 8)',
+      'Tính rồi rút gọn biểu thức sau thành phân số tối giản bằng cách thuận tiện nhất:\nA = (1 × 2 × 3 × 4 × 5 × 6 × 7) / (2 × 3 × 4 × 5 × 6 × 7 × 8)',
     placeholder:
       'Bài làm:\nTrình bày cách rút gọn các thừa số giống nhau ở tử số và mẫu số để tìm kết quả tối giản...',
     criteria: [
@@ -760,7 +760,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b57',
     difficulty: 'co_ban',
     prompt:
-      'Bài 57 · Tiết 1 · Bài 2: Khi quy đồng mẫu số ba phân số 1/2, 2/3 và 5/12, ta có thể chọn mẫu số chung bé nhất là bao nhiêu?',
+      'Khi quy đồng mẫu số ba phân số 1/2, 2/3 và 5/12, ta có thể chọn mẫu số chung bé nhất là bao nhiêu?',
     options: ['A. 6', 'B. 12', 'C. 24', 'D. 72'],
     correct: 'b',
     explanation:
@@ -778,7 +778,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b57',
     difficulty: 'van_dung',
     prompt:
-      'Bài 57 · Tiết 2 · Bài 3: Quy đồng mẫu số các phân số sau (chọn mẫu số chung nhỏ nhất):\na) 3/4 và 7/12\nb) 2/5, 3/10 và 11/20\nc) Rút gọn rồi quy đồng mẫu số hai phân số 12/18 và 15/25.',
+      'Quy đồng mẫu số các phân số sau (chọn mẫu số chung nhỏ nhất):\na) 3/4 và 7/12\nb) 2/5, 3/10 và 11/20\nc) Rút gọn rồi quy đồng mẫu số hai phân số 12/18 và 15/25.',
     placeholder: 'Bài làm:\na) ...\nb) ...\nc) ...',
     criteria: [
       {
@@ -816,7 +816,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b58_t2_b3_dua_hau_phan_so.svg',
     imageCaption: 'Cân nặng bốn quả dưa hấu A, B, C, D (Bài 58 · Tiết 2 · Bài 3)',
     prompt:
-      'Bài 58 · Tiết 2 · Bài 3: Quan sát cân nặng của bốn quả dưa hấu trong hình vẽ: Quả A nặng 11/2 kg, Quả B nặng 19/3 kg, Quả C nặng 57/12 kg, Quả D nặng 31/6 kg.\na) Quy đồng mẫu số các phân số trên về mẫu số chung là 12.\nb) Sắp xếp tên các quả dưa hấu theo thứ tự cân nặng từ nhẹ đến nặng.',
+      'Quan sát cân nặng của bốn quả dưa hấu trong hình vẽ: Quả A nặng 11/2 kg, Quả B nặng 19/3 kg, Quả C nặng 57/12 kg, Quả D nặng 31/6 kg.\na) Quy đồng mẫu số các phân số trên về mẫu số chung là 12.\nb) Sắp xếp tên các quả dưa hấu theo thứ tự cân nặng từ nhẹ đến nặng.',
     placeholder:
       'Bài giải:\na) Quy đồng mẫu số về mẫu số chung 12: ...\nb) Thứ tự từ nhẹ đến nặng: ...',
     criteria: [
@@ -848,7 +848,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b58_t3_b3_binh_nuoc_phan_so.svg',
     imageCaption: 'Lượng nước trong bốn bình tưới cây (Bài 58 · Tiết 3 · Bài 3)',
     prompt:
-      'Bài 58 · Tiết 3 · Bài 3: Quan sát lượng nước trong bốn bình tưới cây (Bình A: 19/3 l; Bình B: 27/4 l; Bình C: 31/6 l; Bình D: 67/12 l). Bình nào chứa NHIỀU nước nhất?',
+      'Quan sát lượng nước trong bốn bình tưới cây (Bình A: 19/3 l; Bình B: 27/4 l; Bình C: 31/6 l; Bình D: 67/12 l). Bình nào chứa NHIỀU nước nhất?',
     options: [
       'A. Bình A (19/3 lít)',
       'B. Bình B (27/4 lít)',
@@ -871,7 +871,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b58',
     difficulty: 'van_dung',
     prompt:
-      'Bài 58 · Tiết 1 · Bài 2: Điền dấu >, < hoặc = thích hợp vào chỗ chấm:\na) 5/9 ... 7/9\nb) 4/5 ... 4/7\nc) 8/7 ... 9/10\nd) 12/16 ... 3/4',
+      'Điền dấu >, < hoặc = thích hợp vào chỗ chấm:\na) 5/9 ... 7/9\nb) 4/5 ... 4/7\nc) 8/7 ... 9/10\nd) 12/16 ... 3/4',
     steps: [
       { label: 'a) 5/9 ... 7/9', accepted: ['<'], display: '<' },
       { label: 'b) 4/5 ... 4/7', accepted: ['>'], display: '>' },
@@ -895,7 +895,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b59_t1_b2_luc_giac_phan_so.svg',
     imageCaption: 'Bốn hình chia thành 10 ô vuông bằng nhau (Bài 59 · Tiết 1 · Bài 2)',
     prompt:
-      'Bài 59 · Tiết 1 · Bài 2: Quan sát bốn hình A, B, C, D trong hình vẽ. Hình nào có phần tô màu biểu diễn phân số 3/5?',
+      'Quan sát bốn hình A, B, C, D trong hình vẽ. Hình nào có phần tô màu biểu diễn phân số 3/5?',
     options: ['A. Hình A', 'B. Hình B', 'C. Hình C', 'D. Hình D'],
     correct: 'b',
     explanation:
@@ -915,7 +915,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b59_t2_b3_doan_thang_ac.svg',
     imageCaption: 'Đoạn thẳng AC chia thành 7 phần bằng nhau, điểm B nằm trên AC (Bài 59 · Tiết 2 · Bài 3)',
     prompt:
-      'Bài 59 · Tiết 2 · Bài 3: Quan sát đoạn thẳng AC được chia thành 7 phần bằng nhau (trong đó AB chiếm 3 phần, BC chiếm 4 phần). Điền phân số thích hợp vào chỗ chấm:',
+      'Quan sát đoạn thẳng AC được chia thành 7 phần bằng nhau (trong đó AB chiếm 3 phần, BC chiếm 4 phần). Điền phân số thích hợp vào chỗ chấm:',
     steps: [
       { label: 'a) BC = ... AC', accepted: ['4/7'], display: '4/7' },
       { label: 'b) AB = ... BC', accepted: ['3/4'], display: '3/4' },
@@ -936,7 +936,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     image: 'b59_t3_b3_hang_rao_phan_so.svg',
     imageCaption: 'Hai nhóm phân số ngoài hàng rào và trong hàng rào (Bài 59 · Tiết 3 · Bài 3)',
     prompt:
-      'Bài 59 · Tiết 3 · Bài 3: Quan sát hai nhóm phân số trong hình vẽ:\n- Ngoài hàng rào: 8/19; 36/57; 13/19; 10/38\n- Trong hàng rào: 17/18; 67/72; 31/36; 5/6\na) Rút gọn rồi sắp xếp các phân số ngoài hàng rào theo thứ tự từ bé đến lớn.\nb) Quy đồng mẫu số rồi sắp xếp các phân số trong hàng rào theo thứ tự từ lớn đến bé.',
+      'Quan sát hai nhóm phân số trong hình vẽ:\n- Ngoài hàng rào: 8/19; 36/57; 13/19; 10/38\n- Trong hàng rào: 17/18; 67/72; 31/36; 5/6\na) Rút gọn rồi sắp xếp các phân số ngoài hàng rào theo thứ tự từ bé đến lớn.\nb) Quy đồng mẫu số rồi sắp xếp các phân số trong hàng rào theo thứ tự từ lớn đến bé.',
     placeholder:
       'Bài làm:\na) Ngoài hàng rào (từ bé đến lớn): ...\nb) Trong hàng rào (từ lớn đến bé): ...',
     criteria: [
@@ -966,7 +966,7 @@ export const TOAN_VBT_NC_TAP2_PART2_QUESTIONS: Question[] = [
     lessonId: 'toan_hk2_b59',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 59 · Tiết 3 · Bài 4 (Đố em): Có một sợi dây dài 2/3 m. Không dùng thước đo, hãy nêu cách gấp sợi dây đó để cắt ra một đoạn dây dài đúng 1/2 m.',
+      'Có một sợi dây dài 2/3 m. Không dùng thước đo, hãy nêu cách gấp sợi dây đó để cắt ra một đoạn dây dài đúng 1/2 m.',
     placeholder:
       'Bài giải:\nGợi ý: So sánh 1/2 m với 2/3 m (quy đồng cùng mẫu số 6) rồi nêu cách gấp dây thành các phần bằng nhau...',
     criteria: [

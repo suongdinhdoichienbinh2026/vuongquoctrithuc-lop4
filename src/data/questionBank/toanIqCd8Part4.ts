@@ -39,7 +39,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b101',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 101 (tr. 13)',
-    prompt: 'Bài 101: Trung bình cộng của hai số bằng 89, số lớn hơn số bé 12 đơn vị. Tìm số bé và số lớn.',
+    prompt: 'Trung bình cộng của hai số bằng 89, số lớn hơn số bé 12 đơn vị. Tìm số bé và số lớn.',
     expr: 'Tổng = 89 × 2 = 178 ; Hiệu = 12',
     ans: [
       { label: 'Số bé', val: 83 },
@@ -53,7 +53,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b102',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 102 (tr. 14)',
-    prompt: 'Bài 102: Trung bình cộng của hai số bằng 246, số lớn hơn số bé 86 đơn vị. Tìm số bé và số lớn.',
+    prompt: 'Trung bình cộng của hai số bằng 246, số lớn hơn số bé 86 đơn vị. Tìm số bé và số lớn.',
     expr: 'Tổng = 246 × 2 = 492 ; Hiệu = 86',
     ans: [
       { label: 'Số bé', val: 203 },
@@ -67,7 +67,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b103',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 103 (tr. 14)',
-    prompt: 'Bài 103: Trung bình cộng của hai số bằng 125, số lớn hơn số bé 20 đơn vị. Tìm số bé và số lớn.',
+    prompt: 'Trung bình cộng của hai số bằng 125, số lớn hơn số bé 20 đơn vị. Tìm số bé và số lớn.',
     expr: 'Tổng = 125 × 2 = 250 ; Hiệu = 20',
     ans: [
       { label: 'Số bé', val: 115 },
@@ -82,7 +82,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b104',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 104 (tr. 14)',
     diff: 'van_dung',
-    prompt: 'Bài 104: Trung bình cộng hai số là số nhỏ nhất có 3 chữ số khác nhau, biết số lớn hơn trung bình cộng của hai số là 24 đơn vị. Hãy tìm số bé.',
+    prompt: 'Trung bình cộng hai số là số nhỏ nhất có 3 chữ số khác nhau, biết số lớn hơn trung bình cộng của hai số là 24 đơn vị. Hãy tìm số bé.',
     expr: 'TBC = 102 ; Số bé = TBC − 24',
     ans: [{ label: 'Số bé', val: 78 }],
     h1: 'Số nhỏ nhất có 3 chữ số khác nhau là 102. Số lớn hơn TBC 24 đơn vị thì số bé kém TBC đúng 24 đơn vị.',
@@ -93,7 +93,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b105',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 105 (tr. 14)',
-    prompt: 'Bài 105: Lớp 4A và 4B trồng được tất cả 450 cây, lớp 4A trồng nhiều hơn lớp 4B 30 cây. Tính số cây mỗi lớp trồng được.',
+    prompt: 'Lớp 4A và 4B trồng được tất cả 450 cây, lớp 4A trồng nhiều hơn lớp 4B 30 cây. Tính số cây mỗi lớp trồng được.',
     expr: 'Tổng = 450 ; Hiệu = 30',
     ans: [
       { label: 'Lớp 4A', val: 240, unit: 'cây' },
@@ -108,7 +108,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b106',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 106 (tr. 14)',
     diff: 'van_dung',
-    prompt: 'Bài 106: Mẹ hơn con 25 tuổi, 3 năm nữa tổng số tuổi hai mẹ con là 45 tuổi. Tính tuổi mẹ và tuổi con hiện nay.',
+    prompt: 'Mẹ hơn con 25 tuổi, 3 năm nữa tổng số tuổi hai mẹ con là 45 tuổi. Tính tuổi mẹ và tuổi con hiện nay.',
     expr: 'Tổng hiện nay = 45 − 3 × 2 = 39 ; Hiệu = 25',
     ans: [
       { label: 'Tuổi mẹ hiện nay', val: 32, unit: 'tuổi' },
@@ -123,7 +123,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b107',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 107 (tr. 14)',
     diff: 'van_dung',
-    prompt: 'Bài 107: Cha hơn con 32 tuổi, 4 năm nữa tổng số tuổi hai cha con là 56 tuổi. Tính tuổi cha và tuổi con hiện nay.',
+    prompt: 'Cha hơn con 32 tuổi, 4 năm nữa tổng số tuổi hai cha con là 56 tuổi. Tính tuổi cha và tuổi con hiện nay.',
     expr: 'Tổng hiện nay = 56 − 4 × 2 = 48 ; Hiệu = 32',
     ans: [
       { label: 'Tuổi cha hiện nay', val: 40, unit: 'tuổi' },
@@ -138,7 +138,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b108',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 108 (tr. 14)',
     diff: 'van_dung',
-    prompt: 'Bài 108: Cha hơn con 30 tuổi, 5 năm nữa tổng số tuổi hai cha con là 54 tuổi. Tính tuổi cha và tuổi con hiện nay.',
+    prompt: 'Cha hơn con 30 tuổi, 5 năm nữa tổng số tuổi hai cha con là 54 tuổi. Tính tuổi cha và tuổi con hiện nay.',
     expr: 'Tổng hiện nay = 54 − 5 × 2 = 44 ; Hiệu = 30',
     ans: [
       { label: 'Tuổi cha hiện nay', val: 37, unit: 'tuổi' },
@@ -153,7 +153,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b109',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 109 (tr. 14)',
     diff: 'van_dung',
-    prompt: 'Bài 109: Khi An 10 tuổi thì bố 40 tuổi. Biết tổng số tuổi hai bố con hiện nay là 58 tuổi, tính tuổi bố và tuổi An hiện nay.',
+    prompt: 'Khi An 10 tuổi thì bố 40 tuổi. Biết tổng số tuổi hai bố con hiện nay là 58 tuổi, tính tuổi bố và tuổi An hiện nay.',
     expr: 'Tổng = 58 ; Hiệu = 40 − 10 = 30',
     ans: [
       { label: 'Tuổi bố hiện nay', val: 44, unit: 'tuổi' },
@@ -168,7 +168,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b110',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 110 (tr. 14)',
     diff: 'van_dung',
-    prompt: 'Bài 110: Khi Minh 15 tuổi thì bố 45 tuổi. Biết tổng số tuổi hai bố con hiện nay là 52 tuổi, tính tuổi bố và tuổi Minh hiện nay.',
+    prompt: 'Khi Minh 15 tuổi thì bố 45 tuổi. Biết tổng số tuổi hai bố con hiện nay là 52 tuổi, tính tuổi bố và tuổi Minh hiện nay.',
     expr: 'Tổng = 52 ; Hiệu = 45 − 15 = 30',
     ans: [
       { label: 'Tuổi bố hiện nay', val: 41, unit: 'tuổi' },
@@ -183,7 +183,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b111',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 111 (tr. 14)',
     diff: 'van_dung',
-    prompt: 'Bài 111: Khi Mai 8 tuổi thì mẹ 36 tuổi. Biết tổng số tuổi hai mẹ con hiện nay là 52 tuổi, tính tuổi mẹ và tuổi Mai hiện nay.',
+    prompt: 'Khi Mai 8 tuổi thì mẹ 36 tuổi. Biết tổng số tuổi hai mẹ con hiện nay là 52 tuổi, tính tuổi mẹ và tuổi Mai hiện nay.',
     expr: 'Tổng = 52 ; Hiệu = 36 − 8 = 28',
     ans: [
       { label: 'Tuổi mẹ hiện nay', val: 40, unit: 'tuổi' },
@@ -198,7 +198,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b112',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 112 (tr. 14)',
     diff: 'van_dung',
-    prompt: 'Bài 112: Mẹ hơn con 28 tuổi, biết 4 năm trước tổng số tuổi hai mẹ con là 48 tuổi. Tính tuổi mẹ và tuổi con hiện nay.',
+    prompt: 'Mẹ hơn con 28 tuổi, biết 4 năm trước tổng số tuổi hai mẹ con là 48 tuổi. Tính tuổi mẹ và tuổi con hiện nay.',
     expr: 'Tổng hiện nay = 48 + 4 × 2 = 56 ; Hiệu = 28',
     ans: [
       { label: 'Tuổi mẹ hiện nay', val: 42, unit: 'tuổi' },
@@ -213,7 +213,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b113',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 113 (tr. 14)',
     diff: 'van_dung',
-    prompt: 'Bài 113: Mẹ hơn con 25 tuổi, 5 năm nữa tổng số tuổi hai mẹ con là 61 tuổi. Tính tuổi mẹ và tuổi con hiện nay.',
+    prompt: 'Mẹ hơn con 25 tuổi, 5 năm nữa tổng số tuổi hai mẹ con là 61 tuổi. Tính tuổi mẹ và tuổi con hiện nay.',
     expr: 'Tổng hiện nay = 61 − 5 × 2 = 51 ; Hiệu = 25',
     ans: [
       { label: 'Tuổi mẹ hiện nay', val: 38, unit: 'tuổi' },
@@ -228,7 +228,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b114',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 114 (tr. 14)',
     diff: 'van_dung',
-    prompt: 'Bài 114: Cha hơn con 32 tuổi, 4 năm nữa tổng số tuổi hai cha con là 64 tuổi. Tính tuổi cha và tuổi con hiện nay.',
+    prompt: 'Cha hơn con 32 tuổi, 4 năm nữa tổng số tuổi hai cha con là 64 tuổi. Tính tuổi cha và tuổi con hiện nay.',
     expr: 'Tổng hiện nay = 64 − 4 × 2 = 56 ; Hiệu = 32',
     ans: [
       { label: 'Tuổi cha hiện nay', val: 44, unit: 'tuổi' },
@@ -243,7 +243,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b115',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 115 (tr. 14)',
     diff: 'van_dung',
-    prompt: 'Bài 115: Khi Mai 8 tuổi thì mẹ 36 tuổi. Biết tổng số tuổi hai mẹ con hiện nay là 50 tuổi, tính tuổi mẹ và tuổi Mai hiện nay.',
+    prompt: 'Khi Mai 8 tuổi thì mẹ 36 tuổi. Biết tổng số tuổi hai mẹ con hiện nay là 50 tuổi, tính tuổi mẹ và tuổi Mai hiện nay.',
     expr: 'Tổng = 50 ; Hiệu = 36 − 8 = 28',
     ans: [
       { label: 'Tuổi mẹ hiện nay', val: 39, unit: 'tuổi' },
@@ -258,7 +258,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b116',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 116 (tr. 14)',
     diff: 'van_dung',
-    prompt: 'Bài 116: Khi Minh 15 tuổi thì bố 45 tuổi. Biết tổng số tuổi hai bố con hiện nay là 50 tuổi, tính tuổi bố và tuổi Minh hiện nay.',
+    prompt: 'Khi Minh 15 tuổi thì bố 45 tuổi. Biết tổng số tuổi hai bố con hiện nay là 50 tuổi, tính tuổi bố và tuổi Minh hiện nay.',
     expr: 'Tổng = 50 ; Hiệu = 45 − 15 = 30',
     ans: [
       { label: 'Tuổi bố hiện nay', val: 40, unit: 'tuổi' },
@@ -272,7 +272,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b117',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 117 (tr. 14)',
-    prompt: 'Bài 117: Hai lớp 4A và 4B trồng được tất cả 450 cây, lớp 4A trồng ít hơn lớp 4B 40 cây. Tính số cây mỗi lớp trồng được.',
+    prompt: 'Hai lớp 4A và 4B trồng được tất cả 450 cây, lớp 4A trồng ít hơn lớp 4B 40 cây. Tính số cây mỗi lớp trồng được.',
     expr: 'Tổng = 450 ; Hiệu (4B − 4A) = 40',
     ans: [
       { label: 'Lớp 4A', val: 205, unit: 'cây' },
@@ -286,7 +286,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b118',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 118 (tr. 15)',
-    prompt: 'Bài 118: Tìm hai số biết tổng của chúng bằng hiệu và bằng 2009.',
+    prompt: 'Tìm hai số biết tổng của chúng bằng hiệu và bằng 2009.',
     expr: 'Tổng = 2009 ; Hiệu = 2009',
     ans: [
       { label: 'Số bé', val: 0 },
@@ -301,7 +301,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b119',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 119 (tr. 15)',
     diff: 'van_dung',
-    prompt: 'Bài 119: Tìm hai số tự nhiên có tổng bằng 2005 và giữa chúng có 10 số tự nhiên khác.',
+    prompt: 'Tìm hai số tự nhiên có tổng bằng 2005 và giữa chúng có 10 số tự nhiên khác.',
     expr: 'Tổng = 2005 ; Hiệu = 10 + 1 = 11',
     ans: [
       { label: 'Số bé', val: 997 },
@@ -316,7 +316,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b120',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 120 (tr. 15)',
     diff: 'van_dung',
-    prompt: 'Bài 120: Tìm hai số tự nhiên biết tổng của chúng bằng 2008 và giữa chúng có 19 số tự nhiên khác.',
+    prompt: 'Tìm hai số tự nhiên biết tổng của chúng bằng 2008 và giữa chúng có 19 số tự nhiên khác.',
     expr: 'Tổng = 2008 ; Hiệu = 19 + 1 = 20',
     ans: [
       { label: 'Số bé', val: 994 },
@@ -330,7 +330,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b121',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 121 (tr. 15)',
-    prompt: 'Bài 121: Một lớp có 45 học sinh, số học sinh trai nhiều hơn số học sinh gái 9 bạn. Tính số học sinh trai và gái.',
+    prompt: 'Một lớp có 45 học sinh, số học sinh trai nhiều hơn số học sinh gái 9 bạn. Tính số học sinh trai và gái.',
     expr: 'Tổng = 45 ; Hiệu = 9',
     ans: [
       { label: 'Học sinh trai', val: 27, unit: 'bạn' },
@@ -344,7 +344,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b122',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 122 (tr. 15)',
-    prompt: 'Bài 122: Trung bình cộng hai số bằng 246, số lớn hơn số bé 68 đơn vị. Tìm số bé và số lớn.',
+    prompt: 'Trung bình cộng hai số bằng 246, số lớn hơn số bé 68 đơn vị. Tìm số bé và số lớn.',
     expr: 'Tổng = 246 × 2 = 492 ; Hiệu = 68',
     ans: [
       { label: 'Số bé', val: 212 },
@@ -358,7 +358,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b123',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 123 (tr. 15)',
-    prompt: 'Bài 123: Trung bình cộng hai số bằng 100, số lớn hơn số bé 24 đơn vị. Tìm số bé và số lớn.',
+    prompt: 'Trung bình cộng hai số bằng 100, số lớn hơn số bé 24 đơn vị. Tìm số bé và số lớn.',
     expr: 'Tổng = 100 × 2 = 200 ; Hiệu = 24',
     ans: [
       { label: 'Số bé', val: 88 },
@@ -373,7 +373,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b124',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 124 (tr. 15)',
     diff: 'van_dung',
-    prompt: 'Bài 124: Hai thửa ruộng thu hoạch được 5 tấn 7 tạ thóc, thửa A thu nhiều hơn thửa B 7 tạ. Tính số ki-lô-gam thóc mỗi thửa thu được.',
+    prompt: 'Hai thửa ruộng thu hoạch được 5 tấn 7 tạ thóc, thửa A thu nhiều hơn thửa B 7 tạ. Tính số ki-lô-gam thóc mỗi thửa thu được.',
     expr: 'Đổi 5 tấn 7 tạ = 5700 kg ; 7 tạ = 700 kg',
     ans: [
       { label: 'Thửa A', val: 3200, unit: 'kg' },
@@ -388,7 +388,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b125',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 125 (tr. 15)',
     diff: 'van_dung',
-    prompt: 'Bài 125: Hai thửa ruộng thu hoạch được 5 tấn 6 tạ thóc, thửa A thu nhiều hơn thửa B 8 tạ. Tính số ki-lô-gam thóc mỗi thửa thu được.',
+    prompt: 'Hai thửa ruộng thu hoạch được 5 tấn 6 tạ thóc, thửa A thu nhiều hơn thửa B 8 tạ. Tính số ki-lô-gam thóc mỗi thửa thu được.',
     expr: 'Đổi 5 tấn 6 tạ = 5600 kg ; 8 tạ = 800 kg',
     ans: [
       { label: 'Thửa A', val: 3200, unit: 'kg' },
@@ -403,7 +403,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b126',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 126 (tr. 15)',
     diff: 'van_dung',
-    prompt: 'Bài 126: Hai kho chứa 300 tấn thóc. Nếu chuyển 30 tấn từ kho A sang kho B thì kho A vẫn nhiều hơn kho B 10 tấn. Tính số thóc lúc đầu ở mỗi kho.',
+    prompt: 'Hai kho chứa 300 tấn thóc. Nếu chuyển 30 tấn từ kho A sang kho B thì kho A vẫn nhiều hơn kho B 10 tấn. Tính số thóc lúc đầu ở mỗi kho.',
     expr: 'Tổng = 300 ; Hiệu ban đầu (A − B) = 30 × 2 + 10 = 70',
     ans: [
       { label: 'Kho A', val: 185, unit: 'tấn' },
@@ -417,7 +417,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b127',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 127 (tr. 15)',
-    prompt: 'Bài 127: Trung bình cộng của hai số bằng 145, số lớn hơn số bé 20 đơn vị. Tìm hai số đó.',
+    prompt: 'Trung bình cộng của hai số bằng 145, số lớn hơn số bé 20 đơn vị. Tìm hai số đó.',
     expr: 'Tổng = 145 × 2 = 290 ; Hiệu = 20',
     ans: [
       { label: 'Số lớn', val: 155 },
@@ -432,7 +432,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b128',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 128 (tr. 15)',
     diff: 'nang_cao',
-    prompt: 'Bài 128: Tổng của hai số tự nhiên là 2971, biết giữa hai số đó có 28 số lẻ. Hãy tìm số lớn.',
+    prompt: 'Tổng của hai số tự nhiên là 2971, biết giữa hai số đó có 28 số lẻ. Hãy tìm số lớn.',
     expr: 'Tổng = 2971 (lẻ) ; Hiệu = 28 × 2 + 1 = 57',
     ans: [{ label: 'Số lớn', val: 1514 }],
     h1: 'Tổng 2971 là số lẻ nên một số chẵn và một số lẻ. Giữa chúng có 28 số lẻ ⇒ hiệu bằng 28 × 2 + 1 = 57.',
@@ -443,7 +443,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b129',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 129 (tr. 15)',
-    prompt: 'Bài 129: Cả hai kho có 567 tấn thóc, kho A nhiều hơn kho B 89 tấn. Hỏi kho B có bao nhiêu tấn thóc?',
+    prompt: 'Cả hai kho có 567 tấn thóc, kho A nhiều hơn kho B 89 tấn. Hỏi kho B có bao nhiêu tấn thóc?',
     expr: 'Tổng = 567 ; Hiệu = 89',
     ans: [{ label: 'Kho B có', val: 239, unit: 'tấn' }],
     h1: 'Kho B = (567 − 89) : 2.',
@@ -455,7 +455,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b130',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 130 (tr. 15)',
     diff: 'van_dung',
-    prompt: 'Bài 130: Hai thùng có tất cả 156 lít dầu. Nếu chuyển 12 lít từ thùng thứ nhất sang thùng thứ hai thì thùng thứ nhất ít hơn thùng thứ hai 2 lít. Hỏi lúc đầu thùng thứ hai có bao nhiêu lít dầu?',
+    prompt: 'Hai thùng có tất cả 156 lít dầu. Nếu chuyển 12 lít từ thùng thứ nhất sang thùng thứ hai thì thùng thứ nhất ít hơn thùng thứ hai 2 lít. Hỏi lúc đầu thùng thứ hai có bao nhiêu lít dầu?',
     expr: 'Tổng = 156 (lít) ; Sau chuyển: Thùng II − Thùng I = 2 (lít)',
     ans: [{ label: 'Thùng thứ hai lúc đầu', val: 67, unit: 'lít' }],
     h1: 'Sau chuyển: thùng II = (156 + 2) : 2 = 79 lít.',
@@ -466,7 +466,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b131',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 131 (tr. 15)',
-    prompt: 'Bài 131: Tìm hai số có trung bình cộng bằng 187 và số lớn hơn số bé 48 đơn vị.',
+    prompt: 'Tìm hai số có trung bình cộng bằng 187 và số lớn hơn số bé 48 đơn vị.',
     expr: 'Tổng = 187 × 2 = 374 ; Hiệu = 48',
     ans: [
       { label: 'Số lớn', val: 211 },
@@ -481,7 +481,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b132',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 132 (tr. 15)',
     diff: 'nang_cao',
-    prompt: 'Bài 132: Tìm hai số tự nhiên có tổng bằng 2013, biết giữa chúng có tất cả 9 số chẵn.',
+    prompt: 'Tìm hai số tự nhiên có tổng bằng 2013, biết giữa chúng có tất cả 9 số chẵn.',
     expr: 'Tổng = 2013 (lẻ) ; Hiệu = 9 × 2 + 1 = 19',
     ans: [
       { label: 'Số lớn', val: 1016 },
@@ -496,7 +496,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b133',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 133 (tr. 15)',
     diff: 'van_dung',
-    prompt: 'Bài 133: Tổng số tuổi hai mẹ con 5 năm trước là 47 tuổi, biết 3 năm sau mẹ hơn con 33 tuổi. Tính tuổi con hiện nay.',
+    prompt: 'Tổng số tuổi hai mẹ con 5 năm trước là 47 tuổi, biết 3 năm sau mẹ hơn con 33 tuổi. Tính tuổi con hiện nay.',
     expr: 'Tổng hiện nay = 47 + 5 × 2 = 57 ; Hiệu = 33',
     ans: [{ label: 'Tuổi con hiện nay', val: 12, unit: 'tuổi' }],
     h1: 'Tổng tuổi hiện nay = 47 + 10 = 57 tuổi; hiệu tuổi luôn là 33.',
@@ -507,7 +507,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b134',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 134 (tr. 15)',
-    prompt: 'Bài 134: Tìm hai số biết tổng của chúng bằng 416 và hiệu bằng 238.',
+    prompt: 'Tìm hai số biết tổng của chúng bằng 416 và hiệu bằng 238.',
     expr: 'Tổng = 416 ; Hiệu = 238',
     ans: [
       { label: 'Số lớn', val: 327 },
@@ -522,7 +522,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b135',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 135 (tr. 16)',
     diff: 'van_dung',
-    prompt: 'Bài 135: Cho hai số tự nhiên có tổng bằng 2014, biết giữa chúng có tất cả 39 số tự nhiên khác. Hãy tìm số lớn.',
+    prompt: 'Cho hai số tự nhiên có tổng bằng 2014, biết giữa chúng có tất cả 39 số tự nhiên khác. Hãy tìm số lớn.',
     expr: 'Tổng = 2014 ; Hiệu = 39 + 1 = 40',
     ans: [{ label: 'Số lớn', val: 1027 }],
     h1: 'Hiệu hai số tự nhiên là 39 + 1 = 40.',
@@ -534,7 +534,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b136',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 136 (tr. 16)',
     diff: 'van_dung',
-    prompt: 'Bài 136: Hai số lẻ có trung bình cộng bằng 127 và giữa chúng có tất cả 23 số lẻ khác. Tìm số lớn.',
+    prompt: 'Hai số lẻ có trung bình cộng bằng 127 và giữa chúng có tất cả 23 số lẻ khác. Tìm số lớn.',
     expr: 'Tổng = 127 × 2 = 254 ; Hiệu = 23 × 2 + 2 = 48',
     ans: [{ label: 'Số lớn', val: 151 }],
     h1: 'Tổng hai số là 127 × 2 = 254; hiệu hai số lẻ có 23 số lẻ ở giữa là 23 × 2 + 2 = 48.',
@@ -546,7 +546,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b137',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 137 (tr. 16)',
     diff: 'van_dung',
-    prompt: 'Bài 137: Cho hai số tự nhiên có tổng bằng 2012, biết giữa chúng có tất cả 25 số tự nhiên khác. Tìm hai số đó.',
+    prompt: 'Cho hai số tự nhiên có tổng bằng 2012, biết giữa chúng có tất cả 25 số tự nhiên khác. Tìm hai số đó.',
     expr: 'Tổng = 2012 ; Hiệu = 25 + 1 = 26',
     ans: [
       { label: 'Số lớn', val: 1019 },
@@ -560,7 +560,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b138',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 138 (tr. 16)',
-    prompt: 'Bài 138: Trung bình cộng hai số bằng 1500, biết số bé là số lớn nhất có 3 chữ số khác nhau. Hãy tìm số lớn.',
+    prompt: 'Trung bình cộng hai số bằng 1500, biết số bé là số lớn nhất có 3 chữ số khác nhau. Hãy tìm số lớn.',
     expr: 'Tổng = 1500 × 2 = 3000 ; Số bé = 987',
     ans: [{ label: 'Số lớn', val: 2013 }],
     h1: 'Tổng hai số là 1500 × 2 = 3000; số bé là 987.',
@@ -571,7 +571,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b139',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 139 (tr. 16)',
-    prompt: 'Bài 139: Tìm hai số chẵn liên tiếp biết tổng của chúng bằng 430.',
+    prompt: 'Tìm hai số chẵn liên tiếp biết tổng của chúng bằng 430.',
     expr: 'Tổng = 430 ; Hiệu = 2',
     ans: [
       { label: 'Số lớn', val: 216 },
@@ -585,7 +585,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b140',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 140 (tr. 16)',
-    prompt: 'Bài 140: An và Bình có tất cả 86 viên bi. Nếu An cho Bình 7 viên bi thì hai bạn có số bi bằng nhau. Hỏi lúc đầu An có bao nhiêu viên bi?',
+    prompt: 'An và Bình có tất cả 86 viên bi. Nếu An cho Bình 7 viên bi thì hai bạn có số bi bằng nhau. Hỏi lúc đầu An có bao nhiêu viên bi?',
     expr: 'Tổng = 86 ; Hiệu = 7 × 2 = 14',
     ans: [{ label: 'Bi của An', val: 50, unit: 'viên' }],
     h1: 'An nhiều hơn Bình là 7 × 2 = 14 viên bi.',
@@ -597,7 +597,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b141',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 141 (tr. 16)',
     diff: 'van_dung',
-    prompt: 'Bài 141: Một cửa hàng có 298 lít nước mắm đựng trong hai thùng. Nếu chuyển 15 lít từ thùng thứ nhất sang thùng thứ hai thì thùng thứ hai nhiều hơn thùng thứ nhất 8 lít. Hỏi lúc đầu thùng thứ hai chứa bao nhiêu lít?',
+    prompt: 'Một cửa hàng có 298 lít nước mắm đựng trong hai thùng. Nếu chuyển 15 lít từ thùng thứ nhất sang thùng thứ hai thì thùng thứ hai nhiều hơn thùng thứ nhất 8 lít. Hỏi lúc đầu thùng thứ hai chứa bao nhiêu lít?',
     expr: 'Tổng = 298 (lít) ; Sau chuyển: Thùng II − Thùng I = 8 (lít)',
     ans: [{ label: 'Thùng thứ hai lúc đầu', val: 138, unit: 'lít' }],
     h1: 'Sau khi chuyển: thùng II = (298 + 8) : 2 = 153 lít.',
@@ -609,7 +609,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b142',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 142 (tr. 16)',
     diff: 'van_dung',
-    prompt: 'Bài 142: Tổng hai số chẵn bằng 400, biết giữa hai số đó có 13 số chẵn khác. Hãy tìm số bé.',
+    prompt: 'Tổng hai số chẵn bằng 400, biết giữa hai số đó có 13 số chẵn khác. Hãy tìm số bé.',
     expr: 'Tổng = 400 ; Hiệu = 13 × 2 + 2 = 28',
     ans: [{ label: 'Số bé', val: 186 }],
     h1: 'Giữa hai số chẵn có 13 số chẵn khác ⇒ hiệu bằng 13 × 2 + 2 = 28.',
@@ -620,7 +620,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b143',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 143 (tr. 16)',
-    prompt: 'Bài 143: Hai số tự nhiên liên tiếp có tổng bằng 2015. Hãy tìm số bé.',
+    prompt: 'Hai số tự nhiên liên tiếp có tổng bằng 2015. Hãy tìm số bé.',
     expr: 'Tổng = 2015 ; Hiệu = 1',
     ans: [{ label: 'Số bé', val: 1007 }],
     h1: 'Hiệu hai số tự nhiên liên tiếp bằng 1.',
@@ -631,7 +631,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b144',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 144 (tr. 16)',
-    prompt: 'Bài 144: Tìm hai số biết tổng của chúng bằng 190 và hiệu bằng 64.',
+    prompt: 'Tìm hai số biết tổng của chúng bằng 190 và hiệu bằng 64.',
     expr: 'Tổng = 190 ; Hiệu = 64',
     ans: [
       { label: 'Số lớn', val: 127 },
@@ -645,7 +645,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b145',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 145 (tr. 16)',
-    prompt: 'Bài 145: Tìm hai số biết tổng của chúng bằng 119 và hiệu bằng 45.',
+    prompt: 'Tìm hai số biết tổng của chúng bằng 119 và hiệu bằng 45.',
     expr: 'Tổng = 119 ; Hiệu = 45',
     ans: [
       { label: 'Số lớn', val: 82 },
@@ -659,7 +659,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b146',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 146 (tr. 16)',
-    prompt: 'Bài 146: Tìm hai số biết tổng của chúng bằng 268 và hiệu bằng 86.',
+    prompt: 'Tìm hai số biết tổng của chúng bằng 268 và hiệu bằng 86.',
     expr: 'Tổng = 268 ; Hiệu = 86',
     ans: [
       { label: 'Số lớn', val: 177 },
@@ -674,7 +674,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b147',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 147 (tr. 16)',
     diff: 'nang_cao',
-    prompt: 'Bài 147: Cho hai số tự nhiên có tổng bằng 2011, biết giữa chúng có tất cả 25 số tự nhiên lẻ. Tìm hai số đó.',
+    prompt: 'Cho hai số tự nhiên có tổng bằng 2011, biết giữa chúng có tất cả 25 số tự nhiên lẻ. Tìm hai số đó.',
     expr: 'Tổng = 2011 (lẻ) ; Hiệu = 25 × 2 + 1 = 51',
     ans: [
       { label: 'Số lớn', val: 1031 },
@@ -688,7 +688,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b148',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 148 (tr. 16)',
-    prompt: 'Bài 148: An và Bình có tuổi trung bình là 9 tuổi, biết An hơn Bình 4 tuổi. Tính tuổi mỗi bạn.',
+    prompt: 'An và Bình có tuổi trung bình là 9 tuổi, biết An hơn Bình 4 tuổi. Tính tuổi mỗi bạn.',
     expr: 'Tổng = 9 × 2 = 18 ; Hiệu = 4',
     ans: [
       { label: 'Tuổi An', val: 11, unit: 'tuổi' },
@@ -703,7 +703,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b149',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 149 (tr. 16)',
     diff: 'van_dung',
-    prompt: 'Bài 149: Mẹ hơn con 24 tuổi, 5 năm nữa tổng số tuổi hai mẹ con là 66 tuổi. Tính tuổi hai mẹ con hiện nay.',
+    prompt: 'Mẹ hơn con 24 tuổi, 5 năm nữa tổng số tuổi hai mẹ con là 66 tuổi. Tính tuổi hai mẹ con hiện nay.',
     expr: 'Tổng hiện nay = 66 − 5 × 2 = 56 ; Hiệu = 24',
     ans: [
       { label: 'Tuổi mẹ hiện nay', val: 40, unit: 'tuổi' },
@@ -717,7 +717,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b150',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 150 (tr. 16)',
-    prompt: 'Bài 150: An và Bình có tuổi trung bình là 12 tuổi, biết An hơn Bình 4 tuổi. Tính tuổi mỗi bạn.',
+    prompt: 'An và Bình có tuổi trung bình là 12 tuổi, biết An hơn Bình 4 tuổi. Tính tuổi mỗi bạn.',
     expr: 'Tổng = 12 × 2 = 24 ; Hiệu = 4',
     ans: [
       { label: 'Tuổi An', val: 14, unit: 'tuổi' },
@@ -732,7 +732,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b151',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 151 (tr. 16)',
     diff: 'nang_cao',
-    prompt: 'Bài 151: Cho hai số tự nhiên có tổng bằng 2009, biết giữa chúng có tất cả 15 số lẻ. Tìm hai số đó.',
+    prompt: 'Cho hai số tự nhiên có tổng bằng 2009, biết giữa chúng có tất cả 15 số lẻ. Tìm hai số đó.',
     expr: 'Tổng = 2009 (lẻ) ; Hiệu = 15 × 2 + 1 = 31',
     ans: [
       { label: 'Số lớn', val: 1020 },
@@ -747,7 +747,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b152',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 152 (tr. 16)',
     diff: 'van_dung',
-    prompt: 'Bài 152: Khi An 10 tuổi thì bố An 40 tuổi. Biết tổng số tuổi hiện nay của hai bố con là 60 tuổi, tính tuổi bố và tuổi An hiện nay.',
+    prompt: 'Khi An 10 tuổi thì bố An 40 tuổi. Biết tổng số tuổi hiện nay của hai bố con là 60 tuổi, tính tuổi bố và tuổi An hiện nay.',
     expr: 'Tổng = 60 ; Hiệu = 40 − 10 = 30',
     ans: [
       { label: 'Tuổi bố hiện nay', val: 45, unit: 'tuổi' },
@@ -762,7 +762,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b153',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 153 (tr. 17)',
     diff: 'van_dung',
-    prompt: 'Bài 153: Hai số có số lớn hơn số bé 11 đơn vị. Nếu thêm 19 vào số lớn và thêm 30 vào số bé thì tổng hai số mới bằng 4000. Tìm hai số ban đầu.',
+    prompt: 'Hai số có số lớn hơn số bé 11 đơn vị. Nếu thêm 19 vào số lớn và thêm 30 vào số bé thì tổng hai số mới bằng 4000. Tìm hai số ban đầu.',
     expr: 'Tổng ban đầu = 4000 − 19 − 30 = 3951 ; Hiệu = 11',
     ans: [
       { label: 'Số lớn', val: 1981 },
@@ -776,7 +776,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b154',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 154 (tr. 17)',
-    prompt: 'Bài 154: Tìm hai số chẵn liên tiếp có tổng bằng 390.',
+    prompt: 'Tìm hai số chẵn liên tiếp có tổng bằng 390.',
     expr: 'Tổng = 390 ; Hiệu = 2',
     ans: [
       { label: 'Số lớn', val: 196 },
@@ -791,7 +791,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b155',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 155 (tr. 17)',
     diff: 'van_dung',
-    prompt: 'Bài 155: Hồng và Hà có tất cả 76 viên bi. Nếu Hồng cho Hà 5 viên bi thì Hồng vẫn nhiều hơn Hà 2 viên. Tính số bi ban đầu của mỗi bạn.',
+    prompt: 'Hồng và Hà có tất cả 76 viên bi. Nếu Hồng cho Hà 5 viên bi thì Hồng vẫn nhiều hơn Hà 2 viên. Tính số bi ban đầu của mỗi bạn.',
     expr: 'Tổng = 76 ; Hiệu ban đầu = 5 × 2 + 2 = 12',
     ans: [
       { label: 'Bi của Hồng', val: 44, unit: 'viên' },
@@ -805,7 +805,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b156',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 156 (tr. 17)',
-    prompt: 'Bài 156: Cho hai số có tổng bằng 179 và hiệu bằng 83. Hãy tìm số bé.',
+    prompt: 'Cho hai số có tổng bằng 179 và hiệu bằng 83. Hãy tìm số bé.',
     expr: 'Tổng = 179 ; Hiệu = 83',
     ans: [{ label: 'Số bé', val: 48 }],
     h1: 'Số bé = (179 − 83) : 2.',
@@ -816,7 +816,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b157',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 157 (tr. 17)',
-    prompt: 'Bài 157: Cho hai số có tổng bằng 208 và hiệu bằng 52. Hãy tìm số lớn.',
+    prompt: 'Cho hai số có tổng bằng 208 và hiệu bằng 52. Hãy tìm số lớn.',
     expr: 'Tổng = 208 ; Hiệu = 52',
     ans: [{ label: 'Số lớn', val: 130 }],
     h1: 'Số lớn = (208 + 52) : 2.',
@@ -827,7 +827,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b158',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 158 (tr. 17)',
-    prompt: 'Bài 158: Hạnh và Đạt có tất cả 92 viên bi. Nếu Hạnh cho Đạt 14 viên thì số bi hai bạn bằng nhau. Tính số bi của mỗi bạn.',
+    prompt: 'Hạnh và Đạt có tất cả 92 viên bi. Nếu Hạnh cho Đạt 14 viên thì số bi hai bạn bằng nhau. Tính số bi của mỗi bạn.',
     expr: 'Tổng = 92 ; Hiệu = 14 × 2 = 28',
     ans: [
       { label: 'Bi của Hạnh', val: 60, unit: 'viên' },
@@ -842,7 +842,7 @@ const SPECS: Cd8Spec[] = [
     id: 'toan_iq_cd8_b159',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 159 (tr. 17)',
     diff: 'van_dung',
-    prompt: 'Bài 159: Hai số có số lớn hơn số bé 20 đơn vị. Nếu thêm 31 vào số lớn và thêm 75 vào số bé thì tổng hai số mới bằng 2014. Tìm hai số ban đầu.',
+    prompt: 'Hai số có số lớn hơn số bé 20 đơn vị. Nếu thêm 31 vào số lớn và thêm 75 vào số bé thì tổng hai số mới bằng 2014. Tìm hai số ban đầu.',
     expr: 'Tổng ban đầu = 2014 − 31 − 75 = 1908 ; Hiệu = 20',
     ans: [
       { label: 'Số lớn', val: 964 },
@@ -856,7 +856,7 @@ const SPECS: Cd8Spec[] = [
   {
     id: 'toan_iq_cd8_b160',
     src: 'Chuyên đề 8 – Bài tập tổng hợp, Bài 160 (tr. 17)',
-    prompt: 'Bài 160: Hai kho chứa tất cả 860 tấn thóc. Nếu chuyển 25 tấn từ kho A sang kho B thì hai kho bằng nhau. Tính số thóc ở mỗi kho.',
+    prompt: 'Hai kho chứa tất cả 860 tấn thóc. Nếu chuyển 25 tấn từ kho A sang kho B thì hai kho bằng nhau. Tính số thóc ở mỗi kho.',
     expr: 'Tổng = 860 ; Hiệu = 25 × 2 = 50',
     ans: [
       { label: 'Kho A', val: 455, unit: 'tấn' },

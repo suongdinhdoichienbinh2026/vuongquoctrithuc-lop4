@@ -13,7 +13,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     lessonId: L3,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 67 (tr. 16, 30)',
     difficulty: 'co_ban',
-    prompt: 'Bài 67: Tích hai số là 22 260. Nếu giảm thừa số thứ nhất 3 đơn vị thì tích giảm 636. Tìm thừa số thứ hai.',
+    prompt: 'Tích hai số là 22 260. Nếu giảm thừa số thứ nhất 3 đơn vị thì tích giảm 636. Tìm thừa số thứ hai.',
     expression: 'Thừa số thứ hai = 636 : 3',
     steps: [
       {
@@ -37,7 +37,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 68 (tr. 16, 30)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 68: Hiệu hai số bằng 770. Nếu số bị trừ bớt đi 15 đơn vị và số trừ bớt 15 đơn vị thì thương của số bị trừ mới với số trừ mới là 6. Tìm tổng của hai số ban đầu.',
+      'Hiệu hai số bằng 770. Nếu số bị trừ bớt đi 15 đơn vị và số trừ bớt 15 đơn vị thì thương của số bị trừ mới với số trừ mới là 6. Tìm tổng của hai số ban đầu.',
     expression: 'Cùng bớt 15 ⇒ hiệu vẫn là 770; tỉ số mới = 6 : 1',
     steps: [
       {
@@ -62,7 +62,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 69 (tr. 16, 30)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 69: Hiệu của 2 số bằng 399. Nếu tăng số bị trừ 5 đơn vị và bớt ở số trừ đi 6 đơn vị thì thương của số bị trừ mới với số trừ mới là 6. Tìm tổng của hai số ban đầu.',
+      'Hiệu của 2 số bằng 399. Nếu tăng số bị trừ 5 đơn vị và bớt ở số trừ đi 6 đơn vị thì thương của số bị trừ mới với số trừ mới là 6. Tìm tổng của hai số ban đầu.',
     expression: 'Hiệu mới = 399 + 5 + 6 = 410;  tỉ số mới = 6 : 1',
     steps: [
       {
@@ -87,7 +87,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 70 (tr. 16, 30–31)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 70: Thương của hai số là 375. Nếu số chia gấp lên 15 lần và giữ nguyên số bị chia thì thương mới là bao nhiêu?',
+      'Thương của hai số là 375. Nếu số chia gấp lên 15 lần và giữ nguyên số bị chia thì thương mới là bao nhiêu?',
     expression: 'Thương mới = 375 : 15',
     steps: [
       {
@@ -110,7 +110,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     lessonId: L3,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 71 (tr. 16, 31)',
     difficulty: 'co_ban',
-    prompt: 'Bài 71: Khi nhân 4560 với 3, Nam sơ ý viết nhầm thừa số 3 thành 6. Hỏi tích tăng thêm bao nhiêu?',
+    prompt: 'Khi nhân 4560 với 3, Nam sơ ý viết nhầm thừa số 3 thành 6. Hỏi tích tăng thêm bao nhiêu?',
     expression: 'Tích tăng thêm = 4560 × (6 − 3)',
     steps: [
       {
@@ -134,7 +134,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 72 (tr. 16, 31)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 72: Hiệu của hai số bằng 399. Nếu bớt số bị trừ đi 5 đơn vị và thêm vào số trừ 6 đơn vị rồi lấy số bị trừ mới chia cho số trừ mới thì được kết quả là 5. Tìm số bị trừ và số trừ ban đầu.',
+      'Hiệu của hai số bằng 399. Nếu bớt số bị trừ đi 5 đơn vị và thêm vào số trừ 6 đơn vị rồi lấy số bị trừ mới chia cho số trừ mới thì được kết quả là 5. Tìm số bị trừ và số trừ ban đầu.',
     expression: 'Hiệu mới = 399 − 5 − 6 = 388;  tỉ số mới = 5 : 1',
     steps: [
       {
@@ -165,7 +165,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 73 (tr. 16, 31)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 73: Tổng của hai số là 82. Nếu gấp số hạng thứ nhất lên 3 lần thì được tổng mới là 156. Tìm hai số đó.',
+      'Tổng của hai số là 82. Nếu gấp số hạng thứ nhất lên 3 lần thì được tổng mới là 156. Tìm hai số đó.',
     expression: '2 lần số hạng thứ nhất = 156 − 82',
     steps: [
       {
@@ -196,7 +196,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 74 (tr. 17, 31)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 74: Tổng của hai số là 123. Nếu gấp số hạng thứ hai lên 5 lần thì được tổng mới là 315. Tìm hai số đó.',
+      'Tổng của hai số là 123. Nếu gấp số hạng thứ hai lên 5 lần thì được tổng mới là 315. Tìm hai số đó.',
     expression: '4 lần số hạng thứ hai = 315 − 123',
     steps: [
       {
@@ -227,7 +227,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 75 (tr. 17, 31)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 75: Hiệu của hai số là 234. Nếu gấp số bị trừ lên 3 lần thì được hiệu mới là 1058. Tìm hai số đó.',
+      'Hiệu của hai số là 234. Nếu gấp số bị trừ lên 3 lần thì được hiệu mới là 1058. Tìm hai số đó.',
     expression: '2 lần số bị trừ = 1058 − 234',
     steps: [
       {
@@ -258,7 +258,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 76 (tr. 17, 31–32)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 76: Hiệu của hai số là 387. Nếu gấp số trừ lên 3 lần thì được hiệu mới là 113. Tìm hai số đó.',
+      'Hiệu của hai số là 387. Nếu gấp số trừ lên 3 lần thì được hiệu mới là 113. Tìm hai số đó.',
     expression: '2 lần số trừ = 387 − 113',
     steps: [
       {
@@ -289,7 +289,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 77 (tr. 17, 32)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 77: Tổng của hai số là 79. Nếu tăng số thứ nhất lên 4 lần và tăng số thứ hai lên 5 lần thì được tổng mới là 370. Tìm hai số đó.',
+      'Tổng của hai số là 79. Nếu tăng số thứ nhất lên 4 lần và tăng số thứ hai lên 5 lần thì được tổng mới là 370. Tìm hai số đó.',
     expression: 'Gấp cả hai số lên 4 lần ⇒ tổng = 79 × 4 = 316;  Số thứ hai = 370 − 316',
     steps: [
       {
@@ -320,7 +320,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 78 (tr. 17, 32)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 78: Tổng của hai số là 270. Nếu tăng số thứ nhất lên 2 lần và tăng số thứ hai lên 4 lần thì tổng mới tăng thêm 370 đơn vị. Tìm hai số đó.',
+      'Tổng của hai số là 270. Nếu tăng số thứ nhất lên 2 lần và tăng số thứ hai lên 4 lần thì tổng mới tăng thêm 370 đơn vị. Tìm hai số đó.',
     expression: 'Tổng mới tăng thêm 370 = 1 lần số thứ nhất + 3 lần số thứ hai = 270 + 2 lần số thứ hai',
     steps: [
       {
@@ -351,7 +351,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 79 (tr. 17, 32)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 79: Tích của hai số là 1932. Nếu thêm vào thừa số thứ nhất 8 đơn vị thì được tích mới là 2604. Tìm hai số đó.',
+      'Tích của hai số là 1932. Nếu thêm vào thừa số thứ nhất 8 đơn vị thì được tích mới là 2604. Tìm hai số đó.',
     expression: 'Thừa số thứ hai = (2604 − 1932) : 8',
     steps: [
       {
@@ -382,7 +382,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 80 (tr. 17, 32)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 80: Tích của hai số là 1692. Nếu bớt ở thừa số thứ hai 17 đơn vị thì được tích mới là 893. Tìm hai số đó.',
+      'Tích của hai số là 1692. Nếu bớt ở thừa số thứ hai 17 đơn vị thì được tích mới là 893. Tìm hai số đó.',
     expression: 'Thừa số thứ nhất = (1692 − 893) : 17',
     steps: [
       {
@@ -413,7 +413,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 81 (tr. 17, 32–33)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 81: Khi cộng một số tự nhiên với 107, một bạn học sinh đã chép nhầm 107 thành 1007 nên được kết quả là 1996. Tìm tổng đúng của phép cộng.',
+      'Khi cộng một số tự nhiên với 107, một bạn học sinh đã chép nhầm 107 thành 1007 nên được kết quả là 1996. Tìm tổng đúng của phép cộng.',
     expression: 'Số tự nhiên = 1996 − 1007;  Tổng đúng = Số tự nhiên + 107',
     steps: [
       {
@@ -438,7 +438,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 82 (tr. 17, 33)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 82: Khi cộng 2009 với một số tự nhiên, một bạn học sinh đã chép nhầm 2009 thành 209 nên được kết quả là 684. Tìm số hạng chưa biết.',
+      'Khi cộng 2009 với một số tự nhiên, một bạn học sinh đã chép nhầm 2009 thành 209 nên được kết quả là 684. Tìm số hạng chưa biết.',
     expression: 'Số hạng chưa biết = 684 − 209',
     steps: [
       {
@@ -462,7 +462,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 83 (tr. 17, 33)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 83: Khi trừ một số có 3 chữ số cho một số có 1 chữ số, do đãng trí, một bạn học sinh đã đặt số trừ thẳng với chữ số hàng trăm nên đã được kết quả là 486 mà lẽ ra kết quả đúng phải là 783. Tìm số bị trừ và số trừ.',
+      'Khi trừ một số có 3 chữ số cho một số có 1 chữ số, do đãng trí, một bạn học sinh đã đặt số trừ thẳng với chữ số hàng trăm nên đã được kết quả là 486 mà lẽ ra kết quả đúng phải là 783. Tìm số bị trừ và số trừ.',
     expression: 'Đặt số trừ ở hàng trăm ⇒ số trừ mới gấp 100 lần số trừ ban đầu',
     steps: [
       {
@@ -493,7 +493,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 84 (tr. 17, 33)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 84: Khi nhân một số tự nhiên với 6789 do lúng túng, bạn Hoa đã đặt tất cả các tích riêng thẳng cột như trong phép cộng nên đã được kết quả là 296 280. Em hãy giúp bạn tìm tích đúng của phép nhân đó.',
+      'Khi nhân một số tự nhiên với 6789 do lúng túng, bạn Hoa đã đặt tất cả các tích riêng thẳng cột như trong phép cộng nên đã được kết quả là 296 280. Em hãy giúp bạn tìm tích đúng của phép nhân đó.',
     expression: 'Đặt thẳng cột ⇒ nhân với (6 + 7 + 8 + 9) = 30',
     steps: [
       {
@@ -518,7 +518,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 85 (tr. 17, 34)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 85: Khi nhân một số tự nhiên với 235 do sơ ý, bạn Cúc đã đặt tích riêng thứ hai và thứ ba thẳng cột như trong phép cộng nên đã được kết quả là 10 285. Em hãy tìm tích đúng giúp bạn.',
+      'Khi nhân một số tự nhiên với 235 do sơ ý, bạn Cúc đã đặt tích riêng thứ hai và thứ ba thẳng cột như trong phép cộng nên đã được kết quả là 10 285. Em hãy tìm tích đúng giúp bạn.',
     expression: 'Tích riêng 2 và 3 cùng đặt ở hàng chục ⇒ nhân với (2 + 3) × 10 + 5 = 55',
     steps: [
       {
@@ -543,7 +543,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 86 (tr. 17, 34)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 86: Khi nhân một số tự nhiên với 103 do lúng túng, bạn Huệ đã viết thiếu chữ số 0 nên đã làm cho kết quả giảm 37 080. Em hãy giúp bạn tìm tích đúng của phép nhân đó.',
+      'Khi nhân một số tự nhiên với 103 do lúng túng, bạn Huệ đã viết thiếu chữ số 0 nên đã làm cho kết quả giảm 37 080. Em hãy giúp bạn tìm tích đúng của phép nhân đó.',
     expression: 'Viết thiếu chữ số 0 ⇒ 103 thành 13;  Số tự nhiên = 37 080 : (103 − 13)',
     steps: [
       {
@@ -568,7 +568,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 87 (tr. 17, 34)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 87: Khi nhân 234 với một số tự nhiên, do chép nhầm, bạn Ngọc đã làm đổi chỗ chữ số hàng nghìn với chữ số hàng chục; chữ số hàng đơn vị với chữ số hàng trăm của thừa số thứ hai nên đã được kết quả là 2 250 846. Em hãy giúp bạn Ngọc tìm tích đúng của phép nhân đó.',
+      'Khi nhân 234 với một số tự nhiên, do chép nhầm, bạn Ngọc đã làm đổi chỗ chữ số hàng nghìn với chữ số hàng chục; chữ số hàng đơn vị với chữ số hàng trăm của thừa số thứ hai nên đã được kết quả là 2 250 846. Em hãy giúp bạn Ngọc tìm tích đúng của phép nhân đó.',
     expression: 'Thừa số thứ hai viết nhầm = 2 250 846 : 234 = 9619',
     steps: [
       {
@@ -593,7 +593,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 88 (tr. 18, 34–35)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 88: Lan thực hiện một phép nhân, do viết nhầm chữ số hàng đơn vị của thừa số thứ hai từ 2 thành 8 nên đã được kết quả là 2034 mà đáng lẽ phải là 1356. Em hãy tìm các thừa số ban đầu của phép nhân đó.',
+      'Lan thực hiện một phép nhân, do viết nhầm chữ số hàng đơn vị của thừa số thứ hai từ 2 thành 8 nên đã được kết quả là 2034 mà đáng lẽ phải là 1356. Em hãy tìm các thừa số ban đầu của phép nhân đó.',
     expression: 'Thừa số thứ nhất = (2034 − 1356) : (8 − 2)',
     steps: [
       {
@@ -624,7 +624,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 89 (tr. 18, 35)',
     difficulty: 'nang_cao',
     prompt:
-      'Bài 89: Khi nhân 254 với một số có hai chữ số giống nhau, bạn Hồng đã đặt tất cả các tích riêng thẳng cột như trong phép cộng nên đã được kết quả kém tích đúng là 16 002. Em hãy giúp bạn tìm tích đúng của phép nhân đó.',
+      'Khi nhân 254 với một số có hai chữ số giống nhau, bạn Hồng đã đặt tất cả các tích riêng thẳng cột như trong phép cộng nên đã được kết quả kém tích đúng là 16 002. Em hãy giúp bạn tìm tích đúng của phép nhân đó.',
     expression: '254 × (11 × a − 2 × a) = 16 002  ⇒  9 × a = 16 002 : 254',
     steps: [
       {
@@ -648,7 +648,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     lessonId: L3,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 90 (tr. 18, 35)',
     difficulty: 'co_ban',
-    prompt: 'Bài 90: Hai số có hiệu là 1536. Nếu thêm vào số trừ 264 đơn vị thì hiệu mới bằng bao nhiêu?',
+    prompt: 'Hai số có hiệu là 1536. Nếu thêm vào số trừ 264 đơn vị thì hiệu mới bằng bao nhiêu?',
     expression: 'Hiệu mới = 1536 − 264',
     steps: [
       {
@@ -671,7 +671,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     lessonId: L3,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 91 (tr. 18, 35)',
     difficulty: 'co_ban',
-    prompt: 'Bài 91: Hai số có hiệu là 1536. Nếu bớt ở số trừ 264 đơn vị thì hiệu mới bằng bao nhiêu?',
+    prompt: 'Hai số có hiệu là 1536. Nếu bớt ở số trừ 264 đơn vị thì hiệu mới bằng bao nhiêu?',
     expression: 'Hiệu mới = 1536 + 264',
     steps: [
       {
@@ -694,7 +694,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     lessonId: L3,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 92 (tr. 18, 35)',
     difficulty: 'co_ban',
-    prompt: 'Bài 92: Hai số có hiệu là 3241. Nếu bớt số bị trừ 81 đơn vị thì hiệu mới bằng bao nhiêu?',
+    prompt: 'Hai số có hiệu là 3241. Nếu bớt số bị trừ 81 đơn vị thì hiệu mới bằng bao nhiêu?',
     expression: 'Hiệu mới = 3241 − 81',
     steps: [
       {
@@ -717,7 +717,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     lessonId: L3,
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 93 (tr. 18, 35)',
     difficulty: 'co_ban',
-    prompt: 'Bài 93: Hai số có hiệu là 3241. Nếu thêm vào số bị trừ 81 đơn vị thì hiệu mới bằng bao nhiêu?',
+    prompt: 'Hai số có hiệu là 3241. Nếu thêm vào số bị trừ 81 đơn vị thì hiệu mới bằng bao nhiêu?',
     expression: 'Hiệu mới = 3241 + 81',
     steps: [
       {
@@ -741,7 +741,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 94 (tr. 18, 35)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 94: Hai số có hiệu là 4275. Nếu thêm vào số bị trừ 1027 đơn vị và bớt ở số trừ 2148 đơn vị thì được hiệu mới bằng bao nhiêu?',
+      'Hai số có hiệu là 4275. Nếu thêm vào số bị trừ 1027 đơn vị và bớt ở số trừ 2148 đơn vị thì được hiệu mới bằng bao nhiêu?',
     expression: 'Hiệu mới = 4275 + 1027 + 2148',
     steps: [
       {
@@ -765,7 +765,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 95 (tr. 18, 36)',
     difficulty: 'co_ban',
     prompt:
-      'Bài 95: Hai số có hiệu là 5729. Nếu thêm vào số trừ 2418 đơn vị và bớt ở số bị trừ 1926 đơn vị thì được hiệu mới bằng bao nhiêu?',
+      'Hai số có hiệu là 5729. Nếu thêm vào số trừ 2418 đơn vị và bớt ở số bị trừ 1926 đơn vị thì được hiệu mới bằng bao nhiêu?',
     expression: 'Hiệu mới = 5729 − 2418 − 1926',
     steps: [
       {
@@ -789,7 +789,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 96 (tr. 18, 36)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 96: Cho một phép trừ. Nếu thêm vào số bị trừ 3107 đơn vị và bớt ở số trừ 1738 đơn vị thì được hiệu mới là 7248. Tìm hiệu ban đầu của phép trừ.',
+      'Cho một phép trừ. Nếu thêm vào số bị trừ 3107 đơn vị và bớt ở số trừ 1738 đơn vị thì được hiệu mới là 7248. Tìm hiệu ban đầu của phép trừ.',
     expression: 'Hiệu ban đầu = 7248 − 3107 − 1738',
     steps: [
       {
@@ -813,7 +813,7 @@ export const TOAN_IQ_CD11_PART4_QUESTIONS: Question[] = [
     sourceRef: 'Chuyên đề 11 – B. Bài tập, Bài 97 (tr. 18, 36)',
     difficulty: 'van_dung',
     prompt:
-      'Bài 97: Cho một phép trừ. Nếu thêm vào số trừ 1427 đơn vị và bớt ở số bị trừ 2536 đơn vị thì được hiệu mới là 9032. Tìm hiệu ban đầu của phép trừ.',
+      'Cho một phép trừ. Nếu thêm vào số trừ 1427 đơn vị và bớt ở số bị trừ 2536 đơn vị thì được hiệu mới là 9032. Tìm hiệu ban đầu của phép trừ.',
     expression: 'Hiệu ban đầu = 9032 + 1427 + 2536',
     steps: [
       {
