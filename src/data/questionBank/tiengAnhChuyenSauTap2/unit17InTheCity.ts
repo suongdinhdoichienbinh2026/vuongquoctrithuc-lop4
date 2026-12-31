@@ -1,5 +1,4 @@
 import {
-  CS2_SOURCE_LABEL,
   Cs2QuestionList,
   Cs2Scope,
   cs2Essay,
@@ -31,26 +30,6 @@ const U17_RW: Cs2Scope = {
   examIds: [],
 };
 
-const U17_VOCAB_AND_GRAMMAR_GUIDE = [
-  `Nguồn: ${CS2_SOURCE_LABEL} — Unit 17: In the City`,
-  'I. VOCABULARY (8 từ vựng trọng tâm):',
-  '1. get /ɡet/ (v): đến, tới — How can I get to the bakery?',
-  '2. straight /streɪt/ (adv): đi thẳng — Go straight.',
-  '3. left /left/ (adv): bên trái — Turn left.',
-  '4. right /raɪt/ (adv): bên phải — Turn right.',
-  '5. round /raʊnd/ (adv): quay đầu — Turn round.',
-  '6. stop /stɒp/ (v): dừng — Stop when the light turns red.',
-  '7. turn /tɜːn/ (v): rẽ — Turn left.',
-  '8. cross /krɒs/ (v): băng qua — Cross the road.',
-  '',
-  'II. GRAMMAR (2 mẫu câu trọng tâm):',
-  '1. Hỏi và trả lời về nội dung biển báo: What does it say? → It says + "signs". (VD: What does it say? — It says "go straight".)',
-  '2. Hỏi và chỉ đường đến nơi nào đó: How can I get to the + place? → Go straight / Turn left / Turn right / Turn round. (VD: How can I get to the bookshop? — Go straight and turn left.)',
-  '',
-  'III. PHONICS (Trọng âm từ ghép/nhiều âm tiết):',
-  '• ˈbookshop · ˈcampsite · ˈsupermarket · ˈbakery (trọng âm rơi vào âm tiết đầu tiên)',
-].join('\n');
-
 export const U17_CS2_VOCAB_WORDS = [
   'get',
   'straight',
@@ -79,7 +58,6 @@ export const TIENG_ANH_CS2_UNIT17: Cs2QuestionList = [
     {
       imageUrl: gsImg('bookstore'),
       imageCaption: 'Hiệu sách (bookshop)',
-      contextPassage: U17_VOCAB_AND_GRAMMAR_GUIDE,
     },
   ),
   cs2LetterBlank(
@@ -171,7 +149,7 @@ export const TIENG_ANH_CS2_UNIT17: Cs2QuestionList = [
   cs2Fill(
     U17_VG,
     'ta_cs2_u17_ex3_fill',
-    'Unit 17 · Exercise 3A: Fill in the blanks to complete 6 traffic sign phrases (Điền chữ cái còn thiếu và viết đầy đủ 6 cụm từ chỉ đường).',
+    'Unit 17 · Exercise 3A: Fill in the blanks to complete 6 traffic sign phrases.',
     [
       { label: '1. st_p →', answer: 'stop' },
       { label: '2. go str_ _ght →', answer: 'go straight' },
@@ -185,18 +163,18 @@ export const TIENG_ANH_CS2_UNIT17: Cs2QuestionList = [
   cs2Match(
     U17_VG,
     'ta_cs2_u17_ex3_match',
-    'Unit 17 · Exercise 3B: Match each direction phrase with the correct road sign picture (Nối 6 cụm từ với đúng biển báo giao thông).',
+    'Unit 17 · Exercise 3B: Match each direction phrase with the correct road sign picture.',
     [
-      { leftText: '1. stop', rightText: 'E. Biển dừng lại (STOP)', rightImageUrl: cs2Img('u17_sign_stop') },
-      { leftText: '2. go straight', rightText: 'C. Biển đi thẳng', rightImageUrl: cs2Img('u17_sign_straight') },
-      { leftText: '3. turn right', rightText: 'B. Biển rẽ phải', rightImageUrl: cs2Img('u17_sign_right') },
-      { leftText: '4. turn left', rightText: 'F. Biển rẽ trái', rightImageUrl: cs2Img('u17_sign_left') },
-      { leftText: '5. turn round', rightText: 'A. Biển quay đầu', rightImageUrl: cs2Img('u17_sign_u_turn') },
-      { leftText: '6. cross the road', rightText: 'D. Biển băng qua đường', rightImageUrl: cs2Img('u17_sign_crosswalk') },
+      { leftText: '1. stop', rightText: 'Sign E', rightImageUrl: cs2Img('u17_sign_stop') },
+      { leftText: '2. go straight', rightText: 'Sign C', rightImageUrl: cs2Img('u17_sign_straight') },
+      { leftText: '3. turn right', rightText: 'Sign B', rightImageUrl: cs2Img('u17_sign_right') },
+      { leftText: '4. turn left', rightText: 'Sign F', rightImageUrl: cs2Img('u17_sign_left') },
+      { leftText: '5. turn round', rightText: 'Sign A', rightImageUrl: cs2Img('u17_sign_u_turn') },
+      { leftText: '6. cross the road', rightText: 'Sign D', rightImageUrl: cs2Img('u17_sign_crosswalk') },
     ],
     {
-      leftColumnTitle: 'Cụm chỉ đường',
-      rightColumnTitle: 'Biển báo giao thông',
+      leftColumnTitle: 'Directions',
+      rightColumnTitle: 'Traffic Signs',
     },
   ),
 
@@ -204,7 +182,7 @@ export const TIENG_ANH_CS2_UNIT17: Cs2QuestionList = [
   cs2Fill(
     U17_VG,
     'ta_cs2_u17_ex4',
-    'Unit 17 · Exercise 4: Pick out a redundant letter to make the correct phrase (Bỏ 1 chữ cái thừa và viết lại cụm từ đúng).',
+    'Unit 17 · Exercise 4: Pick out a redundant letter to make the correct phrase.',
     [
       { label: '1. CROSST THE ROAD →', answer: 'cross the road' },
       { label: '2. TEURN LEFT →', answer: 'turn left' },
@@ -292,7 +270,7 @@ export const TIENG_ANH_CS2_UNIT17: Cs2QuestionList = [
   cs2Order(
     U17_RW,
     'ta_cs2_u17_ex7',
-    'Unit 17 · Exercise 7: Read and number the sentences in the correct order (Sắp xếp 7 câu hội thoại hỏi đường đến hiệu sách và trung tâm thể thao).',
+    'Unit 17 · Exercise 7: Read and order the sentences to make a complete conversation.',
     [
       'Yes. There’s a bookshop in Xuan Thuy Street.',
       'Go straight and turn right. It’s on your right.',
@@ -304,7 +282,7 @@ export const TIENG_ANH_CS2_UNIT17: Cs2QuestionList = [
     ],
     'Excuse me. Is there a bookshop near here? Yes. There’s a bookshop in Xuan Thuy Street. How can I get there? Go straight and turn right. It’s on your right. Got it. I have to go to the sports centre after that. Can you tell me how to get there? From the bookshop, you go straight then turn right. It’s on the corner of the street. Thank you very much for your help.',
     {
-      instruction: 'Bấm lần lượt vào từng câu theo thứ tự từ 1 đến 7.',
+      instruction: 'Click each sentence in order from 1 to 7.',
       points: 2,
       hint1: 'Câu mở đầu lịch sự hỏi đường: "Excuse me. Is there a bookshop near here?"',
       hint2: 'Thứ tự: D → A → F → B → G → E → C.',
@@ -367,14 +345,14 @@ export const TIENG_ANH_CS2_UNIT17: Cs2QuestionList = [
   cs2Essay(
     U17_RW,
     'ta_cs2_u17_ex10',
-    'Unit 17 · Exercise 10: Look at the route map and write about the way you go to your grandmother’s house (Nhìn sơ đồ đường đi và viết đoạn văn chỉ đường tới nhà bà của em).',
+    'Unit 17 · Exercise 10: Look at the route map and write about the way you go to your grandmother’s house.',
     {
       contextPassage: [
-        'Quan sát mũi tên chỉ đường trên sơ đồ từ vị trí xuất phát đến nhà bà:',
-        '1. Đi thẳng (go straight)',
-        '2. Rẽ trái và đi thẳng (turn left and go straight)',
-        '3. Rẽ phải và đi thẳng (turn right and go straight)',
-        '4. Rẽ phải lần nữa, ngôi nhà nằm bên tay trái / cuối đường.',
+        'Follow the route arrows from the starting point to your grandmother’s house:',
+        '1. Go straight',
+        '2. Turn left and go straight',
+        '3. Turn right and go straight',
+        '4. Turn right again; the house is on the left / at the end of the road.',
       ].join('\n'),
       imageUrl: cs2Img('u17_grandma_route'),
       imageCaption: 'Sơ đồ đường đi tới nhà bà (Unit 17 · Exercise 10)',

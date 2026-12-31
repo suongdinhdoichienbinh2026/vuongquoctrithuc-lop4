@@ -2,6 +2,11 @@ import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
 import { AngleDiagramSpec } from '../types/curriculum';
 import { hasMathFraction, MathToken, tokenizeMathText } from './mathFormat';
+import {
+  parseInlineLetterBlankTokens,
+  parseWordBoxExpression,
+  stripInlineFormatting,
+} from './questionDisplay';
 import { getSafeMediaUrl } from './safeUrl';
 import {
   PrintableQuestionItem,
@@ -139,17 +144,63 @@ function drawDottedSegment(
   ctx.restore();
 }
 
+export interface InlineStyledSpan {
+  text: string;
+  underline?: boolean;
+  bold?: boolean;
+}
+
+/**
+ * Splits text containing lightweight inline emphasis tags (`<u>`, `<b>`, `<strong>`, `**bold**`)
+ * into clean styled spans with zero raw markup tags left behind.
+ */
+export function parseInlineMarkupSpans(raw: string): InlineStyledSpan[] {
+  if (!raw) return [];
+  if (!/<(?:u|b|strong)>|\*\*[^*\n]+\*\*/i.test(raw)) {
+    return [{ text: raw }];
+  }
+  const parts = raw.split(/(<u>.*?<\/u>|<b>.*?<\/b>|<strong>.*?<\/strong>|\*\*[^*\n]+\*\*)/gi);
+  const spans: InlineStyledSpan[] = [];
+  for (const part of parts) {
+    if (!part) continue;
+    const uMatch = part.match(/^<u>(.*?)<\/u>$/i);
+    if (uMatch) {
+      if (uMatch[1]) spans.push({ text: uMatch[1], underline: true, bold: true });
+      continue;
+    }
+    const bMatch = part.match(/^<(?:b|strong)>(.*?)<\/(?:b|strong)>$/i);
+    if (bMatch) {
+      if (bMatch[1]) spans.push({ text: bMatch[1], bold: true });
+      continue;
+    }
+    const mdBoldMatch = part.match(/^\*\*([^*\n]+)\*\*$/);
+    if (mdBoldMatch) {
+      if (mdBoldMatch[1]) spans.push({ text: mdBoldMatch[1], bold: true });
+      continue;
+    }
+    spans.push({ text: part });
+  }
+  return spans;
+}
+
+interface MeasuredStyledSpan extends InlineStyledSpan {
+  width: number;
+}
+
 interface RichInlineSegment {
-  kind: 'text' | 'fraction';
+  kind: 'text' | 'fraction' | 'styled_word' | 'inline_blank';
   text?: string;
+  spans?: MeasuredStyledSpan[];
   numerator?: string;
   denominator?: string;
+  blankColor?: string;
   width: number;
 }
 
 interface RichWrappedLine {
   segments: RichInlineSegment[];
   hasFraction: boolean;
+  hasInlineBlank?: boolean;
   height: number;
 }
 
@@ -165,6 +216,7 @@ function layoutRichText(
   const paragraphs = safeText.split('\n');
   const lines: RichWrappedLine[] = [];
   const mainFont = `${fontWeight} ${fontSize}px ${BODY_FONT}`;
+  const boldFont = `${Math.max(700, fontWeight)} ${fontSize}px ${BODY_FONT}`;
   const fracFont = `${Math.max(600, fontWeight)} ${Math.round(fontSize * 0.78)}px ${BODY_FONT}`;
   const fracLineH = Math.max(lineHeight + 10, Math.round(fontSize * 2.15));
 
@@ -175,41 +227,104 @@ function layoutRichText(
       continue;
     }
 
-    const tokens: MathToken[] = hasMathFraction(trimmed)
-      ? tokenizeMathText(trimmed)
-      : [{ type: 'text', value: trimmed }];
-
-    // Expand tokens into atomic wrappable units (words + fraction blocks)
+    // 1. Parse inline emphasis tags first, then math fractions inside each span
+    const markupSpans = parseInlineMarkupSpans(trimmed);
     const atoms: RichInlineSegment[] = [];
-    for (const tk of tokens) {
-      if (tk.type === 'fraction') {
-        ctx.font = fracFont;
-        const numW = ctx.measureText(tk.numerator).width;
-        const denW = ctx.measureText(tk.denominator).width;
-        const w = Math.max(numW, denW, fontSize * 1.05) + 10;
+    let pendingWordSpans: MeasuredStyledSpan[] = [];
+    let pendingWordW = 0;
+
+    const flushPendingWord = () => {
+      if (pendingWordSpans.length === 0) return;
+      if (
+        pendingWordSpans.length === 1 &&
+        !pendingWordSpans[0].underline &&
+        !pendingWordSpans[0].bold
+      ) {
         atoms.push({
-          kind: 'fraction',
-          numerator: tk.numerator,
-          denominator: tk.denominator,
-          width: w,
+          kind: 'text',
+          text: pendingWordSpans[0].text,
+          width: pendingWordSpans[0].width,
         });
       } else {
-        ctx.font = mainFont;
-        const parts = tk.value.split(/(\s+)/);
-        for (const p of parts) {
-          if (!p) continue;
+        atoms.push({
+          kind: 'styled_word',
+          spans: pendingWordSpans,
+          width: pendingWordW,
+        });
+      }
+      pendingWordSpans = [];
+      pendingWordW = 0;
+    };
+
+    for (const sp of markupSpans) {
+      const tokens: MathToken[] =
+        !sp.underline && hasMathFraction(sp.text)
+          ? tokenizeMathText(sp.text)
+          : [{ type: 'text', value: sp.text }];
+
+      for (const tk of tokens) {
+        if (tk.type === 'fraction') {
+          flushPendingWord();
+          ctx.font = fracFont;
+          const numW = ctx.measureText(tk.numerator).width;
+          const denW = ctx.measureText(tk.denominator).width;
+          const w = Math.max(numW, denW, fontSize * 1.05) + 10;
           atoms.push({
-            kind: 'text',
-            text: p,
-            width: ctx.measureText(p).width,
+            kind: 'fraction',
+            numerator: tk.numerator,
+            denominator: tk.denominator,
+            width: w,
           });
+        } else {
+          // Support internal inline handwriting blank markers `⟦BLANK:widthPx:hexColor⟧`
+          const blankSplit = tk.value.split(/(⟦BLANK:\d+(?::#[0-9a-fA-F]{6})?⟧)/);
+          for (const chunkPart of blankSplit) {
+            if (!chunkPart) continue;
+            const blankMatch = chunkPart.match(/^⟦BLANK:(\d+)(?::(#[0-9a-fA-F]{6}))?⟧$/);
+            if (blankMatch) {
+              flushPendingWord();
+              const blankW = Math.min(maxWidth - 16, Math.max(72, Number(blankMatch[1]) || 140));
+              atoms.push({
+                kind: 'inline_blank',
+                width: blankW + 8,
+                blankColor: blankMatch[2] || '#475569',
+              });
+              continue;
+            }
+            ctx.font = sp.bold || sp.underline ? boldFont : mainFont;
+            const parts = chunkPart.split(/(\s+)/);
+            for (const p of parts) {
+              if (!p) continue;
+              if (!p.trim()) {
+                flushPendingWord();
+                ctx.font = mainFont;
+                atoms.push({
+                  kind: 'text',
+                  text: p,
+                  width: ctx.measureText(p).width,
+                });
+              } else {
+                const w = ctx.measureText(p).width;
+                pendingWordSpans.push({
+                  text: p,
+                  underline: sp.underline,
+                  bold: sp.bold,
+                  width: w,
+                });
+                pendingWordW += w;
+              }
+            }
+          }
         }
       }
     }
+    flushPendingWord();
 
     let current: RichInlineSegment[] = [];
     let currentW = 0;
     let currentHasFrac = false;
+    let currentHasBlank = false;
+    const blankLineH = Math.max(lineHeight + 10, Math.round(fontSize * 2.15));
 
     const pushLine = () => {
       // Strip trailing whitespace segments
@@ -224,12 +339,18 @@ function layoutRichText(
         lines.push({
           segments: current,
           hasFraction: currentHasFrac,
-          height: currentHasFrac ? fracLineH : lineHeight,
+          hasInlineBlank: currentHasBlank,
+          height: currentHasFrac
+            ? Math.max(fracLineH, currentHasBlank ? blankLineH : 0)
+            : currentHasBlank
+              ? blankLineH
+              : lineHeight,
         });
       }
       current = [];
       currentW = 0;
       currentHasFrac = false;
+      currentHasBlank = false;
     };
 
     for (const atom of atoms) {
@@ -237,7 +358,7 @@ function layoutRichText(
       if (isSpace && current.length === 0) continue;
 
       if (currentW + atom.width <= maxWidth || current.length === 0) {
-        // Break overly long unbroken text token
+        // Break overly long unbroken plain text token
         if (atom.kind === 'text' && atom.width > maxWidth && atom.text) {
           ctx.font = mainFont;
           let chunk = '';
@@ -259,6 +380,7 @@ function layoutRichText(
           current.push(atom);
           currentW += atom.width;
           if (atom.kind === 'fraction') currentHasFrac = true;
+          if (atom.kind === 'inline_blank') currentHasBlank = true;
         }
       } else {
         pushLine();
@@ -266,6 +388,7 @@ function layoutRichText(
           current.push(atom);
           currentW = atom.width;
           currentHasFrac = atom.kind === 'fraction';
+          currentHasBlank = atom.kind === 'inline_blank';
         }
       }
     }
@@ -285,12 +408,18 @@ function drawRichLines(
   color: string,
 ): number {
   const mainFont = `${fontWeight} ${fontSize}px ${BODY_FONT}`;
+  const boldFont = `${Math.max(700, fontWeight)} ${fontSize}px ${BODY_FONT}`;
   const fracFont = `${Math.max(600, fontWeight)} ${Math.round(fontSize * 0.78)}px ${BODY_FONT}`;
   let y = startY;
 
   for (const line of lines) {
     let x = startX;
-    const centerY = y + line.height / 2;
+    // When a line contains an inline writing blank, place text + baseline lower in the taller line box
+    // so Grade-4 handwriting above the dashed line has generous headroom without colliding with the line above.
+    const centerY =
+      line.hasInlineBlank && !line.hasFraction
+        ? y + line.height - fontSize * 0.72
+        : y + line.height / 2;
 
     for (const seg of line.segments) {
       if (seg.kind === 'text' && seg.text) {
@@ -299,6 +428,38 @@ function drawRichLines(
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText(seg.text, x, centerY);
+        x += seg.width;
+      } else if (seg.kind === 'styled_word' && seg.spans) {
+        for (const sp of seg.spans) {
+          ctx.font = sp.bold || sp.underline ? boldFont : mainFont;
+          ctx.fillStyle = color;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(sp.text, x, centerY);
+          if (sp.underline && sp.width > 0) {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.6;
+            const underY = centerY + fontSize * 0.44;
+            ctx.beginPath();
+            ctx.moveTo(x, underY);
+            ctx.lineTo(x + sp.width, underY);
+            ctx.stroke();
+            ctx.restore();
+          }
+          x += sp.width;
+        }
+      } else if (seg.kind === 'inline_blank') {
+        const lineY = centerY + fontSize * 0.44;
+        ctx.save();
+        ctx.strokeStyle = seg.blankColor ?? '#475569';
+        ctx.lineWidth = 1.7;
+        ctx.setLineDash([4.5, 3.5]);
+        ctx.beginPath();
+        ctx.moveTo(x + 4, lineY);
+        ctx.lineTo(x + seg.width - 4, lineY);
+        ctx.stroke();
+        ctx.restore();
         x += seg.width;
       } else if (seg.kind === 'fraction') {
         const cx = x + seg.width / 2;
@@ -1122,12 +1283,20 @@ function renderQuestionCard(
   const qBadgeW = Math.max(64, ctx.measureText(qBadgeLabel).width + 20);
   const qBadgeH = isLarge ? 28 : 26;
 
-  const promptPrefix = item.sectionTag ? `[${item.sectionTag}] ` : '';
   const promptX = innerX + qBadgeW + 10;
   const promptMaxW = innerW - qBadgeW - 10;
+  const promptRenderText = item.inlinePromptBlankSpec
+    ? item.inlinePromptBlankSpec.segments
+        .map((seg) =>
+          seg.type === 'blank'
+            ? ` ⟦BLANK:${Math.round(seg.widthMm * 3.65)}:${theme.primary}⟧ `
+            : seg.text,
+        )
+        .join('')
+    : item.cleanPrompt;
   const promptLines = layoutRichText(
     ctx,
-    `${promptPrefix}${item.cleanPrompt}`,
+    promptRenderText,
     promptMaxW,
     bodySize,
     700,
@@ -1169,47 +1338,32 @@ function renderQuestionCard(
     curY += passH + 10;
   }
 
-  // 4. Optional Angle Geometry Diagram or Illustration Image
-  if (q.angleDiagram) {
-    const diagH = 128;
-    if (!dryRun) {
-      drawRoundedRect(ctx, innerX + innerW / 2 - 120, curY, 240, diagH, 12, '#FFFFFF', '#CBD5E1', 1.2);
-      drawAngleDiagramOnCanvas(ctx, q.angleDiagram, innerX + innerW / 2, curY, diagH);
-    }
-    curY += diagH + 10;
-  }
+  // 4. Question-Type-Specific Paper Body Closure (supports both full-width and compact side_left)
+  const isEnglish = q.subjectId === 'tieng_anh';
+  const renderBody = (
+    bodyX: number,
+    bodyStartY: number,
+    bodyW: number,
+    compactSideLayout: boolean,
+    bodyDryRun: boolean,
+  ): number => {
+    const innerX = bodyX;
+    const innerW = bodyW;
+    const dryRun = bodyDryRun;
+    let curY = bodyStartY;
 
-  const safeImgUrl = getSafeMediaUrl(q.imageUrl);
-  const loadedImg = safeImgUrl ? assets.images.get(safeImgUrl) : undefined;
-  if (loadedImg) {
-    const maxW = item.isWideImage ? innerW - 12 : Math.min(innerW * 0.72, 460);
-    const maxH = item.isWideImage ? 215 : 175;
-    const scale = Math.min(maxW / loadedImg.naturalWidth, maxH / loadedImg.naturalHeight, 1);
-    const drawW = Math.round(loadedImg.naturalWidth * scale);
-    const drawH = Math.round(loadedImg.naturalHeight * scale);
-    const imgX = innerX + (innerW - drawW) / 2;
-
-    if (!dryRun) {
-      drawRoundedRect(ctx, imgX - 6, curY, drawW + 12, drawH + 12, 10, '#FFFFFF', '#E2E8F0', 1.2);
-      ctx.drawImage(loadedImg, imgX, curY + 6, drawW, drawH);
-    }
-    curY += drawH + 18;
-
-    if (item.showImageCaptionOnSheet && q.imageCaption?.trim()) {
-      const capLines = layoutRichText(ctx, q.imageCaption, innerW - 40, 13, 500, 19);
-      const capH = capLines.reduce((s, l) => s + l.height, 0);
-      if (!dryRun) {
-        drawRichLines(ctx, capLines, innerX + 20, curY - 4, 13, 500, '#475569');
-      }
-      curY += capH + 4;
-    }
-  }
-
-  // 5. Question-Type-Specific Paper Body
-  switch (q.type) {
+    switch (q.type) {
     case 'multiple_choice': {
       const opts = item.mcOptions ?? [];
-      const cols = item.mcColumns ?? 2;
+      const maxVisibleLen = Math.max(
+        ...opts.map((o) => stripInlineFormatting(o.text).trim().length),
+        0,
+      );
+      const cols = compactSideLayout
+        ? opts.length === 4 && maxVisibleLen <= 14
+          ? 2
+          : 1
+        : (item.mcColumns ?? 2);
       const gapX = 12;
       const gapY = 9;
       const colW = (innerW - gapX * (cols - 1)) / cols;
@@ -1273,8 +1427,8 @@ function renderQuestionCard(
     }
 
     case 'multi_part_choice': {
-      const trueLbl = q.trueLabel ?? 'Đ';
-      const falseLbl = q.falseLabel ?? 'S';
+      const trueLbl = q.trueLabel ?? (isEnglish ? 'T' : 'Đ');
+      const falseLbl = q.falseLabel ?? (isEnglish ? 'F' : 'S');
       const colCheckW = 54;
       const textColW = innerW - colCheckW * 2;
       const headerH = 34;
@@ -1301,7 +1455,11 @@ function renderQuestionCard(
         ctx.fillStyle = theme.badgeText;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText('Nội dung phát biểu', innerX + 12, curY + headerH / 2);
+        ctx.fillText(
+          isEnglish ? 'Statement' : 'Nội dung phát biểu',
+          innerX + 12,
+          curY + headerH / 2,
+        );
 
         ctx.textAlign = 'center';
         ctx.fillStyle = '#047857';
@@ -1461,30 +1619,43 @@ function renderQuestionCard(
         curY += pH + 8;
       } else {
         if (item.normalizedInlineBlankExpr) {
-          const chars = Array.from(item.normalizedInlineBlankExpr);
+          const tokens = parseInlineLetterBlankTokens(item.normalizedInlineBlankExpr);
+          const boxW = 28;
+          const boxH = 32;
+          const gapX = 5;
+          const spaceW = 16;
+          const rowGapY = 8;
           let bx = innerX;
-          const boxH = 30;
-          if (!dryRun) {
-            for (const ch of chars) {
-              if (ch === ' ') {
-                bx += 14;
-                continue;
+          let by = curY;
+          let rowsUsed = 1;
+
+          for (const tok of tokens) {
+            if (tok.kind === 'space') {
+              if (bx > innerX) {
+                bx += spaceW;
               }
-              if (bx + 28 > innerX + innerW) break;
-              if (ch === '_') {
-                drawRoundedRect(ctx, bx, curY, 26, boxH, 6, '#FFFFFF', theme.primary, 1.8);
+              continue;
+            }
+            if (bx + boxW > innerX + innerW && bx > innerX) {
+              bx = innerX;
+              by += boxH + rowGapY;
+              rowsUsed += 1;
+            }
+            if (!dryRun) {
+              if (tok.kind === 'blank') {
+                drawRoundedRect(ctx, bx, by, boxW, boxH, 6, '#FFFFFF', theme.primary, 1.8);
               } else {
-                drawRoundedRect(ctx, bx, curY, 26, boxH, 6, '#F1F5F9', '#CBD5E1', 1.2);
+                drawRoundedRect(ctx, bx, by, boxW, boxH, 6, '#F1F5F9', '#CBD5E1', 1.2);
                 ctx.font = `800 15px ${BODY_FONT}`;
                 ctx.fillStyle = '#0F172A';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(ch, bx + 13, curY + boxH / 2 + 0.5);
+                ctx.fillText(tok.value, bx + boxW / 2, by + boxH / 2 + 0.5);
               }
-              bx += 31;
             }
+            bx += boxW + gapX;
           }
-          curY += boxH + 12;
+          curY += rowsUsed * boxH + (rowsUsed - 1) * rowGapY + 12;
         } else if (q.underlineSentence) {
           const uLines = layoutRichText(ctx, q.underlineSentence, innerW - 24, bodySize, 600, lineH);
           const uH = uLines.reduce((s, l) => s + l.height, 0) + 16;
@@ -1493,6 +1664,50 @@ function renderQuestionCard(
             drawRichLines(ctx, uLines, innerX + 12, curY + 8, bodySize, 600, '#0F172A');
           }
           curY += uH + 10;
+        } else if (parseWordBoxExpression(q.expression)) {
+          const wb = parseWordBoxExpression(q.expression)!;
+          const chipPadX = 9;
+          const chipH = Math.round(bodySize + 10);
+          const chipGapX = 7;
+          const chipGapY = 7;
+          const boxPadX = 12;
+          const boxPadY = 9;
+          ctx.font = `800 ${bodySize - 1.5}px ${BODY_FONT}`;
+          const labelStr = `${wb.label}:`;
+          const labelW = ctx.measureText(labelStr).width + 10;
+
+          let cx = innerX + boxPadX + labelW;
+          let cy = curY + boxPadY;
+          const maxRight = innerX + innerW - boxPadX;
+          const chipPlacements: Array<{ word: string; x: number; y: number; w: number }> = [];
+
+          for (const word of wb.words) {
+            ctx.font = `700 ${bodySize - 1}px ${BODY_FONT}`;
+            const w = Math.ceil(ctx.measureText(stripInlineFormatting(word)).width) + chipPadX * 2;
+            if (cx + w > maxRight && cx > innerX + boxPadX) {
+              cx = innerX + boxPadX;
+              cy += chipH + chipGapY;
+            }
+            chipPlacements.push({ word, x: cx, y: cy, w });
+            cx += w + chipGapX;
+          }
+
+          const wbH = cy - curY + chipH + boxPadY;
+          if (!dryRun) {
+            drawRoundedRect(ctx, innerX, curY, innerW, wbH, 10, theme.softAccentBg, theme.border, 1.4);
+            ctx.font = `800 ${bodySize - 1.5}px ${BODY_FONT}`;
+            ctx.fillStyle = theme.badgeText;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(labelStr, innerX + boxPadX, curY + boxPadY + chipH / 2);
+
+            for (const cp of chipPlacements) {
+              drawRoundedRect(ctx, cp.x, cp.y, cp.w, chipH, 7, '#FFFFFF', theme.border, 1.2);
+              const wLines = layoutRichText(ctx, cp.word, cp.w - chipPadX, bodySize - 1, 700, chipH);
+              drawRichLines(ctx, wLines, cp.x + chipPadX, cp.y, bodySize - 1, 700, '#0F172A');
+            }
+          }
+          curY += wbH + 10;
         } else if (q.expression?.trim()) {
           const eLines = layoutRichText(ctx, q.expression, innerW - 24, bodySize, 700, lineH);
           const eH = eLines.reduce((s, l) => s + l.height, 0) + 14;
@@ -1503,43 +1718,46 @@ function renderQuestionCard(
           curY += eH + 10;
         }
 
-        // Fill-in steps (2 cols only if compact, else full-width 1 col)
-        const twoCols =
-          q.steps.length >= 2 &&
-          !(item.convenientCalcExtraLines && item.convenientCalcExtraLines > 0) &&
-          q.steps.every(
-            (st) => st.label.length <= 28 && st.displayAnswer.length <= 16 && !st.label.includes('\n'),
-          );
-        const cols = twoCols ? 2 : 1;
-        const colW = cols === 2 ? (innerW - 18) / 2 : innerW;
+        // Fill-in steps (suppressed for square letter-blank boxes so students write straight in the boxes)
+        if (!item.normalizedInlineBlankExpr) {
+          const twoCols =
+            !compactSideLayout &&
+            q.steps.length >= 2 &&
+            !(item.convenientCalcExtraLines && item.convenientCalcExtraLines > 0) &&
+            q.steps.every(
+              (st) => st.label.length <= 28 && st.displayAnswer.length <= 16 && !st.label.includes('\n'),
+            );
+          const cols = twoCols ? 2 : 1;
+          const colW = cols === 2 ? (innerW - 18) / 2 : innerW;
 
-        for (let r = 0; r < q.steps.length; r += cols) {
-          const rowSteps = q.steps.slice(r, r + cols);
-          let rowH = lineH + 10;
-          const prepared = rowSteps.map((st, offset) => {
-            const idx = r + offset;
-            const prefix =
-              q.steps.length > 1 && !/^[a-z0-9][).]/i.test(st.label.trim()) ? `${idx + 1}. ` : '';
-            const full = `${prefix}${st.label}  ............................`;
-            const lines = layoutRichText(ctx, full, colW - 8, bodySize - 0.5, 600, lineH + 4);
-            const h = Math.max(lineH + 10, lines.reduce((s, l) => s + l.height, 0) + 4);
-            if (h > rowH) rowH = h;
-            return lines;
-          });
-          if (!dryRun) {
-            prepared.forEach((lines, cIdx) => {
-              drawRichLines(
-                ctx,
-                lines,
-                innerX + cIdx * (colW + 18),
-                curY,
-                bodySize - 0.5,
-                600,
-                '#0F172A',
-              );
+          for (let r = 0; r < q.steps.length; r += cols) {
+            const rowSteps = q.steps.slice(r, r + cols);
+            let rowH = lineH + 10;
+            const prepared = rowSteps.map((st, offset) => {
+              const idx = r + offset;
+              const prefix =
+                q.steps.length > 1 && !/^[a-z0-9][).]/i.test(st.label.trim()) ? `${idx + 1}. ` : '';
+              const full = `${prefix}${st.label}  ............................`;
+              const lines = layoutRichText(ctx, full, colW - 8, bodySize - 0.5, 600, lineH + 4);
+              const h = Math.max(lineH + 10, lines.reduce((s, l) => s + l.height, 0) + 4);
+              if (h > rowH) rowH = h;
+              return lines;
             });
+            if (!dryRun) {
+              prepared.forEach((lines, cIdx) => {
+                drawRichLines(
+                  ctx,
+                  lines,
+                  innerX + cIdx * (colW + 18),
+                  curY,
+                  bodySize - 0.5,
+                  600,
+                  '#0F172A',
+                );
+              });
+            }
+            curY += rowH + 4;
           }
-          curY += rowH + 4;
         }
 
         // Extra spacious work lines for Math multi-step convenient calculations
@@ -1616,6 +1834,9 @@ function renderQuestionCard(
     }
 
     case 'essay': {
+      if (item.inlinePromptBlankSpec) {
+        break;
+      }
       if (item.essaySubparts && item.essaySubparts.length > 0) {
         for (const sub of item.essaySubparts) {
           const sLines = layoutRichText(
@@ -1643,7 +1864,7 @@ function renderQuestionCard(
           }
           curY += boxH + 8;
         }
-      } else {
+      } else if (item.writingLinesCount > 0) {
         const boxH = item.writingLinesCount * writeSpacing + 16;
         if (!dryRun) {
           drawRoundedRect(ctx, innerX, curY, innerW, boxH, 10, '#FFFFFF', '#E2E8F0', 1.2);
@@ -1703,11 +1924,15 @@ function renderQuestionCard(
           ctx.fillStyle = theme.badgeText;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(q.leftColumnTitle || 'Cột A', innerX + colW / 2, curY + hdrH / 2);
+          ctx.fillText(
+            q.leftColumnTitle || (isEnglish ? 'Column A' : 'Cột A'),
+            innerX + colW / 2,
+            curY + hdrH / 2,
+          );
 
           drawRoundedRect(ctx, innerX + colW + midGap, curY, colW, hdrH, 8, theme.softAccentBg);
           ctx.fillText(
-            q.rightColumnTitle || 'Cột B',
+            q.rightColumnTitle || (isEnglish ? 'Column B' : 'Cột B'),
             innerX + colW + midGap + colW / 2,
             curY + hdrH / 2,
           );
@@ -1766,7 +1991,7 @@ function renderQuestionCard(
     }
 
     case 'drag_drop': {
-      const bankStr = `Kho từ / thẻ:  ${q.items.map((it) => `[ ${it.label} ]`).join('   ')}`;
+      const bankStr = `${isEnglish ? 'Word Bank' : 'Kho từ / thẻ'}:  ${q.items.map((it) => `[ ${it.label} ]`).join('   ')}`;
       const bLines = layoutRichText(ctx, bankStr, innerW - 24, bodySize - 1, 700, lineH);
       const bH = bLines.reduce((s, l) => s + l.height, 0) + 16;
       if (!dryRun) {
@@ -1808,6 +2033,93 @@ function renderQuestionCard(
       }
       break;
     }
+    }
+    return curY;
+  };
+
+  // 5. Smart Editorial Image & Body Placement (side_left | left | center)
+  const safeImgUrl = getSafeMediaUrl(q.imageUrl);
+  const loadedImg = safeImgUrl ? assets.images.get(safeImgUrl) : undefined;
+
+  if (loadedImg && !q.angleDiagram && item.imageLayout === 'side_left') {
+    const maxW = 166;
+    const maxH = 132;
+    const scale = Math.min(maxW / loadedImg.naturalWidth, maxH / loadedImg.naturalHeight, 1);
+    const drawW = Math.round(loadedImg.naturalWidth * scale);
+    const drawH = Math.round(loadedImg.naturalHeight * scale);
+    const frameW = drawW + 12;
+    const frameH = drawH + 12;
+
+    const capLines =
+      item.showImageCaptionOnSheet && q.imageCaption?.trim()
+        ? layoutRichText(ctx, q.imageCaption, Math.max(frameW, 130), 12, 500, 17)
+        : [];
+    const capH = capLines.reduce((s, l) => s + l.height, 0);
+    const imgBlockH = frameH + (capH > 0 ? capH + 6 : 0);
+
+    const sideGap = 18;
+    const bodyX = innerX + frameW + sideGap;
+    const bodyW = Math.max(240, innerW - frameW - sideGap);
+    const bodyEndDry = renderBody(bodyX, curY, bodyW, true, true);
+    const bodyH = Math.max(0, bodyEndDry - curY);
+    const rowH = Math.max(imgBlockH, bodyH);
+
+    const imgOffsetY = Math.max(0, Math.round((rowH - imgBlockH) / 2));
+    const bodyOffsetY = Math.max(0, Math.round((rowH - bodyH) / 2));
+
+    if (!dryRun) {
+      drawRoundedRect(ctx, innerX, curY + imgOffsetY, frameW, frameH, 10, '#FFFFFF', '#E2E8F0', 1.2);
+      ctx.drawImage(loadedImg, innerX + 6, curY + imgOffsetY + 6, drawW, drawH);
+      if (capLines.length > 0) {
+        drawRichLines(ctx, capLines, innerX + 2, curY + imgOffsetY + frameH + 4, 12, 500, '#475569');
+      }
+      renderBody(bodyX, curY + bodyOffsetY, bodyW, true, false);
+    }
+    curY += rowH + 6;
+  } else {
+    if (q.angleDiagram) {
+      const diagH = 128;
+      if (!dryRun) {
+        drawRoundedRect(ctx, innerX + innerW / 2 - 120, curY, 240, diagH, 12, '#FFFFFF', '#CBD5E1', 1.2);
+        drawAngleDiagramOnCanvas(ctx, q.angleDiagram, innerX + innerW / 2, curY, diagH);
+      }
+      curY += diagH + 10;
+    }
+
+    if (loadedImg) {
+      const isLeftAligned = !q.angleDiagram && item.imageLayout === 'left';
+      const maxW = item.isWideImage
+        ? innerW - 12
+        : isLeftAligned
+          ? Math.min(innerW * 0.52, 340)
+          : Math.min(innerW * 0.74, 470);
+      const maxH = item.isWideImage ? 220 : isLeftAligned ? 148 : 185;
+      const scale = Math.min(maxW / loadedImg.naturalWidth, maxH / loadedImg.naturalHeight, 1);
+      const drawW = Math.round(loadedImg.naturalWidth * scale);
+      const drawH = Math.round(loadedImg.naturalHeight * scale);
+      const imgX = isLeftAligned ? innerX + 6 : innerX + (innerW - drawW) / 2;
+
+      if (!dryRun) {
+        drawRoundedRect(ctx, imgX - 6, curY, drawW + 12, drawH + 12, 10, '#FFFFFF', '#E2E8F0', 1.2);
+        ctx.drawImage(loadedImg, imgX, curY + 6, drawW, drawH);
+      }
+      curY += drawH + 18;
+
+      if (item.showImageCaptionOnSheet && q.imageCaption?.trim()) {
+        const capLines = layoutRichText(ctx, q.imageCaption, innerW - 40, 13, 500, 19);
+        const capH = capLines.reduce((s, l) => s + l.height, 0);
+        if (!dryRun) {
+          if (isLeftAligned) {
+            drawRichLines(ctx, capLines, innerX + 4, curY - 4, 13, 500, '#475569');
+          } else {
+            drawCenteredRichLines(ctx, capLines, innerX + innerW / 2, curY - 4, 13, 500, '#475569');
+          }
+        }
+        curY += capH + 4;
+      }
+    }
+
+    curY = renderBody(innerX, curY, innerW, false, dryRun);
   }
 
   const cardH = curY - startY + padY - 4;
@@ -1844,10 +2156,9 @@ function renderPaginatedConstructedCard(
   book.ctx.font = `800 ${isLarge ? 15 : 14}px ${DISPLAY_FONT}`;
   const qBadgeW = Math.max(64, book.ctx.measureText(qBadgeLabel).width + 20);
   const qBadgeH = isLarge ? 28 : 26;
-  const promptPrefix = item.sectionTag ? `[${item.sectionTag}] ` : '';
   const promptLines = layoutRichText(
     book.ctx,
-    `${promptPrefix}${item.cleanPrompt}`,
+    item.cleanPrompt,
     innerW - qBadgeW - 10,
     bodySize,
     700,

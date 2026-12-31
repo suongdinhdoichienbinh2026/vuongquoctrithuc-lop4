@@ -2,20 +2,42 @@ import {
   MatchingPairItem,
   MultipleChoiceOption,
   Question,
+  SavedSession,
   SubjectId,
 } from '../types/curriculum';
+import type { WrongQuestionBankMap } from './wrongQuestionBank';
 import { extractEssaySubparts } from './essaySubparts';
 import { getVietnameseInlineBlankSpec } from './inlinePassageBlanks';
 import {
-  hasInlineLetterBlanks,
   normalizeInlineBlankExpression,
+  parseInlineLetterBlankTokens,
   parsePromptDisplay,
+  parseWordBoxExpression,
   shouldShowImageCaption,
+  stripInlineFormatting,
 } from './questionDisplay';
 
 export type WorksheetTemplate = 'worksheet' | 'exam';
 export type WorksheetFontScale = 'standard' | 'large';
 export type WorksheetSectionGrouping = 'original' | 'by_type';
+export type WorksheetQuestionStatus = 'unanswered' | 'wrong' | 'correct';
+export type WorksheetQuestionStatusFilter =
+  | 'all'
+  | 'unanswered'
+  | 'wrong'
+  | 'unmastered'
+  | 'correct';
+
+export type WorksheetQuestionStatusCounts = Record<WorksheetQuestionStatusFilter, number>;
+
+export type InlinePromptBlankSegment =
+  | { type: 'text'; text: string }
+  | { type: 'blank'; widthMm: number };
+
+export interface InlinePromptBlankSpec {
+  segments: InlinePromptBlankSegment[];
+  blankCount: number;
+}
 
 export interface WorksheetPrintOptions {
   template: WorksheetTemplate;
@@ -25,6 +47,7 @@ export interface WorksheetPrintOptions {
   includeGradingGuide: boolean;
   includeAudioTranscriptInKey: boolean;
   showBrandIdentity: boolean;
+  questionStatusFilter: WorksheetQuestionStatusFilter;
   questionLimit: number | null;
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
@@ -43,6 +66,8 @@ export interface WorksheetPrintRequest {
   durationMinutes?: number | null;
   defaultTemplate?: WorksheetTemplate;
   questions: Question[];
+  /** Optional in-memory question status map (zero Firestore) for filtering printable questions */
+  questionStatusMap?: Record<string, WorksheetQuestionStatus>;
 }
 
 export interface SubjectPrintTheme {
@@ -83,6 +108,8 @@ export interface PrintableAudioQrInfo {
   audioScript?: string;
 }
 
+export type PrintableImageLayout = 'side_left' | 'left' | 'center';
+
 export interface PrintableQuestionItem {
   displayNumber: number;
   question: Question;
@@ -90,10 +117,12 @@ export interface PrintableQuestionItem {
   cleanPrompt: string;
   showImageCaptionOnSheet: boolean;
   isWideImage: boolean;
+  imageLayout: PrintableImageLayout;
   mcOptions?: PrintableMcOption[];
   mcColumns?: 1 | 2 | 4;
   matchingDisplay?: PrintableMatchingDisplay;
   writingLinesCount: number;
+  inlinePromptBlankSpec?: InlinePromptBlankSpec;
   essaySubparts?: Array<{ key: string; label: string; text: string; lines: number }>;
   convenientCalcExtraLines?: number;
   dragDropZoneLines?: number[];
@@ -120,7 +149,9 @@ export interface PrintableWorksheetModel {
   theme: SubjectPrintTheme;
   options: WorksheetPrintOptions;
   examCode: string | null;
+  sourceQuestionsCount: number;
   availableQuestionsCount: number;
+  questionStatusCounts: WorksheetQuestionStatusCounts;
   totalQuestions: number;
   totalPoints: number;
   audioQuestionCount: number;
@@ -141,6 +172,7 @@ export const DEFAULT_WORKSHEET_PRINT_OPTIONS: WorksheetPrintOptions = {
   includeGradingGuide: true,
   includeAudioTranscriptInKey: true,
   showBrandIdentity: true,
+  questionStatusFilter: 'all',
   questionLimit: null,
   shuffleQuestions: false,
   shuffleOptions: false,
@@ -342,10 +374,12 @@ export function computeMcColumns(options: MultipleChoiceOption[]): 1 | 2 | 4 {
   if (options.some((o) => Boolean(o.imageUrl))) {
     return 2;
   }
-  const maxLen = Math.max(...options.map((o) => o.text.trim().length), 0);
-  const hasLineBreak = options.some((o) => o.text.includes('\n'));
+  const cleanTexts = options.map((o) => stripInlineFormatting(o.text).trim());
+  const maxLen = Math.max(...cleanTexts.map((t) => t.length), 0);
+  const hasLineBreak = cleanTexts.some((t) => t.includes('\n'));
   if (hasLineBreak) return 1;
-  if (options.length === 4 && maxLen <= 14) return 4;
+  const hasMultiWord = cleanTexts.some((t) => t.includes(' '));
+  if (options.length === 4 && (maxLen <= 8 || (!hasMultiWord && maxLen <= 10))) return 4;
   if (maxLen <= 38) return 2;
   return 1;
 }
@@ -418,6 +452,7 @@ function buildSolutionText(
   q: Question,
   mcOptions?: PrintableMcOption[],
   matchingDisplay?: PrintableMatchingDisplay,
+  inlinePromptBlankSpec?: InlinePromptBlankSpec,
 ): { quick: string; detailed: string } {
   switch (q.type) {
     case 'multiple_choice': {
@@ -477,6 +512,17 @@ function buildSolutionText(
       };
     }
     case 'essay': {
+      if (inlinePromptBlankSpec && q.modelAnswer?.trim()) {
+        const shortAns = q.modelAnswer.trim();
+        const guide = q.rubricGuide?.trim();
+        return {
+          quick: shortAns,
+          detailed:
+            guide && guide.toLowerCase() !== shortAns.toLowerCase()
+              ? `${shortAns}\n${guide}`
+              : shortAns,
+        };
+      }
       return {
         quick: 'Xem bài mẫu / hướng dẫn chấm',
         detailed: q.modelAnswer?.trim() || q.rubricGuide?.trim() || q.hints?.step3?.trim() || '',
@@ -555,12 +601,203 @@ function splitModelAnswerBySubpart(modelAnswer: string, keys: string[]): Map<str
   return map;
 }
 
-function estimateWritingLines(q: Question): {
+/**
+ * Detects single-part short fill-in-the-blank essay prompts (such as Công nghệ
+ * "Điền từ thích hợp vào chỗ trống (...): ... và ...") and splits them into inline
+ * text + generous Grade-4 handwriting blank segments so students write directly
+ * inside the sentence without wasting space on a separate essay box below.
+ */
+export function extractInlinePromptBlankSpec(
+  q: Question,
+  cleanPrompt: string,
+): InlinePromptBlankSpec | undefined {
+  if (q.type !== 'essay') return undefined;
+  if (extractEssaySubparts(q.prompt).length >= 2) return undefined;
+
+  const modelAns = (q.modelAnswer ?? '').trim();
+  if (!modelAns || modelAns.length > 55 || modelAns.includes('\n')) return undefined;
+
+  const prompt = cleanPrompt.trim();
+  const isFillBlankInstruction =
+    /điền\s+(?:từ|cụm\s+từ|số|chữ|từ\s+ngữ)\s+thích\s+hợp\s+vào\s+chỗ\s+trống/i.test(prompt) ||
+    (q.subjectId === 'cong_nghe' && /chỗ\s+trống/i.test(prompt));
+  if (!isFillBlankInstruction) return undefined;
+
+  const colonIdx = prompt.indexOf(':');
+  if (colonIdx < 0) return undefined;
+
+  const headerPrefix = prompt.slice(0, colonIdx + 1);
+  const body = prompt.slice(colonIdx + 1);
+  if (!body.trim()) return undefined;
+
+  // Match fill blanks (`...`, `…`, `___`) in the sentence body only (never `(...)` in header)
+  const blankRegex = /(?:\.{3,}|…|_{3,})/g;
+  const matches: Array<{ start: number; end: number }> = [];
+  let m: RegExpExecArray | null;
+  while ((m = blankRegex.exec(body)) !== null) {
+    const prevChar = m.index > 0 ? body[m.index - 1] : '';
+    const nextChar = body[m.index + m[0].length] ?? '';
+    if (prevChar === '(' && nextChar === ')') continue;
+    matches.push({ start: m.index, end: m.index + m[0].length });
+  }
+
+  if (matches.length === 0 || matches.length > 4) return undefined;
+
+  const blankCount = matches.length;
+  const widthMm =
+    blankCount === 1
+      ? Math.max(40, Math.min(72, Math.round(modelAns.length * 3.1 + 18)))
+      : Math.max(30, Math.min(54, Math.round((modelAns.length / blankCount) * 3.2 + 16)));
+
+  const segments: InlinePromptBlankSegment[] = [];
+  const pushText = (text: string) => {
+    if (!text) return;
+    const last = segments[segments.length - 1];
+    if (last && last.type === 'text') {
+      last.text += text;
+    } else {
+      segments.push({ type: 'text', text });
+    }
+  };
+
+  pushText(headerPrefix);
+  let cursor = 0;
+  for (const match of matches) {
+    if (match.start > cursor) {
+      pushText(body.slice(cursor, match.start));
+    }
+    segments.push({ type: 'blank', widthMm });
+    cursor = match.end;
+  }
+  if (cursor < body.length) {
+    pushText(body.slice(cursor));
+  }
+
+  return { segments, blankCount };
+}
+
+/**
+ * Pure, zero-Firestore helper that computes each question's latest learning status
+ * ('wrong' | 'correct') from in-memory SavedSession history and WrongQuestionBankMap.
+ * Questions absent from the returned map are considered 'unanswered'.
+ */
+export function buildQuestionStatusMap(
+  sessions: readonly SavedSession[],
+  wrongBank: WrongQuestionBankMap,
+): Record<string, WorksheetQuestionStatus> {
+  const latestByQid = new Map<
+    string,
+    { status: 'wrong' | 'correct'; updatedAtIso: string }
+  >();
+
+  const orderedSessions = [...sessions].sort((a, b) =>
+    (a.updatedAtIso || '').localeCompare(b.updatedAtIso || ''),
+  );
+
+  for (const sess of orderedSessions) {
+    const wrongSet = new Set(sess.wrongQuestionIds ?? []);
+    const stamp = sess.updatedAtIso || sess.createdAtIso || '';
+
+    if (sess.status === 'completed') {
+      for (const qId of sess.questionIds ?? []) {
+        latestByQid.set(qId, {
+          status: wrongSet.has(qId) ? 'wrong' : 'correct',
+          updatedAtIso: stamp,
+        });
+      }
+    } else if (sess.status === 'in_progress') {
+      const checked = sess.checkedMap ?? {};
+      for (const qId of sess.questionIds ?? []) {
+        if (!checked[qId]) continue;
+        latestByQid.set(qId, {
+          status: wrongSet.has(qId) ? 'wrong' : 'correct',
+          updatedAtIso: stamp,
+        });
+      }
+    }
+  }
+
+  for (const [qId, record] of Object.entries(wrongBank ?? {})) {
+    if (!record) continue;
+    const existing = latestByQid.get(qId);
+    if (record.status === 'needs_review') {
+      if (!existing || existing.updatedAtIso <= (record.lastWrongAtIso || '')) {
+        latestByQid.set(qId, {
+          status: 'wrong',
+          updatedAtIso: record.lastWrongAtIso || existing?.updatedAtIso || '',
+        });
+      }
+    } else if (record.status === 'mastered') {
+      const masteredStamp = record.lastMasteredAtIso || record.lastReviewedAtIso || '';
+      if (!existing || (masteredStamp && existing.updatedAtIso <= masteredStamp)) {
+        latestByQid.set(qId, {
+          status: 'correct',
+          updatedAtIso: masteredStamp || existing?.updatedAtIso || '',
+        });
+      }
+    }
+  }
+
+  const result: Record<string, WorksheetQuestionStatus> = {};
+  for (const [qId, entry] of latestByQid.entries()) {
+    result[qId] = entry.status;
+  }
+  return result;
+}
+
+export function filterQuestionsByStatus(
+  questions: readonly Question[],
+  statusFilter: WorksheetQuestionStatusFilter,
+  statusMap?: Record<string, WorksheetQuestionStatus>,
+): { filtered: Question[]; counts: WorksheetQuestionStatusCounts } {
+  const counts: WorksheetQuestionStatusCounts = {
+    all: questions.length,
+    unanswered: 0,
+    wrong: 0,
+    unmastered: 0,
+    correct: 0,
+  };
+
+  const filtered: Question[] = [];
+  for (const q of questions) {
+    const status: WorksheetQuestionStatus = statusMap?.[q.id] ?? 'unanswered';
+    if (status === 'unanswered') {
+      counts.unanswered += 1;
+      counts.unmastered += 1;
+    } else if (status === 'wrong') {
+      counts.wrong += 1;
+      counts.unmastered += 1;
+    } else {
+      counts.correct += 1;
+    }
+
+    const matches =
+      statusFilter === 'all' ||
+      (statusFilter === 'unanswered' && status === 'unanswered') ||
+      (statusFilter === 'wrong' && status === 'wrong') ||
+      (statusFilter === 'unmastered' && (status === 'unanswered' || status === 'wrong')) ||
+      (statusFilter === 'correct' && status === 'correct');
+
+    if (matches) {
+      filtered.push(q);
+    }
+  }
+
+  return { filtered, counts };
+}
+
+function estimateWritingLines(
+  q: Question,
+  inlinePromptBlankSpec?: InlinePromptBlankSpec,
+): {
   lines: number;
   essaySubparts?: Array<{ key: string; label: string; text: string; lines: number }>;
   convenientCalcExtraLines?: number;
   dragDropZoneLines?: number[];
 } {
+  if (inlinePromptBlankSpec) {
+    return { lines: 0 };
+  }
   if (q.type === 'word_problem') {
     // Generous Grade-4 space: ~3 lines per step (lời giải + phép tính) + đáp số + spare buffer
     const longStatementsBonus = q.steps.some(
@@ -664,55 +901,154 @@ function estimateWritingLines(q: Question): {
 function isWideVisualImage(q: Question): boolean {
   const url = q.imageUrl ?? '';
   if (!url) return false;
-  return /timetable_chart|clothes_catalogue|park_scene|road_signs|bieu_do|bar_chart|o_chu|chuoi|hang_rao|dat_tinh|so_sanh|que_tinh|bang_kiem|strip|toan_vbt_nc|p31_b1|p36_b6|p62_b1/i.test(
+  return /timetable_chart|clothes_catalogue|park_scene|road_signs|bieu_do|bar_chart|o_chu|chuoi|hang_rao|dat_tinh|so_sanh|que_tinh|bang_kiem|strip|toan_vbt_nc|p31_b1|p36_b6|p62_b1|ban_do|so_do|route|fungi|regions|trong_dong|coc_nuoc|parallel_lines|plant_care/i.test(
     url,
   );
+}
+
+/**
+ * Picks a balanced editorial image placement for A4 worksheets and PDFs:
+ * - `'side_left'`: compact illustration on the left paired beside short answers / letter boxes / short MC options
+ * - `'left'`: compact illustration aligned left above a full-width medium answer block (no passage)
+ * - `'center'`: large/wide diagrams, charts, maps, passage illustrations, tables, essays, or word problems
+ */
+export function computePrintableImageLayout(params: {
+  question: Question;
+  isWideImage: boolean;
+  showImageCaptionOnSheet: boolean;
+  normalizedInlineBlankExpr?: string;
+  vietnameseInlinePassage?: ReturnType<typeof getVietnameseInlineBlankSpec>;
+  convenientCalcExtraLines?: number;
+  mcOptions?: PrintableMcOption[];
+}): PrintableImageLayout {
+  const {
+    question: q,
+    isWideImage,
+    showImageCaptionOnSheet,
+    normalizedInlineBlankExpr,
+    vietnameseInlinePassage,
+    convenientCalcExtraLines,
+    mcOptions,
+  } = params;
+
+  if (!q.imageUrl?.trim()) return 'center';
+
+  // Wide visuals, reading-passage illustrations, geometry pairs, long captions, and full-width structures stay centered
+  if (
+    isWideImage ||
+    Boolean(q.contextPassage?.trim()) ||
+    Boolean(q.angleDiagram) ||
+    (showImageCaptionOnSheet && (q.imageCaption?.trim().length ?? 0) > 65)
+  ) {
+    return 'center';
+  }
+
+  if (
+    q.type === 'word_problem' ||
+    q.type === 'essay' ||
+    q.type === 'matching_pairs' ||
+    q.type === 'drag_drop' ||
+    q.type === 'multi_part_choice' ||
+    q.type === 'vertical_math'
+  ) {
+    return 'center';
+  }
+
+  if (q.type === 'convenient_calc') {
+    if (vietnameseInlinePassage || (convenientCalcExtraLines && convenientCalcExtraLines > 0)) {
+      return 'center';
+    }
+    if (normalizedInlineBlankExpr) {
+      const tokenCount = parseInlineLetterBlankTokens(normalizedInlineBlankExpr).length;
+      return tokenCount <= 14 ? 'side_left' : 'left';
+    }
+    if (q.underlineSentence || parseWordBoxExpression(q.expression)) {
+      return 'left';
+    }
+    if (q.steps.length >= 4) {
+      return 'center';
+    }
+    const maxStepLen = Math.max(...q.steps.map((s) => stripInlineFormatting(s.label).trim().length), 0);
+    if (q.steps.length <= 3 && !q.expression?.trim() && maxStepLen <= 52) {
+      return 'side_left';
+    }
+    return 'left';
+  }
+
+  if (q.type === 'multiple_choice') {
+    const opts = mcOptions ?? [];
+    if (opts.some((o) => Boolean(o.imageUrl))) {
+      return 'center';
+    }
+    const maxOptLen = Math.max(...opts.map((o) => stripInlineFormatting(o.text).trim().length), 0);
+    const hasMultiline = opts.some((o) => o.text.includes('\n'));
+    if (!hasMultiline && opts.length <= 4 && maxOptLen <= 32) {
+      return 'side_left';
+    }
+    return 'left';
+  }
+
+  if (q.type === 'sentence_order') {
+    const wordCount = q.words?.length || q.correctSentence.trim().split(/\s+/).length;
+    return wordCount <= 10 ? 'side_left' : 'left';
+  }
+
+  return 'center';
 }
 
 function estimateItemHeightMm(item: PrintableQuestionItem, isLargeFont: boolean): number {
   const scale = isLargeFont ? 1.15 : 1;
   const lineH = isLargeFont ? 10.2 : 9.4;
   let mm = 18 * scale;
-  mm += Math.ceil(item.cleanPrompt.length / 72) * 6.2 * scale;
+  mm += Math.ceil(item.cleanPrompt.length / 72) * (item.inlinePromptBlankSpec ? 9.2 : 6.2) * scale;
   if (item.question.contextPassage) {
     mm += Math.min(95, Math.ceil(item.question.contextPassage.length / 68) * 5.8 * scale + 10);
   }
-  if (item.question.imageUrl || item.question.angleDiagram) {
-    mm += item.isWideImage ? 48 : 36;
+  const hasSideImage = Boolean(item.question.imageUrl && item.imageLayout === 'side_left');
+  if ((item.question.imageUrl || item.question.angleDiagram) && !hasSideImage) {
+    mm += item.isWideImage ? 48 : item.imageLayout === 'left' ? 32 : 38;
   }
   if (item.audioQr?.showQrCard) {
     mm += 28;
   }
+  let bodyMm = 0;
   if (item.question.type === 'multiple_choice') {
-    const cols = item.mcColumns ?? 2;
+    const cols = hasSideImage ? Math.min(item.mcColumns ?? 2, 2) : (item.mcColumns ?? 2);
     const rows = Math.ceil((item.mcOptions?.length ?? 4) / cols);
-    mm += rows * (item.mcOptions?.some((o) => o.imageUrl) ? 26 : 8.5 * scale);
+    bodyMm = rows * (item.mcOptions?.some((o) => o.imageUrl) ? 26 : 8.5 * scale);
   } else if (item.question.type === 'multi_part_choice') {
-    mm += item.question.statements.length * 9 * scale + 8;
+    bodyMm = item.question.statements.length * 9 * scale + 8;
   } else if (item.question.type === 'vertical_math') {
-    mm += 48;
+    bodyMm = 48;
   } else if (item.question.type === 'convenient_calc') {
-    const cols = item.question.steps.every(
-      (s) => s.label.length <= 28 && s.displayAnswer.length <= 16 && !s.label.includes('\n'),
-    )
-      ? 2
-      : 1;
-    mm +=
-      Math.ceil(item.question.steps.length / cols) * 12 * scale +
-      (item.question.expression ? 10 : 0) +
-      (item.convenientCalcExtraLines ? item.convenientCalcExtraLines * lineH + 6 : 0);
+    if (item.normalizedInlineBlankExpr) {
+      bodyMm = 14 * scale;
+    } else {
+      const cols =
+        !hasSideImage &&
+        item.question.steps.every(
+          (s) => s.label.length <= 28 && s.displayAnswer.length <= 16 && !s.label.includes('\n'),
+        )
+          ? 2
+          : 1;
+      bodyMm =
+        Math.ceil(item.question.steps.length / cols) * 12 * scale +
+        (item.question.expression ? 10 : 0) +
+        (item.convenientCalcExtraLines ? item.convenientCalcExtraLines * lineH + 6 : 0);
+    }
   } else if (item.question.type === 'matching_pairs') {
-    mm += item.question.pairs.length * 11 * scale + 10;
+    bodyMm = item.question.pairs.length * 11 * scale + 10;
   } else if (item.question.type === 'drag_drop') {
     const zoneLinesTotal = item.dragDropZoneLines
       ? Math.max(...item.dragDropZoneLines, 4) * Math.ceil(item.question.zones.length / 2)
       : item.question.zones.length * 4;
-    mm += 18 + zoneLinesTotal * lineH;
+    bodyMm = 18 + zoneLinesTotal * lineH;
   } else if (item.essaySubparts && item.essaySubparts.length > 0) {
-    mm += item.essaySubparts.reduce((sum, s) => sum + 11 + s.lines * lineH, 0);
+    bodyMm = item.essaySubparts.reduce((sum, s) => sum + 11 + s.lines * lineH, 0);
   } else if (item.writingLinesCount > 0) {
-    mm += item.writingLinesCount * lineH + 8;
+    bodyMm = item.writingLinesCount * lineH + 8;
   }
+  mm += hasSideImage ? Math.max(34, bodyMm) : bodyMm;
   return mm;
 }
 
@@ -729,21 +1065,30 @@ export function buildPrintableWorksheet(
   const theme = getSubjectPrintTheme(request.subjectId);
   const rng = createSeededRng(options.shuffleSeed);
 
-  // 1. Apply question count limit & ordering cleanly
-  const availableQuestionsCount = request.questions.length;
+  // 1. Apply question-status filter, ordering & count limit cleanly
+  const sourceQuestionsCount = request.questions.length;
+  const activeStatusFilter: WorksheetQuestionStatusFilter = options.questionStatusFilter ?? 'all';
+  const { filtered: statusFilteredQuestions, counts: questionStatusCounts } =
+    filterQuestionsByStatus(request.questions, activeStatusFilter, request.questionStatusMap);
+
+  const availableQuestionsCount = statusFilteredQuestions.length;
   const effectiveLimit =
-    options.questionLimit !== null && Number.isFinite(options.questionLimit)
-      ? Math.max(1, Math.min(availableQuestionsCount, Math.floor(options.questionLimit)))
-      : availableQuestionsCount;
+    availableQuestionsCount === 0
+      ? 0
+      : options.questionLimit !== null && Number.isFinite(options.questionLimit)
+        ? Math.max(1, Math.min(availableQuestionsCount, Math.floor(options.questionLimit)))
+        : availableQuestionsCount;
 
   const baseOrdered = options.shuffleQuestions
-    ? seededShuffle(request.questions, rng)
-    : [...request.questions];
+    ? seededShuffle(statusFilteredQuestions, rng)
+    : [...statusFilteredQuestions];
   const selectedQuestions = baseOrdered.slice(0, effectiveLimit);
 
   let rawBuckets: Array<{ id: string; title: string; subtitle?: string; questions: Question[] }>;
 
-  if (options.sectionGrouping === 'by_type') {
+  if (selectedQuestions.length === 0) {
+    rawBuckets = [];
+  } else if (options.sectionGrouping === 'by_type') {
     const obj = selectedQuestions.filter(isObjectiveQuestion);
     const sub = selectedQuestions.filter((q) => !isObjectiveQuestion(q));
     rawBuckets = [];
@@ -824,17 +1169,20 @@ export function buildPrintableWorksheet(
         );
       }
 
+      const inlinePromptBlankSpec = extractInlinePromptBlankSpec(q, cleanPrompt);
+
       const {
         lines: writingLinesCount,
         essaySubparts,
         convenientCalcExtraLines,
         dragDropZoneLines,
-      } = estimateWritingLines(q);
+      } = estimateWritingLines(q, inlinePromptBlankSpec);
       const vietnameseInlinePassage =
         q.type === 'convenient_calc' ? getVietnameseInlineBlankSpec(q) : null;
       const normalizedInlineBlankExpr =
         q.type === 'convenient_calc' &&
-        (q.inlineLetterBlanks || hasInlineLetterBlanks(q.expression))
+        Boolean(q.inlineLetterBlanks) &&
+        Boolean(q.expression?.trim())
           ? normalizeInlineBlankExpression(q.expression)
           : undefined;
 
@@ -842,7 +1190,17 @@ export function buildPrintableWorksheet(
         q,
         mcOptions,
         matchingDisplay,
+        inlinePromptBlankSpec,
       );
+      const imageLayout = computePrintableImageLayout({
+        question: q,
+        isWideImage,
+        showImageCaptionOnSheet,
+        normalizedInlineBlankExpr,
+        vietnameseInlinePassage,
+        convenientCalcExtraLines,
+        mcOptions,
+      });
 
       const item: PrintableQuestionItem = {
         displayNumber,
@@ -851,10 +1209,12 @@ export function buildPrintableWorksheet(
         cleanPrompt,
         showImageCaptionOnSheet,
         isWideImage,
+        imageLayout,
         mcOptions,
         mcColumns,
         matchingDisplay,
         writingLinesCount,
+        inlinePromptBlankSpec,
         essaySubparts,
         convenientCalcExtraLines,
         dragDropZoneLines,
@@ -891,20 +1251,20 @@ export function buildPrintableWorksheet(
     }
 
     audioQuestionCount += 1;
-    const trackKey = q.audioUrl?.trim()
-      ? `url:${q.audioUrl.trim()}`
-      : `script:${q.audioScript?.trim()}`;
+    const getAudioGroupKey = (question: Question): string => {
+      if (question.audioUrl?.trim()) return `url:${question.audioUrl.trim()}`;
+      if (question.examIds?.[0]) return `exam:${question.examIds[0]}`;
+      return `script:${question.audioScript?.trim() ?? ''}`;
+    };
+    const trackKey = getAudioGroupKey(q);
 
-    // Group consecutive questions sharing the exact same audio track/script
+    // Group consecutive questions sharing the same audio track or exam listening section
     let j = i + 1;
     while (j < allItems.length) {
       const nextQ = allItems[j].question;
       const nextHasAudio = Boolean(nextQ.audioUrl?.trim() || nextQ.audioScript?.trim());
       if (!nextHasAudio) break;
-      const nextKey = nextQ.audioUrl?.trim()
-        ? `url:${nextQ.audioUrl.trim()}`
-        : `script:${nextQ.audioScript?.trim()}`;
-      if (nextKey !== trackKey) break;
+      if (getAudioGroupKey(nextQ) !== trackKey) break;
       audioQuestionCount += 1;
       j += 1;
     }
@@ -917,6 +1277,15 @@ export function buildPrintableWorksheet(
         ? `Câu ${firstItem.displayNumber} – Câu ${lastItem.displayNumber}`
         : `Câu ${firstItem.displayNumber}`;
 
+    // Combine unique scripts across the grouped listening questions for the Answer Key tapescript
+    const uniqueScripts: string[] = [];
+    for (let k = i; k < j; k += 1) {
+      const sc = allItems[k].question.audioScript?.trim();
+      if (sc && !uniqueScripts.includes(sc)) {
+        uniqueScripts.push(sc);
+      }
+    }
+
     firstItem.audioQr = {
       hasAudio: true,
       qrUrl,
@@ -926,7 +1295,7 @@ export function buildPrintableWorksheet(
         ? `File nghe · ${rangeText}`
         : `Bài nghe đọc mẫu · ${rangeText}`,
       hasAudioFile: Boolean(q.audioUrl?.trim()),
-      audioScript: q.audioScript?.trim() || undefined,
+      audioScript: uniqueScripts.length > 0 ? uniqueScripts.join('\n\n') : undefined,
     };
 
     for (let k = i + 1; k < j; k += 1) {
@@ -935,7 +1304,7 @@ export function buildPrintableWorksheet(
         qrUrl,
         showQrCard: false,
         sharedRefNumber: firstItem.displayNumber,
-        trackLabel: `Dùng chung file nghe ở Câu ${firstItem.displayNumber}`,
+        trackLabel: `Dùng chung bài nghe ở Câu ${firstItem.displayNumber}`,
         hasAudioFile: Boolean(q.audioUrl?.trim()),
         audioScript: undefined,
       };
@@ -987,15 +1356,17 @@ export function buildPrintableWorksheet(
     theme,
     options,
     examCode,
+    sourceQuestionsCount,
     availableQuestionsCount,
+    questionStatusCounts,
     totalQuestions: allItems.length,
     totalPoints,
     audioQuestionCount,
     sections,
     allItems,
     quickMcKeyItems,
-    estimatedStudentPages,
-    estimatedAnswerKeyPages,
+    estimatedStudentPages: allItems.length === 0 ? 0 : estimatedStudentPages,
+    estimatedAnswerKeyPages: allItems.length === 0 ? 0 : estimatedAnswerKeyPages,
   };
 }
 

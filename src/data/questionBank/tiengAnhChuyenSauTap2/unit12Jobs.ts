@@ -32,41 +32,12 @@ const S3: Cs2Scope = {
   examIds: [],
 };
 
-const U12_VOCAB_CARD = `I. VOCABULARY — Unit 12: Jobs (13 từ vựng trọng tâm):
-1. actor /ˈæktə(r)/ (n): diễn viên (nam) — John is an actor.
-2. farmer /ˈfɑːmə(r)/ (n): nông dân — My mother is a farmer.
-3. doctor /ˈdɒktə(r)/ (n): bác sĩ — My father is a doctor.
-4. nurse /nɜːs/ (n): y tá — My aunt is a nurse.
-5. office worker /ˈɒfɪs wɜːkə(r)/ (n): nhân viên văn phòng — He is an office worker.
-6. worker /wɜːkə(r)/ (n): công nhân — She is a worker.
-7. policeman /pəˈliːsmən/ (n): cảnh sát — He is a policeman.
-8. gardener /ˈɡɑːdnə(r)/ (n): người làm vườn — My mother is a good gardener.
-9. factory /ˈfæktəri/ (n): nhà máy — This factory is very big.
-10. farm /fɑːm/ (n): nông trại — I work on a farm.
-11. hospital /ˈhɒspɪtl/ (n): bệnh viện — I work in this hospital.
-12. nursing home /ˈnɜːsɪŋ həʊm/ (n): viện dưỡng lão — I work at a nursing home.
-13. job /dʒɒb/ (n): nghề nghiệp — My father's job is a doctor.`;
-
-const U12_GRAMMAR_CARD = `II. GRAMMAR — Unit 12: Jobs:
-1. Hỏi và trả lời về nghề nghiệp của ai đó:
-   • Câu hỏi: What does he/ she do?
-   • Câu trả lời: He/ She is + a/an + job.
-   • Ví dụ: What does Amy do? — She is a nurse.
-2. Hỏi và trả lời về nơi làm việc của ai đó:
-   • Câu hỏi: Where does he/ she work?
-   • Câu trả lời: He/ She works + in/ at/ on + place. (on a farm, in a hospital, at a school/factory/nursing home)
-   • Ví dụ: Where does he work? — He works on a farm.
-
-III. PHONICS:
-• /ar/: farmer, gardener, farm
-• /ur/: nurse, burger, burn`;
-
 const U12_EX11_PASSAGE = `I am Jennifer. I am going to talk about my family. I do not have a big family. I live in a small house with my mother and my brother. My father passed away five years ago. My mother is Vietnamese. She has got long brown hair, brown eyes, and a small nose. She is a teacher and works at Ba Dinh Primary School near my house. My brother is 20 years old. He has got short black hair and brown eyes. He is a student and he is studying medicine at the university.`;
 
 const U12_EX13_PASSAGE = `My name is Vy. I'm from Viet Nam. I live in Nha Trang City with my father, my mother, and my younger brother. My father's (1)____ is Minh. He is a worker. He works in a (2)____. My mother's name is Trang. She's a (3)____. She works at a nursing home. Finally, my younger brother is 14 years old. He's a (4)____. Every day, we have dinner and (5)____ TV together. I love my family so much.`;
 
-const U12_EX14_TABLE = `Bảng thông tin nghề nghiệp & nơi làm việc của bố mẹ các bạn:
-• Mẫu (0) Minh: Father — doctor (hospital) | Mother — nurse (nursing home)
+const U12_EX14_TABLE = `Parents' jobs and places of work:
+• Example (0) Minh: Father — doctor (hospital) | Mother — nurse (nursing home)
   → Minh's father is a doctor. He works in a hospital. His mother is a nurse. She works in a nursing home.
 1. Lan: Father — teacher (school) | Mother — cook (restaurant)
 2. Ben: Father — office worker (office) | Mother — accountant (company)
@@ -94,7 +65,7 @@ export const TIENG_ANH_CS2_UNIT12: Cs2QuestionList = [
   cs2Match(
     S1,
     'ta_cs2_u12_v1',
-    'Unit 12 — I. Vocabulary (1/2): Nối các từ vựng nghề nghiệp (kèm IPA) với nghĩa tiếng Việt đúng',
+    'Unit 12 — I. Vocabulary (1/2): Match each job word with its Vietnamese meaning.',
     [
       { leftText: 'actor /ˈæktə(r)/ (n)', rightText: 'diễn viên (nam)' },
       { leftText: 'farmer /ˈfɑːmə(r)/ (n)', rightText: 'nông dân' },
@@ -105,15 +76,14 @@ export const TIENG_ANH_CS2_UNIT12: Cs2QuestionList = [
       { leftText: 'policeman /pəˈliːsmən/ (n)', rightText: 'cảnh sát' },
     ],
     {
-      contextPassage: U12_VOCAB_CARD,
-      leftColumnTitle: 'Từ vựng & Phiên âm',
-      rightColumnTitle: 'Nghĩa tiếng Việt',
+      leftColumnTitle: 'Vocabulary',
+      rightColumnTitle: 'Vietnamese Meaning',
     },
   ),
   cs2Match(
     S1,
     'ta_cs2_u12_v2',
-    'Unit 12 — I. Vocabulary (2/2): Nối các từ vựng nghề nghiệp & nơi làm việc còn lại với nghĩa tiếng Việt',
+    'Unit 12 — I. Vocabulary (2/2): Match each word with its Vietnamese meaning.',
     [
       { leftText: 'gardener /ˈɡɑːdnə(r)/ (n)', rightText: 'người làm vườn' },
       { leftText: 'factory /ˈfæktəri/ (n)', rightText: 'nhà máy' },
@@ -123,15 +93,14 @@ export const TIENG_ANH_CS2_UNIT12: Cs2QuestionList = [
       { leftText: 'job /dʒɒb/ (n)', rightText: 'nghề nghiệp' },
     ],
     {
-      contextPassage: U12_VOCAB_CARD,
-      leftColumnTitle: 'Từ vựng & Phiên âm',
-      rightColumnTitle: 'Nghĩa tiếng Việt',
+      leftColumnTitle: 'Vocabulary',
+      rightColumnTitle: 'Vietnamese Meaning',
     },
   ),
   cs2Mc(
     S1,
     'ta_cs2_u12_g1',
-    'Unit 12 — II. Grammar: Chọn cặp hỏi - đáp đúng về nghề nghiệp và nơi làm việc',
+    'Unit 12 — II. Grammar: Choose the correct question and answer about jobs and workplaces.',
     [
       ['a', 'What does he do? — He works on a farm.'],
       ['b', 'Where does he work? — He is a farmer.'],
@@ -140,7 +109,6 @@ export const TIENG_ANH_CS2_UNIT12: Cs2QuestionList = [
     ],
     'c',
     '"Where does he work?" hỏi nơi làm việc → trả lời "He works on a farm." (nhớ chia "works" với "He" và dùng giới từ "on a farm").',
-    { contextPassage: U12_GRAMMAR_CARD },
   ),
 
   // Exercise 1: Look at the photo and complete the word with missing letters ar or ur
@@ -153,7 +121,6 @@ export const TIENG_ANH_CS2_UNIT12: Cs2QuestionList = [
     {
       imageUrl: gsImg('farmer'),
       imageCaption: 'farmer',
-      contextPassage: U12_GRAMMAR_CARD,
       hint1: 'Tranh vẽ người nông dân đang làm việc ngoài đồng. Điền "ar".',
     },
   ),
@@ -547,10 +514,10 @@ export const TIENG_ANH_CS2_UNIT12: Cs2QuestionList = [
   cs2Fill(
     S2,
     'ta_cs2_u12_ex9_1',
-    'Unit 12 — Exercise 9 (1/5): Find the mistake and correct it (chọn từ sai và viết từ đúng).',
+    'Unit 12 — Exercise 9 (1/5): Find the mistake and correct it.',
     [
       {
-        label: 'Từ sai → Từ đúng (hoặc viết lại câu đúng):',
+        label: 'Wrong word → Correct word (or rewrite the sentence):',
         answer: 'an',
         accepted: ['a -> an', 'a → an', 'My brother is an office worker.'],
       },
@@ -567,7 +534,7 @@ export const TIENG_ANH_CS2_UNIT12: Cs2QuestionList = [
     'Unit 12 — Exercise 9 (2/5): Find the mistake and correct it.',
     [
       {
-        label: 'Từ sai → Từ đúng (hoặc viết lại câu đúng):',
+        label: 'Wrong word → Correct word (or rewrite the sentence):',
         answer: 'gardener',
         accepted: ['gardeners -> gardener', 'gardeners → gardener', 'He is a gardener.'],
       },
@@ -584,7 +551,7 @@ export const TIENG_ANH_CS2_UNIT12: Cs2QuestionList = [
     'Unit 12 — Exercise 9 (3/5): Find the mistake and correct it.',
     [
       {
-        label: 'Từ sai → Từ đúng (hoặc viết lại câu đúng):',
+        label: 'Wrong word → Correct word (or rewrite the sentence):',
         answer: 'works',
         accepted: [
           'work -> works',
@@ -606,7 +573,7 @@ export const TIENG_ANH_CS2_UNIT12: Cs2QuestionList = [
     'Unit 12 — Exercise 9 (4/5): Find the mistake and correct it.',
     [
       {
-        label: 'Từ sai → Từ đúng (hoặc viết lại câu đúng):',
+        label: 'Wrong word → Correct word (or rewrite the sentence):',
         answer: 'is',
         accepted: [
           'are -> is',
@@ -628,7 +595,7 @@ export const TIENG_ANH_CS2_UNIT12: Cs2QuestionList = [
     'Unit 12 — Exercise 9 (5/5): Find the mistake and correct it.',
     [
       {
-        label: 'Từ sai → Từ đúng (hoặc viết lại câu đúng):',
+        label: 'Wrong word → Correct word (or rewrite the sentence):',
         answer: 'on',
         accepted: [
           'at -> on',
@@ -876,7 +843,7 @@ export const TIENG_ANH_CS2_UNIT12: Cs2QuestionList = [
     'Unit 12 — Exercise 15: Write about the jobs of your family members and where they work.',
     {
       contextPassage:
-        'Gợi ý triển khai:\n• How many people are there in your family?\n• What does your father/mother/brother/sister do?\n• Where does he/she work?',
+        'Cues:\n• How many people are there in your family?\n• What does your father/mother/brother/sister do?\n• Where does he/she work?',
       minWords: 20,
       criteria: [
         {

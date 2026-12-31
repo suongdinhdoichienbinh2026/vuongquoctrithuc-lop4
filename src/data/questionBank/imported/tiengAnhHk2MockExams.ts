@@ -81,8 +81,8 @@ function makeListeningFill(spec: MockListeningFillSpec): ConvenientCalcQuestion 
     steps: [
       {
         id: `${qId}_blank`,
-        label: 'Điền 1 từ tiếng Anh nghe được vào chỗ trống:',
-        placeholder: 'Nhập 1 từ tiếng Anh...',
+        label: 'Write one word you hear:',
+        placeholder: 'Type one English word...',
         acceptedAnswers: spec.acceptedAnswers,
         displayAnswer: spec.displayAnswer,
         points: 0.4,
@@ -204,7 +204,7 @@ function makeMockOrder(spec: MockOrderSpec): SentenceOrderQuestion {
     type: 'sentence_order',
     difficulty: 'van_dung',
     prompt: `Part C – Writing (Q${spec.qNum}): Reorder the words to make a correct sentence.`,
-    instruction: 'Bấm lần lượt vào từng thẻ từ bên dưới để xếp thành câu tiếng Anh hoàn chỉnh.',
+    instruction: 'Click the word cards in order to make a complete English sentence.',
     words: spec.words,
     correctSentence: spec.correctSentence,
     acceptedSentences: spec.acceptedSentences,

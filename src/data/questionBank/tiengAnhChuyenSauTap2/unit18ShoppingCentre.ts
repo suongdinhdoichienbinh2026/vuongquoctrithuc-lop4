@@ -1,5 +1,4 @@
 import {
-  CS2_SOURCE_LABEL,
   Cs2QuestionList,
   Cs2Scope,
   cs2Essay,
@@ -27,26 +26,6 @@ const U18_RW: Cs2Scope = {
   lessonId: 'ta_cs2_u18_read_write',
   examIds: [],
 };
-
-const U18_VOCAB_AND_GRAMMAR_GUIDE = [
-  `Nguồn: ${CS2_SOURCE_LABEL} — Unit 18: At the Shopping Centre`,
-  'I. VOCABULARY (8 từ vựng trọng tâm):',
-  '1. behind /bɪˈhaɪnd/ (prep): đằng sau — My house is behind the bakery.',
-  '2. between /bɪˈtwiːn/ (prep): ở giữa — The pet shop is between the sports shop and the bookshop.',
-  '3. near /nɪə(r)/ (prep): gần — My house is near the museum.',
-  '4. opposite /ˈɒpəzɪt/ (prep): đối diện — The gift shop is opposite the cinema.',
-  '5. shop /ʃɒp/ (n): cửa hàng — There are many shops in the shopping centre.',
-  '6. skirt /skɜːt/ (n): váy — Your skirt is so nice.',
-  '7. T-shirt /ˈtiː ʃɜːt/ (n): áo phông — My T-shirt is 50,000 dong.',
-  '8. thousand /ˈθaʊznd/ (no.): nghìn — My pen is 30 thousand dong.',
-  '',
-  'II. GRAMMAR (2 mẫu câu trọng tâm):',
-  '1. Hỏi vị trí của nơi nào đó: Where is the + place? → It’s + preposition + place. (VD: Where’s the bookshop? — It’s near the gift shop.)',
-  '2. Hỏi giá tiền của đồ vật: How much is the + thing? → It’s + price. (VD: How much is the T-shirt? — It’s 50,000 dong.)',
-  '',
-  'III. PHONICS (Trọng âm rơi vào âm tiết thứ hai):',
-  '• /beˈhind/ · /beˈtween/ · /beˈfore/ · /canˈteen/',
-].join('\n');
 
 export const U18_CS2_VOCAB_WORDS = [
   'behind',
@@ -76,7 +55,6 @@ export const TIENG_ANH_CS2_UNIT18: Cs2QuestionList = [
     {
       imageUrl: cs2Img('u18_behind_bush'),
       imageCaption: 'Đằng sau bụi cây (behind)',
-      contextPassage: U18_VOCAB_AND_GRAMMAR_GUIDE,
     },
   ),
   cs2LetterBlank(
@@ -215,7 +193,7 @@ export const TIENG_ANH_CS2_UNIT18: Cs2QuestionList = [
   cs2Fill(
     U18_VG,
     'ta_cs2_u18_ex4',
-    'Unit 18 · Exercise 4: Pick out a redundant letter to make the correct word (Bỏ 1 chữ cái thừa và viết lại từ đúng).',
+    'Unit 18 · Exercise 4: Pick out a redundant letter to make the correct word.',
     [
       { label: '1. OPPOUSITE →', answer: 'opposite' },
       { label: '2. BETWIEEN →', answer: 'between' },
@@ -383,7 +361,7 @@ export const TIENG_ANH_CS2_UNIT18: Cs2QuestionList = [
   cs2Order(
     U18_RW,
     'ta_cs2_u18_ex7_a',
-    'Unit 18 · Exercise 7 (Part A): Read and number the sentences in the correct order (Hội thoại hỏi giá váy và áo sơ mi).',
+    'Unit 18 · Exercise 7 (Part A): Read and order the sentences to make a complete conversation.',
     [
       'That is fifty thousand dong.',
       'And how much is that blouse?',
@@ -392,14 +370,14 @@ export const TIENG_ANH_CS2_UNIT18: Cs2QuestionList = [
     ],
     'Excuse me! How much is this skirt? It’s ninety thousand dong. And how much is that blouse? That is fifty thousand dong.',
     {
-      instruction: 'Bấm lần lượt 4 câu theo đúng thứ tự hội thoại từ 1 đến 4.',
+      instruction: 'Click the 4 sentences in the correct order from 1 to 4.',
       hint1: 'Câu hỏi mở đầu: "Excuse me! How much is this skirt?" (D → C → B → A).',
     },
   ),
   cs2Order(
     U18_RW,
     'ta_cs2_u18_ex7_b',
-    'Unit 18 · Exercise 7 (Part B): Read and number the sentences in the correct order (Hội thoại khen áo phông đẹp và hỏi giá).',
+    'Unit 18 · Exercise 7 (Part B): Read and order the sentences to make a complete conversation.',
     [
       'How much is it?',
       'It’s eighty thousand dong.',
@@ -408,7 +386,7 @@ export const TIENG_ANH_CS2_UNIT18: Cs2QuestionList = [
     ],
     'Your T-shirt is so nice. It’s so nice of you. I love it very much. How much is it? It’s eighty thousand dong.',
     {
-      instruction: 'Bấm lần lượt 4 câu theo đúng thứ tự hội thoại từ 1 đến 4.',
+      instruction: 'Click the 4 sentences in the correct order from 1 to 4.',
       hint1: 'Câu mở đầu khen chiếc áo: "Your T-shirt is so nice." (A → D → B → C).',
     },
   ),
@@ -496,7 +474,7 @@ export const TIENG_ANH_CS2_UNIT18: Cs2QuestionList = [
   cs2Essay(
     U18_RW,
     'ta_cs2_u18_ex10',
-    'Unit 18 · Exercise 10: Write a paragraph about a shopping day of your family (Viết đoạn văn về một ngày đi mua sắm ở trung tâm thương mại cùng gia đình).',
+    'Unit 18 · Exercise 10: Write a paragraph about a shopping day of your family.',
     {
       contextPassage: [
         'You may use the following questions as cues:',

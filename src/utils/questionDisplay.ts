@@ -40,7 +40,7 @@ export function parsePromptDisplay(prompt: string): {
       /^((?:Starter|Unit\s+\d+|Review\s+\d+)\s*[—–\-·]\s*[^:\n]+):\s*(?:\n+)?([\s\S]+)$/i,
     ) ??
     trimmed.match(
-      /^(Part\s+(?:[A-D]|\d+)\s*[—–\-·]\s*[^:\n]+):\s*(?:\n+)?([\s\S]+)$/i,
+      /^(Part\s+(?:[A-D]|\d+)(?:\s*[—–\-·]\s*[^:\n]+)?):\s*(?:\n+)?([\s\S]+)$/i,
     ) ??
     trimmed.match(
       /^(Trạm\s+\d+\s*[—–\-·]\s*[^:\n]+):\s*(?:\n+)?([\s\S]+)$/i,
@@ -61,12 +61,16 @@ export function parsePromptDisplay(prompt: string): {
 
 /**
  * Detects whether an expression contains inline missing-letter blanks
- * using either double underscores ("F __ I R Y") or spaced single underscores ("SH _ _ P").
+ * using either double underscores ("F __ I R Y") or spaced single underscores ("SH _ _ P"),
+ * while rejecting full-word sentence blanks ("Ben's birthday is in ________.").
  */
 export function hasInlineLetterBlanks(expression: string): boolean {
   if (!expression) return false;
-  if (expression.includes('__')) return true;
-  return /(?:^|[\sA-Za-z])_(?:$|[\sA-Za-z])/.test(expression);
+  const trimmed = expression.trim();
+  if (!trimmed) return false;
+  if (/_{3,}/.test(trimmed)) return false;
+  if (trimmed.includes('__')) return true;
+  return /(?:^|[\sA-Za-z])_(?:$|[\sA-Za-z])/.test(trimmed);
 }
 
 /**
@@ -82,7 +86,62 @@ export function normalizeInlineBlankExpression(expression: string): string {
   return trimmed
     .split(/\s{2,}/)
     .map((word) => word.replace(/\s+/g, '').replace(/_/g, '__'))
-    .join(' ');
+    .join('  ');
+}
+
+export type InlineLetterBlankToken =
+  | { kind: 'letter'; value: string }
+  | { kind: 'blank' }
+  | { kind: 'space' };
+
+/**
+ * Tokenizes an inline missing-letter expression into exact single-letter, single-blank,
+ * and word-space tokens so printed square boxes and PDF exports never double-count "__".
+ */
+export function parseInlineLetterBlankTokens(expression: string): InlineLetterBlankToken[] {
+  const trimmed = expression.trim();
+  if (!trimmed) return [];
+
+  let rawWords: string[];
+  if (/\s{2,}/.test(trimmed)) {
+    rawWords = trimmed.split(/\s{2,}/).filter(Boolean);
+  } else {
+    const singleParts = trimmed.split(/\s+/).filter(Boolean);
+    const hasStandaloneBlankToken =
+      singleParts.length > 1 && singleParts.some((p) => p === '_' || p === '__');
+    rawWords = hasStandaloneBlankToken ? [trimmed] : singleParts;
+  }
+
+  const tokens: InlineLetterBlankToken[] = [];
+  rawWords.forEach((rawWord, wordIdx) => {
+    if (wordIdx > 0) {
+      tokens.push({ kind: 'space' });
+    }
+    const hasDouble = rawWord.includes('__');
+    const compact = rawWord.replace(/\s+/g, '');
+    if (hasDouble) {
+      for (const seg of compact.split(/(__)/g)) {
+        if (!seg) continue;
+        if (seg === '__') {
+          tokens.push({ kind: 'blank' });
+        } else {
+          for (const ch of Array.from(seg)) {
+            tokens.push({ kind: 'letter', value: ch });
+          }
+        }
+      }
+    } else {
+      for (const ch of Array.from(compact)) {
+        if (ch === '_') {
+          tokens.push({ kind: 'blank' });
+        } else {
+          tokens.push({ kind: 'letter', value: ch });
+        }
+      }
+    }
+  });
+
+  return tokens;
 }
 
 /**
@@ -94,3 +153,47 @@ export function isGenericImagePairLabel(text: string): boolean {
   return /^(?:tranh|hình|ảnh|picture|image|pic)\s*\d+\.?$/i.test(normalized) ||
     /^\d+\.?$/.test(normalized);
 }
+
+/**
+ * Strips lightweight inline emphasis markup (`<u>`, `<b>`, `<strong>`, `**...**`)
+ * so layout width estimators measure actual visible characters rather than raw tags.
+ */
+export function stripInlineFormatting(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/<\/?(?:u|b|strong)>/gi, '')
+    .replace(/\*\*([^*\n]+)\*\*/g, '$1');
+}
+
+/** Returns true if text contains safe inline emphasis markup (`<u>`, `<b>`, `<strong>`, `**...**`). */
+export function hasInlineRichFormatting(text?: string | null): boolean {
+  if (!text) return false;
+  return /<(?:u|b|strong)>|\*\*[^*\n]+\*\*/i.test(text);
+}
+
+/**
+ * Parses a single-line English Word Box / Word Bank expression such as
+ * `"Word box: in | busy | quiet | at | big"` into a structured chip list so
+ * practice screens and A4 worksheets render crisp horizontal chips instead of stacked lines.
+ */
+export function parseWordBoxExpression(
+  text?: string | null,
+): { label: string; words: string[] } | null {
+  if (!text) return null;
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.includes('\n')) return null;
+  const match = trimmed.match(/^(Word\s+(?:box|bank))\s*:\s*(.+)$/i);
+  if (!match) return null;
+  const rawBody = match[2].trim();
+  if (!rawBody.includes('|')) return null;
+  const words = rawBody
+    .split('|')
+    .map((w) => w.trim())
+    .filter(Boolean);
+  if (words.length < 2) return null;
+  return {
+    label: match[1].trim(),
+    words,
+  };
+}
+

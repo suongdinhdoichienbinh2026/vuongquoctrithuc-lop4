@@ -66,8 +66,8 @@ export function cs2LetterBlank(
     steps: [
       {
         id: 'word',
-        label: 'Điền các chữ cái còn thiếu:',
-        placeholder: 'Gõ chữ cái vào từng ô...',
+        label: 'Fill in the missing letters:',
+        placeholder: 'Type each letter...',
         acceptedAnswers: accepted,
         displayAnswer: answer,
         points: opts.points ?? 1,
@@ -243,9 +243,9 @@ export function cs2Match(
     contextPassage: opts?.contextPassage,
     instruction:
       opts?.instruction ??
-      'Bấm chọn một mục ở Cột A rồi bấm vào mục tương ứng ở Cột B để nối cặp.',
-    leftColumnTitle: opts?.leftColumnTitle ?? 'Cột A',
-    rightColumnTitle: opts?.rightColumnTitle ?? 'Cột B',
+      'Click an item in Column A, then click its match in Column B.',
+    leftColumnTitle: opts?.leftColumnTitle ?? 'Column A',
+    rightColumnTitle: opts?.rightColumnTitle ?? 'Column B',
     pairs: builtPairs,
     rightOrder,
     points: totalPoints,
@@ -338,7 +338,7 @@ export function cs2Fill(
   const builtSteps: ConvenientCalcStep[] = steps.map((s, idx) => ({
     id: `st_${idx + 1}`,
     label: s.label,
-    placeholder: s.placeholder ?? 'Nhập đáp án tiếng Anh...',
+    placeholder: s.placeholder ?? 'Type your English answer...',
     acceptedAnswers: expandEnglishVariants([s.answer, ...(s.accepted ?? [])]),
     displayAnswer: s.answer,
     points: s.points ?? (steps.length > 1 ? 0.5 : 1),
@@ -402,7 +402,7 @@ export function cs2Order(
     contextPassage: opts?.contextPassage,
     instruction:
       opts?.instruction ??
-      'Bấm lần lượt vào các thẻ từ/cụm từ bên dưới để ghép thành câu tiếng Anh hoàn chỉnh.',
+      'Click the word cards in order to make a complete English sentence.',
     words,
     correctSentence,
     acceptedSentences: expandEnglishVariants([

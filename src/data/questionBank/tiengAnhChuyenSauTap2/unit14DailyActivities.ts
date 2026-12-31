@@ -1,5 +1,4 @@
 import {
-  CS2_SOURCE_LABEL,
   Cs2QuestionList,
   Cs2Scope,
   cs2Essay,
@@ -29,33 +28,6 @@ const U14_RW: Cs2Scope = {
   lessonId: 'ta_cs2_u14_read_write',
   examIds: [],
 };
-
-const U14_VOCAB_AND_GRAMMAR_GUIDE = [
-  `Nguồn: ${CS2_SOURCE_LABEL} — Unit 14: Daily Activities`,
-  'I. VOCABULARY (12 từ vựng trọng tâm):',
-  '1. noon /nuːn/ (n): buổi trưa — I have lunch at noon.',
-  '2. afternoon /ˌɑːftəˈnuːn/ (n): buổi chiều — I read books in the afternoon.',
-  '3. evening /ˈiːvnɪŋ/ (n): buổi tối — In the evening, I watch TV.',
-  '4. morning /ˈmɔːnɪŋ/ (n): buổi sáng — I get up early in the morning.',
-  '5. clean /kliːn/ (v; adj): làm sạch; sạch sẽ — My dad cleans the floor in the afternoon.',
-  '6. floor /flɔː(r)/ (n): sàn (nhà), tầng (nhà) — My bedroom is on the second floor.',
-  '7. help /help/ (v): giúp đỡ — He always helps with the housework.',
-  '8. cook /kʊk/ (v): nấu ăn — My mother cooks very well.',
-  '9. wash /wɒʃ/ (v): rửa, giặt — Ben washes his hands before meals.',
-  '10. clothes /kləʊz/ (n): quần áo — I bought some new clothes for the trip.',
-  '11. dish /dɪʃ/ (n): bát đĩa — I wash the dishes after meals.',
-  '12. activity /ækˈtɪvəti/ (n): hoạt động — There are many activities in a day.',
-  '',
-  'II. GRAMMAR (4 mẫu câu trọng tâm):',
-  '1. Hỏi khi nào bạn làm gì: When do you + V-infinitive? → I + V-infinitive + time. (VD: When do you clean the floor? — I clean the floor in the morning.)',
-  '2. Hỏi khi nào anh ấy/cô ấy làm gì: When does he/ she + V-infinitive? → He/ She + V(s/es) + time. (VD: When does your mother clean the floor? — She cleans the floor in the evening.)',
-  '3. Hỏi bạn làm gì vào buổi nào: What do you do + time? → I + V-infinitive. (VD: What do you do in the morning? — I go to school.)',
-  '4. Hỏi anh ấy/cô ấy làm gì vào buổi nào: What does he/ she do + time? → He/ She + V(s/es). (VD: What does Mr. Andrew do in the evening? — He watches TV.)',
-  '',
-  'III. PHONICS (Ngữ âm):',
-  '• /tch/: watch, hatch, match',
-  '• /sh/: wash, shape, shine',
-].join('\n');
 
 export const U14_CS2_VOCAB_WORDS = [
   'noon',
@@ -92,20 +64,19 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
   cs2LetterBlank(
     U14_THEORY,
     'ta_cs2_u14_ex1_1',
-    'Unit 14 · Exercise 1 (1/4): Complete the word with "tch" or "sh" (Nhìn tranh và điền "tch" hoặc "sh").',
+    'Unit 14 · Exercise 1 (1/4): Complete the word with "tch" or "sh".',
     'w a __ __ __',
     'watch',
     {
       imageUrl: gsImg('watch_tv'),
       imageCaption: 'Xem ti vi / đồng hồ đeo tay (watch)',
-      contextPassage: U14_VOCAB_AND_GRAMMAR_GUIDE,
       hint1: 'Động từ chỉ hành động xem ti vi kết thúc bằng cụm chữ cái "tch".',
     },
   ),
   cs2LetterBlank(
     U14_THEORY,
     'ta_cs2_u14_ex1_2',
-    'Unit 14 · Exercise 1 (2/4): Complete the word with "tch" or "sh" (Nhìn tranh và điền "tch" hoặc "sh").',
+    'Unit 14 · Exercise 1 (2/4): Complete the word with "tch" or "sh".',
     'w a __ __',
     'wash',
     {
@@ -117,7 +88,7 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
   cs2LetterBlank(
     U14_THEORY,
     'ta_cs2_u14_ex1_3',
-    'Unit 14 · Exercise 1 (3/4): Complete the word with "tch" or "sh" (Nhìn tranh và điền "tch" hoặc "sh").',
+    'Unit 14 · Exercise 1 (3/4): Complete the word with "tch" or "sh".',
     '__ __ a p e',
     'shape',
     {
@@ -129,7 +100,7 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
   cs2LetterBlank(
     U14_THEORY,
     'ta_cs2_u14_ex1_4',
-    'Unit 14 · Exercise 1 (4/4): Complete the word with "tch" or "sh" (Nhìn tranh và điền "tch" hoặc "sh").',
+    'Unit 14 · Exercise 1 (4/4): Complete the word with "tch" or "sh".',
     'm a __ __ __',
     'match',
     {
@@ -142,7 +113,7 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
   cs2Fill(
     U14_THEORY,
     'ta_cs2_u14_ex2',
-    'Unit 14 · Exercise 2: Complete the sentences with the words from Exercise 1 (watch, wash, shape, match — chia số nhiều hoặc động từ nếu cần).',
+    'Unit 14 · Exercise 2: Complete the sentences with the words from Exercise 1 (watch, wash, shape, match; change the form if necessary).',
     [
       { label: '1. I ____ TV in the evening.', answer: 'watch' },
       {
@@ -166,27 +137,27 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
   cs2Match(
     U14_VG,
     'ta_cs2_u14_ex3',
-    'Unit 14 · Exercise 3: Match each phrase with the correct picture (Nối 8 cụm từ chỉ hoạt động hằng ngày với tranh tương ứng).',
+    'Unit 14 · Exercise 3: Match each phrase with the correct picture.',
     [
-      { leftText: '1. do homework', rightText: 'làm bài tập về nhà', rightImageUrl: gsImg('act_do_homework') },
-      { leftText: '2. watch TV', rightText: 'xem ti vi', rightImageUrl: gsImg('act_watch_tv') },
-      { leftText: '3. read books', rightText: 'đọc sách', rightImageUrl: gsImg('act_read_book') },
-      { leftText: '4. wash the clothes', rightText: 'giặt quần áo', rightImageUrl: cs2Img('u14_wash_clothes') },
-      { leftText: '5. wash the dishes', rightText: 'rửa bát đĩa', rightImageUrl: gsImg('dishes') },
-      { leftText: '6. help with the cooking', rightText: 'phụ giúp nấu ăn', rightImageUrl: gsImg('act_cook_kitchen') },
-      { leftText: '7. listen to music', rightText: 'nghe nhạc', rightImageUrl: gsImg('act_listen_music') },
-      { leftText: '8. clean the floor', rightText: 'lau sàn nhà', rightImageUrl: gsImg('act_clean_floor') },
+      { leftText: '1. do homework', rightText: 'Picture A', rightImageUrl: gsImg('act_do_homework') },
+      { leftText: '2. watch TV', rightText: 'Picture B', rightImageUrl: gsImg('act_watch_tv') },
+      { leftText: '3. read books', rightText: 'Picture C', rightImageUrl: gsImg('act_read_book') },
+      { leftText: '4. wash the clothes', rightText: 'Picture D', rightImageUrl: cs2Img('u14_wash_clothes') },
+      { leftText: '5. wash the dishes', rightText: 'Picture E', rightImageUrl: gsImg('dishes') },
+      { leftText: '6. help with the cooking', rightText: 'Picture F', rightImageUrl: gsImg('act_cook_kitchen') },
+      { leftText: '7. listen to music', rightText: 'Picture G', rightImageUrl: gsImg('act_listen_music') },
+      { leftText: '8. clean the floor', rightText: 'Picture H', rightImageUrl: gsImg('act_clean_floor') },
     ],
     {
-      leftColumnTitle: 'Cụm từ hoạt động',
-      rightColumnTitle: 'Tranh minh họa',
+      leftColumnTitle: 'Phrases',
+      rightColumnTitle: 'Pictures',
     },
   ),
 
   cs2Fill(
     U14_VG,
     'ta_cs2_u14_ex4',
-    'Unit 14 · Exercise 4: Write the missing letters to complete each phrase (Viết trọn vẹn cụm từ đúng từ gợi ý chữ cái bị thiếu).',
+    'Unit 14 · Exercise 4: Write the missing letters to complete each phrase.',
     [
       { label: '1. w_sh the cl_thes →', answer: 'wash the clothes' },
       { label: '2. d_ the housew_rk →', answer: 'do the housework' },
@@ -204,7 +175,7 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
   cs2Fill(
     U14_VG,
     'ta_cs2_u14_ex5',
-    'Unit 14 · Exercise 5: Unscramble the following words (Sắp xếp các chữ cái thành 8 từ vựng đúng của Unit 14).',
+    'Unit 14 · Exercise 5: Unscramble the following words.',
     [
       { label: '1. chwat →', answer: 'watch' },
       { label: '2. shwa →', answer: 'wash' },
@@ -662,7 +633,7 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
   cs2Order(
     U14_VG,
     'ta_cs2_u14_ex10',
-    'Unit 14 · Exercise 10: Read and number the sentences in the correct order (Sắp xếp 6 câu hội thoại về kế hoạch nghỉ hè theo đúng trình tự).',
+    'Unit 14 · Exercise 10: Read and order the sentences to make a complete conversation.',
     [
       'I do it in the morning. How about you? Do you have any plans yet?',
       'It’s so nice. When do you read English books?',
@@ -673,7 +644,7 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
     ],
     'It’s summer vacation now. Do you have any plans for summer? Sure. I plan to read more English books and help my mom with the housework. It’s so nice. When do you read English books? I do it in the morning. How about you? Do you have any plans yet? Yes, I do. I will spend time listening to music and cooking meals for my family. Cool. I wish I can cook delicious meals for my family, too.',
     {
-      instruction: 'Bấm lần lượt vào từng lời thoại theo thứ tự từ 1 đến 6 để tạo thành đoạn hội thoại hoàn chỉnh.',
+      instruction: 'Click each sentence in order from 1 to 6 to make a complete conversation.',
       points: 2,
       hint1: 'Câu mở đầu giới thiệu kỳ nghỉ hè và hỏi về kế hoạch: "It’s summer vacation now..."',
       hint2: 'Thứ tự: hỏi kế hoạch → trả lời đọc sách & làm việc nhà → hỏi khi nào đọc → trả lời buổi sáng & hỏi lại → trả lời nghe nhạc & nấu ăn → khen ngợi.',
@@ -723,7 +694,7 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
   cs2Fill(
     U14_RW,
     'ta_cs2_u14_ex12',
-    'Unit 14 · Exercise 12: Read the text and answer the questions (Đọc bài về ngày Chủ nhật và trả lời 5 câu hỏi).',
+    'Unit 14 · Exercise 12: Read the text and answer the questions.',
     [
       {
         label: '1. What does she do after having breakfast?',
@@ -766,13 +737,13 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
   cs2Fill(
     U14_RW,
     'ta_cs2_u14_ex13',
-    'Unit 14 · Exercise 13: Read and fill in the blanks with suitable words (Điền 5 từ thích hợp vào chỗ trống).',
+    'Unit 14 · Exercise 13: Read and fill in the blanks with suitable words.',
     [
-      { label: 'Chỗ trống (1) — ____ Saturdays', answer: 'On' },
-      { label: 'Chỗ trống (2) — ____ 8.00 a.m to noon', answer: 'from' },
-      { label: 'Chỗ trống (3) — have ____ with my family at 11:30', answer: 'lunch' },
-      { label: 'Chỗ trống (4) — go ____ at Vinmart or Lotte mart', answer: 'shopping' },
-      { label: 'Chỗ trống (5) — usually ____ movies at home', answer: 'watch' },
+      { label: 'Blank (1) — ____ Saturdays', answer: 'On' },
+      { label: 'Blank (2) — ____ 8.00 a.m to noon', answer: 'from' },
+      { label: 'Blank (3) — have ____ with my family at 11:30', answer: 'lunch' },
+      { label: 'Blank (4) — go ____ at Vinmart or Lotte mart', answer: 'shopping' },
+      { label: 'Blank (5) — usually ____ movies at home', answer: 'watch' },
     ],
     {
       contextPassage: EX13_PASSAGE_BLANKS,
@@ -785,7 +756,7 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
   cs2Match(
     U14_RW,
     'ta_cs2_u14_ex14',
-    'Unit 14 · Exercise 14: Read the text above again and match the time with the correct activity (Đọc lại đoạn văn và nối thời điểm với hoạt động tương ứng).',
+    'Unit 14 · Exercise 14: Read the text and match the time with the correct activity.',
     [
       { leftText: '1. in the morning (8.00 a.m to noon)', rightText: 'do the housework' },
       { leftText: '2. at noon (11:30)', rightText: 'have lunch' },
@@ -794,8 +765,8 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
     ],
     {
       contextPassage: EX14_PASSAGE_FILLED,
-      leftColumnTitle: 'Thời điểm (Time)',
-      rightColumnTitle: 'Hoạt động (Activity)',
+      leftColumnTitle: 'Time',
+      rightColumnTitle: 'Activity',
     },
   ),
 
@@ -803,10 +774,10 @@ export const TIENG_ANH_CS2_UNIT14: Cs2QuestionList = [
   cs2Essay(
     U14_RW,
     'ta_cs2_u14_ex15',
-    'Unit 14 · Exercise 15: Write a short paragraph about your Sunday activities (Viết đoạn văn ngắn kể về các hoạt động ngày Chủ nhật của em).',
+    'Unit 14 · Exercise 15: Write a short paragraph about your Sunday activities.',
     {
       contextPassage: [
-        'Gợi ý (Cues):',
+        'Cues:',
         '- What do you do on Sunday morning?',
         '- What do you do at noon?',
         '- What do you do in the afternoon?',

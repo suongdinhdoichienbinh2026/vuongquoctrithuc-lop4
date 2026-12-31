@@ -26,7 +26,7 @@ const STARTER_QUESTIONS: Question[] = [
   gsLetterBlank(stS, 'ta_gs_st_02', 'Starter — Exercise 1 (2): Look at the picture and complete the word.', 'S __ __ __ __ __ __ __', 'STUDENTS', { imageSlug: 'students', imageCaption: 'Các bạn học sinh' }),
   gsLetterBlank(stS, 'ta_gs_st_03', 'Starter — Exercise 1 (3): Look at the picture and complete the word.', 'M __ __ __', 'MEET', { imageSlug: 'meet', imageCaption: 'Gặp gỡ, bắt tay' }),
   gsLetterBlank(stS, 'ta_gs_st_04', 'Starter — Exercise 1 (4): Look at the picture and complete the word.', 'N __ __ __ __', 'NIGHT', { imageSlug: 'night', imageCaption: 'Ban đêm (đi ngủ)' }),
-  gsLetterBlank(stS, 'ta_gs_st_05', 'Starter — Exercise 1 (5): Look at the picture and complete the word.', 'V __ __ __ N __ __', 'VIET NAM', { imageSlug: 'flag_vietnam', imageCaption: 'Lá cờ đỏ sao vàng', extraAccepted: ['VIETNAM'] }),
+  gsLetterBlank(stS, 'ta_gs_st_05', 'Starter — Exercise 1 (5): Look at the picture and complete the word.', 'V __ __ __  N __ __', 'VIET NAM', { imageSlug: 'flag_vietnam', imageCaption: 'Lá cờ đỏ sao vàng', extraAccepted: ['VIETNAM'] }),
   gsLetterBlank(stS, 'ta_gs_st_06', 'Starter — Exercise 1 (6): Look at the picture and complete the word.', 'G __ __ __ __ __ __', 'GOODBYE', { imageSlug: 'goodbye', imageCaption: 'Chào tạm biệt' }),
   gsLetterBlank(stS, 'ta_gs_st_07', 'Starter — Exercise 1 (7): Look at the picture and complete the word.', 'L __ __ __', 'LATE', { imageSlug: 'late', imageCaption: 'Muộn giờ học' }),
   gsLetterBlank(stS, 'ta_gs_st_08', 'Starter — Exercise 1 (8): Look at the picture and complete the word.', 'H __ __ __ __ __ __ __', 'HOMESTOWN'.replace('S', ''), { imageSlug: 'hometown', imageCaption: 'Quê hương' }),
@@ -61,10 +61,10 @@ const UNIT1_QUESTIONS: Question[] = [
     u1P,
     'ta_gs_u01_p2_01',
     'Unit 1 · Phonetics Ex 2: Match the underlined letter(s) in each word with its sound (/ə/ or /ɪə/).',
-    'Kéo thả hoặc bấm chọn từng từ vào đúng nhóm phát âm /ə/ hoặc /ɪə/.',
+    'Drag or tap each word into the correct sound group (/ə/ or /ɪə/).',
     [
-      { id: 'schwa', label: 'Âm /ə/', description: 'Âm ngắn nhẹ (schwa)', words: ['bigg<u>er</u>', 'answ<u>er</u>', 'breakf<u>a</u>st'] },
-      { id: 'ear', label: 'Âm /ɪə/', description: 'Nguyên âm đôi /ɪə/', words: ['cl<u>ear</u>', 'ch<u>ee</u>rs', 'n<u>ear</u>'] },
+      { id: 'schwa', label: 'Sound /ə/', description: 'Short vowel /ə/ (schwa)', words: ['bigg<u>er</u>', 'answ<u>er</u>', 'breakf<u>a</u>st'] },
+      { id: 'ear', label: 'Sound /ɪə/', description: 'Diphthong /ɪə/', words: ['cl<u>ear</u>', 'ch<u>ee</u>rs', 'n<u>ear</u>'] },
     ],
   ),
 
@@ -80,7 +80,7 @@ const UNIT1_QUESTIONS: Question[] = [
   gsLetterBlank(u1V, 'ta_gs_u01_v1_02', 'Unit 1 · Vocabulary Ex 1 (2): Look at the flag and complete the country name.', 'M __ __ __ __ __ __ __', 'MALAYSIA', { imageSlug: 'flag_malaysia', imageCaption: 'Quốc kì nước Ma-lai-xi-a' }),
   gsLetterBlank(u1V, 'ta_gs_u01_v1_03', 'Unit 1 · Vocabulary Ex 1 (3): Look at the flag and complete the country name.', 'E __ __ __ __ __ __', 'ENGLAND', { imageSlug: 'flag_england', imageCaption: 'Quốc kì Anh' }),
   gsLetterBlank(u1V, 'ta_gs_u01_v1_04', 'Unit 1 · Vocabulary Ex 1 (4): Look at the flag and complete the country name.', 'J __ __ __ __', 'JAPAN', { imageSlug: 'flag_japan', imageCaption: 'Quốc kì Nhật Bản' }),
-  gsLetterBlank(u1V, 'ta_gs_u01_v1_05', 'Unit 1 · Vocabulary Ex 1 (5): Look at the flag and complete the country name.', 'V __ __ __ N __ __', 'VIET NAM', { imageSlug: 'flag_vietnam', imageCaption: 'Lá cờ đỏ sao vàng', extraAccepted: ['VIETNAM'] }),
+  gsLetterBlank(u1V, 'ta_gs_u01_v1_05', 'Unit 1 · Vocabulary Ex 1 (5): Look at the flag and complete the country name.', 'V __ __ __  N __ __', 'VIET NAM', { imageSlug: 'flag_vietnam', imageCaption: 'Lá cờ đỏ sao vàng', extraAccepted: ['VIETNAM'] }),
   gsLetterBlank(u1V, 'ta_gs_u01_v1_06', 'Unit 1 · Vocabulary Ex 1 (6): Look at the flag and complete the country name.', 'A __ __ __ __ __ __', 'AMERICA', { imageSlug: 'flag_america', imageCaption: 'Quốc kì Mỹ' }),
 
   // Vocabulary Ex 2 (Reorder letters — 2 clean multi-step cards)
@@ -147,19 +147,19 @@ const UNIT1_QUESTIONS: Question[] = [
   gsMc(u1G, 'ta_gs_u01_g3_10', 'Unit 1 · Grammar Ex 3 (10): A: Where’s he from? - B: ________’s from Singapore.', [['a', 'He'], ['b', 'She'], ['c', 'They'], ['d', 'I']], 'a', 'Câu hỏi dùng "he" → câu trả lời dùng "He\'s from Singapore.".'),
 
   // Grammar Ex 4 (Find and correct mistakes)
-  gsFill(u1G, 'ta_gs_u01_g4_01', 'Unit 1 · Grammar Ex 4 (1–5): Find and correct the mistake in each sentence (gõ từ đúng để sửa lỗi).', [
-    { label: '1. Hello, I’m Minh. I are from Viet Nam. → Sửa "are" thành:', answer: 'am', accepted: ['are -> am', 'are → am', 'I am'] },
-    { label: '2. Minh is nine year old. → Sửa "year" thành:', answer: 'years', accepted: ['year -> years', 'year → years'] },
-    { label: '3. Where’s she from? - She am from Japan. → Sửa "am" thành:', answer: 'is', accepted: ['am -> is', 'am → is'] },
-    { label: '4. I’m from Britain. Where are you form? → Sửa "form" thành:', answer: 'from', accepted: ['form -> from', 'form → from'] },
-    { label: '5. Goodbye, Minh. I’m Mary. → Sửa "Goodbye" thành:', answer: 'Hi', accepted: ['Hello', 'Hi / Hello', 'Goodbye -> Hi', 'Goodbye -> Hello'] },
+  gsFill(u1G, 'ta_gs_u01_g4_01', 'Unit 1 · Grammar Ex 4 (1–5): Find and correct the mistake in each sentence (type the correct word).', [
+    { label: '1. Hello, I’m Minh. I are from Viet Nam. → Correct "are" to:', answer: 'am', accepted: ['are -> am', 'are → am', 'I am'] },
+    { label: '2. Minh is nine year old. → Correct "year" to:', answer: 'years', accepted: ['year -> years', 'year → years'] },
+    { label: '3. Where’s she from? - She am from Japan. → Correct "am" to:', answer: 'is', accepted: ['am -> is', 'am → is'] },
+    { label: '4. I’m from Britain. Where are you form? → Correct "form" to:', answer: 'from', accepted: ['form -> from', 'form → from'] },
+    { label: '5. Goodbye, Minh. I’m Mary. → Correct "Goodbye" to:', answer: 'Hi', accepted: ['Hello', 'Hi / Hello', 'Goodbye -> Hi', 'Goodbye -> Hello'] },
   ]),
-  gsFill(u1G, 'ta_gs_u01_g4_02', 'Unit 1 · Grammar Ex 4 (6–10): Find and correct the mistake in each sentence (gõ từ đúng để sửa lỗi).', [
-    { label: '6. A: Hello, Ben. What are you from? - B: I’m from Australia. → Sửa "What" thành:', answer: 'Where', accepted: ['What -> Where', 'What → Where'] },
-    { label: '7. Hi. I’m Lucy. I’m from Britain. Where is you from? → Sửa "is" thành:', answer: 'are', accepted: ['is -> are', 'is → are'] },
-    { label: '8. A: Hello, Mary. Where are you from? - B: She’s from America. → Sửa "She’s" thành:', answer: "I'm", accepted: ['I am', "I'm / I am", "She's -> I'm"] },
-    { label: '9. A: Who’s she from? - B: She’s from Thailand. → Sửa "Who’s" thành:', answer: "Where's", accepted: ['Where is', "Who's -> Where's"] },
-    { label: '10. A: Where’s she from? - B: She’s from Japanese. → Sửa "Japanese" thành:', answer: 'Japan', accepted: ['Japanese -> Japan', 'Japanese → Japan'] },
+  gsFill(u1G, 'ta_gs_u01_g4_02', 'Unit 1 · Grammar Ex 4 (6–10): Find and correct the mistake in each sentence (type the correct word).', [
+    { label: '6. A: Hello, Ben. What are you from? - B: I’m from Australia. → Correct "What" to:', answer: 'Where', accepted: ['What -> Where', 'What → Where'] },
+    { label: '7. Hi. I’m Lucy. I’m from Britain. Where is you from? → Correct "is" to:', answer: 'are', accepted: ['is -> are', 'is → are'] },
+    { label: '8. A: Hello, Mary. Where are you from? - B: She’s from America. → Correct "She’s" to:', answer: "I'm", accepted: ['I am', "I'm / I am", "She's -> I'm"] },
+    { label: '9. A: Who’s she from? - B: She’s from Thailand. → Correct "Who’s" to:', answer: "Where's", accepted: ['Where is', "Who's -> Where's"] },
+    { label: '10. A: Where’s she from? - B: She’s from Japanese. → Correct "Japanese" to:', answer: 'Japan', accepted: ['Japanese -> Japan', 'Japanese → Japan'] },
   ]),
 
   // Reading Ex 1 (Passage Cloze about Hannah)
@@ -192,15 +192,15 @@ const UNIT1_QUESTIONS: Question[] = [
     'ta_gs_u01_r2_01',
     'Unit 1 · Reading Ex 2: Match each numbered blank (1)–(5) with the suitable sentence to complete the conversation.',
     [
-      { leftText: 'Chỗ trống (1) — Jane', rightText: 'Hello. How are you today?' },
-      { leftText: 'Chỗ trống (2) — Jane', rightText: 'What nationality are you?' },
-      { leftText: 'Chỗ trống (3) — Jane', rightText: 'What languages do you speak?' },
-      { leftText: 'Chỗ trống (4) — Anna', rightText: 'No, but I like Mexican TV shows.' },
-      { leftText: 'Chỗ trống (5) — Anna', rightText: 'I like French food and Thai food.' },
+      { leftText: 'Blank (1) — Jane', rightText: 'Hello. How are you today?' },
+      { leftText: 'Blank (2) — Jane', rightText: 'What nationality are you?' },
+      { leftText: 'Blank (3) — Jane', rightText: 'What languages do you speak?' },
+      { leftText: 'Blank (4) — Anna', rightText: 'No, but I like Mexican TV shows.' },
+      { leftText: 'Blank (5) — Anna', rightText: 'I like French food and Thai food.' },
     ],
     {
-      leftColumnTitle: 'Vị trí chỗ trống',
-      rightColumnTitle: 'Câu hội thoại phù hợp',
+      leftColumnTitle: 'Blank',
+      rightColumnTitle: 'Matching Sentence',
       contextPassage:
         'Jane: (1) _________________________\nAnna: I’m fine, thank you.\nJane: Where are you from?\nAnna: I’m from Viet Nam.\nJane: (2) _________________________\nAnna: I’m Vietnamese.\nJane: (3) _________________________\nAnna: I speak Vietnamese, English and I study Spanish.\nJane: That’s cool. Do you have friends from Spain?\nAnna: (4) _________________________\nJane: What foods do you like?\nAnna: (5) _________________________',
     },
@@ -223,7 +223,7 @@ const UNIT1_QUESTIONS: Question[] = [
   ),
 
   // Writing Ex 1 (Questions & answers from cues)
-  gsFill(u1W, 'ta_gs_u01_w1_01', 'Unit 1 · Writing Ex 1 (2–5): Write questions and answers using the information given. (Mẫu: you / Viet Nam → Where are you from? - I’m from Viet Nam.)', [
+  gsFill(u1W, 'ta_gs_u01_w1_01', 'Unit 1 · Writing Ex 1 (2–5): Write questions and answers using the information given. (Example: you / Viet Nam → Where are you from? - I’m from Viet Nam.)', [
     { label: '2. he / Japan', answer: "Where is he from? - He's from Japan.", accepted: ["Where's he from? - He is from Japan.", 'Where is he from? - He is from Japan.'] },
     { label: '3. Daisy / Australia', answer: "Where is Daisy from? - She's from Australia.", accepted: ['Where is Daisy from? - She is from Australia.', "Where's Daisy from? - She's from Australia."] },
     { label: '4. she / Malaysia', answer: "Where is she from? - She's from Malaysia.", accepted: ['Where is she from? - She is from Malaysia.', "Where's she from? - She's from Malaysia."] },
@@ -287,9 +287,9 @@ const UNIT2_QUESTIONS: Question[] = [
   gsLetterBlank(u2P, 'ta_gs_u02_p1_10', 'Unit 2 · Phonetics Ex 1 (10): Write T or D to complete the word.', 'D A __', 'DAD', { imageSlug: 'dad', imageCaption: 'Bố' }),
 
   // Phonetics Ex 2 (Drag sort /t/ vs /d/)
-  gsDragSort(u2P, 'ta_gs_u02_p2_01', 'Unit 2 · Phonetics Ex 2: Match each word with its underlined consonant sound (/t/ or /d/).', 'Kéo thả hoặc chọn từng từ vào đúng nhóm âm /t/ hoặc /d/.', [
-    { id: 't_sound', label: 'Âm /t/', words: ['<u>t</u>eam', 'ligh<u>t</u>'] },
-    { id: 'd_sound', label: 'Âm /d/', words: ['goo<u>d</u>', '<u>d</u>ifficult', 'foo<u>d</u>', 'la<u>d</u>y'] },
+  gsDragSort(u2P, 'ta_gs_u02_p2_01', 'Unit 2 · Phonetics Ex 2: Match each word with its underlined consonant sound (/t/ or /d/).', 'Drag or tap each word into the correct sound group (/t/ or /d/).', [
+    { id: 't_sound', label: 'Sound /t/', words: ['<u>t</u>eam', 'ligh<u>t</u>'] },
+    { id: 'd_sound', label: 'Sound /d/', words: ['goo<u>d</u>', '<u>d</u>ifficult', 'foo<u>d</u>', 'la<u>d</u>y'] },
   ]),
 
   // Phonetics Ex 3 (Underlined odd one out)
@@ -301,11 +301,11 @@ const UNIT2_QUESTIONS: Question[] = [
 
   // Vocabulary Ex 1 (Picture letter blanks)
   gsLetterBlank(u2V, 'ta_gs_u02_v1_01', 'Unit 2 · Vocabulary Ex 1 (1): Look at the picture and complete the word.', 'T __ __ __', 'TIME', { imageSlug: 'time_clock', imageCaption: 'Đồng hồ bấm giờ' }),
-  gsLetterBlank(u2V, 'ta_gs_u02_v1_02', 'Unit 2 · Vocabulary Ex 1 (2): Look at the picture and complete the phrase.', 'G __ __ U __', 'GET UP', { imageSlug: 'get_up', imageCaption: 'Thức dậy buổi sáng' }),
-  gsLetterBlank(u2V, 'ta_gs_u02_v1_03', 'Unit 2 · Vocabulary Ex 1 (3): Look at the picture and complete the phrase.', 'H __ __ __ D __ __ __ __ __', 'HAVE DINNER', { imageSlug: 'dinner', imageCaption: 'Ăn tối cùng gia đình' }),
-  gsLetterBlank(u2V, 'ta_gs_u02_v1_04', 'Unit 2 · Vocabulary Ex 1 (4): Look at the picture and complete the phrase.', 'G __ T __ S __ __ __ __ __', 'GO TO SCHOOL', { imageSlug: 'school_bus', imageCaption: 'Đi học bằng xe buýt trường' }),
-  gsLetterBlank(u2V, 'ta_gs_u02_v1_05', 'Unit 2 · Vocabulary Ex 1 (5): Look at the picture and complete the phrase.', 'W __ __ __ T __ __ F __ __ __', 'WASH THE FACE', { imageSlug: 'wash_face', imageCaption: 'Rửa mặt' }),
-  gsLetterBlank(u2V, 'ta_gs_u02_v1_06', 'Unit 2 · Vocabulary Ex 1 (6): Look at the picture and complete the phrase.', 'T __ __ __ A B __ __ __', 'TAKE A BATH', { imageSlug: 'take_bath', imageCaption: 'Tắm bồn' }),
+  gsLetterBlank(u2V, 'ta_gs_u02_v1_02', 'Unit 2 · Vocabulary Ex 1 (2): Look at the picture and complete the phrase.', 'G __ __  U __', 'GET UP', { imageSlug: 'get_up', imageCaption: 'Thức dậy buổi sáng' }),
+  gsLetterBlank(u2V, 'ta_gs_u02_v1_03', 'Unit 2 · Vocabulary Ex 1 (3): Look at the picture and complete the phrase.', 'H __ __ __  D __ __ __ __ __', 'HAVE DINNER', { imageSlug: 'dinner', imageCaption: 'Ăn tối cùng gia đình' }),
+  gsLetterBlank(u2V, 'ta_gs_u02_v1_04', 'Unit 2 · Vocabulary Ex 1 (4): Look at the picture and complete the phrase.', 'G __  T __  S __ __ __ __ __', 'GO TO SCHOOL', { imageSlug: 'school_bus', imageCaption: 'Đi học bằng xe buýt trường' }),
+  gsLetterBlank(u2V, 'ta_gs_u02_v1_05', 'Unit 2 · Vocabulary Ex 1 (5): Look at the picture and complete the phrase.', 'W __ __ __  T __ __  F __ __ __', 'WASH THE FACE', { imageSlug: 'wash_face', imageCaption: 'Rửa mặt' }),
+  gsLetterBlank(u2V, 'ta_gs_u02_v1_06', 'Unit 2 · Vocabulary Ex 1 (6): Look at the picture and complete the phrase.', 'T __ __ __  A  B __ __ __', 'TAKE A BATH', { imageSlug: 'take_bath', imageCaption: 'Tắm bồn' }),
 
   // Vocabulary Ex 2 (Reorder letters)
   gsFill(u2V, 'ta_gs_u02_v2_01', 'Unit 2 · Vocabulary Ex 2 (1–5): Reorder the letters to make the correct words.', [
@@ -331,13 +331,13 @@ const UNIT2_QUESTIONS: Question[] = [
   gsMc(u2V, 'ta_gs_u02_v3_05', 'Unit 2 · Vocabulary Ex 3 (5): Odd one out.', [['a', 'hand'], ['b', 'class'], ['c', 'hair'], ['d', 'ear']], 'b', 'class là lớp học; các từ còn lại là bộ phận cơ thể.'),
 
   // Grammar Ex 1 (Write the time — 8:05 to 8:55)
-  gsFill(u2G, 'ta_gs_u02_g1_01', 'Unit 2 · Grammar Ex 1 (8:05–8:25): Write the time in English (ví dụ 8:00 → It’s eight o’clock.).', [
+  gsFill(u2G, 'ta_gs_u02_g1_01', 'Unit 2 · Grammar Ex 1 (8:05–8:25): Write the time in English (Example: 8:00 → It’s eight o’clock.).', [
     { label: '8:05 →', answer: "It's eight oh five.", accepted: ["It's five past eight."] },
     { label: '8:10 →', answer: "It's eight ten.", accepted: ["It's ten past eight."] },
     { label: '8:15 →', answer: "It's eight fifteen.", accepted: ["It's a quarter past eight."] },
     { label: '8:20 →', answer: "It's eight twenty.", accepted: ["It's twenty past eight."] },
     { label: '8:25 →', answer: "It's eight twenty-five.", accepted: ["It's twenty-five past eight."] },
-  ], { imageSlug: 'clock_8_15', imageCaption: 'Cách đọc giờ hơn và giờ kém trong tiếng Anh' }),
+  ], { imageSlug: 'clock_8_15', imageCaption: 'Telling the time in English (past & to)' }),
   gsFill(u2G, 'ta_gs_u02_g1_02', 'Unit 2 · Grammar Ex 1 (8:30–8:55): Write the time in English.', [
     { label: '8:30 →', answer: "It's eight thirty.", accepted: ["It's half past eight."] },
     { label: '8:35 →', answer: "It's eight thirty-five.", accepted: ["It's twenty-five to nine."] },
@@ -345,7 +345,7 @@ const UNIT2_QUESTIONS: Question[] = [
     { label: '8:45 →', answer: "It's eight forty-five.", accepted: ["It's a quarter to nine."] },
     { label: '8:50 →', answer: "It's eight fifty.", accepted: ["It's ten to nine."] },
     { label: '8:55 →', answer: "It's eight fifty-five.", accepted: ["It's five to nine."] },
-  ], { imageSlug: 'clock_8_45', imageCaption: 'Đồng hồ minh họa' }),
+  ], { imageSlug: 'clock_8_45', imageCaption: 'Clock illustration' }),
 
   // Grammar Ex 2 (Word box)
   gsFill(u2G, 'ta_gs_u02_g2_01', 'Unit 2 · Grammar Ex 2 (1–5): Fill in each blank with a word from the box.', [
@@ -377,18 +377,18 @@ const UNIT2_QUESTIONS: Question[] = [
 
   // Grammar Ex 4 (Mistakes)
   gsFill(u2G, 'ta_gs_u02_g4_01', 'Unit 2 · Grammar Ex 4 (1–5): Find and correct the mistake in each sentence.', [
-    { label: '1. What time do you get up? - I get up on five o’clock. → Sửa "on" thành:', answer: 'at' },
-    { label: '2. Let’s goes into the classroom. → Sửa "goes" thành:', answer: 'go' },
-    { label: '3. What time are it? - It’s four forty-five. → Sửa "are" thành:', answer: 'is' },
-    { label: '4. What time does you go to bed? - I go to bed at 9 o’clock. → Sửa "does" thành:', answer: 'do' },
-    { label: '5. I has lunch at school. → Sửa "has" thành:', answer: 'have' },
+    { label: '1. What time do you get up? - I get up on five o’clock. → Correct "on" to:', answer: 'at' },
+    { label: '2. Let’s goes into the classroom. → Correct "goes" to:', answer: 'go' },
+    { label: '3. What time are it? - It’s four forty-five. → Correct "are" to:', answer: 'is' },
+    { label: '4. What time does you go to bed? - I go to bed at 9 o’clock. → Correct "does" to:', answer: 'do' },
+    { label: '5. I has lunch at school. → Correct "has" to:', answer: 'have' },
   ]),
   gsFill(u2G, 'ta_gs_u02_g4_02', 'Unit 2 · Grammar Ex 4 (6–10): Find and correct the mistake in each sentence.', [
-    { label: '6. When time is it? - It’s three fifteen. → Sửa "When" thành:', answer: 'What' },
-    { label: '7. I have dinner at six fiveteen. → Sửa "fiveteen" thành:', answer: 'fifteen' },
-    { label: '8. What temi is it? - It’s six thirty. → Sửa "temi" thành:', answer: 'time' },
-    { label: '9. She go to bed at nine forty-five. → Sửa "go" thành:', answer: 'goes', accepted: ['I', 'We', 'They', 'You'] },
-    { label: '10. What time do you has breakfast? - At six fifteen. → Sửa "has" thành:', answer: 'have' },
+    { label: '6. When time is it? - It’s three fifteen. → Correct "When" to:', answer: 'What' },
+    { label: '7. I have dinner at six fiveteen. → Correct "fiveteen" to:', answer: 'fifteen' },
+    { label: '8. What temi is it? - It’s six thirty. → Correct "temi" to:', answer: 'time' },
+    { label: '9. She go to bed at nine forty-five. → Correct "go" to:', answer: 'goes', accepted: ['I', 'We', 'They', 'You'] },
+    { label: '10. What time do you has breakfast? - At six fifteen. → Correct "has" to:', answer: 'have' },
   ]),
 
   // Reading Ex 1 (Dialogue choices)
@@ -429,7 +429,7 @@ const UNIT2_QUESTIONS: Question[] = [
   }),
 
   // Writing Ex 1 & 2 (Time & Daily Routines writing)
-  gsFill(u2W, 'ta_gs_u02_w1_01', 'Unit 2 · Writing Ex 1 (Task 1): Write the time questions and answers. (Mẫu: 8:05 → What time is it? - It’s eight oh five.)', [
+  gsFill(u2W, 'ta_gs_u02_w1_01', 'Unit 2 · Writing Ex 1 (Task 1): Write the time questions and answers. (Example: 8:05 → What time is it? - It’s eight oh five.)', [
     { label: '2. 10:25', answer: "What time is it? - It's ten twenty-five.", accepted: ["What time is it? - It's twenty-five past ten."] },
     { label: '3. 7:40', answer: "What time is it? - It's seven forty.", accepted: ["What time is it? - It's twenty to eight."] },
     { label: '5. 9:15', answer: "What time is it? - It's nine fifteen.", accepted: ["What time is it? - It's a quarter past nine."] },
@@ -480,9 +480,9 @@ const UNIT3_QUESTIONS: Question[] = [
   gsLetterBlank(u3P, 'ta_gs_u03_p1_10', 'Unit 3 · Phonetics Ex 1 (10): Write U or O to complete the word.', '__ M B R E L L A', 'UMBRELLA', { imageSlug: 'umbrella', imageCaption: 'Cây dù / cái ô' }),
 
   // Phonetics Ex 2
-  gsDragSort(u3P, 'ta_gs_u03_p2_01', 'Unit 3 · Phonetics Ex 2: Match each word with its sound (/ju:/ or /ʌ/).', 'Kéo thả hoặc chọn từng từ vào đúng nhóm âm /ju:/ hoặc /ʌ/.', [
-    { id: 'ju', label: 'Âm /ju:/', words: ['beautiful', 'future', 'uniform'] },
-    { id: 'uh', label: 'Âm /ʌ/', words: ['blood', 'country', 'number'] },
+  gsDragSort(u3P, 'ta_gs_u03_p2_01', 'Unit 3 · Phonetics Ex 2: Match each word with its sound (/ju:/ or /ʌ/).', 'Drag or tap each word into the correct sound group (/ju:/ or /ʌ/).', [
+    { id: 'ju', label: 'Sound /ju:/', words: ['beautiful', 'future', 'uniform'] },
+    { id: 'uh', label: 'Sound /ʌ/', words: ['blood', 'country', 'number'] },
   ]),
 
   // Phonetics Ex 3
@@ -567,18 +567,18 @@ const UNIT3_QUESTIONS: Question[] = [
 
   // Grammar Ex 4 (Mistakes)
   gsFill(u3G, 'ta_gs_u03_g4_01', 'Unit 3 · Grammar Ex 4 (1–5): Find and correct the mistake in each sentence.', [
-    { label: '1. What day are it today? - It’s Monday. → Sửa "are" thành:', answer: 'is' },
-    { label: '2. What do you do in Wednesdays? → Sửa "in" thành:', answer: 'on' },
-    { label: '3. I do housework at Wednesdays. → Sửa "at" thành:', answer: 'on' },
-    { label: '4. I stay at home in Sundays. → Sửa "in" thành:', answer: 'on' },
-    { label: '5. At Tuesdays, I play football. → Sửa "At" thành:', answer: 'On' },
+    { label: '1. What day are it today? - It’s Monday. → Correct "are" to:', answer: 'is' },
+    { label: '2. What do you do in Wednesdays? → Correct "in" to:', answer: 'on' },
+    { label: '3. I do housework at Wednesdays. → Correct "at" to:', answer: 'on' },
+    { label: '4. I stay at home in Sundays. → Correct "in" to:', answer: 'on' },
+    { label: '5. At Tuesdays, I play football. → Correct "At" to:', answer: 'On' },
   ]),
   gsFill(u3G, 'ta_gs_u03_g4_02', 'Unit 3 · Grammar Ex 4 (6–10): Find and correct the mistake in each sentence.', [
-    { label: '6. Who do you do at the weekend? → Sửa "Who" thành:', answer: 'What' },
-    { label: '7. In the weekend, I stay at home. → Sửa "In" thành:', answer: 'At' },
-    { label: '8. It are Friday today. → Sửa "are" thành:', answer: 'is' },
-    { label: '9. I watches TV on Thursdays. → Sửa "watches" thành:', answer: 'watch' },
-    { label: '10. What does you do on Saturdays? → Sửa "does" thành:', answer: 'do' },
+    { label: '6. Who do you do at the weekend? → Correct "Who" to:', answer: 'What' },
+    { label: '7. In the weekend, I stay at home. → Correct "In" to:', answer: 'At' },
+    { label: '8. It are Friday today. → Correct "are" to:', answer: 'is' },
+    { label: '9. I watches TV on Thursdays. → Correct "watches" to:', answer: 'watch' },
+    { label: '10. What does you do on Saturdays? → Correct "does" to:', answer: 'do' },
   ]),
 
   // Reading Ex 1–3
@@ -595,14 +595,14 @@ const UNIT3_QUESTIONS: Question[] = [
       'Word box: night | from | Saturdays | week | decide\n\nMy favourite day of the (1) ______ is Saturday because it’s part of the weekend. I get up at seven during the week, but on (2) ______, I get up at nine. Then I like to make a great breakfast, coffee, toasts, orange juice, and fruit. After breakfast, I do homework (3) ______ about 10:00 to 12:00. After that, I usually have a shower, and I dress up and get pretty and go to a restaurant. Often, my parents and my brother (4) ______ the restaurant we are going to. I never choose. After eating we always do the shopping, and we always buy food to make a special dinner on Saturday (5) ______. After that, I usually watch a movie. Finally, I go to bed at about 12.',
   }),
   gsMatch(u3R, 'ta_gs_u03_r2_01', 'Unit 3 · Reading Ex 2: Match each blank (1)–(5) with the suitable sentence to complete the conversation between John and Daniel.', [
-    { leftText: 'Chỗ trống (1) — Daniel', rightText: 'Today is Saturday.' },
-    { leftText: 'Chỗ trống (2) — John', rightText: 'What day is it tomorrow?' },
-    { leftText: 'Chỗ trống (3) — Daniel', rightText: 'I go to the zoo with my parents on Sundays. What do you do on Sundays?' },
-    { leftText: 'Chỗ trống (4) — John', rightText: 'I play on Tuesday and Friday nights.' },
-    { leftText: 'Chỗ trống (5) — Daniel', rightText: 'Yes, we play at the park at eight o’clock on Monday.' },
+    { leftText: 'Blank (1) — Daniel', rightText: 'Today is Saturday.' },
+    { leftText: 'Blank (2) — John', rightText: 'What day is it tomorrow?' },
+    { leftText: 'Blank (3) — Daniel', rightText: 'I go to the zoo with my parents on Sundays. What do you do on Sundays?' },
+    { leftText: 'Blank (4) — John', rightText: 'I play on Tuesday and Friday nights.' },
+    { leftText: 'Blank (5) — Daniel', rightText: 'Yes, we play at the park at eight o’clock on Monday.' },
   ], {
-    leftColumnTitle: 'Chỗ trống',
-    rightColumnTitle: 'Câu hội thoại',
+    leftColumnTitle: 'Blank',
+    rightColumnTitle: 'Sentence',
     contextPassage:
       'John: What day is it today?\nDaniel: (1) _________\nJohn: Do you go to school today?\nDaniel: No, I don’t. I don’t go to school on Saturdays.\nJohn: (2) _________\nDaniel: Tomorrow will be Sunday.\nJohn: What do you do on Sundays?\nDaniel: (3) _________\nJohn: I visit my grandparents.\nDaniel: When do you play soccer?\nJohn: (4) _________\nDaniel: Nice. I only play on Monday nights.\nJohn: Really, can I play with you?\nDaniel: (5) _________\nJohn: Great! See you soon.\nDaniel: See you then!',
   }),
@@ -620,7 +620,7 @@ const UNIT3_QUESTIONS: Question[] = [
   }),
 
   // Writing Ex 1 & Ex 3
-  gsFill(u3W, 'ta_gs_u03_w1_01', 'Unit 3 · Writing Ex 1: Write questions and answers using the days given. (Mẫu: Monday → What day is it today? - It’s Monday.)', [
+  gsFill(u3W, 'ta_gs_u03_w1_01', 'Unit 3 · Writing Ex 1: Write questions and answers using the days given. (Example: Monday → What day is it today? - It’s Monday.)', [
     { label: '2. Tuesday', answer: "What day is it today? - It's Tuesday." },
     { label: '3. Wednesday', answer: "What day is it today? - It's Wednesday." },
     { label: '4. Thursday', answer: "What day is it today? - It's Thursday." },
@@ -628,7 +628,7 @@ const UNIT3_QUESTIONS: Question[] = [
     { label: '6. Saturday', answer: "What day is it today? - It's Saturday." },
     { label: '7. Sunday', answer: "What day is it today? - It's Sunday." },
   ]),
-  gsFill(u3W, 'ta_gs_u03_w3_01', 'Unit 3 · Writing Ex 3: Write complete sentences using the table. (Mẫu: Mon / I – have some classes at school → I have some classes at school on Monday.)', [
+  gsFill(u3W, 'ta_gs_u03_w3_01', 'Unit 3 · Writing Ex 3: Write complete sentences using the table. (Example: Mon / I – have some classes at school → I have some classes at school on Monday.)', [
     { label: '2. Tue / He – go to the English club', answer: 'He goes to the English club on Tuesday.' },
     { label: '3. Wed / They – play chess', answer: 'They play chess on Wednesday.' },
     { label: '4. Thu / She – do the gardening', answer: 'She does the gardening on Thursday.' },
@@ -661,9 +661,9 @@ const UNIT4_QUESTIONS: Question[] = [
   gsLetterBlank(u4P, 'ta_gs_u04_p1_10', 'Unit 4 · Phonetics Ex 1 (10): Write J or W to complete the word.', '__ E L C O M E', 'WELCOME', { imageSlug: 'welcome', imageCaption: 'Chào mừng' }),
 
   // Phonetics Ex 2
-  gsDragSort(u4P, 'ta_gs_u04_p2_01', 'Unit 4 · Phonetics Ex 2: Match each word with its sound (/dʒ/ or /w/).', 'Kéo thả hoặc chọn từng từ vào đúng nhóm âm /dʒ/ hoặc /w/.', [
-    { id: 'dz', label: 'Âm /dʒ/', words: ['page', 'stage', 'age'] },
-    { id: 'w', label: 'Âm /w/', words: ['swing', 'world', 'wet'] },
+  gsDragSort(u4P, 'ta_gs_u04_p2_01', 'Unit 4 · Phonetics Ex 2: Match each word with its sound (/dʒ/ or /w/).', 'Drag or tap each word into the correct sound group (/dʒ/ or /w/).', [
+    { id: 'dz', label: 'Sound /dʒ/', words: ['page', 'stage', 'age'] },
+    { id: 'w', label: 'Sound /w/', words: ['swing', 'world', 'wet'] },
   ]),
 
   // Phonetics Ex 3
@@ -743,18 +743,18 @@ const UNIT4_QUESTIONS: Question[] = [
 
   // Grammar Ex 4 (Mistakes)
   gsFill(u4G, 'ta_gs_u04_g4_01', 'Unit 4 · Grammar Ex 4 (1–5): Find and correct the mistake in each sentence.', [
-    { label: '1. There’s jam in the table. → Sửa "in" thành:', answer: 'on' },
-    { label: '2. What do you do at Thursdays? → Sửa "at" thành:', answer: 'on' },
-    { label: '3. What does you want to eat? → Sửa "does" thành:', answer: 'do' },
-    { label: '4. His birthday’s on March. → Sửa "on" thành:', answer: 'in' },
-    { label: '5. I wants some grapes. → Sửa "wants" thành:', answer: 'want' },
+    { label: '1. There’s jam in the table. → Correct "in" to:', answer: 'on' },
+    { label: '2. What do you do at Thursdays? → Correct "at" to:', answer: 'on' },
+    { label: '3. What does you want to eat? → Correct "does" to:', answer: 'do' },
+    { label: '4. His birthday’s on March. → Correct "on" to:', answer: 'in' },
+    { label: '5. I wants some grapes. → Correct "wants" to:', answer: 'want' },
   ]),
   gsFill(u4G, 'ta_gs_u04_g4_02', 'Unit 4 · Grammar Ex 4 (6–10): Find and correct the mistake in each sentence.', [
-    { label: '6. What do you do on Sundays? - I listen with music. → Sửa "with" thành:', answer: 'to' },
-    { label: '7. On Tuesdays, I plays football. → Sửa "plays" thành:', answer: 'play' },
-    { label: '8. When day is it today? - It’s Thursday. → Sửa "When" thành:', answer: 'What' },
-    { label: '9. What do you want to eat? - I want some grape. → Sửa "grape" thành:', answer: 'grapes' },
-    { label: '10. I do housework in Friday. → Sửa "in" thành:', answer: 'on' },
+    { label: '6. What do you do on Sundays? - I listen with music. → Correct "with" to:', answer: 'to' },
+    { label: '7. On Tuesdays, I plays football. → Correct "plays" to:', answer: 'play' },
+    { label: '8. When day is it today? - It’s Thursday. → Correct "When" to:', answer: 'What' },
+    { label: '9. What do you want to eat? - I want some grape. → Correct "grape" to:', answer: 'grapes' },
+    { label: '10. I do housework in Friday. → Correct "in" to:', answer: 'on' },
   ]),
 
   // Reading Ex 1–3
@@ -771,14 +771,14 @@ const UNIT4_QUESTIONS: Question[] = [
       'Word box: celebrate | party | candles | April | happy\n\nI’m Bill. Yesterday was my birthday, (1) ______ 29th. My parents and my brother organized a (2) ______ and I invited all my friends. On the table, there was a big cake. There were nine (3) ______ on it. Everyone had a piece of cake. Then I got my presents. I got a new CD from my brother. My friends gave me a football. I was very (4) ______, and we had lots of fun. My brother’s birthday is on October 12th. He will (5) ______ the birthday party in the zoo. He loves to see animals. I’m anxiously waiting for his birthday.',
   }),
   gsMatch(u4R, 'ta_gs_u04_r2_01', 'Unit 4 · Reading Ex 2: Match each blank (1)–(5) with the suitable sentence to complete the conversation between Tom and Linda.', [
-    { leftText: 'Chỗ trống (1) — Tom', rightText: 'What are you doing, Linda?' },
-    { leftText: 'Chỗ trống (2) — Tom', rightText: 'When’s his birthday?' },
-    { leftText: 'Chỗ trống (3) — Linda', rightText: 'It’s May 13th.' },
-    { leftText: 'Chỗ trống (4) — Linda', rightText: 'When’s your birthday?' },
-    { leftText: 'Chỗ trống (5) — Linda', rightText: 'Let’s go into the other room and talk to some of our friends.' },
+    { leftText: 'Blank (1) — Tom', rightText: 'What are you doing, Linda?' },
+    { leftText: 'Blank (2) — Tom', rightText: 'When’s his birthday?' },
+    { leftText: 'Blank (3) — Linda', rightText: 'It’s May 13th.' },
+    { leftText: 'Blank (4) — Linda', rightText: 'When’s your birthday?' },
+    { leftText: 'Blank (5) — Linda', rightText: 'Let’s go into the other room and talk to some of our friends.' },
   ], {
-    leftColumnTitle: 'Vị trí chỗ trống',
-    rightColumnTitle: 'Câu hội thoại',
+    leftColumnTitle: 'Blank',
+    rightColumnTitle: 'Sentence',
     contextPassage:
       'Tom: (1) ___\nLinda: I’m writing a birthday card to Jack.\nTom: (2) ___\nLinda: It’s on the 15th of May.\nTom: What is the date today?\nLinda: (3) ___ (4) ___\nTom: It’s on the 20th of August.\nLinda: (5) ___\nTom: Great! Let’s go.',
   }),
@@ -840,9 +840,9 @@ const UNIT5_QUESTIONS: Question[] = [
   gsLetterBlank(u5P, 'ta_gs_u05_p1_10', 'Unit 5 · Phonetics Ex 1 (10): Write Y or N to complete the word.', '__ U M M Y', 'YUMMY', { imageSlug: 'yummy', imageCaption: 'Ngon tuyệt' }),
 
   // Phonetics Ex 2
-  gsDragSort(u5P, 'ta_gs_u05_p2_01', 'Unit 5 · Phonetics Ex 2: Match each word with its sound (/j/ or /n/).', 'Kéo thả hoặc chọn từng từ vào đúng nhóm âm /j/ hoặc /n/.', [
-    { id: 'j_sound', label: 'Âm /j/', words: ['yogurt', 'yo-yo', 'yacht'] },
-    { id: 'n_sound', label: 'Âm /n/', words: ['knit', 'know', 'noon'] },
+  gsDragSort(u5P, 'ta_gs_u05_p2_01', 'Unit 5 · Phonetics Ex 2: Match each word with its sound (/j/ or /n/).', 'Drag or tap each word into the correct sound group (/j/ or /n/).', [
+    { id: 'j_sound', label: 'Sound /j/', words: ['yogurt', 'yo-yo', 'yacht'] },
+    { id: 'n_sound', label: 'Sound /n/', words: ['knit', 'know', 'noon'] },
   ]),
 
   // Phonetics Ex 3
@@ -965,14 +965,14 @@ const UNIT5_QUESTIONS: Question[] = [
 
   // Reading Ex 2 & Ex 3
   gsMatch(u5R, 'ta_gs_u05_r2_01', 'Unit 5 · Reading Ex 2: Match each blank (1)–(5) to complete the conversation between Emily and James.', [
-    { leftText: 'Chỗ trống (1) — James', rightText: 'I am pretty good at sports. I can play basketball and baseball, and I can run pretty fast, but I cannot jump that high.' },
-    { leftText: 'Chỗ trống (2) — James', rightText: 'What can you do?' },
-    { leftText: 'Chỗ trống (3) — James', rightText: 'Can you play an instrument?' },
-    { leftText: 'Chỗ trống (4) — James', rightText: 'I’m pretty good with cars. I can fix them if they need repairs.' },
-    { leftText: 'Chỗ trống (5) — Emily', rightText: 'Oh, that’s great.' },
+    { leftText: 'Blank (1) — James', rightText: 'I am pretty good at sports. I can play basketball and baseball, and I can run pretty fast, but I cannot jump that high.' },
+    { leftText: 'Blank (2) — James', rightText: 'What can you do?' },
+    { leftText: 'Blank (3) — James', rightText: 'Can you play an instrument?' },
+    { leftText: 'Blank (4) — James', rightText: 'I’m pretty good with cars. I can fix them if they need repairs.' },
+    { leftText: 'Blank (5) — Emily', rightText: 'Oh, that’s great.' },
   ], {
-    leftColumnTitle: 'Chỗ trống',
-    rightColumnTitle: 'Câu hội thoại',
+    leftColumnTitle: 'Blank',
+    rightColumnTitle: 'Sentence',
     contextPassage:
       'Emily: Are you good at sports?\nJames: (1) ___ (2) ___\nEmily: I can sing very well.\nJames: (3) ___\nEmily: No, I cannot play an instrument. Are you good with cars?\nJames: (4) ___\nEmily: (5) ___',
   }),
@@ -1053,14 +1053,14 @@ const REVIEW1_QUESTIONS: Question[] = [
     { leftText: 'Picture 3', leftImageSlug: 'ride_bike', rightText: 'ride a bike' },
     { leftText: 'Picture 4', leftImageSlug: 'go_shopping', rightText: 'go shopping' },
     { leftText: 'Picture 5', leftImageSlug: 'make_origami', rightText: 'make origami' },
-  ], { leftColumnTitle: 'Hình ảnh hoạt động', rightColumnTitle: 'Cụm từ tiếng Anh' }),
+  ], { leftColumnTitle: 'Activity Picture', rightColumnTitle: 'English Phrase' }),
   gsMatch(r1A, 'ta_gs_r1_e3_02', 'Review 1 · Exercise 3 (6–10): Match the colorful pictures with the correct phrases.', [
     { leftText: 'Picture 6', leftImageSlug: 'go_skiing', rightText: 'go skiing' },
     { leftText: 'Picture 7', leftImageSlug: 'collect_coins', rightText: 'collect coins' },
     { leftText: 'Picture 8', leftImageSlug: 'fly_kite', rightText: 'fly a kite' },
     { leftText: 'Picture 9', leftImageSlug: 'take_photos', rightText: 'take photographs' },
     { leftText: 'Picture 10', leftImageSlug: 'music', rightText: 'listen to music' },
-  ], { leftColumnTitle: 'Hình ảnh hoạt động', rightColumnTitle: 'Cụm từ tiếng Anh' }),
+  ], { leftColumnTitle: 'Activity Picture', rightColumnTitle: 'English Phrase' }),
 
   // Ex 4: Word bank
   gsFill(r1B, 'ta_gs_r1_e4_01', 'Review 1 · Exercise 4 (1–5): Fill in each blank with a word from the box.', [

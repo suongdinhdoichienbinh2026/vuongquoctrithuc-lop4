@@ -18,6 +18,7 @@ import {
 } from '../../services/studentAiClient';
 import { MathText } from './MathText';
 import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
+import { hasInlineRichFormatting } from '../../utils/questionDisplay';
 
 interface HintAndRubricDeckProps {
   question: Question;
@@ -65,7 +66,8 @@ export const HintAndRubricDeck: React.FC<HintAndRubricDeckProps> = ({
   }, [question.id]);
 
   const isMath = isMathSubject(question.subjectId);
-  const renderMath = (text: string) => (isMath ? <MathText text={text} /> : text);
+  const renderMath = (text: string) =>
+    isMath || hasInlineRichFormatting(text) ? <MathText text={text} /> : text;
 
   const hintItems = [
     { level: 1, title: 'Bước 1: Định hướng & nhận diện', text: question.hints.step1 },

@@ -39,18 +39,18 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsDragSort(
     u19('phonetics'),
     'ta_gs_u19_ph1',
-    'Unit 19 — Phonetics Ex. 1: Phân loại các trạng từ theo số âm tiết (1-syllable vs 2-syllable).',
-    'Kéo thả từng từ vào đúng nhóm 1 âm tiết hoặc 2 âm tiết.',
+    'Unit 19 — Phonetics Ex. 1: Sort the adverbs by number of syllables (1-syllable vs 2-syllable).',
+    'Drag or tap each word into the 1-syllable or 2-syllable group.',
     [
-      { id: 's1', label: '1-syllable words (1 âm tiết)', words: ['well', 'fast'] },
-      { id: 's2', label: '2-syllable words (2 âm tiết)', words: ['badly', 'loudly', 'quickly', 'hardly'] },
+      { id: 's1', label: '1-syllable words', words: ['well', 'fast'] },
+      { id: 's2', label: '2-syllable words', words: ['badly', 'loudly', 'quickly', 'hardly'] },
     ],
   ),
   gsDragSort(
     u19('phonetics'),
     'ta_gs_u19_ph2',
-    'Unit 19 — Phonetics Ex. 2: Đếm số vỗ tay (số âm tiết) của các từ chủ đề Động vật.',
-    'Kéo thả từng từ vào nhóm 1 clap, 2 claps hoặc 3 claps.',
+    'Unit 19 — Phonetics Ex. 2: Count the claps (syllables) for each animal word.',
+    'Drag or tap each word into the 1 clap, 2 claps, or 3 claps group.',
     [
       { id: 'c1', label: '👏 1 clap', words: ['zoo', 'swan', 'cat', 'pig', 'bear'] },
       { id: 'c2', label: '👏👏 2 claps', words: ['lion', 'tiger', 'giraffes', 'hippo'] },
@@ -58,21 +58,21 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
     ],
   ),
   ...[
-    ['1. animal', ['/ˈænɪməl/ (Âm tiết 1)', '/æˈnɪməl/ (Âm tiết 2)', '/ænɪˈməl/ (Âm tiết 3)'], 'a', 'animal có trọng âm rơi vào âm tiết thứ nhất: /ˈænɪməl/.'],
-    ['2. dolphin', ['/ˈdɒlfɪn/ (Âm tiết 1)', '/dɒlˈfɪn/ (Âm tiết 2)'], 'a', 'dolphin có trọng âm rơi vào âm tiết thứ nhất: /ˈdɒlfɪn/.'],
-    ['3. tuna', ['/ˈtjuːnə/ (Âm tiết 1)', '/tjuːˈnə/ (Âm tiết 2)'], 'a', 'tuna có trọng âm rơi vào âm tiết thứ nhất: /ˈtjuːnə/.'],
-    ['4. wildlife', ['/ˈwaɪldlaɪf/ (Âm tiết 1)', '/waɪldˈlaɪf/ (Âm tiết 2)'], 'a', 'wildlife có trọng âm rơi vào âm tiết thứ nhất: /ˈwaɪldlaɪf/.'],
-    ['5. forest', ['/ˈfɒrɪst/ (Âm tiết 1)', '/fɒˈrɪst/ (Âm tiết 2)'], 'a', 'forest có trọng âm rơi vào âm tiết thứ nhất: /ˈfɒrɪst/.'],
-    ['6. parrot', ['/ˈpærət/ (Âm tiết 1)', '/pæˈrət/ (Âm tiết 2)'], 'a', 'parrot có trọng âm rơi vào âm tiết thứ nhất: /ˈpærət/.'],
-    ['7. loudly', ['/ˈlaʊdli/ (Âm tiết 1)', '/laʊdˈli/ (Âm tiết 2)'], 'a', 'loudly có trọng âm rơi vào âm tiết thứ nhất: /ˈlaʊdli/.'],
-    ['8. chicken', ['/ˈtʃɪkɪn/ (Âm tiết 1)', '/tʃɪˈkɪn/ (Âm tiết 2)'], 'a', 'chicken có trọng âm rơi vào âm tiết thứ nhất: /ˈtʃɪkɪn/.'],
-    ['9. carefully', ['/ˈkeəfəli/ (Âm tiết 1)', '/keəˈfəli/ (Âm tiết 2)', '/keəfəˈli/ (Âm tiết 3)'], 'a', 'carefully có trọng âm rơi vào âm tiết thứ nhất: /ˈkeəfəli/.'],
-    ['10. panda', ['/ˈpændə/ (Âm tiết 1)', '/pænˈdə/ (Âm tiết 2)'], 'a', 'panda có trọng âm rơi vào âm tiết thứ nhất: /ˈpændə/.'],
+    ['1. animal', ['/ˈænɪməl/ (1st syllable)', '/æˈnɪməl/ (2nd syllable)', '/ænɪˈməl/ (3rd syllable)'], 'a', 'animal có trọng âm rơi vào âm tiết thứ nhất: /ˈænɪməl/.'],
+    ['2. dolphin', ['/ˈdɒlfɪn/ (1st syllable)', '/dɒlˈfɪn/ (2nd syllable)'], 'a', 'dolphin có trọng âm rơi vào âm tiết thứ nhất: /ˈdɒlfɪn/.'],
+    ['3. tuna', ['/ˈtjuːnə/ (1st syllable)', '/tjuːˈnə/ (2nd syllable)'], 'a', 'tuna có trọng âm rơi vào âm tiết thứ nhất: /ˈtjuːnə/.'],
+    ['4. wildlife', ['/ˈwaɪldlaɪf/ (1st syllable)', '/waɪldˈlaɪf/ (2nd syllable)'], 'a', 'wildlife có trọng âm rơi vào âm tiết thứ nhất: /ˈwaɪldlaɪf/.'],
+    ['5. forest', ['/ˈfɒrɪst/ (1st syllable)', '/fɒˈrɪst/ (2nd syllable)'], 'a', 'forest có trọng âm rơi vào âm tiết thứ nhất: /ˈfɒrɪst/.'],
+    ['6. parrot', ['/ˈpærət/ (1st syllable)', '/pæˈrət/ (2nd syllable)'], 'a', 'parrot có trọng âm rơi vào âm tiết thứ nhất: /ˈpærət/.'],
+    ['7. loudly', ['/ˈlaʊdli/ (1st syllable)', '/laʊdˈli/ (2nd syllable)'], 'a', 'loudly có trọng âm rơi vào âm tiết thứ nhất: /ˈlaʊdli/.'],
+    ['8. chicken', ['/ˈtʃɪkɪn/ (1st syllable)', '/tʃɪˈkɪn/ (2nd syllable)'], 'a', 'chicken có trọng âm rơi vào âm tiết thứ nhất: /ˈtʃɪkɪn/.'],
+    ['9. carefully', ['/ˈkeəfəli/ (1st syllable)', '/keəˈfəli/ (2nd syllable)', '/keəfəˈli/ (3rd syllable)'], 'a', 'carefully có trọng âm rơi vào âm tiết thứ nhất: /ˈkeəfəli/.'],
+    ['10. panda', ['/ˈpændə/ (1st syllable)', '/pænˈdə/ (2nd syllable)'], 'a', 'panda có trọng âm rơi vào âm tiết thứ nhất: /ˈpændə/.'],
   ].map(([w, opts, ans, exp], i) =>
     gsMc(
       u19('phonetics'),
       `ta_gs_u19_ph3_${i + 1}`,
-      `Unit 19 — Phonetics Ex. 3 (${i + 1}/10): Chọn trọng âm đúng của từ "${w as string}".`,
+      `Unit 19 — Phonetics Ex. 3 (${i + 1}/10): Choose the correct stress for the word "${w as string}".`,
       (opts as string[]).map((t, idx) => [String.fromCharCode(97 + idx), t] as [string, string]),
       ans as string,
       exp as string,
@@ -81,16 +81,16 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   ),
 
   // Unit 19 Vocabulary
-  gsLetterBlank(u19('vocab'), 'ta_gs_u19_vc1_1', 'Unit 19 — Vocabulary Ex. 1 (1/6): Nhìn tranh và điền chữ cái còn thiếu.', 'L __ __ __', 'LION', { imageSlug: 'u19_lion', imageCaption: 'Sư tử' }),
-  gsLetterBlank(u19('vocab'), 'ta_gs_u19_vc1_2', 'Unit 19 — Vocabulary Ex. 1 (2/6): Nhìn tranh và điền chữ cái còn thiếu.', 'H __ __ __ __', 'HIPPO', { imageSlug: 'u19_hippo', imageCaption: 'Hà mã' }),
-  gsLetterBlank(u19('vocab'), 'ta_gs_u19_vc1_3', 'Unit 19 — Vocabulary Ex. 1 (3/6): Nhìn tranh và điền chữ cái còn thiếu.', 'G __ __ __ __ __ __', 'GIRAFFE', { imageSlug: 'u19_giraffe', imageCaption: 'Hươu cao cổ' }),
-  gsLetterBlank(u19('vocab'), 'ta_gs_u19_vc1_4', 'Unit 19 — Vocabulary Ex. 1 (4/6): Nhìn tranh và điền chữ cái còn thiếu.', 'B __ __ __', 'BIRD', { imageSlug: 'u19_bird', imageCaption: 'Chú chim nhỏ' }),
-  gsLetterBlank(u19('vocab'), 'ta_gs_u19_vc1_5', 'Unit 19 — Vocabulary Ex. 1 (5/6): Nhìn tranh và điền chữ cái còn thiếu.', 'P __ __ __ __ __ __', 'PEACOCK', { imageSlug: 'u19_peacock', imageCaption: 'Chim công' }),
-  gsLetterBlank(u19('vocab'), 'ta_gs_u19_vc1_6', 'Unit 19 — Vocabulary Ex. 1 (6/6): Nhìn tranh và điền chữ cái còn thiếu.', 'Z __ __', 'ZOO', { imageSlug: 'u10_zoo', imageCaption: 'Sở thú' }),
+  gsLetterBlank(u19('vocab'), 'ta_gs_u19_vc1_1', 'Unit 19 — Vocabulary Ex. 1 (1/6): Look at the picture and complete the word.', 'L __ __ __', 'LION', { imageSlug: 'u19_lion', imageCaption: 'Sư tử' }),
+  gsLetterBlank(u19('vocab'), 'ta_gs_u19_vc1_2', 'Unit 19 — Vocabulary Ex. 1 (2/6): Look at the picture and complete the word.', 'H __ __ __ __', 'HIPPO', { imageSlug: 'u19_hippo', imageCaption: 'Hà mã' }),
+  gsLetterBlank(u19('vocab'), 'ta_gs_u19_vc1_3', 'Unit 19 — Vocabulary Ex. 1 (3/6): Look at the picture and complete the word.', 'G __ __ __ __ __ __', 'GIRAFFE', { imageSlug: 'u19_giraffe', imageCaption: 'Hươu cao cổ' }),
+  gsLetterBlank(u19('vocab'), 'ta_gs_u19_vc1_4', 'Unit 19 — Vocabulary Ex. 1 (4/6): Look at the picture and complete the word.', 'B __ __ __', 'BIRD', { imageSlug: 'u19_bird', imageCaption: 'Chú chim nhỏ' }),
+  gsLetterBlank(u19('vocab'), 'ta_gs_u19_vc1_5', 'Unit 19 — Vocabulary Ex. 1 (5/6): Look at the picture and complete the word.', 'P __ __ __ __ __ __', 'PEACOCK', { imageSlug: 'u19_peacock', imageCaption: 'Chim công' }),
+  gsLetterBlank(u19('vocab'), 'ta_gs_u19_vc1_6', 'Unit 19 — Vocabulary Ex. 1 (6/6): Look at the picture and complete the word.', 'Z __ __', 'ZOO', { imageSlug: 'u10_zoo', imageCaption: 'Sở thú' }),
   gsFill(
     u19('vocab'),
     'ta_gs_u19_vc2',
-    'Unit 19 — Vocabulary Ex. 2: Sắp xếp các chữ cái thành từ tiếng Anh đúng.',
+    'Unit 19 — Vocabulary Ex. 2: Reorder the letters to make the correct words.',
     [
       { label: '1. A-L-N-M-I-A →', answer: 'ANIMAL' },
       { label: '2. W-L-D-O-R →', answer: 'WORLD' },
@@ -108,25 +108,25 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsMatch(
     u19('vocab'),
     'ta_gs_u19_vc3',
-    'Unit 19 — Vocabulary Ex. 3: Quan sát 8 tranh loài vật màu sắc và nối với đoạn mô tả đúng.',
+    'Unit 19 — Vocabulary Ex. 3: Look at the 8 animal pictures and match each one with its correct description.',
     [
-      { leftText: 'Tranh 1', leftImageSlug: 'u19_polar_bear', rightText: 'I live in the Arctic. I have black skin and white fur.' },
-      { leftText: 'Tranh 2', leftImageSlug: 'u19_penguin', rightText: "I'm black and white. I can't fly but I use my small wings to swim." },
-      { leftText: 'Tranh 3', leftImageSlug: 'u19_tiger', rightText: 'I have orange fur with black lines and I live in the jungle.' },
-      { leftText: 'Tranh 4', leftImageSlug: 'u19_monkey', rightText: 'I live in hot countries, I have a long tail, and I climb trees. I like eating bananas.' },
-      { leftText: 'Tranh 5', leftImageSlug: 'u19_snake', rightText: 'I have a long body and no legs. My bite can be poisonous.' },
-      { leftText: 'Tranh 6', leftImageSlug: 'u19_lion', rightText: "I'm yellow. I eat other animals. I have a mane. I live in grassland." },
-      { leftText: 'Tranh 7', leftImageSlug: 'u19_bat', rightText: "I'm black. I eat fruit. I can fly and I live in trees. I give milk to my babies." },
-      { leftText: 'Tranh 8', leftImageSlug: 'u19_ostrich', rightText: "I'm from Africa. I'm very large. I'm a bird but I can't fly." },
+      { leftText: 'Picture 1', leftImageSlug: 'u19_polar_bear', rightText: 'I live in the Arctic. I have black skin and white fur.' },
+      { leftText: 'Picture 2', leftImageSlug: 'u19_penguin', rightText: "I'm black and white. I can't fly but I use my small wings to swim." },
+      { leftText: 'Picture 3', leftImageSlug: 'u19_tiger', rightText: 'I have orange fur with black lines and I live in the jungle.' },
+      { leftText: 'Picture 4', leftImageSlug: 'u19_monkey', rightText: 'I live in hot countries, I have a long tail, and I climb trees. I like eating bananas.' },
+      { leftText: 'Picture 5', leftImageSlug: 'u19_snake', rightText: 'I have a long body and no legs. My bite can be poisonous.' },
+      { leftText: 'Picture 6', leftImageSlug: 'u19_lion', rightText: "I'm yellow. I eat other animals. I have a mane. I live in grassland." },
+      { leftText: 'Picture 7', leftImageSlug: 'u19_bat', rightText: "I'm black. I eat fruit. I can fly and I live in trees. I give milk to my babies." },
+      { leftText: 'Picture 8', leftImageSlug: 'u19_ostrich', rightText: "I'm from Africa. I'm very large. I'm a bird but I can't fly." },
     ],
-    { leftColumnTitle: 'Loài vật', rightColumnTitle: 'Mô tả đặc điểm', difficulty: 'van_dung' },
+    { leftColumnTitle: 'Animal', rightColumnTitle: 'Description', difficulty: 'van_dung' },
   ),
 
   // Unit 19 Grammar
   gsMatch(
     u19('grammar'),
     'ta_gs_u19_gr1',
-    'Unit 19 — Grammar Ex. 1: Nối từ để hỏi (Wh-question) với công dụng tương ứng.',
+    'Unit 19 — Grammar Ex. 1: Match each Wh-question word with its usage.',
     [
       { leftText: '1. What', rightText: 'Ask for information or to clarify something' },
       { leftText: '2. When', rightText: 'Used to ask about a time or date' },
@@ -175,7 +175,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsFill(
     u19('grammar'),
     'ta_gs_u19_gr4',
-    'Unit 19 — Grammar Ex. 4: Tìm lỗi sai và viết từ sửa đúng cho mỗi câu.',
+    'Unit 19 — Grammar Ex. 4: Find the mistake and write the correct word for each sentence.',
     [
       { label: "1. What are these animals? - They're lion.", answer: 'lions', accepted: ['lion -> lions'] },
       { label: "2. What are these animals? - It's crocodiles.", answer: "They're", accepted: ["It's -> They're", 'They are'] },
@@ -195,7 +195,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsMatch(
     u19('reading'),
     'ta_gs_u19_rd1',
-    'Unit 19 — Reading Ex. 1: Nối câu hỏi Cột A với câu trả lời phù hợp ở Cột B.',
+    'Unit 19 — Reading Ex. 1: Match the questions in Column A with the suitable answers in Column B.',
     [
       { leftText: '1. Where is the food stall, please?', rightText: 'The food stall is opposite the sports center.' },
       { leftText: '2. Where is the pet shop, please?', rightText: "It's between the gift shop and sports center." },
@@ -211,11 +211,11 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
     { leftColumnTitle: 'Questions', rightColumnTitle: 'Answers', difficulty: 'van_dung' },
   ),
   ...[
-    ['Chỗ trống (1): "(1) ___ morning and welcome to our zoo!"', ['Good', 'Hi', 'Hello', 'Bye'], 'a', 'Lời chào buổi sáng chuẩn: Good morning!'],
-    ['Chỗ trống (2): "We have lots of different (2) ___."', ['children', 'animals', 'child', 'animal'], 'b', 'Sau "lots of different" dùng danh từ số nhiều "animals".'],
-    ['Chỗ trống (3): "we have eighteen different (3) ___ of snakes."', ['tigers', 'monkeys', 'funny', 'types'], 'd', 'Cụm từ: types of snakes (các loài rắn).'],
-    ['Chỗ trống (4): "You can (4) ___ sixteen types of bees!"', ['sees', 'eats', 'see', 'eat'], 'c', 'Sau "can" dùng động từ nguyên thể "see".'],
-    ['Chỗ trống (5): "I hope you like (5) ___ zoo!"', ['our', 'I', 'animal', 'you'], 'a', 'Trước danh từ "zoo" dùng tính từ sở hữu "our".'],
+    ['Blank (1): "(1) ___ morning and welcome to our zoo!"', ['Good', 'Hi', 'Hello', 'Bye'], 'a', 'Lời chào buổi sáng chuẩn: Good morning!'],
+    ['Blank (2): "We have lots of different (2) ___."', ['children', 'animals', 'child', 'animal'], 'b', 'Sau "lots of different" dùng danh từ số nhiều "animals".'],
+    ['Blank (3): "we have eighteen different (3) ___ of snakes."', ['tigers', 'monkeys', 'funny', 'types'], 'd', 'Cụm từ: types of snakes (các loài rắn).'],
+    ['Blank (4): "You can (4) ___ sixteen types of bees!"', ['sees', 'eats', 'see', 'eat'], 'c', 'Sau "can" dùng động từ nguyên thể "see".'],
+    ['Blank (5): "I hope you like (5) ___ zoo!"', ['our', 'I', 'animal', 'you'], 'a', 'Trước danh từ "zoo" dùng tính từ sở hữu "our".'],
   ].map(([q, opts, ans, exp], i) =>
     gsMc(
       u19('reading'),
@@ -235,7 +235,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsTrueFalse(
     u19('reading'),
     'ta_gs_u19_rd3',
-    'Unit 19 — Reading Ex. 3: Đọc câu chuyện chuyến đi trang trại của Daniel và chọn True (T) hoặc False (F).',
+    "Unit 19 — Reading Ex. 3: Read Daniel's farm trip story and choose True (T) or False (F).",
     'Hi! My name is Daniel, and I am a 9-year-old boy from Manchester. Last weekend, I joined a school trip with my primary school classmates to a large farm near Manchester. As a "city boy", I had never seen so many lovely animals. I watched sheep eating grass, milked cows, picked eggs, and tried horse riding — one of my oldest dreams! After a delicious farm dinner, I felt it was the best day of my life and I did not want to return to the crowded city.',
     [
       ['Daniel is from Japan. He is Japanese.', false, 'Daniel đến từ Manchester (nước Anh), không phải Nhật Bản.'],
@@ -250,7 +250,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsFill(
     u19('writing'),
     'ta_gs_u19_wr1',
-    'Unit 19 — Writing Ex. 1: Viết câu hỏi và trả lời "What are these animals? - They\'re ..."',
+    'Unit 19 — Writing Ex. 1: Write questions and answers "What are these animals? - They\'re ..."',
     [
       { label: '2. birds', answer: "What are these animals? - They're birds." },
       { label: '3. crocodiles', answer: "What are these animals? - They're crocodiles." },
@@ -267,7 +267,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsFill(
     u19('writing'),
     'ta_gs_u19_wr2',
-    'Unit 19 — Writing Ex. 2: Viết câu hỏi "Why do/does ... like ...?" và câu trả lời "Because they ..."',
+    'Unit 19 — Writing Ex. 2: Write questions "Why do/does ... like ...?" and answers "Because they ..."',
     [
       { label: '2. you / giraffes / run quickly', answer: 'Why do you like giraffes? - Because they run quickly.' },
       { label: '3. he / lions / roar loudly', answer: 'Why does he like lions? - Because they roar loudly.' },
@@ -296,7 +296,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
     gsOrder(
       u19('writing'),
       `ta_gs_u19_wr3_${i + 1}`,
-      `Unit 19 — Writing Ex. 3 (${i + 1}/10): Sắp xếp từ/cụm từ thành câu hoàn chỉnh.`,
+      `Unit 19 — Writing Ex. 3 (${i + 1}/10): Reorder the words/phrases to make a complete sentence.`,
       words as string[],
       ans as string,
     ),
@@ -308,41 +308,41 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsDragSort(
     u20('phonetics'),
     'ta_gs_u20_ph1',
-    'Unit 20 — Phonetics Ex. 1: Phân loại các từ 1 âm tiết và 2 âm tiết.',
-    'Kéo thả từng từ vào đúng nhóm 1-syllable hoặc 2-syllable.',
+    'Unit 20 — Phonetics Ex. 1: Sort the 1-syllable and 2-syllable words.',
+    'Drag or tap each word into the 1-syllable or 2-syllable group.',
     [
-      { id: 's1', label: '1-syllable words (1 âm tiết)', words: ['soft', 'nice'] },
-      { id: 's2', label: '2-syllable words (2 âm tiết)', words: ['table', 'music', 'people', 'ugly'] },
+      { id: 's1', label: '1-syllable words', words: ['soft', 'nice'] },
+      { id: 's2', label: '2-syllable words', words: ['table', 'music', 'people', 'ugly'] },
     ],
   ),
   gsDragSort(
     u20('phonetics'),
     'ta_gs_u20_ph2',
-    'Unit 20 — Phonetics Ex. 2: Đếm số vỗ tay (số âm tiết) của từng từ.',
-    'Kéo thả từng từ vào nhóm 1 clap, 2 claps hoặc 3 claps.',
+    'Unit 20 — Phonetics Ex. 2: Count the claps (syllables) for each word.',
+    'Drag or tap each word into the 1 clap, 2 claps, or 3 claps group.',
     [
       { id: 'c1', label: '👏 1 clap', words: ['blood', 'town', 'bus', 'cute'] },
       { id: 'c2', label: '👏👏 2 claps', words: ['photo', 'email'] },
       { id: 'c3', label: '👏👏👏 3 claps', words: ['carefully', 'family', 'charity', 'beautiful'] },
     ],
   ),
-  gsMc(u20('phonetics'), 'ta_gs_u20_ph3_1', 'Unit 20 — Phonetics Ex. 3 (1/5): Chọn từ có số âm tiết khác các từ còn lại.', [['a', 'shy'], ['b', 'rich'], ['c', 'short'], ['d', 'expensive']], 'd', 'expensive có 3 âm tiết; shy, rich, short đều có 1 âm tiết.'),
-  gsMc(u20('phonetics'), 'ta_gs_u20_ph3_2', 'Unit 20 — Phonetics Ex. 3 (2/5): Chọn từ có số âm tiết khác các từ còn lại.', [['a', 'lonely'], ['b', 'crazy'], ['c', 'safe'], ['d', 'simple']], 'c', 'safe có 1 âm tiết; lonely, crazy, simple đều có 2 âm tiết.'),
-  gsMc(u20('phonetics'), 'ta_gs_u20_ph3_3', 'Unit 20 — Phonetics Ex. 3 (3/5): Chọn từ có số âm tiết khác các từ còn lại.', [['a', 'easy'], ['b', 'chilly'], ['c', 'sunny'], ['d', 'poor']], 'd', 'poor có 1 âm tiết; easy, chilly, sunny đều có 2 âm tiết.'),
-  gsMc(u20('phonetics'), 'ta_gs_u20_ph3_4', 'Unit 20 — Phonetics Ex. 3 (4/5): Chọn từ có số âm tiết khác các từ còn lại.', [['a', 'stormy'], ['b', 'dry'], ['c', 'windy'], ['d', 'cloudy']], 'b', 'dry có 1 âm tiết; stormy, windy, cloudy đều có 2 âm tiết.'),
-  gsMc(u20('phonetics'), 'ta_gs_u20_ph3_5', 'Unit 20 — Phonetics Ex. 3 (5/5): Chọn từ có số âm tiết khác các từ còn lại.', [['a', 'cute'], ['b', 'cheap'], ['c', 'yummy'], ['d', 'fresh']], 'c', 'yummy có 2 âm tiết; cute, cheap, fresh đều có 1 âm tiết.'),
+  gsMc(u20('phonetics'), 'ta_gs_u20_ph3_1', 'Unit 20 — Phonetics Ex. 3 (1/5): Choose the word with a different number of syllables.', [['a', 'shy'], ['b', 'rich'], ['c', 'short'], ['d', 'expensive']], 'd', 'expensive có 3 âm tiết; shy, rich, short đều có 1 âm tiết.'),
+  gsMc(u20('phonetics'), 'ta_gs_u20_ph3_2', 'Unit 20 — Phonetics Ex. 3 (2/5): Choose the word with a different number of syllables.', [['a', 'lonely'], ['b', 'crazy'], ['c', 'safe'], ['d', 'simple']], 'c', 'safe có 1 âm tiết; lonely, crazy, simple đều có 2 âm tiết.'),
+  gsMc(u20('phonetics'), 'ta_gs_u20_ph3_3', 'Unit 20 — Phonetics Ex. 3 (3/5): Choose the word with a different number of syllables.', [['a', 'easy'], ['b', 'chilly'], ['c', 'sunny'], ['d', 'poor']], 'd', 'poor có 1 âm tiết; easy, chilly, sunny đều có 2 âm tiết.'),
+  gsMc(u20('phonetics'), 'ta_gs_u20_ph3_4', 'Unit 20 — Phonetics Ex. 3 (4/5): Choose the word with a different number of syllables.', [['a', 'stormy'], ['b', 'dry'], ['c', 'windy'], ['d', 'cloudy']], 'b', 'dry có 1 âm tiết; stormy, windy, cloudy đều có 2 âm tiết.'),
+  gsMc(u20('phonetics'), 'ta_gs_u20_ph3_5', 'Unit 20 — Phonetics Ex. 3 (5/5): Choose the word with a different number of syllables.', [['a', 'cute'], ['b', 'cheap'], ['c', 'yummy'], ['d', 'fresh']], 'c', 'yummy có 2 âm tiết; cute, cheap, fresh đều có 1 âm tiết.'),
 
   // Unit 20 Vocabulary
-  gsLetterBlank(u20('vocab'), 'ta_gs_u20_vc1_1', 'Unit 20 — Vocabulary Ex. 1 (1/6): Nhìn tranh và điền chữ cái còn thiếu.', 'S __ __ __ __ __', 'SUMMER', { imageSlug: 'u20_summer', imageCaption: 'Mùa hè sôi động' }),
-  gsLetterBlank(u20('vocab'), 'ta_gs_u20_vc1_2', 'Unit 20 — Vocabulary Ex. 1 (2/6): Nhìn tranh và điền chữ cái còn thiếu.', 'C __ __ __ __ __ __ __', 'CAMPSITE', { imageSlug: 'u10_campsite', imageCaption: 'Khu cắm trại' }),
-  gsLetterBlank(u20('vocab'), 'ta_gs_u20_vc1_3', 'Unit 20 — Vocabulary Ex. 1 (3/6): Nhìn tranh và điền chữ cái còn thiếu.', 'P __ __ __ __', 'PHOTO', { imageSlug: 'u20_photo', imageCaption: 'Ảnh chụp kỉ niệm' }),
-  gsLetterBlank(u20('vocab'), 'ta_gs_u20_vc1_4', 'Unit 20 — Vocabulary Ex. 1 (4/6): Nhìn tranh và điền chữ cái còn thiếu.', 'T __ __ __', 'TENT', { imageSlug: 'u20_tent', imageCaption: 'Lều cắm trại' }),
-  gsLetterBlank(u20('vocab'), 'ta_gs_u20_vc1_5', 'Unit 20 — Vocabulary Ex. 1 (5/6): Nhìn tranh và điền chữ cái còn thiếu.', 'S __ __ __', 'SING', { imageSlug: 'u20_sing', imageCaption: 'Ca hát' }),
-  gsLetterBlank(u20('vocab'), 'ta_gs_u20_vc1_6', 'Unit 20 — Vocabulary Ex. 1 (6/6): Nhìn tranh và điền chữ cái còn thiếu.', 'E __ __ __ __', 'EMAIL', { imageSlug: 'u20_email', imageCaption: 'Thư điện tử' }),
+  gsLetterBlank(u20('vocab'), 'ta_gs_u20_vc1_1', 'Unit 20 — Vocabulary Ex. 1 (1/6): Look at the picture and complete the word.', 'S __ __ __ __ __', 'SUMMER', { imageSlug: 'u20_summer', imageCaption: 'Mùa hè sôi động' }),
+  gsLetterBlank(u20('vocab'), 'ta_gs_u20_vc1_2', 'Unit 20 — Vocabulary Ex. 1 (2/6): Look at the picture and complete the word.', 'C __ __ __ __ __ __ __', 'CAMPSITE', { imageSlug: 'u10_campsite', imageCaption: 'Khu cắm trại' }),
+  gsLetterBlank(u20('vocab'), 'ta_gs_u20_vc1_3', 'Unit 20 — Vocabulary Ex. 1 (3/6): Look at the picture and complete the word.', 'P __ __ __ __', 'PHOTO', { imageSlug: 'u20_photo', imageCaption: 'Ảnh chụp kỉ niệm' }),
+  gsLetterBlank(u20('vocab'), 'ta_gs_u20_vc1_4', 'Unit 20 — Vocabulary Ex. 1 (4/6): Look at the picture and complete the word.', 'T __ __ __', 'TENT', { imageSlug: 'u20_tent', imageCaption: 'Lều cắm trại' }),
+  gsLetterBlank(u20('vocab'), 'ta_gs_u20_vc1_5', 'Unit 20 — Vocabulary Ex. 1 (5/6): Look at the picture and complete the word.', 'S __ __ __', 'SING', { imageSlug: 'u20_sing', imageCaption: 'Ca hát' }),
+  gsLetterBlank(u20('vocab'), 'ta_gs_u20_vc1_6', 'Unit 20 — Vocabulary Ex. 1 (6/6): Look at the picture and complete the word.', 'E __ __ __ __', 'EMAIL', { imageSlug: 'u20_email', imageCaption: 'Thư điện tử' }),
   gsFill(
     u20('vocab'),
     'ta_gs_u20_vc2',
-    'Unit 20 — Vocabulary Ex. 2: Sắp xếp các chữ cái thành từ tiếng Anh đúng.',
+    'Unit 20 — Vocabulary Ex. 2: Reorder the letters to make the correct words.',
     [
       { label: '1. O-N-G-S →', answer: 'SONG' },
       { label: '2. E-T-L-L →', answer: 'TELL' },
@@ -367,7 +367,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsFill(
     u20('grammar'),
     'ta_gs_u20_gr1',
-    'Unit 20 — Grammar Ex. 1: Viết dạng V-ing của các động từ sau.',
+    'Unit 20 — Grammar Ex. 1: Write the V-ing form of each verb.',
     [
       { label: '1. Swim →', answer: 'Swimming' },
       { label: '2. Dance →', answer: 'Dancing' },
@@ -420,7 +420,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsFill(
     u20('grammar'),
     'ta_gs_u20_gr4',
-    'Unit 20 — Grammar Ex. 4: Tìm lỗi sai và viết từ sửa đúng cho mỗi câu.',
+    'Unit 20 — Grammar Ex. 4: Find the mistake and write the correct word for each sentence.',
     [
       { label: "1. What are you doing on the campsite? - I'm playing card games with my friends.", answer: 'at', accepted: ['on -> at'] },
       { label: '2. We are play tug of war at the campsite.', answer: 'playing', accepted: ['play -> playing'] },
@@ -440,7 +440,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsFill(
     u20('reading'),
     'ta_gs_u20_rd1',
-    'Unit 20 — Reading Ex. 1: Quan sát tranh công viên (có ghi tên từng bạn) và trả lời 10 câu hỏi.',
+    'Unit 20 — Reading Ex. 1: Look at the park scene (with names) and answer the 10 questions.',
     [
       { label: '1. What is Lan doing?', answer: 'She is flying a kite.', accepted: ["She's flying a kite.", 'Lan is flying a kite.'] },
       { label: '2. What are Tom and Nam doing?', answer: 'They are playing soccer.', accepted: ["They're playing soccer.", 'They are playing football.', "They're playing football."] },
@@ -455,14 +455,14 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
     ],
     {
       imageSlug: 'u20_park_scene',
-      imageCaption: 'Hoạt động của các bạn nhỏ trong công viên (Mai & Nhi, Hoa, Lan, Tom & Nam, Bao, Jack, An)',
+      imageCaption: 'Children in the park (Mai & Nhi, Hoa, Lan, Tom & Nam, Bao, Jack, An)',
       difficulty: 'van_dung',
     },
   ),
   gsFill(
     u20('reading'),
     'ta_gs_u20_rd2',
-    'Unit 20 — Reading Ex. 2: Chọn từ trong khung [moment | making | waiting | dinner | going] điền vào chỗ trống.',
+    'Unit 20 — Reading Ex. 2: Fill in the blanks with the words from the box [moment | making | waiting | dinner | going].',
     [
       { label: '(1)', answer: 'going' },
       { label: '(2)', answer: 'making' },
@@ -478,19 +478,19 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsMatch(
     u20('reading'),
     'ta_gs_u20_rd3',
-    'Unit 20 — Reading Ex. 3: Ghép câu phù hợp vào từng chỗ trống (1)–(5) trong hội thoại giữa Daniel và Peter.',
+    'Unit 20 — Reading Ex. 3: Match each blank (1)–(5) with the suitable sentence in the conversation between Daniel and Peter.',
     [
-      { leftText: 'Chỗ trống (1) — Peter', rightText: 'I am writing a letter to my friend. I am telling him about my new job.' },
-      { leftText: 'Chỗ trống (2) — Peter', rightText: 'No. I am not using the computer because I like handwritten letters.' },
-      { leftText: 'Chỗ trống (3) — Peter', rightText: 'She is cooking in the kitchen. She is chopping up some vegetables because she is making vegetable soup.' },
-      { leftText: 'Chỗ trống (4) — Peter', rightText: 'She is reading a recipe and following the instructions inside.' },
-      { leftText: 'Chỗ trống (5) — Daniel', rightText: 'What are Bob and Bill doing?' },
+      { leftText: 'Blank (1) — Peter', rightText: 'I am writing a letter to my friend. I am telling him about my new job.' },
+      { leftText: 'Blank (2) — Peter', rightText: 'No. I am not using the computer because I like handwritten letters.' },
+      { leftText: 'Blank (3) — Peter', rightText: 'She is cooking in the kitchen. She is chopping up some vegetables because she is making vegetable soup.' },
+      { leftText: 'Blank (4) — Peter', rightText: 'She is reading a recipe and following the instructions inside.' },
+      { leftText: 'Blank (5) — Daniel', rightText: 'What are Bob and Bill doing?' },
     ],
     {
       contextPassage:
         'Daniel: Hi, Peter. What are you doing?\nPeter: (1) ___\nDaniel: Are you using the computer?\nPeter: (2) ___\nDaniel: What is Mary doing?\nPeter: (3) ___\nDaniel: How is she making it?\nPeter: (4) ___\nDaniel: (5) ___\nPeter: They are changing the oil in the car.',
-      leftColumnTitle: 'Vị trí trong hội thoại',
-      rightColumnTitle: 'Câu thoại phù hợp',
+      leftColumnTitle: 'Blank',
+      rightColumnTitle: 'Sentence',
       difficulty: 'van_dung',
     },
   ),
@@ -499,7 +499,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsFill(
     u20('writing'),
     'ta_gs_u20_wr1',
-    'Unit 20 — Writing Ex. 1: Viết câu hỏi và câu trả lời ở thì hiện tại tiếp diễn (theo mẫu: you / sing songs -> What are you doing? - I\'m / We\'re singing songs.).',
+    'Unit 20 — Writing Ex. 1: Write questions and answers in the Present Continuous (Example: you / sing songs -> What are you doing? - I\'m / We\'re singing songs.).',
     [
       { label: '2. Hannah / build a campfire', answer: "What is Hannah doing? - She's building a campfire.", accepted: ['What is Hannah doing? - She is building a campfire.', "What's Hannah doing? - She's building a campfire."] },
       { label: '3. they / put up a tent', answer: "What are they doing? - They're putting up a tent.", accepted: ['What are they doing? - They are putting up a tent.'] },
@@ -528,10 +528,10 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
     gsFill(
       u20('writing'),
       `ta_gs_u20_wr2_${i + 1}`,
-      `Unit 20 — Writing Ex. 2 (${i + 1}/10): Đổi câu khẳng định sau sang phủ định (-) và nghi vấn (?): ${pos as string}`,
+      `Unit 20 — Writing Ex. 2 (${i + 1}/10): Change the positive sentence into negative (-) and question (?) forms: ${pos as string}`,
       [
-        { label: 'Câu phủ định (-):', answer: neg as string, accepted: negAcc as string[] },
-        { label: 'Câu nghi vấn (?):', answer: ques as string, accepted: qAcc as string[] },
+        { label: 'Negative (-):', answer: neg as string, accepted: negAcc as string[] },
+        { label: 'Question (?):', answer: ques as string, accepted: qAcc as string[] },
       ],
       { difficulty: 'nang_cao' },
     ),
@@ -551,7 +551,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
     gsOrder(
       u20('writing'),
       `ta_gs_u20_wr3_${i + 1}`,
-      `Unit 20 — Writing Ex. 3 (${i + 1}/10): Sắp xếp từ/cụm từ thành câu hoàn chỉnh.`,
+      `Unit 20 — Writing Ex. 3 (${i + 1}/10): Reorder the words/phrases to make a complete sentence.`,
       words as string[],
       ans as string,
     ),
@@ -563,18 +563,18 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsDragSort(
     r4('part1'),
     'ta_gs_r4_ex1',
-    'Review 4 — Exercise 1: Phân loại các từ theo vị trí trọng âm (Âm tiết 1 hay Âm tiết 2).',
-    'Kéo thả từng từ vào đúng nhóm trọng âm.',
+    'Review 4 — Exercise 1: Sort the words by their main stress position (1st vs 2nd syllable).',
+    'Drag or tap each word into the correct stress group.',
     [
-      { id: 'st1', label: 'Stress on the 1st syllable (Trọng âm 1)', words: ['jacket', 'handbag', 'student', 'trousers', 'sweater'] },
-      { id: 'st2', label: 'Stress on the 2nd syllable (Trọng âm 2)', words: ['advice', 'bamboo', 'hotel', 'balloon', 'mistake'] },
+      { id: 'st1', label: 'Stress on the 1st syllable', words: ['jacket', 'handbag', 'student', 'trousers', 'sweater'] },
+      { id: 'st2', label: 'Stress on the 2nd syllable', words: ['advice', 'bamboo', 'hotel', 'balloon', 'mistake'] },
     ],
     { difficulty: 'van_dung' },
   ),
   gsMatch(
     r4('part1'),
     'ta_gs_r4_ex2',
-    'Review 4 — Exercise 2: Quan sát 10 tranh trang phục màu sắc và nối với từ tiếng Anh đúng.',
+    'Review 4 — Exercise 2: Look at the 10 clothes pictures and match each one with the correct English word.',
     [
       { leftText: '1', leftImageSlug: 'clothes_dress', rightText: 'dress' },
       { leftText: '2', leftImageSlug: 'clothes_coat', rightText: 'coat' },
@@ -587,18 +587,18 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
       { leftText: '9', leftImageSlug: 'clothes_scarf', rightText: 'scarf' },
       { leftText: '10', leftImageSlug: 'clothes_glasses', rightText: 'glasses' },
     ],
-    { leftColumnTitle: 'Tranh trang phục', rightColumnTitle: 'Từ vựng tiếng Anh', difficulty: 'co_ban' },
+    { leftColumnTitle: 'Clothes Picture', rightColumnTitle: 'English Word', difficulty: 'co_ban' },
   ),
-  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_1', 'Review 4 — Exercise 3 (1/10): Nhìn tranh con vật và điền chữ cái còn thiếu.', 'C __ __ __ __', 'CAMEL', { imageSlug: 'r4_camel', imageCaption: 'Lạc đà' }),
-  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_2', 'Review 4 — Exercise 3 (2/10): Nhìn tranh con vật và điền chữ cái còn thiếu.', 'C __ __ __ __ __ __ __ __', 'CROCODILE', { imageSlug: 'r4_crocodile', imageCaption: 'Cá sấu' }),
-  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_3', 'Review 4 — Exercise 3 (3/10): Nhìn tranh con vật và điền chữ cái còn thiếu.', 'D __ __ __ __ __ __', 'DOLPHIN', { imageSlug: 'r4_dolphin', imageCaption: 'Cá heo' }),
-  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_4', 'Review 4 — Exercise 3 (4/10): Nhìn tranh con vật và điền chữ cái còn thiếu.', 'E __ __ __ __ __ __ __', 'ELEPHANT', { imageSlug: 'r4_elephant', imageCaption: 'Chú voi' }),
-  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_5', 'Review 4 — Exercise 3 (5/10): Nhìn tranh con vật và điền chữ cái còn thiếu.', 'G __ __ __ __ __ __', 'GIRAFFE', { imageSlug: 'u19_giraffe', imageCaption: 'Hươu cao cổ' }),
-  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_6', 'Review 4 — Exercise 3 (6/10): Nhìn tranh con vật và điền chữ cái còn thiếu.', 'H __ __ __ __', 'HORSE', { imageSlug: 'r4_horse', imageCaption: 'Chú ngựa' }),
-  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_7', 'Review 4 — Exercise 3 (7/10): Nhìn tranh con vật và điền chữ cái còn thiếu.', 'K __ __ __ __ __ __ __', 'KANGAROO', { imageSlug: 'r4_kangaroo', imageCaption: 'Chuột túi' }),
-  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_8', 'Review 4 — Exercise 3 (8/10): Nhìn tranh con vật và điền chữ cái còn thiếu.', 'M __ __ __ __ __', 'MONKEY', { imageSlug: 'u19_monkey', imageCaption: 'Chú khỉ' }),
-  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_9', 'Review 4 — Exercise 3 (9/10): Nhìn tranh con vật và điền chữ cái còn thiếu.', 'O __ __ __ __ __ __', 'OCTOPUS', { imageSlug: 'r4_octopus', imageCaption: 'Bạch tuộc' }),
-  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_10', 'Review 4 — Exercise 3 (10/10): Nhìn tranh con vật và điền chữ cái còn thiếu.', 'P __ __ __ __', 'PANDA', { imageSlug: 'r4_panda', imageCaption: 'Gấu trúc' }),
+  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_1', 'Review 4 — Exercise 3 (1/10): Look at the animal picture and complete the word.', 'C __ __ __ __', 'CAMEL', { imageSlug: 'r4_camel', imageCaption: 'Lạc đà' }),
+  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_2', 'Review 4 — Exercise 3 (2/10): Look at the animal picture and complete the word.', 'C __ __ __ __ __ __ __ __', 'CROCODILE', { imageSlug: 'r4_crocodile', imageCaption: 'Cá sấu' }),
+  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_3', 'Review 4 — Exercise 3 (3/10): Look at the animal picture and complete the word.', 'D __ __ __ __ __ __', 'DOLPHIN', { imageSlug: 'r4_dolphin', imageCaption: 'Cá heo' }),
+  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_4', 'Review 4 — Exercise 3 (4/10): Look at the animal picture and complete the word.', 'E __ __ __ __ __ __ __', 'ELEPHANT', { imageSlug: 'r4_elephant', imageCaption: 'Chú voi' }),
+  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_5', 'Review 4 — Exercise 3 (5/10): Look at the animal picture and complete the word.', 'G __ __ __ __ __ __', 'GIRAFFE', { imageSlug: 'u19_giraffe', imageCaption: 'Hươu cao cổ' }),
+  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_6', 'Review 4 — Exercise 3 (6/10): Look at the animal picture and complete the word.', 'H __ __ __ __', 'HORSE', { imageSlug: 'r4_horse', imageCaption: 'Chú ngựa' }),
+  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_7', 'Review 4 — Exercise 3 (7/10): Look at the animal picture and complete the word.', 'K __ __ __ __ __ __ __', 'KANGAROO', { imageSlug: 'r4_kangaroo', imageCaption: 'Chuột túi' }),
+  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_8', 'Review 4 — Exercise 3 (8/10): Look at the animal picture and complete the word.', 'M __ __ __ __ __', 'MONKEY', { imageSlug: 'u19_monkey', imageCaption: 'Chú khỉ' }),
+  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_9', 'Review 4 — Exercise 3 (9/10): Look at the animal picture and complete the word.', 'O __ __ __ __ __ __', 'OCTOPUS', { imageSlug: 'r4_octopus', imageCaption: 'Bạch tuộc' }),
+  gsLetterBlank(r4('part1'), 'ta_gs_r4_ex3_10', 'Review 4 — Exercise 3 (10/10): Look at the animal picture and complete the word.', 'P __ __ __ __', 'PANDA', { imageSlug: 'r4_panda', imageCaption: 'Gấu trúc' }),
 
   ...[
     ['1. The doll ___ seventy thousand VND.', ['are', 'is', 'be', 'am'], 'b', '"The doll" là số ít nên dùng "is".'],
@@ -638,7 +638,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
     gsFill(
       r4('part1'),
       `ta_gs_r4_ex5_${num as string}`,
-      `Review 4 — Exercise 5 (${num as string}/10): Nhìn tranh và điền giới từ chỉ vị trí đúng (on, under, in, next to, in front of, behind).`,
+      `Review 4 — Exercise 5 (${num as string}/10): Look at the picture and fill in the correct preposition of place (on, under, in, next to, in front of, behind).`,
       [{ label: sentence as string, answer: ans as string, accepted: extra as string[] }],
       { imageSlug: slug as string, imageCaption: caption as string, difficulty: 'co_ban' },
     ),
@@ -648,7 +648,7 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsMatch(
     r4('part2'),
     'ta_gs_r4_ex6',
-    'Review 4 — Exercise 6: Quan sát 10 tranh hoạt động màu sắc và nối với câu mô tả đúng.',
+    'Review 4 — Exercise 6: Look at the 10 activity pictures and match each one with the correct sentence.',
     [
       { leftText: '1', leftImageSlug: 'act_listen_music', rightText: "I'm listening to music." },
       { leftText: '2', leftImageSlug: 'act_play_piano', rightText: 'She is playing the piano.' },
@@ -661,12 +661,12 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
       { leftText: '9', leftImageSlug: 'act_dance_kids', rightText: 'We are dancing.' },
       { leftText: '10', leftImageSlug: 'act_cook_kitchen', rightText: 'She is cooking in the kitchen.' },
     ],
-    { leftColumnTitle: 'Tranh hoạt động', rightColumnTitle: 'Câu mô tả', difficulty: 'co_ban' },
+    { leftColumnTitle: 'Activity Picture', rightColumnTitle: 'Sentence', difficulty: 'co_ban' },
   ),
   gsFill(
     r4('part2'),
     'ta_gs_r4_ex7',
-    'Review 4 — Exercise 7: Chọn từ trong khung [am | your | a | studying | What | isn\'t | are | now | They | singing] điền vào chỗ trống.',
+    'Review 4 — Exercise 7: Fill in the blanks with the words from the box [am | your | a | studying | What | isn\'t | are | now | They | singing].',
     [
       { label: '1. What ___ you doing?', answer: 'are' },
       { label: '2. I ___ reading a book.', answer: 'am' },
@@ -684,38 +684,38 @@ export const GS_BLOCK4B_QUESTIONS: GsQuestionList = [
   gsMatch(
     r4('part2'),
     'ta_gs_r4_ex8',
-    'Review 4 — Exercise 8: Nối hai vế câu ở Cột A và Cột B để tạo thành câu hoàn chỉnh.',
+    'Review 4 — Exercise 8: Match the two halves in Column A and Column B to make complete sentences.',
     [
-      { leftText: '1. What are (hỏi về họ)', rightText: 'they doing?' },
+      { leftText: '1. What are (about them)', rightText: 'they doing?' },
       { leftText: '2. We are', rightText: 'playing football.' },
       { leftText: '3. What is the', rightText: 'weather like?' },
-      { leftText: '4. What is (hỏi thời tiết thế nào)', rightText: 'it like?' },
+      { leftText: '4. What is (about weather)', rightText: 'it like?' },
       { leftText: '5. It is rainy', rightText: 'and very cold.' },
       { leftText: '6. The weather', rightText: 'is hot.' },
-      { leftText: '7. What are (hỏi về bạn)', rightText: 'you doing?' },
+      { leftText: '7. What are (about you)', rightText: 'you doing?' },
       { leftText: '8. I am', rightText: 'singing.' },
-      { leftText: '9. What is (hỏi về anh ấy)', rightText: 'he doing?' },
+      { leftText: '9. What is (about him)', rightText: 'he doing?' },
       { leftText: '10. Are you doing', rightText: 'your homework?' },
     ],
-    { leftColumnTitle: 'Vế đầu câu', rightColumnTitle: 'Vế cuối câu', difficulty: 'co_ban' },
+    { leftColumnTitle: 'First Half', rightColumnTitle: 'Second Half', difficulty: 'co_ban' },
   ),
   gsFill(
     r4('part2'),
     'ta_gs_r4_ex9',
-    'Review 4 — Exercise 9: Chia động từ trong khung [play | not watch | water | chirp | build | paint | cheer | fix | plan | sleep] ở thì Hiện tại tiếp diễn.',
+    'Review 4 — Exercise 9: Put the verbs in the box [play | not watch | water | chirp | build | paint | cheer | fix | plan | sleep] into the Present Continuous tense.',
     [
       { label: '1. She ___ the guitar for her friends. (play)', answer: 'is playing' },
       { label: '2. The birds ___ outside the window. (chirp)', answer: 'are chirping' },
       { label: '3. We ___ our favorite TV show. (not watch)', answer: "aren't watching", accepted: ['are not watching'] },
-      { label: '4a. ___ he ___ the plants in the garden? (water — điền chỗ trống 1)', answer: 'Is' },
-      { label: '4b. ___ he ___ the plants in the garden? (water — điền chỗ trống 2)', answer: 'watering' },
+      { label: '4a. ___ he ___ the plants in the garden? (water — blank 1)', answer: 'Is' },
+      { label: '4b. ___ he ___ the plants in the garden? (water — blank 2)', answer: 'watering' },
       { label: '5. The construction workers ___ a new house. (build)', answer: 'are building' },
       { label: '6. She ___ a portrait of her cat. (paint)', answer: 'is painting' },
       { label: '7. They ___ for their favorite sports team. (cheer)', answer: 'are cheering' },
       { label: '8. He ___ the leaky faucet in the kitchen. (fix)', answer: 'is fixing' },
       { label: '9. The baby ___ peacefully in the crib. (sleep)', answer: 'is sleeping' },
-      { label: '10a. ___ you ___ your upcoming vacation? (plan — điền chỗ trống 1)', answer: 'Are' },
-      { label: '10b. ___ you ___ your upcoming vacation? (plan — điền chỗ trống 2)', answer: 'planning' },
+      { label: '10a. ___ you ___ your upcoming vacation? (plan — blank 1)', answer: 'Are' },
+      { label: '10b. ___ you ___ your upcoming vacation? (plan — blank 2)', answer: 'planning' },
     ],
     { difficulty: 'van_dung' },
   ),

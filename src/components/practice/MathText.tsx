@@ -67,21 +67,21 @@ export const MathText: React.FC<MathTextProps> = ({
   text,
   className,
   displaySize = 'inline',
-  allowInlineHtml = false,
+  allowInlineHtml = true,
 }) => {
   if (!text) return null;
 
   let content: React.ReactNode;
 
-  if (allowInlineHtml && /<(?:u|b|strong)>/i.test(text)) {
-    const parts = text.split(/(<u>.*?<\/u>|<b>.*?<\/b>|<strong>.*?<\/strong>)/gi);
+  if (allowInlineHtml && /<(?:u|b|strong)>|\*\*[^*\n]+\*\*/i.test(text)) {
+    const parts = text.split(/(<u>.*?<\/u>|<b>.*?<\/b>|<strong>.*?<\/strong>|\*\*[^*\n]+\*\*)/gi);
     content = parts.map((part, idx) => {
       const uMatch = part.match(/^<u>(.*?)<\/u>$/i);
       if (uMatch) {
         return (
           <span
             key={`u-${idx}`}
-            className="underline decoration-2 underline-offset-4 decoration-sky-600 dark:decoration-sky-400 font-bold"
+            className="underline decoration-2 underline-offset-[3px] font-bold"
           >
             {renderFormattedMathChunk(uMatch[1], `u-${idx}`, displaySize)}
           </span>
@@ -90,8 +90,16 @@ export const MathText: React.FC<MathTextProps> = ({
       const bMatch = part.match(/^<(?:b|strong)>(.*?)<\/(?:b|strong)>$/i);
       if (bMatch) {
         return (
-          <strong key={`b-${idx}`} className="font-bold">
+          <strong key={`b-${idx}`} className="font-extrabold">
             {renderFormattedMathChunk(bMatch[1], `b-${idx}`, displaySize)}
+          </strong>
+        );
+      }
+      const mdBoldMatch = part.match(/^\*\*([^*\n]+)\*\*$/);
+      if (mdBoldMatch) {
+        return (
+          <strong key={`md-${idx}`} className="font-extrabold">
+            {renderFormattedMathChunk(mdBoldMatch[1], `md-${idx}`, displaySize)}
           </strong>
         );
       }

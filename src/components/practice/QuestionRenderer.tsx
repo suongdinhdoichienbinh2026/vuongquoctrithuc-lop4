@@ -47,8 +47,10 @@ import {
 } from '../../utils/vietnameseEssayUX';
 import {
   hasInlineLetterBlanks,
+  hasInlineRichFormatting,
   isGenericImagePairLabel,
   normalizeInlineBlankExpression,
+  parseWordBoxExpression,
 } from '../../utils/questionDisplay';
 import { MathText } from './MathText';
 import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
@@ -56,8 +58,12 @@ import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
 /**
  * Splits multi-part expressions (e.g. "a) ... | b) ..." or "a) ...\nb) ...")
  * into separate lines so sub-questions a), b), c), d) never share the same row.
+ * Leaves single-line "Word box: ... | ..." / "Word bank: ... | ..." intact.
  */
 function splitSubPartLines(raw: string): string[] {
+  if (parseWordBoxExpression(raw)) {
+    return [raw.trim()];
+  }
   const normalized = raw
     .replace(/\s*\|\s*/g, '\n')
     .replace(/\s+(?=[b-g]\)\s)/g, (match, offset, full) => {
@@ -244,6 +250,7 @@ interface InlineLetterBlankFieldProps {
   };
   current: ConvenientCalcAnswer;
   isChecked: boolean;
+  isEnglish?: boolean;
   gradeResult?: QuestionGradeResult;
   onChangeAnswer: (next: UserAnswer) => void;
 }
@@ -253,6 +260,7 @@ interface MistakeCorrectionStepCardProps {
   value: string;
   disabled: boolean;
   isChecked: boolean;
+  isEnglish?: boolean;
   gradedItem?: GradedRubricItem;
   onChange: (nextVal: string) => void;
 }
@@ -266,6 +274,7 @@ const MistakeCorrectionStepCard: React.FC<MistakeCorrectionStepCardProps> = ({
   value,
   disabled,
   isChecked,
+  isEnglish = false,
   gradedItem,
   onChange,
 }) => {
@@ -395,10 +404,12 @@ const MistakeCorrectionStepCard: React.FC<MistakeCorrectionStepCardProps> = ({
               <span aria-hidden="true" className="text-slate-400">
                 →
               </span>
-              <span>Sửa thành:</span>
+              <span>{isEnglish ? 'Correct to:' : 'Sửa thành:'}</span>
             </>
           ) : (
-            <label htmlFor={`cc_${step.id}`}>Sửa thành:</label>
+            <label htmlFor={`cc_${step.id}`}>
+              {isEnglish ? 'Correct to:' : 'Sửa thành:'}
+            </label>
           )}
         </div>
         <input
@@ -407,14 +418,14 @@ const MistakeCorrectionStepCard: React.FC<MistakeCorrectionStepCardProps> = ({
           disabled={disabled}
           value={rightInputValue}
           onChange={(e) => commitChange(activeWrongWord, e.target.value)}
-          placeholder="Nhập từ sửa đúng..."
+          placeholder={isEnglish ? 'Type the correct word...' : 'Nhập từ sửa đúng...'}
           className="flex-1 min-w-0 px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-white text-sm sm:text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none disabled:bg-slate-100 font-sans"
         />
       </div>
 
       {isChecked && gradedItem && (
         <p className="text-sm font-medium text-slate-800">
-          Đáp án chuẩn:{' '}
+          {isEnglish ? 'Correct answer:' : 'Đáp án chuẩn:'}{' '}
           <span className="font-bold text-emerald-800 font-sans">
             {step.displayAnswer}
           </span>
@@ -430,6 +441,7 @@ const InlineLetterBlankField: React.FC<InlineLetterBlankFieldProps> = ({
   step,
   current,
   isChecked,
+  isEnglish = false,
   gradeResult,
   onChangeAnswer,
 }) => {
@@ -597,7 +609,7 @@ const InlineLetterBlankField: React.FC<InlineLetterBlankFieldProps> = ({
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-950 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Xóa điền lại</span>
+              <span>{isEnglish ? 'Clear' : 'Xóa điền lại'}</span>
             </button>
           </div>
         )}
@@ -645,7 +657,11 @@ const InlineLetterBlankField: React.FC<InlineLetterBlankFieldProps> = ({
                       autoCapitalize={isAllUppercase ? 'characters' : 'off'}
                       spellCheck={false}
                       disabled={isChecked}
-                      aria-label={`Chữ cái còn thiếu số ${bIdx + 1}`}
+                      aria-label={
+                        isEnglish
+                          ? `Missing letter ${bIdx + 1}`
+                          : `Chữ cái còn thiếu số ${bIdx + 1}`
+                      }
                       value={val}
                       placeholder="_"
                       onFocus={(e) => e.currentTarget.select()}
@@ -673,7 +689,9 @@ const InlineLetterBlankField: React.FC<InlineLetterBlankFieldProps> = ({
 
         {isChecked && (
           <div className="pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-center gap-2 text-base sm:text-lg">
-            <span className="font-semibold text-slate-700">Đáp án chuẩn:</span>
+            <span className="font-semibold text-slate-700">
+              {isEnglish ? 'Correct answer:' : 'Đáp án chuẩn:'}
+            </span>
             <span className="font-mono font-extrabold text-emerald-800 bg-white px-3.5 py-1 rounded-xl border border-emerald-300">
               {step.displayAnswer}
             </span>
@@ -702,8 +720,13 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   const [localZoom, setLocalZoom] = useState<{ url: string; caption?: string } | null>(null);
 
   const isMath = isMathSubject(question.subjectId);
+  const isEnglish = question.subjectId === 'tieng_anh';
   const renderMath = (text: string, displaySize: 'inline' | 'display' = 'inline') =>
-    isMath ? <MathText text={text} displaySize={displaySize} /> : text;
+    isMath || hasInlineRichFormatting(text) ? (
+      <MathText text={text} displaySize={displaySize} />
+    ) : (
+      text
+    );
 
   const openZoom = (url: string, caption?: string) => {
     if (onZoomImage) {
@@ -797,7 +820,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   <div className="relative w-full h-44 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-2">
                     <img
                       src={opt.imageUrl}
-                      alt={opt.text || `Phương án ${OPTION_LETTERS[idx] ?? idx + 1}`}
+                      alt={
+                        opt.text ||
+                        `${isEnglish ? 'Option' : 'Phương án'} ${OPTION_LETTERS[idx] ?? idx + 1}`
+                      }
                       referrerPolicy="no-referrer"
                       className={`max-h-full max-w-full object-contain rounded-lg transition-opacity ${
                         isEliminated ? 'opacity-45 grayscale' : ''
@@ -810,7 +836,8 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                         e.stopPropagation();
                         openZoom(
                           opt.imageUrl!,
-                          opt.text || `Phương án ${OPTION_LETTERS[idx] ?? idx + 1}`,
+                          opt.text ||
+                            `${isEnglish ? 'Option' : 'Phương án'} ${OPTION_LETTERS[idx] ?? idx + 1}`,
                         );
                       }}
                       onKeyDown={(e) => {
@@ -819,7 +846,8 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                           e.stopPropagation();
                           openZoom(
                             opt.imageUrl!,
-                            opt.text || `Phương án ${OPTION_LETTERS[idx] ?? idx + 1}`,
+                            opt.text ||
+                              `${isEnglish ? 'Option' : 'Phương án'} ${OPTION_LETTERS[idx] ?? idx + 1}`,
                           );
                         }
                       }}
@@ -865,13 +893,13 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   {isChecked && isCorrectOption && (
                     <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-emerald-800 shrink-0">
                       <CheckCircle2 className="w-5 h-5" />
-                      <span>Đúng</span>
+                      <span>{isEnglish ? 'Correct' : 'Đúng'}</span>
                     </span>
                   )}
                   {isChecked && isSelected && !isCorrectOption && (
                     <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-rose-800 shrink-0">
                       <XCircle className="w-5 h-5" />
-                      <span>Chưa đúng</span>
+                      <span>{isEnglish ? 'Incorrect' : 'Chưa đúng'}</span>
                     </span>
                   )}
                 </div>
@@ -1022,9 +1050,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     }`}
                   >
                     <span className="font-bold">
-                      Đáp án: {stmt.isTrue ? trueLabel : falseLabel}
+                      {isEnglish ? 'Answer:' : 'Đáp án:'}{' '}
+                      {stmt.isTrue ? trueLabel : falseLabel}
                       {showPoints
-                        ? ` (${isCorrect ? `+${stmt.points}` : '0'}/${stmt.points} điểm)`
+                        ? ` (${isCorrect ? `+${stmt.points}` : '0'}/${stmt.points} ${isEnglish ? 'pts' : 'điểm'})`
                         : ''}
                     </span>{' '}
                     — {renderMath(stmt.explanation)}
@@ -1189,6 +1218,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           step={question.steps[0]}
           current={current}
           isChecked={isChecked}
+          isEnglish={isEnglish}
           gradeResult={gradeResult}
           onChangeAnswer={onChangeAnswer}
         />
@@ -1234,7 +1264,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         {question.underlineSentence && underlineTokens.length > 0 && (
           <div className="rounded-2xl bg-rose-50/70 border-2 border-rose-200 p-4 sm:p-5 space-y-3">
             <p className="text-sm font-bold text-rose-900">
-              Bấm trực tiếp vào từ bị sai trong câu dưới đây để gạch chân (Underline the mistake):
+              {isEnglish
+                ? 'Tap the mistake in the sentence below to underline it:'
+                : 'Bấm trực tiếp vào từ bị sai trong câu dưới đây để gạch chân (Underline the mistake):'}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               {underlineTokens.map((tok, idx) => {
@@ -1265,39 +1297,62 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           </div>
         )}
 
-        {hasExpression && !question.underlineSentence && (
-          <div className="rounded-2xl bg-sky-50 border-2 border-sky-300 px-5 py-4">
-            {expressionLines.length > 1 ? (
-              <div
-                className={`flex flex-col items-start gap-2.5 w-fit mx-auto text-left text-lg sm:text-xl font-bold text-slate-900 ${
-                  isMath && hasMathFraction(question.expression)
-                    ? 'font-sans tabular-nums leading-[1.9]'
-                    : isEnglishFill && !question.expression.includes('__')
-                      ? 'font-sans leading-relaxed'
-                      : 'font-mono tabular-nums tracking-wider leading-relaxed'
-                }`}
-              >
-                {expressionLines.map((line, idx) => (
-                  <p key={idx} className="m-0">
-                    {renderMath(line, 'display')}
-                  </p>
-                ))}
+        {hasExpression && !question.underlineSentence && (() => {
+          const wordBox = parseWordBoxExpression(question.expression);
+          if (wordBox) {
+            return (
+              <div className="rounded-2xl bg-sky-50 border-2 border-sky-300 px-4 py-3.5 sm:px-5 sm:py-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-sky-800 mr-1">
+                    {wordBox.label}:
+                  </span>
+                  {wordBox.words.map((word, idx) => (
+                    <span
+                      key={`${word}-${idx}`}
+                      className="inline-flex items-center px-3 py-1 rounded-xl bg-white border-2 border-sky-200 text-base sm:text-lg font-bold text-slate-900 shadow-2xs"
+                    >
+                      {renderMath(word)}
+                    </span>
+                  ))}
+                </div>
               </div>
-            ) : (
-              <p
-                className={`text-center text-xl sm:text-2xl font-bold text-slate-900 ${
-                  isMath && hasMathFraction(question.expression)
-                    ? 'font-sans tabular-nums leading-[1.85]'
-                    : isEnglishFill && !question.expression.includes('__')
-                      ? 'font-sans leading-relaxed'
-                      : 'font-mono tabular-nums tracking-wider leading-relaxed'
-                }`}
-              >
-                {renderMath(question.expression, 'display')}
-              </p>
-            )}
-          </div>
-        )}
+            );
+          }
+
+          return (
+            <div className="rounded-2xl bg-sky-50 border-2 border-sky-300 px-5 py-4">
+              {expressionLines.length > 1 ? (
+                <div
+                  className={`flex flex-col items-start gap-2.5 w-fit mx-auto text-left text-lg sm:text-xl font-bold text-slate-900 ${
+                    isMath && hasMathFraction(question.expression)
+                      ? 'font-sans tabular-nums leading-[1.9]'
+                      : isEnglishFill && !question.expression.includes('__')
+                        ? 'font-sans leading-relaxed'
+                        : 'font-mono tabular-nums tracking-wider leading-relaxed'
+                  }`}
+                >
+                  {expressionLines.map((line, idx) => (
+                    <p key={idx} className="m-0">
+                      {renderMath(line, 'display')}
+                    </p>
+                  ))}
+                </div>
+              ) : (
+                <p
+                  className={`text-center text-xl sm:text-2xl font-bold text-slate-900 ${
+                    isMath && hasMathFraction(question.expression)
+                      ? 'font-sans tabular-nums leading-[1.85]'
+                      : isEnglishFill && !question.expression.includes('__')
+                        ? 'font-sans leading-relaxed'
+                        : 'font-mono tabular-nums tracking-wider leading-relaxed'
+                  }`}
+                >
+                  {renderMath(question.expression, 'display')}
+                </p>
+              )}
+            </div>
+          );
+        })()}
 
         {(() => {
           const isEnglishMistakeSteps =
@@ -1309,7 +1364,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             return (
               <div className="space-y-3">
                 <p className="text-xs sm:text-sm font-semibold text-slate-600">
-                  Chạm vào từ sai trong câu để gạch chân đỏ, sau đó nhập từ sửa đúng vào ô bên dưới.
+                  Tap the mistake in each sentence to underline it, then type the correction below.
                 </p>
                 {question.steps.map((step) => {
                   const val = current.stepValues[step.id] ?? '';
@@ -1321,6 +1376,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                       value={val}
                       disabled={isChecked}
                       isChecked={isChecked}
+                      isEnglish={isEnglish}
                       gradedItem={gradedItem}
                       onChange={(nextVal) => updateStep(step.id, nextVal)}
                     />
@@ -1477,7 +1533,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                     )}
                     {isChecked && gradedItem && (
                       <p className="mt-2 text-sm font-medium text-slate-800 leading-relaxed">
-                        Đáp án chuẩn:{' '}
+                        {isEnglish ? 'Correct answer:' : 'Đáp án chuẩn:'}{' '}
                         <span
                           className={`font-bold text-emerald-800 ${
                             useSansFont || (isMath && hasMathFraction(step.displayAnswer))
@@ -1538,7 +1594,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         <div className="rounded-2xl bg-slate-50 border-2 border-dashed border-slate-400 p-4 sm:p-5">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-bold text-slate-800">
-              Kho thẻ cần phân loại ({unplacedItems.length}/{question.items.length})
+              {isEnglish
+                ? `Word Bank (${unplacedItems.length}/${question.items.length})`
+                : `Kho thẻ cần phân loại (${unplacedItems.length}/${question.items.length})`}
             </span>
             {!isChecked && Object.keys(current.placements).length > 0 && (
               <button
@@ -1550,14 +1608,16 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700 hover:text-slate-950 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>Xếp lại</span>
+                <span>{isEnglish ? 'Reset' : 'Xếp lại'}</span>
               </button>
             )}
           </div>
 
           {unplacedItems.length === 0 ? (
             <p className="text-sm text-emerald-800 font-semibold py-2">
-              Tất cả thẻ đã được xếp vào các nhóm bên dưới.
+              {isEnglish
+                ? 'All cards have been placed.'
+                : 'Tất cả thẻ đã được xếp vào các nhóm bên dưới.'}
             </p>
           ) : (
             <div className="flex flex-wrap gap-2.5">
@@ -1638,8 +1698,12 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 {placedHere.length === 0 ? (
                   <div className="py-5 text-center text-sm text-slate-500 border border-dashed border-slate-300 rounded-xl">
                     {selectedDragItemId
-                      ? 'Bấm vào đây để đặt thẻ đang chọn'
-                      : 'Kéo thẻ thả vào đây hoặc bấm chọn thẻ phía trên'}
+                      ? isEnglish
+                        ? 'Tap here to place the selected card'
+                        : 'Bấm vào đây để đặt thẻ đang chọn'
+                      : isEnglish
+                        ? 'Drag a card here or tap a card above'
+                        : 'Kéo thẻ thả vào đây hoặc bấm chọn thẻ phía trên'}
                   </div>
                 ) : (
                   <div className="space-y-2.5">
@@ -1672,7 +1736,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                               }}
                               className="text-sm font-bold text-slate-600 hover:text-rose-700 shrink-0 cursor-pointer"
                             >
-                              Bỏ ra
+                              {isEnglish ? 'Remove' : 'Bỏ ra'}
                             </button>
                           ) : isCorrectHere ? (
                             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -1812,7 +1876,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       <div className="space-y-5">
         <p className="text-base text-slate-700 font-medium">
           {question.instruction ||
-            'Bấm lần lượt vào các thẻ từ bên dưới để ghép thành câu hoàn chỉnh. Bấm lại vào từ đã ghép để bỏ ra.'}
+            (isEnglish
+              ? 'Tap the word cards below in order to build a complete sentence. Tap a placed word to remove it.'
+              : 'Bấm lần lượt vào các thẻ từ bên dưới để ghép thành câu hoàn chỉnh. Bấm lại vào từ đã ghép để bỏ ra.')}
         </p>
 
         {/* Assembled Sentence Bar */}
@@ -1827,7 +1893,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-bold text-slate-800">
-              Câu con đã ghép ({current.selectedIndices.length}/{question.words.length} từ):
+              {isEnglish
+                ? `Your sentence (${current.selectedIndices.length}/${question.words.length} words):`
+                : `Câu con đã ghép (${current.selectedIndices.length}/${question.words.length} từ):`}
             </span>
             {!isChecked && current.selectedIndices.length > 0 && (
               <button
@@ -1838,14 +1906,16 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700 hover:text-slate-950 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>Xếp lại</span>
+                <span>{isEnglish ? 'Reset' : 'Xếp lại'}</span>
               </button>
             )}
           </div>
 
           {current.selectedIndices.length === 0 ? (
             <p className="text-sm sm:text-base text-slate-500 italic py-2">
-              Chưa chọn từ nào — hãy bấm vào các thẻ từ bên dưới theo đúng thứ tự.
+              {isEnglish
+                ? 'No words selected yet — tap the word cards below in order.'
+                : 'Chưa chọn từ nào — hãy bấm vào các thẻ từ bên dưới theo đúng thứ tự.'}
             </p>
           ) : (
             <div className="flex flex-wrap gap-2.5">
@@ -1871,14 +1941,17 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
           {builtSentence && (
             <p className="text-sm font-semibold text-slate-700 pt-1">
-              Xem trước: <span className="text-slate-950 font-bold">{builtSentence}</span>
+              {isEnglish ? 'Preview:' : 'Xem trước:'}{' '}
+              <span className="text-slate-950 font-bold">{builtSentence}</span>
             </p>
           )}
         </div>
 
         {/* Available Word Bank */}
         <div className="rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 p-4 sm:p-5 space-y-3">
-          <p className="text-sm font-bold text-slate-700">Kho từ gợi ý:</p>
+          <p className="text-sm font-bold text-slate-700">
+            {isEnglish ? 'Word Bank:' : 'Kho từ gợi ý:'}
+          </p>
           <div className="flex flex-wrap gap-2.5">
             {(() => {
               const validOrderedIndices =
@@ -1916,7 +1989,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         {/* Canonical Answer Reveal After Checking */}
         {isChecked && (
           <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-4 sm:p-5 space-y-1.5">
-            <p className="text-sm font-bold text-emerald-900">Đáp án chuẩn:</p>
+            <p className="text-sm font-bold text-emerald-900">
+              {isEnglish ? 'Correct answer:' : 'Đáp án chuẩn:'}
+            </p>
             <p className="text-lg font-extrabold text-emerald-950">
               {question.correctSentence}
             </p>
@@ -2019,7 +2094,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           <p className="text-base text-slate-700 font-medium leading-relaxed">
             {question.instruction
               ? renderMath(question.instruction)
-              : 'Bấm chọn 1 ô ở Cột A, rồi bấm vào ô tương ứng ở Cột B để nối cặp.'}
+              : isEnglish
+                ? 'Tap an item in Column A, then tap the matching item in Column B.'
+                : 'Bấm chọn 1 ô ở Cột A, rồi bấm vào ô tương ứng ở Cột B để nối cặp.'}
           </p>
           {!isChecked && matchedCount > 0 && (
             <button
@@ -2031,7 +2108,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700 hover:text-slate-950 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>Nối lại ({matchedCount}/{question.pairs.length})</span>
+              <span>
+                {isEnglish ? 'Reset' : 'Nối lại'} ({matchedCount}/{question.pairs.length})
+              </span>
             </button>
           )}
         </div>
@@ -2040,7 +2119,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           {/* Column A (Left) */}
           <div className="space-y-3">
             <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-800 px-1">
-              {question.leftColumnTitle || 'Cột A'}
+              {question.leftColumnTitle || (isEnglish ? 'Column A' : 'Cột A')}
             </p>
             {question.pairs.map((pair, idx) => {
               const chosenRightId = current.matches[pair.id];
@@ -2087,7 +2166,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                             src={pair.leftImageUrl}
                             alt={
                               isGenericImagePairLabel(pair.leftText)
-                                ? `Hình ${idx + 1}`
+                                ? `${isEnglish ? 'Picture' : 'Hình'} ${idx + 1}`
                                 : pair.leftText
                             }
                             referrerPolicy="no-referrer"
@@ -2101,7 +2180,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                               openZoom(
                                 pair.leftImageUrl!,
                                 isGenericImagePairLabel(pair.leftText)
-                                  ? `Hình ${idx + 1}`
+                                  ? `${isEnglish ? 'Picture' : 'Hình'} ${idx + 1}`
                                   : pair.leftText,
                               );
                             }}
@@ -2112,7 +2191,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                                 openZoom(
                                   pair.leftImageUrl!,
                                   isGenericImagePairLabel(pair.leftText)
-                                    ? `Hình ${idx + 1}`
+                                    ? `${isEnglish ? 'Picture' : 'Hình'} ${idx + 1}`
                                     : pair.leftText,
                                 );
                               }
@@ -2163,7 +2242,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           {/* Column B (Right — Shuffled) */}
           <div className="space-y-3">
             <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-800 px-1">
-              {question.rightColumnTitle || 'Cột B'}
+              {question.rightColumnTitle || (isEnglish ? 'Column B' : 'Cột B')}
             </p>
             {rightPairs.map((pair) => {
               const matchedLeftId = rightToLeft[pair.id];
@@ -2254,7 +2333,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         {/* Verified Pair Key After Checking */}
         {isChecked && (
           <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-4 sm:p-5 space-y-2">
-            <p className="text-sm font-bold text-emerald-900">Các cặp nối đúng:</p>
+            <p className="text-sm font-bold text-emerald-900">
+              {isEnglish ? 'Correct pairs:' : 'Các cặp nối đúng:'}
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm sm:text-base text-emerald-950">
               {question.pairs.map((p, idx) => (
                 <div key={p.id} className="font-medium leading-relaxed">
@@ -2312,7 +2393,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         <div className="rounded-2xl border border-slate-200/95 bg-slate-50/50 p-4 sm:p-5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base">
             <label htmlFor={`essay_${question.id}`} className="font-bold text-slate-900">
-              {isMathEssay ? 'Bài làm tự luận của con:' : 'Bài làm của con:'}
+              {isMathEssay
+                ? 'Bài làm tự luận của con:'
+                : isEnglish
+                  ? 'Your answer:'
+                  : 'Bài làm của con:'}
             </label>
             {isMathEssay && question.minWords <= 10 ? (
               <span className="text-xs sm:text-sm font-medium text-slate-500">
@@ -2324,7 +2409,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   wordCount >= question.minWords ? 'text-emerald-700' : 'text-slate-600'
                 }`}
               >
-                {wordCount} từ
+                {wordCount} {isEnglish ? 'words' : 'từ'}
               </span>
             )}
           </div>
@@ -2345,7 +2430,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       {isChecked && (
         <div className="rounded-2xl bg-emerald-50/90 border border-emerald-300 p-5 space-y-2">
           <p className="text-base font-bold text-emerald-900">
-            {isMathEssay ? 'Bài giải / Đáp án tham khảo:' : 'Câu trả lời / Bài tham khảo:'}
+            {isMathEssay
+              ? 'Bài giải / Đáp án tham khảo:'
+              : isEnglish
+                ? 'Sample answer:'
+                : 'Câu trả lời / Bài tham khảo:'}
           </p>
           <p
             className={`text-base text-emerald-950 whitespace-pre-line font-medium tabular-nums ${

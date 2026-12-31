@@ -1,5 +1,4 @@
 import {
-  CS2_SOURCE_LABEL,
   Cs2QuestionList,
   Cs2Scope,
   cs2Fill,
@@ -14,10 +13,8 @@ const TY3_SCOPE: Cs2Scope = {
   examIds: ['ta_cs2_exam_ty3'],
 };
 
-const TY3_READING_PASSAGE = [
-  `Nguồn: ${CS2_SOURCE_LABEL} — Test Yourself III (Tổng ôn Unit 11–15)`,
-  'My name is Jim. My hobby is playing sports. I play soccer and badminton with my father in my free time. I like reading books because I think it is so interesting but I usually read it in the evening. At the weekend, I often go to the gym to do exercise or go to the zoo with my parents. My best friend loves listening to music and dancing in his free time. He doesn’t like reading books because he thinks it is boring. We sometimes play chess together after school.',
-].join('\n');
+const TY3_READING_PASSAGE =
+  'My name is Jim. My hobby is playing sports. I play soccer and badminton with my father in my free time. I like reading books because I think it is so interesting but I usually read it in the evening. At the weekend, I often go to the gym to do exercise or go to the zoo with my parents. My best friend loves listening to music and dancing in his free time. He doesn’t like reading books because he thinks it is boring. We sometimes play chess together after school.';
 
 export const TIENG_ANH_CS2_TEST_YOURSELF_3: Cs2QuestionList = [
   // =========================================================================
@@ -318,7 +315,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_3: Cs2QuestionList = [
   cs2Fill(
     TY3_SCOPE,
     'ta_cs2_ty3_p5',
-    'Test Yourself III · Part V: Find mistakes and correct the sentences (Nhập theo mẫu "từ sai -> từ đúng" hoặc viết lại cả câu đúng).',
+    'Test Yourself III · Part V: Find the mistakes and correct the sentences (write "wrong -> correct" or rewrite the full sentence).',
     [
       {
         label: '1. What are the village like?',

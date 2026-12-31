@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Download,
   FileCheck2,
+  Filter,
   Headphones,
   Loader2,
   Printer,
@@ -15,11 +16,15 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../firebase/authContext';
+import type { SavedSession } from '../../types/curriculum';
+import type { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
 import {
   DEFAULT_WORKSHEET_PRINT_OPTIONS,
   WorksheetPrintOptions,
   WorksheetPrintRequest,
+  WorksheetQuestionStatusFilter,
   buildPrintableWorksheet,
+  buildQuestionStatusMap,
   loadWorksheetPrintPrefs,
   saveWorksheetPrintPrefs,
 } from '../../utils/worksheetPrintBuilder';
@@ -28,6 +33,8 @@ import { PrintableWorksheetDocument } from './PrintableWorksheetDocument';
 
 interface PrintWorksheetModalProps {
   request: WorksheetPrintRequest | null;
+  sessions?: SavedSession[];
+  wrongBank?: WrongQuestionBankMap;
   onClose: () => void;
 }
 
@@ -41,6 +48,8 @@ interface PrintWorksheetModalProps {
  */
 export const PrintWorksheetModal: React.FC<PrintWorksheetModalProps> = ({
   request,
+  sessions,
+  wrongBank,
   onClose,
 }) => {
   const { isOwner } = useAuth();
@@ -65,6 +74,7 @@ export const PrintWorksheetModal: React.FC<PrintWorksheetModalProps> = ({
       template: request.defaultTemplate ?? saved.template ?? 'worksheet',
       customTitle: request.title,
       durationMinutes: request.durationMinutes ?? null,
+      questionStatusFilter: 'all',
       questionLimit: null,
       shuffleQuestions: false,
       shuffleOptions: false,
@@ -104,6 +114,11 @@ export const PrintWorksheetModal: React.FC<PrintWorksheetModalProps> = ({
     updateOptions({ shuffleSeed: nextSeed });
   };
 
+  const questionStatusMap = useMemo(
+    () => buildQuestionStatusMap(sessions ?? [], wrongBank ?? {}),
+    [sessions, wrongBank],
+  );
+
   // Non-admin accounts ALWAYS include Đội Chiến binh brand identity; only Admin can toggle it off
   const effectiveOptions = useMemo<WorksheetPrintOptions>(
     () => ({
@@ -115,16 +130,23 @@ export const PrintWorksheetModal: React.FC<PrintWorksheetModalProps> = ({
 
   const model = useMemo(() => {
     if (!request) return null;
-    return buildPrintableWorksheet(request, effectiveOptions);
-  }, [request, effectiveOptions]);
+    return buildPrintableWorksheet(
+      {
+        ...request,
+        questionStatusMap: request.questionStatusMap ?? questionStatusMap,
+      },
+      effectiveOptions,
+    );
+  }, [request, questionStatusMap, effectiveOptions]);
 
   if (!request || !model) return null;
 
   const totalAvailableQuestions = model.availableQuestionsCount;
+  const hasPrintableQuestions = model.totalQuestions > 0;
   const questionPresets = [5, 10, 15, 20].filter((n) => n < totalAvailableQuestions);
 
   const handleDownloadPdf = async (fallbackReason?: string) => {
-    if (isExportingPdf) return;
+    if (isExportingPdf || !hasPrintableQuestions) return;
     setIsExportingPdf(true);
     setStatusNotice(null);
     try {
@@ -149,6 +171,7 @@ export const PrintWorksheetModal: React.FC<PrintWorksheetModalProps> = ({
   };
 
   const handleDirectPrint = () => {
+    if (!hasPrintableQuestions) return;
     setStatusNotice(null);
     let printDialogOpened = false;
     const onBeforePrint = () => {
@@ -193,13 +216,19 @@ export const PrintWorksheetModal: React.FC<PrintWorksheetModalProps> = ({
               In phiếu màu / Tải PDF chuẩn A4
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 font-medium truncate">
-              {model.totalQuestions < totalAvailableQuestions
-                ? `${model.totalQuestions}/${totalAvailableQuestions} câu`
-                : `${model.totalQuestions} câu`}{' '}
-              · Dự kiến ~{model.estimatedStudentPages} trang đề
-              {options.includeAnswerKey
-                ? ` + ~${model.estimatedAnswerKeyPages} trang đáp án`
-                : ''}
+              {hasPrintableQuestions ? (
+                <>
+                  {model.totalQuestions < model.sourceQuestionsCount
+                    ? `${model.totalQuestions}/${model.sourceQuestionsCount} câu`
+                    : `${model.totalQuestions} câu`}{' '}
+                  · Dự kiến ~{model.estimatedStudentPages} trang đề
+                  {options.includeAnswerKey
+                    ? ` + ~${model.estimatedAnswerKeyPages} trang đáp án`
+                    : ''}
+                </>
+              ) : (
+                `0/${model.sourceQuestionsCount} câu phù hợp bộ lọc`
+              )}
             </p>
           </div>
         </div>
@@ -207,9 +236,9 @@ export const PrintWorksheetModal: React.FC<PrintWorksheetModalProps> = ({
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            disabled={isExportingPdf}
+            disabled={isExportingPdf || !hasPrintableQuestions}
             onClick={() => void handleDownloadPdf()}
-            className="inline-flex items-center gap-2 rounded-xl px-4 sm:px-5 py-2.5 text-sm sm:text-base font-extrabold text-white shadow-sm hover:opacity-95 disabled:opacity-70 transition-opacity cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 rounded-xl px-4 sm:px-5 py-2.5 text-sm sm:text-base font-extrabold text-white shadow-sm hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity cursor-pointer whitespace-nowrap"
             style={{ background: model.theme.headerGradient }}
           >
             {isExportingPdf ? (
@@ -227,10 +256,10 @@ export const PrintWorksheetModal: React.FC<PrintWorksheetModalProps> = ({
 
           <button
             type="button"
-            disabled={isExportingPdf}
+            disabled={isExportingPdf || !hasPrintableQuestions}
             onClick={handleDirectPrint}
             title="Mở hộp thoại in trực tiếp của trình duyệt (hoặc tự động tải PDF nếu bị chặn)"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-sm font-extrabold text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed px-3.5 py-2 text-sm font-extrabold text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Printer className="w-4 h-4 text-slate-600" />
             <span>In trực tiếp</span>
@@ -372,6 +401,99 @@ export const PrintWorksheetModal: React.FC<PrintWorksheetModalProps> = ({
                     }`}
                   >
                     {grp.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3.25 Question Status Filter (All Subjects) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                <Filter className="w-3.5 h-3.5 text-sky-600" />
+                <span>Lọc tình trạng câu hỏi</span>
+              </label>
+              <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                {totalAvailableQuestions}/{model.sourceQuestionsCount} câu
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  {
+                    id: 'all',
+                    label: 'Tất cả',
+                    activeCls: 'border-sky-500 bg-sky-50 text-sky-950',
+                    countCls: 'text-sky-700',
+                    fullWidth: false,
+                  },
+                  {
+                    id: 'unanswered',
+                    label: 'Chưa làm',
+                    activeCls: 'border-indigo-500 bg-indigo-50 text-indigo-950',
+                    countCls: 'text-indigo-700',
+                    fullWidth: false,
+                  },
+                  {
+                    id: 'wrong',
+                    label: 'Làm sai',
+                    activeCls: 'border-rose-500 bg-rose-50 text-rose-950',
+                    countCls: 'text-rose-700',
+                    fullWidth: false,
+                  },
+                  {
+                    id: 'correct',
+                    label: 'Đã làm đúng',
+                    activeCls: 'border-emerald-500 bg-emerald-50 text-emerald-950',
+                    countCls: 'text-emerald-700',
+                    fullWidth: false,
+                  },
+                  {
+                    id: 'unmastered',
+                    label: 'Chưa làm & làm sai',
+                    activeCls: 'border-amber-500 bg-amber-50 text-amber-950',
+                    countCls: 'text-amber-700',
+                    fullWidth: true,
+                  },
+                ] as const satisfies ReadonlyArray<{
+                  id: WorksheetQuestionStatusFilter;
+                  label: string;
+                  activeCls: string;
+                  countCls: string;
+                  fullWidth: boolean;
+                }>
+              ).map((flt) => {
+                const count = model.questionStatusCounts[flt.id];
+                const active = options.questionStatusFilter === flt.id;
+                return (
+                  <button
+                    key={flt.id}
+                    type="button"
+                    onClick={() =>
+                      updateOptions({
+                        questionStatusFilter: flt.id,
+                        questionLimit: null,
+                      })
+                    }
+                    className={`${
+                      flt.fullWidth ? 'col-span-2' : ''
+                    } flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                      active
+                        ? flt.activeCls
+                        : count === 0
+                          ? 'border-slate-100 bg-slate-50/70 text-slate-400 hover:border-slate-200'
+                          : 'border-slate-200 bg-white hover:border-slate-300 text-slate-700'
+                    }`}
+                  >
+                    <span className="truncate">{flt.label}</span>
+                    <span
+                      className={`shrink-0 tabular-nums font-extrabold ${
+                        active ? flt.countCls : count === 0 ? 'text-slate-400' : 'text-slate-500'
+                      }`}
+                    >
+                      {count}
+                    </span>
                   </button>
                 );
               })}
@@ -630,9 +752,33 @@ export const PrintWorksheetModal: React.FC<PrintWorksheetModalProps> = ({
 
         {/* Right Live WYSIWYG A4 Paper Preview */}
         <main className="worksheet-a4-preview-pane flex-1 min-w-0 overflow-y-auto bg-slate-200/90 p-4 sm:p-6 lg:p-8 flex justify-center">
-          <div className="worksheet-a4-paper-frame w-full max-w-[210mm] bg-white shadow-2xl rounded-sm p-[12mm] sm:p-[14mm] h-fit">
-            <PrintableWorksheetDocument model={model} />
-          </div>
+          {hasPrintableQuestions ? (
+            <div className="worksheet-a4-paper-frame w-full max-w-[210mm] bg-white shadow-2xl rounded-sm p-[12mm] sm:p-[14mm] h-fit">
+              <PrintableWorksheetDocument model={model} />
+            </div>
+          ) : (
+            <div className="w-full max-w-md self-center rounded-2xl bg-white border border-slate-200 shadow-lg p-7 text-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center mx-auto">
+                <Filter className="w-6 h-6" />
+              </div>
+              <h3 className="font-display text-lg font-extrabold text-slate-900">
+                Chưa có câu hỏi ở tình trạng này
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Bộ đề hiện tại chưa có câu nào khớp với bộ lọc bạn vừa chọn. Hãy chọn nhóm câu hỏi khác hoặc xem toàn bộ đề.
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  updateOptions({ questionStatusFilter: 'all', questionLimit: null })
+                }
+                className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-extrabold text-white shadow-xs hover:opacity-95 transition-opacity cursor-pointer"
+                style={{ background: model.theme.headerGradient }}
+              >
+                Xem tất cả ({model.sourceQuestionsCount} câu)
+              </button>
+            </div>
+          )}
         </main>
       </div>
     </div>

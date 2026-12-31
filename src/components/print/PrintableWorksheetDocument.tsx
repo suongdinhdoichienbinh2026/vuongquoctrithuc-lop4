@@ -5,6 +5,11 @@ import {
   PrintableWorksheetModel,
 } from '../../utils/worksheetPrintBuilder';
 import { getSafeMediaUrl } from '../../utils/safeUrl';
+import {
+  parseInlineLetterBlankTokens,
+  parseWordBoxExpression,
+  stripInlineFormatting,
+} from '../../utils/questionDisplay';
 import { MathText } from '../practice/MathText';
 import { MathGeometryDiagram } from '../practice/MathGeometryDiagram';
 import { QrCodeBadge } from './QrCodeBadge';
@@ -39,21 +44,21 @@ const InlineLetterBlankBoxes: React.FC<{ expression: string; borderColor: string
   expression,
   borderColor,
 }) => {
-  const chars = Array.from(expression);
+  const tokens = parseInlineLetterBlankTokens(expression);
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-      {chars.map((ch, idx) => {
-        if (ch === ' ') {
-          return <span key={idx} className="inline-block w-3.5" />;
+      {tokens.map((tok, idx) => {
+        if (tok.kind === 'space') {
+          return <span key={idx} className="inline-block w-4" />;
         }
-        if (ch === '_') {
+        if (tok.kind === 'blank') {
           return (
             <span
               key={idx}
-              className="inline-flex items-center justify-center rounded-md border-[1.5px] bg-white font-bold"
+              className="inline-flex items-center justify-center rounded-md border-[1.6px] bg-white font-bold"
               style={{
-                width: '28px',
-                height: '32px',
+                width: '30px',
+                height: '34px',
                 borderColor,
               }}
             />
@@ -64,12 +69,12 @@ const InlineLetterBlankBoxes: React.FC<{ expression: string; borderColor: string
             key={idx}
             className="inline-flex items-center justify-center rounded-md bg-slate-50 border border-slate-300 font-extrabold text-slate-900"
             style={{
-              minWidth: '28px',
-              height: '32px',
+              minWidth: '30px',
+              height: '34px',
               padding: '0 6px',
             }}
           >
-            {ch}
+            {tok.value}
           </span>
         );
       })}
@@ -81,23 +86,34 @@ const QuestionBodyRenderer: React.FC<{
   item: PrintableQuestionItem;
   model: PrintableWorksheetModel;
   lineHeightMm: number;
-}> = ({ item, model, lineHeightMm }) => {
+  compactSideLayout?: boolean;
+}> = ({ item, model, lineHeightMm, compactSideLayout = false }) => {
   const { question: q } = item;
   const { theme } = model;
+  const isEnglish = q.subjectId === 'tieng_anh';
 
   switch (q.type) {
     case 'multiple_choice': {
-      const cols = item.mcColumns ?? 2;
+      const opts = item.mcOptions ?? [];
+      const maxVisibleLen = Math.max(
+        ...opts.map((o) => stripInlineFormatting(o.text).trim().length),
+        0,
+      );
+      const cols = compactSideLayout
+        ? opts.length === 4 && maxVisibleLen <= 14
+          ? 2
+          : 1
+        : (item.mcColumns ?? 2);
       const gridClass =
         cols === 4
           ? 'grid-cols-4 gap-x-4 gap-y-2.5'
           : cols === 2
-            ? 'grid-cols-2 gap-x-6 gap-y-2.5'
+            ? 'grid-cols-2 gap-x-5 gap-y-2.5'
             : 'grid-cols-1 gap-y-2';
 
       return (
-        <div className={`mt-3 pl-1 grid ${gridClass}`}>
-          {(item.mcOptions ?? []).map((opt) => {
+        <div className={`${compactSideLayout ? 'mt-0' : 'mt-3 pl-1'} grid ${gridClass}`}>
+          {opts.map((opt) => {
             const safeOptImg = getSafeMediaUrl(opt.imageUrl);
             return (
               <div
@@ -139,8 +155,8 @@ const QuestionBodyRenderer: React.FC<{
     }
 
     case 'multi_part_choice': {
-      const trueLabel = q.trueLabel ?? 'Đ';
-      const falseLabel = q.falseLabel ?? 'S';
+      const trueLabel = q.trueLabel ?? (isEnglish ? 'T' : 'Đ');
+      const falseLabel = q.falseLabel ?? (isEnglish ? 'F' : 'S');
       return (
         <div
           className="mt-3 overflow-hidden rounded-xl border"
@@ -153,7 +169,7 @@ const QuestionBodyRenderer: React.FC<{
                   className="px-3.5 py-2 font-extrabold border-b"
                   style={{ color: theme.badgeText, borderColor: theme.border }}
                 >
-                  Nội dung phát biểu
+                  {isEnglish ? 'Statement' : 'Nội dung phát biểu'}
                 </th>
                 <th
                   className="w-16 px-2 py-2 text-center font-extrabold border-b border-l"
@@ -352,16 +368,20 @@ const QuestionBodyRenderer: React.FC<{
         );
       }
 
-      // Case 2: Standard fill-in / calculation steps (supports English letter blanks & underline)
+      // Case 2: Standard fill-in / calculation steps (supports English letter blanks, Word box & underline)
       const useTwoCols =
+        !compactSideLayout &&
         q.steps.length >= 2 &&
         !(item.convenientCalcExtraLines && item.convenientCalcExtraLines > 0) &&
         q.steps.every(
           (st) => st.label.length <= 28 && st.displayAnswer.length <= 16 && !st.label.includes('\n'),
         );
+      const wordBoxExpr = !item.normalizedInlineBlankExpr && !q.underlineSentence
+        ? parseWordBoxExpression(q.expression)
+        : null;
 
       return (
-        <div className="mt-2.5 space-y-2.5">
+        <div className={`${compactSideLayout ? 'mt-0' : 'mt-2.5'} space-y-2.5`}>
           {item.normalizedInlineBlankExpr ? (
             <InlineLetterBlankBoxes
               expression={item.normalizedInlineBlankExpr}
@@ -374,6 +394,27 @@ const QuestionBodyRenderer: React.FC<{
             >
               {q.underlineSentence}
             </div>
+          ) : wordBoxExpr ? (
+            <div
+              className="rounded-xl border px-3.5 py-2.5 flex flex-wrap items-center gap-2"
+              style={{ backgroundColor: theme.softAccentBg, borderColor: theme.border }}
+            >
+              <span
+                className="font-extrabold text-[0.9em] mr-0.5"
+                style={{ color: theme.badgeText }}
+              >
+                {wordBoxExpr.label}:
+              </span>
+              {wordBoxExpr.words.map((word, wIdx) => (
+                <span
+                  key={`${word}-${wIdx}`}
+                  className="inline-flex items-center rounded-lg border bg-white px-2.5 py-0.5 font-bold text-slate-900"
+                  style={{ borderColor: theme.border }}
+                >
+                  <MathText text={word} />
+                </span>
+              ))}
+            </div>
           ) : q.expression?.trim() ? (
             <div
               className="rounded-xl border px-3.5 py-2 font-bold text-slate-900"
@@ -383,24 +424,26 @@ const QuestionBodyRenderer: React.FC<{
             </div>
           ) : null}
 
-          <div
-            className={`grid ${useTwoCols ? 'grid-cols-2 gap-x-6 gap-y-3' : 'grid-cols-1 gap-y-3'}`}
-          >
-            {q.steps.map((st, idx) => (
-              <div key={st.id} className="flex flex-wrap items-baseline gap-2 text-slate-900">
-                <span className="font-semibold">
-                  {q.steps.length > 1 && !/^[a-z0-9][).]/i.test(st.label.trim())
-                    ? `${idx + 1}. `
-                    : ''}
-                  <MathText text={st.label} />
-                </span>
-                <span
-                  className="flex-1 min-w-[34mm] border-b-[1.5px] border-dashed"
-                  style={{ borderColor: theme.primary, height: '1.25em' }}
-                />
-              </div>
-            ))}
-          </div>
+          {!item.normalizedInlineBlankExpr && (
+            <div
+              className={`grid ${useTwoCols ? 'grid-cols-2 gap-x-6 gap-y-3' : 'grid-cols-1 gap-y-3'}`}
+            >
+              {q.steps.map((st, idx) => (
+                <div key={st.id} className="flex flex-wrap items-baseline gap-2 text-slate-900">
+                  <span className="font-semibold">
+                    {q.steps.length > 1 && !/^[a-z0-9][).]/i.test(st.label.trim())
+                      ? `${idx + 1}. `
+                      : ''}
+                    <MathText text={st.label} />
+                  </span>
+                  <span
+                    className="flex-1 min-w-[34mm] border-b-[1.5px] border-dashed"
+                    style={{ borderColor: theme.primary, height: '1.25em' }}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
 
           {item.convenientCalcExtraLines && item.convenientCalcExtraLines > 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2">
@@ -463,6 +506,9 @@ const QuestionBodyRenderer: React.FC<{
     }
 
     case 'essay': {
+      if (item.inlinePromptBlankSpec) {
+        return null;
+      }
       if (item.essaySubparts && item.essaySubparts.length > 0) {
         return (
           <div className="mt-2.5 space-y-3">
@@ -487,6 +533,9 @@ const QuestionBodyRenderer: React.FC<{
           </div>
         );
       }
+      if (item.writingLinesCount <= 0) {
+        return null;
+      }
       return (
         <div className="mt-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2">
           <WritingLines
@@ -501,7 +550,7 @@ const QuestionBodyRenderer: React.FC<{
     case 'sentence_order': {
       const chips: string[] = q.words?.length ? q.words : q.correctSentence.split(' ');
       return (
-        <div className="mt-2.5 space-y-2.5">
+        <div className={`${compactSideLayout ? 'mt-0' : 'mt-2.5'} space-y-2.5`}>
           <div
             className="rounded-xl border px-3 py-2.5 flex flex-wrap items-center gap-2"
             style={{ backgroundColor: theme.softAccentBg, borderColor: theme.border }}
@@ -542,16 +591,16 @@ const QuestionBodyRenderer: React.FC<{
               className="rounded-lg px-3 py-1.5 font-extrabold text-center"
               style={{ backgroundColor: theme.softBg, color: theme.badgeText }}
             >
-              {q.leftColumnTitle || 'Cột A'}
+              {q.leftColumnTitle || (isEnglish ? 'Column A' : 'Cột A')}
             </div>
             <div className="flex items-center justify-center text-[0.82em] font-bold text-slate-400">
-              Nối cột
+              {isEnglish ? 'Match' : 'Nối cột'}
             </div>
             <div
               className="rounded-lg px-3 py-1.5 font-extrabold text-center"
               style={{ backgroundColor: theme.softAccentBg, color: theme.badgeText }}
             >
-              {q.rightColumnTitle || 'Cột B'}
+              {q.rightColumnTitle || (isEnglish ? 'Column B' : 'Cột B')}
             </div>
 
             {display.leftItems.map((left, idx) => {
@@ -634,7 +683,7 @@ const QuestionBodyRenderer: React.FC<{
             style={{ backgroundColor: theme.softAccentBg, borderColor: theme.border }}
           >
             <p className="font-extrabold mb-1.5" style={{ color: theme.badgeText, fontSize: '0.9em' }}>
-              Kho từ / thẻ cần phân loại:
+              {isEnglish ? 'Word Bank:' : 'Kho từ / thẻ cần phân loại:'}
             </p>
             <div className="flex flex-wrap gap-2">
               {q.items.map((it) => (
@@ -1117,21 +1166,29 @@ export const PrintableWorksheetDocument: React.FC<PrintableWorksheetDocumentProp
                     </span>
 
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-slate-900">
-                        {item.sectionTag && (
-                          <span
-                            className="inline-block rounded-md px-2 py-0.5 mr-2 font-extrabold text-[0.82em] align-middle"
-                            style={{
-                              backgroundColor: theme.softAccentBg,
-                              color: theme.badgeText,
-                              border: `1px solid ${theme.border}`,
-                            }}
-                          >
-                            {item.sectionTag}
-                          </span>
-                        )}
-                        <MathText text={item.cleanPrompt} />
-                      </div>
+                      {item.inlinePromptBlankSpec ? (
+                        <div className="font-bold text-slate-900 leading-[2.15]">
+                          {item.inlinePromptBlankSpec.segments.map((seg, segIdx) =>
+                            seg.type === 'blank' ? (
+                              <span
+                                key={segIdx}
+                                className="inline-block align-baseline mx-1.5 border-b-[1.8px] border-dashed relative top-[0.08em]"
+                                style={{
+                                  width: `${seg.widthMm}mm`,
+                                  borderColor: theme.primary,
+                                }}
+                                aria-label="Chỗ trống điền từ"
+                              />
+                            ) : (
+                              <MathText key={segIdx} text={seg.text} />
+                            ),
+                          )}
+                        </div>
+                      ) : (
+                        <div className="font-bold text-slate-900">
+                          <MathText text={item.cleanPrompt} />
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1148,39 +1205,88 @@ export const PrintableWorksheetDocument: React.FC<PrintableWorksheetDocumentProp
                     </div>
                   )}
 
-                  {/* Optional Geometry Diagram or Illustration Image */}
-                  {(q.angleDiagram || safeImgUrl) && (
-                    <div className="mt-3 flex flex-col items-center">
-                      {q.angleDiagram && (
-                        <div className="rounded-xl border border-slate-200 bg-white p-2 max-w-full">
-                          <MathGeometryDiagram spec={q.angleDiagram} compact />
+                  {/* Smart Editorial Image + Question Body Layout */}
+                  {safeImgUrl && !q.angleDiagram && item.imageLayout === 'side_left' ? (
+                    <div className="mt-3 flex items-center gap-4">
+                      <figure className="flex flex-col items-start shrink-0 w-[44mm]">
+                        <img
+                          src={safeImgUrl}
+                          alt={`Hình minh họa câu ${item.displayNumber}`}
+                          className="w-full max-h-[36mm] rounded-xl border border-slate-200 bg-white p-1.5 object-contain"
+                        />
+                        {item.showImageCaptionOnSheet && q.imageCaption?.trim() && (
+                          <figcaption className="mt-1 text-[9.5pt] italic text-slate-600 text-left leading-snug">
+                            <MathText text={q.imageCaption} />
+                          </figcaption>
+                        )}
+                      </figure>
+                      <div className="min-w-0 flex-1">
+                        <QuestionBodyRenderer
+                          item={item}
+                          model={model}
+                          lineHeightMm={lineHeightMm}
+                          compactSideLayout
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {(q.angleDiagram || safeImgUrl) && (
+                        <div
+                          className={`mt-3 flex flex-col ${
+                            item.imageLayout === 'left' && !q.angleDiagram
+                              ? 'items-start'
+                              : 'items-center'
+                          }`}
+                        >
+                          {q.angleDiagram && (
+                            <div className="rounded-xl border border-slate-200 bg-white p-2 max-w-full">
+                              <MathGeometryDiagram spec={q.angleDiagram} compact />
+                            </div>
+                          )}
+                          {safeImgUrl && (
+                            <figure
+                              className={`flex flex-col max-w-full ${
+                                item.imageLayout === 'left' && !q.angleDiagram
+                                  ? 'items-start'
+                                  : 'items-center'
+                              }`}
+                            >
+                              <img
+                                src={safeImgUrl}
+                                alt={`Hình minh họa câu ${item.displayNumber}`}
+                                className={`rounded-xl border border-slate-200 bg-white p-1.5 object-contain ${
+                                  item.isWideImage
+                                    ? 'w-full max-h-60'
+                                    : item.imageLayout === 'left' && !q.angleDiagram
+                                      ? 'max-w-[54%] max-h-40'
+                                      : 'max-w-[78%] max-h-52'
+                                }`}
+                              />
+                              {item.showImageCaptionOnSheet && q.imageCaption?.trim() && (
+                                <figcaption
+                                  className={`mt-1 text-[10.5pt] italic text-slate-600 ${
+                                    item.imageLayout === 'left' && !q.angleDiagram
+                                      ? 'text-left'
+                                      : 'text-center'
+                                  }`}
+                                >
+                                  <MathText text={q.imageCaption} />
+                                </figcaption>
+                              )}
+                            </figure>
+                          )}
                         </div>
                       )}
-                      {safeImgUrl && (
-                        <figure className="flex flex-col items-center max-w-full">
-                          <img
-                            src={safeImgUrl}
-                            alt={`Hình minh họa câu ${item.displayNumber}`}
-                            className={`rounded-xl border border-slate-200 bg-white p-1.5 object-contain ${
-                              item.isWideImage ? 'w-full max-h-60' : 'max-w-[78%] max-h-48'
-                            }`}
-                          />
-                          {item.showImageCaptionOnSheet && q.imageCaption?.trim() && (
-                            <figcaption className="mt-1 text-[10.5pt] italic text-slate-600 text-center">
-                              {q.imageCaption}
-                            </figcaption>
-                          )}
-                        </figure>
-                      )}
-                    </div>
-                  )}
 
-                  {/* Question Type Specific Body */}
-                  <QuestionBodyRenderer
-                    item={item}
-                    model={model}
-                    lineHeightMm={lineHeightMm}
-                  />
+                      {/* Question Type Specific Body */}
+                      <QuestionBodyRenderer
+                        item={item}
+                        model={model}
+                        lineHeightMm={lineHeightMm}
+                      />
+                    </>
+                  )}
                 </article>
               );
             })}

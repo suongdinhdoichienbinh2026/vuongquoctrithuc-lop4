@@ -1,5 +1,4 @@
 import {
-  CS2_SOURCE_LABEL,
   Cs2QuestionList,
   Cs2Scope,
   cs2Essay,
@@ -30,28 +29,6 @@ const U16_RW: Cs2Scope = {
   lessonId: 'ta_cs2_u16_read_write',
   examIds: [],
 };
-
-const U16_VOCAB_AND_GRAMMAR_GUIDE = [
-  `Nguồn: ${CS2_SOURCE_LABEL} — Unit 16: Weather`,
-  'I. VOCABULARY (10 từ vựng trọng tâm):',
-  '1. weather /ˈweðə(r)/ (n): thời tiết — What is the weather like?',
-  '2. cloudy /ˈklaʊdi/ (adj): có mây — It’s cloudy.',
-  '3. rainy /ˈreɪni/ (adj): có mưa — It’s rainy.',
-  '4. sunny /ˈsʌni/ (adj): có nắng — It’s sunny.',
-  '5. windy /ˈwɪndi/ (adj): có gió — It’s windy.',
-  '6. snowy /ˈsnəʊi/ (adj): có tuyết — It’s snowy.',
-  '7. bakery /ˈbeɪkəri/ (n): tiệm bánh mì — I go to the bakery.',
-  '8. bookshop /ˈbʊkʃɒp/ (n): hiệu sách — She goes to the bookshop.',
-  '9. food stall /fuːd stɔːl/ (n): quầy đồ ăn — I went to the food stall.',
-  '10. water park /ˈwɔːtə pɑːk/ (n): công viên nước — They go to the water park.',
-  '',
-  'II. GRAMMAR (2 mẫu câu trọng tâm):',
-  '1. Hỏi thời tiết trong quá khứ: What was the weather like last + time? → It was + adjective about weather. (VD: What was the weather like last weekend? — It was sunny.)',
-  '2. Mời ai đó đi chơi đâu đó: Do you want to go to the + place? → Great! Let’s go. (đồng ý) / Sorry, I can’t. (từ chối). (VD: Do you want to go to the bakery? — Great! Let’s go.)',
-  '',
-  'III. PHONICS (Trọng âm từ có 2 âm tiết):',
-  '• ˈsunny · ˈcloudy · ˈrainy · ˈwindy (trọng âm nhấn vào âm tiết thứ nhất)',
-].join('\n');
 
 export const U16_CS2_VOCAB_WORDS = [
   'weather',
@@ -87,7 +64,6 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
     {
       imageUrl: gsImg('u16_sunny'),
       imageCaption: 'Trời có nắng (sunny)',
-      contextPassage: U16_VOCAB_AND_GRAMMAR_GUIDE,
     },
   ),
   cs2LetterBlank(
@@ -128,7 +104,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Mc(
     U16_THEORY,
     'ta_cs2_u16_ex2_1',
-    'Unit 16 · Exercise 2 (1/4): Choose the part of the word "SUNNY" that has a stronger sound (trọng âm mạnh hơn).',
+    'Unit 16 · Exercise 2 (1/4): Choose the part of the word "SUNNY" that has a stronger sound.',
     [
       ['a', 'SUN (ˈsunny)'],
       ['b', 'NY (sunˈny)'],
@@ -139,7 +115,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Mc(
     U16_THEORY,
     'ta_cs2_u16_ex2_2',
-    'Unit 16 · Exercise 2 (2/4): Choose the part of the word "CLOUDY" that has a stronger sound (trọng âm mạnh hơn).',
+    'Unit 16 · Exercise 2 (2/4): Choose the part of the word "CLOUDY" that has a stronger sound.',
     [
       ['a', 'CLOU (ˈcloudy)'],
       ['b', 'DY (clouˈdy)'],
@@ -150,7 +126,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Mc(
     U16_THEORY,
     'ta_cs2_u16_ex2_3',
-    'Unit 16 · Exercise 2 (3/4): Choose the part of the word "RAINY" that has a stronger sound (trọng âm mạnh hơn).',
+    'Unit 16 · Exercise 2 (3/4): Choose the part of the word "RAINY" that has a stronger sound.',
     [
       ['a', 'RAI (ˈrainy)'],
       ['b', 'NY (raiˈny)'],
@@ -161,7 +137,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Mc(
     U16_THEORY,
     'ta_cs2_u16_ex2_4',
-    'Unit 16 · Exercise 2 (4/4): Choose the part of the word "WINDY" that has a stronger sound (trọng âm mạnh hơn).',
+    'Unit 16 · Exercise 2 (4/4): Choose the part of the word "WINDY" that has a stronger sound.',
     [
       ['a', 'WIN (ˈwindy)'],
       ['b', 'DY (winˈdy)'],
@@ -176,7 +152,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Fill(
     U16_VG,
     'ta_cs2_u16_ex3_fill',
-    'Unit 16 · Exercise 3A: Fill in the missing letters to complete 8 words (Viết đầy đủ 8 từ từ gợi ý bị khuyết chữ cái).',
+    'Unit 16 · Exercise 3A: Fill in the missing letters to complete 8 words.',
     [
       { label: '1. s_ _ny →', answer: 'sunny' },
       { label: '2. w_nd_ →', answer: 'windy' },
@@ -192,20 +168,20 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Match(
     U16_VG,
     'ta_cs2_u16_ex3_match',
-    'Unit 16 · Exercise 3B: Match each word with the suitable picture (Nối 8 từ vừa hoàn thành với đúng hình minh họa).',
+    'Unit 16 · Exercise 3B: Match each word with the suitable picture.',
     [
-      { leftText: '1. sunny', rightText: 'g. trời nắng', rightImageUrl: gsImg('u16_sunny') },
-      { leftText: '2. windy', rightText: 'f. trời gió', rightImageUrl: gsImg('u16_windy') },
-      { leftText: '3. rainy', rightText: 'h. trời mưa', rightImageUrl: gsImg('u16_rainy') },
-      { leftText: '4. cloudy', rightText: 'e. trời nhiều mây', rightImageUrl: gsImg('u16_cloudy') },
-      { leftText: '5. food stall', rightText: 'd. quầy đồ ăn', rightImageUrl: cs2Img('u16_food_stall') },
-      { leftText: '6. bookshop', rightText: 'b. hiệu sách', rightImageUrl: gsImg('bookstore') },
-      { leftText: '7. supermarket', rightText: 'a. siêu thị', rightImageUrl: gsImg('u10_supermarket') },
-      { leftText: '8. bakery', rightText: 'c. tiệm bánh mì', rightImageUrl: gsImg('bakery') },
+      { leftText: '1. sunny', rightText: 'Picture G', rightImageUrl: gsImg('u16_sunny') },
+      { leftText: '2. windy', rightText: 'Picture F', rightImageUrl: gsImg('u16_windy') },
+      { leftText: '3. rainy', rightText: 'Picture H', rightImageUrl: gsImg('u16_rainy') },
+      { leftText: '4. cloudy', rightText: 'Picture E', rightImageUrl: gsImg('u16_cloudy') },
+      { leftText: '5. food stall', rightText: 'Picture D', rightImageUrl: cs2Img('u16_food_stall') },
+      { leftText: '6. bookshop', rightText: 'Picture B', rightImageUrl: gsImg('bookstore') },
+      { leftText: '7. supermarket', rightText: 'Picture A', rightImageUrl: gsImg('u10_supermarket') },
+      { leftText: '8. bakery', rightText: 'Picture C', rightImageUrl: gsImg('bakery') },
     ],
     {
-      leftColumnTitle: 'Từ vựng',
-      rightColumnTitle: 'Tranh minh họa',
+      leftColumnTitle: 'Words',
+      rightColumnTitle: 'Pictures',
     },
   ),
 
@@ -213,7 +189,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Fill(
     U16_VG,
     'ta_cs2_u16_ex4',
-    'Unit 16 · Exercise 4: Pick out a redundant letter to make the correct word (Bỏ 1 chữ cái thừa và viết lại từ đúng).',
+    'Unit 16 · Exercise 4: Pick out a redundant letter to make the correct word.',
     [
       { label: '1. WINDDY →', answer: 'windy' },
       { label: '2. SUPMERMARKET →', answer: 'supermarket' },
@@ -230,8 +206,8 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
     'ta_cs2_u16_ex5_1',
     'Unit 16 · Exercise 5 (1/5): Look at the picture and tick (✓) or cross (✗): "It’s sunny today."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Tranh vẽ trời nắng rực rỡ → It’s sunny today là Đúng (✓).',
@@ -242,8 +218,8 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
     'ta_cs2_u16_ex5_2',
     'Unit 16 · Exercise 5 (2/5): Look at the picture and tick (✓) or cross (✗): "It’s windy today."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'b',
     'Tranh vẽ trời đang mưa (rainy), không phải windy → Sai (✗).',
@@ -254,8 +230,8 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
     'ta_cs2_u16_ex5_3',
     'Unit 16 · Exercise 5 (3/5): Look at the picture and tick (✓) or cross (✗): "It was a snowy day."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Tranh vẽ tuyết rơi dày (snowy) → Đúng (✓).',
@@ -266,8 +242,8 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
     'ta_cs2_u16_ex5_4',
     'Unit 16 · Exercise 5 (4/5): Look at the picture and tick (✓) or cross (✗): "It’s a rainy day."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'b',
     'Tranh vẽ đám mây thổi gió (windy), không phải rainy → Sai (✗).',
@@ -278,8 +254,8 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
     'ta_cs2_u16_ex5_5',
     'Unit 16 · Exercise 5 (5/5): Look at the picture and tick (✓) or cross (✗): "It’s cloudy in Sapa."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Tranh vẽ bầu trời nhiều mây (cloudy) → Đúng (✓).',
@@ -290,7 +266,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Fill(
     U16_VG,
     'ta_cs2_u16_ex6',
-    'Unit 16 · Exercise 6: Unscramble the following words (Sắp xếp chữ cái thành 10 từ vựng chủ đề Thời tiết & Địa điểm).',
+    'Unit 16 · Exercise 6: Unscramble the following words.',
     [
       { label: '1. nysun →', answer: 'sunny' },
       { label: '2. nyira →', answer: 'rainy' },
@@ -380,7 +356,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Fill(
     U16_VG,
     'ta_cs2_u16_ex8_5',
-    'Unit 16 · Exercise 8 (5/8): Look at the picture (thumbs up = đồng ý) and complete the answer.',
+    'Unit 16 · Exercise 8 (5/8): Look at the picture (thumbs up = agree) and complete the answer.',
     [
       {
         label: '5. Do you want to go to the bookshop? — ____! Let’s go.',
@@ -393,7 +369,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Fill(
     U16_VG,
     'ta_cs2_u16_ex8_6',
-    'Unit 16 · Exercise 8 (6/8): Look at the picture (thumbs down = từ chối) and complete the answer.',
+    'Unit 16 · Exercise 8 (6/8): Look at the picture (thumbs down = decline) and complete the answer.',
     [
       {
         label: '6. Do you want to go to the bakery? — Sorry, I ____.',
@@ -406,7 +382,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Fill(
     U16_VG,
     'ta_cs2_u16_ex8_7',
-    'Unit 16 · Exercise 8 (7/8): Look at the picture (thumbs down = từ chối) and answer the question.',
+    'Unit 16 · Exercise 8 (7/8): Look at the picture (thumbs down = decline) and answer the question.',
     [
       {
         label: '7. Do you want to go to the food stall?',
@@ -419,7 +395,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Fill(
     U16_VG,
     'ta_cs2_u16_ex8_8',
-    'Unit 16 · Exercise 8 (8/8): Look at the picture (thumbs up = đồng ý) and answer the question.',
+    'Unit 16 · Exercise 8 (8/8): Look at the picture (thumbs up = agree) and answer the question.',
     [
       {
         label: '8. Do you want to go to the supermarket?',
@@ -623,7 +599,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Order(
     U16_RW,
     'ta_cs2_u16_ex12',
-    'Unit 16 · Exercise 12: Read and number the sentences in the correct order (Sắp xếp 7 lời thoại về chuyến đi cuối tuần trước).',
+    'Unit 16 · Exercise 12: Read and order the sentences to make a complete conversation.',
     [
       'I went to Phu Quoc island with my family.',
       'I went to the countryside with my parents.',
@@ -635,7 +611,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
     ],
     'Hi, Tony. Where were you last weekend? I went to Phu Quoc island with my family. What was the weather like? It’s windy and sunny. How about you? I went to the countryside with my parents. Was it sunny there? No, it wasn’t. It rained all day, so we stayed at home.',
     {
-      instruction: 'Bấm lần lượt vào từng câu theo thứ tự từ 1 đến 7 để hoàn chỉnh hội thoại.',
+      instruction: 'Click each sentence in order from 1 to 7 to make a complete conversation.',
       points: 2,
       hint1: 'Lời chào mở đầu: "Hi, Tony. Where were you last weekend?"',
       hint2: 'Thứ tự: F → A → C → E → B → G → D.',
@@ -679,7 +655,7 @@ export const TIENG_ANH_CS2_UNIT16: Cs2QuestionList = [
   cs2Essay(
     U16_RW,
     'ta_cs2_u16_ex15',
-    'Unit 16 · Exercise 15: Write about your family’s shopping day (Viết đoạn văn về một ngày đi mua sắm của gia đình em).',
+    'Unit 16 · Exercise 15: Write about your family’s shopping day.',
     {
       contextPassage: [
         'You may use the following questions as cues:',

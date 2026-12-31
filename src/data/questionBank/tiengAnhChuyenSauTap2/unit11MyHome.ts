@@ -32,36 +32,6 @@ const S3: Cs2Scope = {
   examIds: [],
 };
 
-const U11_VOCAB_CARD = `I. VOCABULARY — Unit 11: My Home (10 từ vựng trọng tâm):
-1. road /rəʊd/ (n): đường — The road is busy.
-2. street /striːt/ (n): phố — I live in Tran Phu Street.
-3. big /bɪɡ/ (adj): to, lớn — They live in a big house.
-4. busy /ˈbɪzi/ (adj): bận rộn, náo nhiệt — The street is very busy.
-5. live /lɪv/ (v): sống — He lives with his parents.
-6. noisy /ˈnɔɪzi/ (adj): ồn ào — It's very noisy in the city.
-7. quiet /ˈkwaɪət/ (adj): yên tĩnh — The village is quiet.
-8. flat /flæt/ (n): căn hộ — I live in a small flat.
-9. peaceful /ˈpiːsfl/ (adj): yên bình — My hometown is peaceful.
-10. crowded /ˈkraʊdɪd/ (adj): đông đúc — The street is crowded.`;
-
-const U11_GRAMMAR_CARD = `II. GRAMMAR — Unit 11: My Home:
-1. Hỏi và trả lời xem bạn sống ở đâu:
-   • Câu hỏi: Where do you live?
-   • Câu trả lời: I live + prep + place. (in + tên phố/đường/thành phố/làng; at + số nhà cụ thể)
-   • Ví dụ: Where do you live? — I live in Tran Hung Dao Street.
-2. Hỏi và trả lời xem ai đó sống ở đâu:
-   • Câu hỏi: Where does he/ she live?
-   • Câu trả lời: He/ She lives + prep + place.
-   • Ví dụ: Where does Minh live? — He lives at 9 Quang Trung Road.
-3. Hỏi và trả lời xem nơi đó như thế nào:
-   • Câu hỏi: What's the + place + like?
-   • Câu trả lời: It's + a/an + adjective + place. (hoặc It's + adjective.)
-   • Ví dụ: What's the street like? — It's a busy street.
-
-III. PHONICS:
-• /i/: big, swim, him
-• /ee/: street, feet, seed`;
-
 const U11_EX13_PASSAGE = `Ho Chi Minh City where I was born and raised is located in the southern part of Viet Nam. It is a metropolitan area with millions of people. The city is home to many cafes and restaurants serving food from all around the world. People can find almost all of the typical dishes from all parts of Vietnam. Ho Chi Minh has a lot of tourist attractions that are really worth coming so it's very crowded and busy. They can visit Ben Thanh Market, Nguyen Hue Walking Street, Grand Theater, etc. Visitors will also be keen on activities in the heart of the city such as the fair, art exhibition, and so on. To sum up, Ho Chi Minh can have almost all of the things that we want, and it is a really worthy place to live.`;
 
 const U11_EX14_PASSAGE = `My name is Joana. I live in a small flat with my parents in New York City. It is on Manhattan Street. The street is very busy. At the weekend, I visit my aunt and my cousins. They live in a big house with a fantastic garden and a pond in a village. The village is peaceful. There are not many people there but they are very friendly.`;
@@ -84,7 +54,7 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
   cs2Match(
     S1,
     'ta_cs2_u11_v1',
-    'Unit 11 — I. Vocabulary (1/2): Nối từ vựng (kèm phiên âm IPA) với nghĩa tiếng Việt đúng',
+    'Unit 11 — I. Vocabulary (1/2): Match each word with its Vietnamese meaning.',
     [
       { leftText: 'road /rəʊd/ (n)', rightText: 'đường (con đường)' },
       { leftText: 'street /striːt/ (n)', rightText: 'phố (đường phố)' },
@@ -93,15 +63,14 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
       { leftText: 'live /lɪv/ (v)', rightText: 'sống' },
     ],
     {
-      contextPassage: U11_VOCAB_CARD,
-      leftColumnTitle: 'Từ vựng & Phiên âm',
-      rightColumnTitle: 'Nghĩa tiếng Việt',
+      leftColumnTitle: 'Vocabulary',
+      rightColumnTitle: 'Vietnamese Meaning',
     },
   ),
   cs2Match(
     S1,
     'ta_cs2_u11_v2',
-    'Unit 11 — I. Vocabulary (2/2): Nối 5 từ vựng còn lại với nghĩa tiếng Việt đúng',
+    'Unit 11 — I. Vocabulary (2/2): Match each word with its Vietnamese meaning.',
     [
       { leftText: 'noisy /ˈnɔɪzi/ (adj)', rightText: 'ồn ào' },
       { leftText: 'quiet /ˈkwaɪət/ (adj)', rightText: 'yên tĩnh' },
@@ -110,15 +79,14 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
       { leftText: 'crowded /ˈkraʊdɪd/ (adj)', rightText: 'đông đúc' },
     ],
     {
-      contextPassage: U11_VOCAB_CARD,
-      leftColumnTitle: 'Từ vựng & Phiên âm',
-      rightColumnTitle: 'Nghĩa tiếng Việt',
+      leftColumnTitle: 'Vocabulary',
+      rightColumnTitle: 'Vietnamese Meaning',
     },
   ),
   cs2Mc(
     S1,
     'ta_cs2_u11_g1',
-    'Unit 11 — II. Grammar: Chọn câu trả lời đúng ngữ pháp cho câu hỏi "Where does Minh live?"',
+    'Unit 11 — II. Grammar: Choose the correct answer to the question "Where does Minh live?"',
     [
       ['a', 'He live at 9 Quang Trung Road.'],
       ['b', 'He lives at 9 Quang Trung Road.'],
@@ -127,7 +95,6 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
     ],
     'b',
     'Chủ ngữ ngôi thứ ba số ít "He" đi với "lives", và trước địa chỉ có số nhà cụ thể ("9 Quang Trung Road") dùng giới từ "at".',
-    { contextPassage: U11_GRAMMAR_CARD },
   ),
 
   // Exercise 1: Look at the photo and complete the word with missing letters i or ee
@@ -140,7 +107,6 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
     {
       imageUrl: gsImg('street'),
       imageCaption: 'street',
-      contextPassage: U11_GRAMMAR_CARD,
       hint1: 'Tranh vẽ một con phố có nhà cửa, vỉa hè. Cần điền "ee" (/iː/).',
     },
   ),
@@ -273,7 +239,7 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
   cs2Mc(
     S2,
     'ta_cs2_u11_ex4_1',
-    'Unit 11 — Exercise 4 (1/5): Circle the wrong word (chọn từ viết sai chính tả).',
+    'Unit 11 — Exercise 4 (1/5): Circle the wrong word.',
     [
       ['a', 'citi'],
       ['b', 'street'],
@@ -286,7 +252,7 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
   cs2Mc(
     S2,
     'ta_cs2_u11_ex4_2',
-    'Unit 11 — Exercise 4 (2/5): Circle the wrong word (chọn từ viết sai chính tả).',
+    'Unit 11 — Exercise 4 (2/5): Circle the wrong word.',
     [
       ['a', 'live'],
       ['b', 'busy'],
@@ -299,7 +265,7 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
   cs2Mc(
     S2,
     'ta_cs2_u11_ex4_3',
-    'Unit 11 — Exercise 4 (3/5): Circle the wrong word (chọn từ viết sai chính tả).',
+    'Unit 11 — Exercise 4 (3/5): Circle the wrong word.',
     [
       ['a', 'big'],
       ['b', 'small'],
@@ -312,7 +278,7 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
   cs2Mc(
     S2,
     'ta_cs2_u11_ex4_4',
-    'Unit 11 — Exercise 4 (4/5): Circle the wrong word (chọn từ viết sai chính tả).',
+    'Unit 11 — Exercise 4 (4/5): Circle the wrong word.',
     [
       ['a', 'excellent'],
       ['b', 'nice'],
@@ -325,7 +291,7 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
   cs2Mc(
     S2,
     'ta_cs2_u11_ex4_5',
-    'Unit 11 — Exercise 4 (5/5): Circle the wrong word (chọn từ viết sai chính tả).',
+    'Unit 11 — Exercise 4 (5/5): Circle the wrong word.',
     [
       ['a', 'strest'],
       ['b', 'road'],
@@ -342,8 +308,8 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
     'ta_cs2_u11_ex5_1',
     'Unit 11 — Exercise 5 (1/5): Look at the street sign and decide: "I live in Tran Hung Dao Street."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Biển chỉ đường ghi "Phố Trần Hưng Đạo" — hoàn toàn khớp với câu "I live in Tran Hung Dao Street."',
@@ -354,8 +320,8 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
     'ta_cs2_u11_ex5_2',
     'Unit 11 — Exercise 5 (2/5): Look at the street sign and decide: "My family lives at 77 Nguyen Tuan Street."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'b',
     'Biển ghi "Đường 77 Nguyễn Trãi", không phải "77 Nguyen Tuan Street" nên chọn ✗ Sai.',
@@ -366,8 +332,8 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
     'ta_cs2_u11_ex5_3',
     'Unit 11 — Exercise 5 (3/5): Look at the street sign and decide: "Minh lives in Quang Trung Road."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Biển ghi "Đường Quang Trung" — khớp với câu "Minh lives in Quang Trung Road."',
@@ -378,8 +344,8 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
     'ta_cs2_u11_ex5_4',
     'Unit 11 — Exercise 5 (4/5): Look at the street sign and decide: "Ms. Hoa lives in Bond Street."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'b',
     'Biển ghi "Phố Green", không phải "Bond Street" nên chọn ✗ Sai.',
@@ -390,8 +356,8 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
     'ta_cs2_u11_ex5_5',
     'Unit 11 — Exercise 5 (5/5): Look at the street sign and decide: "They live at 68 Tran Phu Road."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'b',
     'Biển ghi số nhà "86 Trần Phú", không phải "68 Tran Phu Road" nên chọn ✗ Sai.',
@@ -775,7 +741,7 @@ export const TIENG_ANH_CS2_UNIT11: Cs2QuestionList = [
     "Where do you live? Do you live in a big city? Yes. I live in Tran Hung Dao Street. What's the street like? It's a busy street. Many people sell and buy things there. How about you? I live in a village in the north of Viet Nam. What is the village like? It is quiet and beautiful. People are friendly and the weather is very nice.",
     {
       instruction:
-        'Bấm lần lượt vào 7 câu hội thoại theo đúng thứ tự hỏi và đáp tự nhiên.',
+        'Click the 7 dialogue sentences in the correct order to make a complete conversation.',
       hint1: 'Câu mở đầu cuộc trò chuyện là lời hỏi nơi sống: "Where do you live? Do you live in a big city?"',
       hint2: 'Sau mỗi câu hỏi là câu trả lời tương ứng, rồi hỏi ngược lại "How about you?"',
       points: 2,

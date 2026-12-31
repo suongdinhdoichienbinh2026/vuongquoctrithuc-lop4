@@ -1,5 +1,4 @@
 import {
-  CS2_SOURCE_LABEL,
   Cs2QuestionList,
   Cs2Scope,
   cs2Essay,
@@ -32,34 +31,10 @@ const SCOPE_READ_WRITE: Cs2Scope = {
   examIds: [],
 };
 
-const U20_VOCAB_TABLE = [
-  `Nguồn: ${CS2_SOURCE_LABEL} — Unit 20: At Summer Camp (I. Vocabulary — Trọn bộ 8 từ & cụm từ)`,
-  '1. put up a tent /pʊt ʌp ə tent/ (v): dựng lều — Mr. Long is putting up a tent.',
-  '2. tell a story /tel ə ˈstɔːri/ (v): kể chuyện — Loan is telling a story.',
-  '3. build a campfire /bɪld ə ˈkæmpfaɪə(r)/ (v): đốt lửa trại — We are building a campfire.',
-  '4. take a photo /teɪk ə ˈfəʊtəʊ/ (v): chụp ảnh — My mom is taking photos.',
-  '5. email /ˈiːmeɪl/ (v): gửi thư điện tử — I am emailing my friends.',
-  '6. campfire /ˈkæmpfaɪə(r)/ (n): lửa trại — We are dancing around the campfire.',
-  '7. tug of war /ˌtʌɡ əv ˈwɔː(r)/ (n): kéo co — Bill and his friends are playing tug of war.',
-  '8. card games /ˈkɑːd ɡeɪmz/ (n): chơi thẻ bài — We are playing card games.',
-].join('\n');
-
-const U20_GRAMMAR_BOX = [
-  `Nguồn: ${CS2_SOURCE_LABEL} — Unit 20: At Summer Camp (II. Grammar & III. Phonics)`,
-  '1. Hỏi và trả lời xem ai đó đang làm gì (Thì Hiện tại tiếp diễn):',
-  '   • Câu hỏi: What + to be (am/is/are) + S + doing?',
-  '   • Câu trả lời: S + to be (am/is/are) + V-ing.',
-  "   • Ví dụ: What is he doing? — He's putting up a tent.",
-  '            What are you doing? — I am playing card games.',
-  '            What are they doing? — They are playing tug of war.',
-  '2. Ngữ âm / Trọng âm (III. Phonics — nhấn trọng âm vào âm tiết thứ nhất):',
-  "   • /ˈvisit/   • /ˈemail/   • /ˈstory/   • /ˈcampfire/",
-].join('\n');
-
 const U20_EX9_TABLE = [
-  'Bảng hoạt động trại hè (Exercise 9):',
+  'Summer camp activities table (Exercise 9):',
   '┌──────────┬───────────────┬─────────────┬─────────────────┬────────────┐',
-  '│ Nhân vật │ put up a tent │ take photos │ play card games │ sing songs │',
+  '│ Person   │ put up a tent │ take photos │ play card games │ sing songs │',
   '├──────────┼───────────────┼─────────────┼─────────────────┼────────────┤',
   '│ Mr. Long │       ✓       │      ✓      │                 │            │',
   '│ Hoa      │               │      ✓      │                 │     ✓      │',
@@ -94,7 +69,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
   cs2Match(
     SCOPE_THEORY,
     'ta_cs2_u20_voc_1',
-    '[Unit 20 — Vocabulary] Nối trọn bộ 8 từ và cụm từ vựng Unit 20 (At Summer Camp) với nghĩa tiếng Việt tương ứng.',
+    '[Unit 20 — Vocabulary] Match each word or phrase with its Vietnamese meaning.',
     [
       { leftText: 'put up a tent /pʊt ʌp ə tent/ (v)', rightText: 'dựng lều' },
       { leftText: 'tell a story /tel ə ˈstɔːri/ (v)', rightText: 'kể chuyện' },
@@ -106,16 +81,15 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
       { leftText: 'card games /ˈkɑːd ɡeɪmz/ (n)', rightText: 'chơi thẻ bài' },
     ],
     {
-      contextPassage: U20_VOCAB_TABLE,
-      leftColumnTitle: 'Từ / Cụm từ tiếng Anh',
-      rightColumnTitle: 'Nghĩa tiếng Việt',
+      leftColumnTitle: 'Vocabulary',
+      rightColumnTitle: 'Vietnamese Meaning',
     },
   ),
 
   cs2Mc(
     SCOPE_THEORY,
     'ta_cs2_u20_gram_1',
-    '[Unit 20 — Grammar] Hoàn thành mẫu câu hỏi và trả lời ai đó đang làm gì:\nA: "What ____ he doing?"\nB: "He\'s ____ up a tent."',
+    '[Unit 20 — Grammar] Complete the question and answer about what someone is doing:\nA: "What ____ he doing?"\nB: "He\'s ____ up a tent."',
     [
       ['a', 'are / put'],
       ['b', 'is / putting'],
@@ -124,13 +98,12 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     ],
     'b',
     'Thì hiện tại tiếp diễn: "What is he doing? — He\'s putting up a tent." (put → putting).',
-    { contextPassage: U20_GRAMMAR_BOX },
   ),
 
   cs2Mc(
     SCOPE_THEORY,
     'ta_cs2_u20_gram_2',
-    '[Unit 20 — Grammar] Hoàn thành câu trả lời:\nA: "What are they doing?"\nB: "They ____ playing tug of war."',
+    '[Unit 20 — Grammar] Complete the answer:\nA: "What are they doing?"\nB: "They ____ playing tug of war."',
     [
       ['a', 'is'],
       ['b', 'am'],
@@ -139,7 +112,6 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     ],
     'c',
     'Chủ ngữ số nhiều "They" đi với "are" + V-ing: "They are playing tug of war."',
-    { contextPassage: U20_GRAMMAR_BOX },
   ),
 
   // Exercise 1: Look at the photo and complete the word with missing letters.
@@ -152,7 +124,6 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     {
       imageUrl: cs2Img('u20_visit_friends'),
       imageCaption: 'Visit friends / grandparents',
-      contextPassage: U20_GRAMMAR_BOX,
       hint1: 'Động từ có nghĩa là "đến thăm".',
     },
   ),
@@ -165,7 +136,6 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     {
       imageUrl: gsImg('u20_email'),
       imageCaption: 'Send an email',
-      contextPassage: U20_GRAMMAR_BOX,
       hint1: 'Gửi thư điện tử qua máy tính.',
     },
   ),
@@ -178,7 +148,6 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     {
       imageUrl: gsImg('u07_story'),
       imageCaption: 'A story book',
-      contextPassage: U20_GRAMMAR_BOX,
       hint1: 'Câu chuyện (Tấm Cám là một câu chuyện cổ tích).',
     },
   ),
@@ -191,7 +160,6 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     {
       imageUrl: cs2Img('u20_campfire'),
       imageCaption: 'Around the campfire',
-      contextPassage: U20_GRAMMAR_BOX,
       hint1: 'Đống lửa trại ban đêm ở khu cắm trại.',
     },
   ),
@@ -200,50 +168,46 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
   cs2Mc(
     SCOPE_THEORY,
     'ta_cs2_u20_ex2_1',
-    '[Unit 20 — Exercise 2.1] Chọn âm tiết nhận trọng âm (stronger sound) trong từ: VISIT',
+    '[Unit 20 — Exercise 2.1] Choose the stressed syllable (stronger sound) in the word: VISIT',
     [
       ['a', 'VI (ˈvisit)'],
       ['b', 'SIT (viˈsit)'],
     ],
     'a',
     'Từ "visit" /ˈvɪzɪt/ có trọng âm rơi vào âm tiết thứ nhất (VI).',
-    { contextPassage: U20_GRAMMAR_BOX },
   ),
   cs2Mc(
     SCOPE_THEORY,
     'ta_cs2_u20_ex2_2',
-    '[Unit 20 — Exercise 2.2] Chọn âm tiết nhận trọng âm (stronger sound) trong từ: EMAIL',
+    '[Unit 20 — Exercise 2.2] Choose the stressed syllable (stronger sound) in the word: EMAIL',
     [
       ['a', 'E (ˈemail)'],
       ['b', 'MAIL (eˈmail)'],
     ],
     'a',
     'Từ "email" /ˈiːmeɪl/ có trọng âm rơi vào âm tiết thứ nhất (E).',
-    { contextPassage: U20_GRAMMAR_BOX },
   ),
   cs2Mc(
     SCOPE_THEORY,
     'ta_cs2_u20_ex2_3',
-    '[Unit 20 — Exercise 2.3] Chọn âm tiết nhận trọng âm (stronger sound) trong từ: STORY',
+    '[Unit 20 — Exercise 2.3] Choose the stressed syllable (stronger sound) in the word: STORY',
     [
       ['a', 'STO (ˈstory)'],
       ['b', 'RY (stoˈry)'],
     ],
     'a',
     'Từ "story" /ˈstɔːri/ có trọng âm rơi vào âm tiết thứ nhất (STO).',
-    { contextPassage: U20_GRAMMAR_BOX },
   ),
   cs2Mc(
     SCOPE_THEORY,
     'ta_cs2_u20_ex2_4',
-    '[Unit 20 — Exercise 2.4] Chọn âm tiết nhận trọng âm (stronger sound) trong từ: CAMPFIRE',
+    '[Unit 20 — Exercise 2.4] Choose the stressed syllable (stronger sound) in the word: CAMPFIRE',
     [
       ['a', 'CAMP (ˈcampfire)'],
       ['b', 'FIRE (campˈfire)'],
     ],
     'a',
     'Từ "campfire" /ˈkæmpfaɪə(r)/ có trọng âm rơi vào âm tiết thứ nhất (CAMP).',
-    { contextPassage: U20_GRAMMAR_BOX },
   ),
 
   // Exercise 3: Look at the pictures and fill in the blanks (8 picture phrases)
@@ -343,7 +307,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
   cs2Mc(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u20_ex4_1',
-    '[Unit 20 — Exercise 4.1] Circle the odd one out (Chọn từ khác loại).',
+    '[Unit 20 — Exercise 4.1] Circle the odd one out.',
     [
       ['a', 'tent'],
       ['b', 'campfire'],
@@ -356,7 +320,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
   cs2Mc(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u20_ex4_2',
-    '[Unit 20 — Exercise 4.2] Circle the odd one out (Chọn từ khác loại).',
+    '[Unit 20 — Exercise 4.2] Circle the odd one out.',
     [
       ['a', 'tell'],
       ['b', 'build'],
@@ -369,7 +333,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
   cs2Mc(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u20_ex4_3',
-    '[Unit 20 — Exercise 4.3] Circle the odd one out (Chọn từ khác loại).',
+    '[Unit 20 — Exercise 4.3] Circle the odd one out.',
     [
       ['a', 'tug of war'],
       ['b', 'card games'],
@@ -382,7 +346,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
   cs2Mc(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u20_ex4_4',
-    '[Unit 20 — Exercise 4.4] Circle the odd one out (Chọn từ khác loại).',
+    '[Unit 20 — Exercise 4.4] Circle the odd one out.',
     [
       ['a', 'is'],
       ['b', 'am'],
@@ -395,7 +359,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
   cs2Mc(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u20_ex4_5',
-    '[Unit 20 — Exercise 4.5] Circle the odd one out (Chọn từ khác loại).',
+    '[Unit 20 — Exercise 4.5] Circle the odd one out.',
     [
       ['a', 'singing'],
       ['b', 'put'],
@@ -412,8 +376,8 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     'ta_cs2_u20_ex5_1',
     "[Unit 20 — Exercise 5.1] Look at the picture and tick ✓ or cross ✗:\n\"He's telling a story.\"",
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Tranh vẽ thầy/chú đang kể chuyện cho các bạn nhỏ nghe → Đúng (✓).',
@@ -424,8 +388,8 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     'ta_cs2_u20_ex5_2',
     "[Unit 20 — Exercise 5.2] Look at the picture and tick ✓ or cross ✗:\n\"He's singing a song.\"",
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'b',
     'Tranh vẽ bạn nam đang dựng lều (putting up a tent), không phải đang hát → Sai (✗).',
@@ -436,8 +400,8 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     'ta_cs2_u20_ex5_3',
     '[Unit 20 — Exercise 5.3] Look at the picture and tick ✓ or cross ✗:\n"They are putting up a tent."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'b',
     'Tranh vẽ các bạn đang đọc sách quanh bàn, không phải dựng lều → Sai (✗).',
@@ -448,8 +412,8 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     'ta_cs2_u20_ex5_4',
     '[Unit 20 — Exercise 5.4] Look at the picture and tick ✓ or cross ✗:\n"Linda is taking photos."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Tranh vẽ Linda đang cầm máy ảnh chụp hình → Đúng (✓).',
@@ -460,8 +424,8 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     'ta_cs2_u20_ex5_5',
     '[Unit 20 — Exercise 5.5] Look at the picture and tick ✓ or cross ✗:\n"We are playing card games."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'b',
     'Tranh vẽ các bạn đang dựng lều ở khu cắm trại, không phải chơi thẻ bài → Sai (✗).',
@@ -472,8 +436,8 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     'ta_cs2_u20_ex5_6',
     '[Unit 20 — Exercise 5.6] Look at the picture and tick ✓ or cross ✗:\n"Rose is playing tug of war."',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'b',
     'Tranh vẽ các bạn đang chơi trốn tìm (hide-and-seek), không phải kéo co → Sai (✗).',
@@ -484,7 +448,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
   cs2Fill(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u20_ex6',
-    '[Unit 20 — Exercise 6] Pick out a redundant letter and write the correct word (Bỏ 1 chữ cái thừa để viết lại từ đúng).',
+    '[Unit 20 — Exercise 6] Pick out a redundant letter and write the correct word.',
     [
       { label: '1. CAMPSIATE', answer: 'campsite' },
       { label: '2. TEENT', answer: 'tent' },
@@ -505,7 +469,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     '[Unit 20 — Exercise 7.1] Look at the picture and complete the sentence:\nThey are ________________________.',
     [
       {
-        label: 'Hoàn thành câu:',
+        label: 'Complete the sentence:',
         answer: 'putting up a tent',
         accepted: ['They are putting up a tent.'],
       },
@@ -522,7 +486,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     '[Unit 20 — Exercise 7.2] Look at the picture and complete the sentence:\nShe is ________________________.',
     [
       {
-        label: 'Hoàn thành câu:',
+        label: 'Complete the sentence:',
         answer: 'singing songs',
         accepted: ['singing a song', 'She is singing songs.', 'She is singing a song.'],
       },
@@ -539,7 +503,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     '[Unit 20 — Exercise 7.3] Look at the picture and complete the sentence:\nHe ________________________.',
     [
       {
-        label: 'Hoàn thành câu:',
+        label: 'Complete the sentence:',
         answer: 'is taking photos',
         accepted: ['is taking a photo', 'He is taking photos.', 'He is taking a photo.'],
       },
@@ -556,7 +520,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     '[Unit 20 — Exercise 7.4] Look at the picture and complete the sentence:\nWe ________________________.',
     [
       {
-        label: 'Hoàn thành câu:',
+        label: 'Complete the sentence:',
         answer: 'are dancing around the campfire',
         accepted: ['We are dancing around the campfire.'],
       },
@@ -572,7 +536,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
   cs2Match(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u20_ex8',
-    '[Unit 20 — Exercise 8] Match each question with a suitable answer (Nối câu hỏi với câu trả lời phù hợp).',
+    '[Unit 20 — Exercise 8] Match each question with a suitable answer.',
     [
       { leftText: '1. Where is Ben?', rightText: "He's at the campsite." },
       { leftText: '2. Are they playing card games?', rightText: 'No. They are playing tug of war.' },
@@ -590,7 +554,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
   cs2Fill(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u20_ex9',
-    '[Unit 20 — Exercise 9] Look at the table and fill in the blanks (Quan sát bảng hoạt động và điền vào chỗ trống).',
+    '[Unit 20 — Exercise 9] Look at the table and fill in the blanks.',
     [
       {
         label: '1. Mr. Long and Ben are ________________________.',
@@ -810,7 +774,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
   cs2Order(
     SCOPE_READ_WRITE,
     'ta_cs2_u20_ex12',
-    '[Unit 20 — Exercise 12] Read and arrange the sentences in the correct order to make a complete conversation (Sắp xếp các câu hội thoại theo đúng thứ tự).',
+    '[Unit 20 — Exercise 12] Read and arrange the sentences in the correct order to make a complete conversation.',
     [
       'We will put up a tent, build a campfire and dance together.',
       'Where is your mother, Ben?',
@@ -822,7 +786,7 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     "Where is your mother, Ben? She's in her room. Is she sleeping now? No. She's emailing her friends to invite them to our campsite this weekend. What will we do there? We will put up a tent, build a campfire and dance together.",
     {
       instruction:
-        'Bấm lần lượt vào từng câu hội thoại để sắp xếp theo đúng trình tự từ 1 đến 6.',
+        'Click each sentence in the correct order from 1 to 6.',
       hint1: 'Câu mở đầu là câu hỏi vị trí của mẹ Ben: "Where is your mother, Ben?" → Trả lời: "She\'s in her room."',
       hint2: 'Tiếp theo hỏi "Is she sleeping now?" → "No. She\'s emailing..." → "What will we do there?" → "We will put up a tent..."',
       points: 3,
@@ -883,11 +847,11 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
     'ta_cs2_u20_ex14',
     '[Unit 20 — Exercise 14] Read the passage and fill in the 5 blanks with suitable words.',
     [
-      { label: 'Chỗ trống (1)', answer: 'is' },
-      { label: 'Chỗ trống (2)', answer: 'his' },
-      { label: 'Chỗ trống (3)', answer: 'photos' },
-      { label: 'Chỗ trống (4)', answer: 'tug' },
-      { label: 'Chỗ trống (5)', answer: 'campfire' },
+      { label: 'Blank (1)', answer: 'is' },
+      { label: 'Blank (2)', answer: 'his' },
+      { label: 'Blank (3)', answer: 'photos' },
+      { label: 'Blank (4)', answer: 'tug' },
+      { label: 'Blank (5)', answer: 'campfire' },
     ],
     {
       contextPassage: U20_EX14_PASSAGE,
@@ -900,10 +864,10 @@ export const TIENG_ANH_CS2_UNIT20: Cs2QuestionList = [
   cs2Essay(
     SCOPE_READ_WRITE,
     'ta_cs2_u20_ex15',
-    '[Unit 20 — Exercise 15] Write about your summer camp activities (Viết đoạn văn ngắn tiếng Anh kể về các hoạt động trại hè của em).',
+    '[Unit 20 — Exercise 15] Write about your summer camp activities.',
     {
       contextPassage: [
-        'You may use the following questions as cues (Em có thể dùng các câu hỏi gợi ý sau):',
+        'You may use the following questions as cues:',
         "• What's your teacher doing?",
         '• What are the boys doing?',
         '• What are the girls doing?',

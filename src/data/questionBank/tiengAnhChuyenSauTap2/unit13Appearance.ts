@@ -32,41 +32,13 @@ const S3: Cs2Scope = {
   examIds: [],
 };
 
-const U13_VOCAB_CARD = `I. VOCABULARY — Unit 13: Appearance (10 từ vựng trọng tâm):
-1. big /bɪɡ/ (adj): to — My father is big.
-2. short /ʃɔːt/ (adj): thấp, ngắn — My hair is short.
-3. slim /slɪm/ (adj): gầy, mảnh khảnh — Linda is slim.
-4. tall /tɔːl/ (adj): cao — My father is very tall.
-5. eye /aɪ/ (n): mắt — Nancy has big eyes.
-6. face /feɪs/ (n): mặt — He has a round face.
-7. hair /heə(r)/ (n): tóc — Her hair is short.
-8. long /lɒŋ/ (adj): dài — My hair is long.
-9. round /raʊnd/ (adj): tròn — He has a round face.
-10. hand /hænd/ (n): bàn tay — Andy's hands are long.`;
-
-const U13_GRAMMAR_CARD = `II. GRAMMAR — Unit 13: Appearance:
-Hỏi và trả lời về ngoại hình của ai đó:
-• Câu hỏi: What does he/ she look like?
-• Câu trả lời: He/ She is + adjective. Hoặc: He/ She has + (a/an) + adjective + noun.
-• Ví dụ: What does he look like? — He has a round face. / What does she look like? — She has long hair.
-
-Mở rộng — Cách tạo cụm danh từ miêu tả:
-a. Với danh từ đếm được số ít: a/an + adjective + singular countable noun (VD: a round face)
-b. Với danh từ đếm được số nhiều: adjective + plural countable noun (VD: big eyes)
-c. Với danh từ không đếm được: adjective + uncountable noun (VD: long hair)
-Lưu ý: Với bộ phận trên cơ thể có từ 2 trở lên, luôn dùng số nhiều (eyes, ears, hands...).
-
-III. PHONICS:
-• /l/: long, light, lemon
-• /r/: round, run, red`;
-
 const U13_EX12_LETTER = `Dear Jamie,
 My name's Linda. I'm nine years old. I live in Ho Chi Minh City. There are four people in my family: my father, my mother, my brother, and me. My father's forty-five years old. He's a teacher, and he's tall and slim. My mother's thirty-six years old. She's a doctor. I think she's very beautiful. My brother and I are pupils at Ba Dinh Primary School. He is tall and big. I'm older than my brother but he's taller than me.
 Best wishes,
 Linda`;
 
-const U13_EX13_TABLE = `Bảng đặc điểm ngoại hình các thành viên trong gia đình Mary:
-• Mẫu (0) father: tall ✓ | slim ✓ | short hair ✓
+const U13_EX13_TABLE = `Appearance of Mary's family members:
+• Example (0) father: tall ✓ | slim ✓ | short hair ✓
   → Her father is tall and slim. He has short hair.
 1. mother: short ✓ | slim ✓ | long hair ✓
 2. brother: tall ✓ | big ✓ | short hair ✓
@@ -90,7 +62,7 @@ export const TIENG_ANH_CS2_UNIT13: Cs2QuestionList = [
   cs2Match(
     S1,
     'ta_cs2_u13_v1',
-    'Unit 13 — I. Vocabulary (1/2): Nối 5 từ vựng đầu tiên (kèm IPA) với nghĩa tiếng Việt đúng',
+    'Unit 13 — I. Vocabulary (1/2): Match each word with its Vietnamese meaning.',
     [
       { leftText: 'big /bɪɡ/ (adj)', rightText: 'to' },
       { leftText: 'short /ʃɔːt/ (adj)', rightText: 'thấp, ngắn' },
@@ -99,15 +71,14 @@ export const TIENG_ANH_CS2_UNIT13: Cs2QuestionList = [
       { leftText: 'eye /aɪ/ (n)', rightText: 'mắt' },
     ],
     {
-      contextPassage: U13_VOCAB_CARD,
-      leftColumnTitle: 'Từ vựng & Phiên âm',
-      rightColumnTitle: 'Nghĩa tiếng Việt',
+      leftColumnTitle: 'Vocabulary',
+      rightColumnTitle: 'Vietnamese Meaning',
     },
   ),
   cs2Match(
     S1,
     'ta_cs2_u13_v2',
-    'Unit 13 — I. Vocabulary (2/2): Nối 5 từ vựng còn lại (kèm IPA) với nghĩa tiếng Việt đúng',
+    'Unit 13 — I. Vocabulary (2/2): Match each word with its Vietnamese meaning.',
     [
       { leftText: 'face /feɪs/ (n)', rightText: 'mặt' },
       { leftText: 'hair /heə(r)/ (n)', rightText: 'tóc' },
@@ -116,15 +87,14 @@ export const TIENG_ANH_CS2_UNIT13: Cs2QuestionList = [
       { leftText: 'hand /hænd/ (n)', rightText: 'bàn tay' },
     ],
     {
-      contextPassage: U13_VOCAB_CARD,
-      leftColumnTitle: 'Từ vựng & Phiên âm',
-      rightColumnTitle: 'Nghĩa tiếng Việt',
+      leftColumnTitle: 'Vocabulary',
+      rightColumnTitle: 'Vietnamese Meaning',
     },
   ),
   cs2Mc(
     S1,
     'ta_cs2_u13_g1',
-    'Unit 13 — II. Grammar: Chọn câu miêu tả ngoại hình viết đúng ngữ pháp theo quy tắc cụm danh từ',
+    'Unit 13 — II. Grammar: Choose the grammatically correct sentence describing appearance.',
     [
       ['a', 'She has a long hair and a big eyes.'],
       ['b', 'She has long hair and big eyes.'],
@@ -133,7 +103,6 @@ export const TIENG_ANH_CS2_UNIT13: Cs2QuestionList = [
     ],
     'b',
     '"hair" không đếm được (không dùng a/an), "eyes" là số nhiều (không dùng a/an) → "She has long hair and big eyes."',
-    { contextPassage: U13_GRAMMAR_CARD },
   ),
 
   // Exercise 1: Look at the photo and complete the word with the missing letter l or r
@@ -146,7 +115,6 @@ export const TIENG_ANH_CS2_UNIT13: Cs2QuestionList = [
     {
       imageUrl: cs2Img('u13_long_ruler'),
       imageCaption: 'long',
-      contextPassage: U13_GRAMMAR_CARD,
       hint1: 'Mũi tên chỉ chiếc thước dài (long). Điền "l".',
     },
   ),
@@ -234,16 +202,16 @@ export const TIENG_ANH_CS2_UNIT13: Cs2QuestionList = [
     S2,
     'ta_cs2_u13_ex4',
     'Unit 13 — Exercise 4: Put the words in the right column (Appearance / Part of body).',
-    'Kéo thả từng từ vào đúng nhóm: Ngoại hình (Appearance) hoặc Bộ phận cơ thể (Part of body).',
+    'Drag each word into the correct group: Appearance or Part of body.',
     [
       {
         id: 'appearance',
-        label: 'Appearance (Ngoại hình)',
+        label: 'Appearance',
         words: ['tall', 'slim', 'long', 'short'],
       },
       {
         id: 'body',
-        label: 'Part of body (Bộ phận cơ thể)',
+        label: 'Part of body',
         words: ['hand', 'nose', 'face', 'hair', 'eyes'],
       },
     ],
@@ -491,7 +459,7 @@ export const TIENG_ANH_CS2_UNIT13: Cs2QuestionList = [
       ['a', 'a'],
       ['b', 'an'],
       ['c', 'the'],
-      ['d', 'Ø (không điền)'],
+      ['d', 'Ø (no article)'],
     ],
     'a',
     '"face" là danh từ đếm được số ít và "round" bắt đầu bằng phụ âm /r/ nên dùng "a".',
@@ -803,7 +771,7 @@ export const TIENG_ANH_CS2_UNIT13: Cs2QuestionList = [
     "Unit 13 — Exercise 15: Write a letter about your family's appearance to your pen friend.",
     {
       contextPassage:
-        'Gợi ý (dùng các từ: tall, short, big, slim, short hair, long hair, round face, big eyes):\n• Dear [Pen friend],\n• Giới thiệu số thành viên trong gia đình em.\n• Miêu tả ngoại hình bố, mẹ, anh/chị/em của em.\n• Best wishes, [Your name]',
+        'Cues (use: tall, short, big, slim, short hair, long hair, round face, big eyes):\n• Dear [Pen friend],\n• Introduce how many people are in your family.\n• Describe the appearance of your father, mother, brother, or sister.\n• Best wishes, [Your name]',
       minWords: 22,
       criteria: [
         {

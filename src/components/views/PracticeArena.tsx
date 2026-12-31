@@ -80,6 +80,7 @@ import { MathScratchpadDrawer } from '../practice/MathScratchpadDrawer';
 import { MathPromptDisplay } from '../practice/MathPromptDisplay';
 import { MathText } from '../practice/MathText';
 import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
+import { hasInlineRichFormatting } from '../../utils/questionDisplay';
 import { shouldUseMultiPartEssay } from '../../utils/essaySubparts';
 import { getSafeMediaUrl } from '../../utils/safeUrl';
 import {
@@ -2231,7 +2232,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                     >
                       {showPoints ? 'Hướng dẫn chấm: ' : 'Giải thích đáp án: '}
                       <span className="font-medium text-slate-800 whitespace-pre-line">
-                        {isMath ? <MathText text={detailText} /> : detailText}
+                        {isMath || hasInlineRichFormatting(detailText) ? (
+                          <MathText text={detailText} />
+                        ) : (
+                          detailText
+                        )}
                       </span>
                     </p>
                   )}
@@ -2254,7 +2259,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                           >
                             <div className="flex items-start justify-between gap-2">
                               <span className="font-bold">
-                                {isMath ? <MathText text={item.label} /> : item.label}
+                                {isMath || hasInlineRichFormatting(item.label) ? (
+                                  <MathText text={item.label} />
+                                ) : (
+                                  item.label
+                                )}
                               </span>
                               <span className="font-mono font-bold tabular-nums shrink-0">
                                 {showPoints
@@ -2267,14 +2276,18 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                             <p className="text-slate-800 mt-0.5">
                               Bài làm:{' '}
                               <span className="font-semibold">
-                                {isMath ? <MathText text={item.userDisplay} /> : item.userDisplay}
+                                {isMath || hasInlineRichFormatting(item.userDisplay) ? (
+                                  <MathText text={item.userDisplay} />
+                                ) : (
+                                  item.userDisplay
+                                )}
                               </span>
                             </p>
                             {!item.isCorrect && (
                               <p className="text-emerald-900 mt-0.5">
                                 Đáp án đúng:{' '}
                                 <span className="font-bold">
-                                  {isMath ? (
+                                  {isMath || hasInlineRichFormatting(item.expectedDisplay) ? (
                                     <MathText text={item.expectedDisplay} />
                                   ) : (
                                     item.expectedDisplay

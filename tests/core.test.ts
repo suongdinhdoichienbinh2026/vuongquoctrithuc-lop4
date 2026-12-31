@@ -5805,6 +5805,489 @@ test('A4 Colorful Worksheet & Exam Print Engine: all 9 question types, QR audio 
       src.includes('/pwa-512x512.png'),
       `${logoFile} must reference the official /pwa-512x512.png logo in the brand identity header`,
     );
+    assert.ok(
+      !src.includes('item.sectionTag'),
+      `${logoFile} must not render redundant item.sectionTag prefixes on printed worksheets`,
+    );
   }
 });
 
+test('A4 Colorful Worksheet & English Bank Audit: exact letter-blank boxes, MC wrapping, QR listening audio & zero-leak prompts', async () => {
+  const {
+    hasInlineLetterBlanks,
+    normalizeInlineBlankExpression,
+    parseInlineLetterBlankTokens,
+    parsePromptDisplay,
+  } = await import('../src/utils/questionDisplay');
+  const {
+    buildPrintableWorksheet,
+    computeMcColumns,
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  } = await import('../src/utils/worksheetPrintBuilder');
+  const {
+    buildSpokenScriptTurns,
+    pickNaturalEnglishVoice,
+  } = await import('../src/components/practice/ListeningAudioPlayer');
+
+  const englishQs = ALL_QUESTIONS.filter((q) => q.subjectId === 'tieng_anh');
+  assert.ok(englishQs.length >= 2300, `Expected full English bank, got ${englishQs.length}`);
+
+  // 1. Every inlineLetterBlanks English question must match answer length, fixed letters, and word count
+  let ilbChecked = 0;
+  for (const q of englishQs) {
+    const { cleanPrompt } = parsePromptDisplay(q.prompt);
+    assert.equal(
+      /^(?:Part\s+\w+|Unit\s+\d+|Review\s+\d+|Starter)\s*[:\-–—·]/i.test(cleanPrompt),
+      false,
+      `${q.id} cleanPrompt must not leak leading section prefix: "${cleanPrompt.slice(0, 60)}"`,
+    );
+
+    if (q.type === 'convenient_calc' && q.inlineLetterBlanks) {
+      ilbChecked += 1;
+      const ans = (q.steps[0]?.displayAnswer || '').trim();
+      const ansClean = ans.replace(/\s+/g, '');
+      const ansWords = ans.split(/\s+/).filter(Boolean).length;
+      const normalized = normalizeInlineBlankExpression(q.expression);
+
+      for (const expr of [q.expression, normalized]) {
+        const tokens = parseInlineLetterBlankTokens(expr);
+        const nonSpace = tokens.filter((t) => t.kind !== 'space');
+        const wordCount = tokens.filter((t) => t.kind === 'space').length + 1;
+        assert.equal(
+          nonSpace.length,
+          ansClean.length,
+          `${q.id} (${expr}) box count must equal answer length (${ans})`,
+        );
+        assert.equal(
+          wordCount,
+          ansWords,
+          `${q.id} (${expr}) word spacing must match answer words (${ans})`,
+        );
+        nonSpace.forEach((tk, idx) => {
+          if (tk.kind === 'letter') {
+            assert.equal(
+              tk.value.toLowerCase(),
+              ansClean[idx].toLowerCase(),
+              `${q.id} fixed letter mismatch at index ${idx} for "${ans}"`,
+            );
+          }
+        });
+      }
+    } else if (q.type === 'convenient_calc' && !q.inlineLetterBlanks && q.expression) {
+      assert.equal(
+        hasInlineLetterBlanks(q.expression),
+        false,
+        `${q.id} sentence blank "${q.expression}" must not be misclassified as inline letter blanks`,
+      );
+    }
+  }
+  assert.ok(ilbChecked >= 380, `Expected >= 380 inlineLetterBlanks items audited, got ${ilbChecked}`);
+
+  // Spot-check the 3 exact examples from screenshots: "S _ _ _ _ _" (street), "s t r __ __ t", "b __ g"
+  assert.equal(
+    parseInlineLetterBlankTokens(normalizeInlineBlankExpression('S _ _ _ _ _')).filter(
+      (t) => t.kind === 'blank',
+    ).length,
+    5,
+  );
+  assert.equal(
+    parseInlineLetterBlankTokens('s t r __ __ t').filter((t) => t.kind === 'blank').length,
+    2,
+  );
+  assert.equal(
+    parseInlineLetterBlankTokens('b __ g').filter((t) => t.kind === 'blank').length,
+    1,
+  );
+
+  // 2. Multi-word MC options ("office worker", "factory worker") must use 2 columns to avoid ugly wrapping
+  assert.equal(
+    computeMcColumns([
+      { id: 'a', text: 'office worker' },
+      { id: 'b', text: 'factory worker' },
+      { id: 'c', text: 'farmer' },
+      { id: 'd', text: 'farm' },
+    ]),
+    2,
+  );
+  assert.equal(
+    computeMcColumns([
+      { id: 'a', text: 'apple' },
+      { id: 'b', text: 'banana' },
+      { id: 'c', text: 'orange' },
+      { id: 'd', text: 'grape' },
+    ]),
+    4,
+  );
+
+  // 3. HK2 Mock Exam 203 groups Q1-Q5 listening questions into a single QR card and keeps sentence blanks normal
+  const hk2Exam203 = englishQs.filter((q) => q.examIds?.includes('ta_thi_thu_hk2_203'));
+  const ws203 = buildPrintableWorksheet(
+    {
+      subjectId: 'tieng_anh',
+      subjectName: 'Tiếng Anh',
+      title: 'Đề thi thử HK2 - Đề 203',
+      questions: hk2Exam203,
+    },
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+    'https://trithuc4.example.com',
+  );
+  const qrCards = ws203.allItems.filter((it) => it.audioQr?.showQrCard);
+  assert.equal(qrCards.length, 1, 'HK2 exam listening questions Q1-Q5 must share 1 QR card');
+  assert.equal(qrCards[0].audioQr?.sharedQuestionRange, 'Câu 1 – Câu 5');
+  assert.equal(
+    ws203.allItems.find((it) => it.question.id === 'ta_thi_thu_hk2_203_q04')?.normalizedInlineBlankExpr,
+    undefined,
+    'Sentence fill-in blank must not render square letter boxes',
+  );
+
+  // 4. Natural English TTS voice filter & dialogue prefix cleanup
+  const mockVoices = [
+    { name: 'Albert', lang: 'en-US' },
+    { name: 'Bubbles', lang: 'en-US' },
+    { name: 'Samantha', lang: 'en-US' },
+    { name: 'Google US English', lang: 'en-US' },
+  ] as unknown as SpeechSynthesisVoice[];
+  assert.equal(pickNaturalEnglishVoice(mockVoices, 'en-US')?.name, 'Google US English');
+
+  const turns = buildSpokenScriptTurns(
+    'Question 1. Boy: Where do you live, Mai? Girl: I live at 45 Quang Trung Street.',
+  );
+  assert.equal(turns.length, 3);
+  assert.equal(turns[1].text, 'Where do you live, Mai?');
+  assert.equal(turns[1].speaker, 'male');
+  assert.equal(turns[2].text, 'I live at 45 Quang Trung Street.');
+  assert.equal(turns[2].speaker, 'female');
+});
+
+test('English question bank audit: zero textbook theory dumps and zero unintended Vietnamese in student-facing fields', async () => {
+  const { shouldShowImageCaption } = await import('../src/utils/questionDisplay');
+  const VN_DIACRITIC_RE =
+    /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/;
+  const THEORY_DUMP_RE = /(I\.\s*VOCABULARY|II\.\s*GRAMMAR|III\.\s*PHONICS|Nguồn:)/i;
+
+  const VOCAB_VN_MEANING_IDS = new Set([
+    'ta_cs2_u11_v1', 'ta_cs2_u11_v2',
+    'ta_cs2_u12_v1', 'ta_cs2_u12_v2',
+    'ta_cs2_u13_v1', 'ta_cs2_u13_v2',
+    'ta_cs2_u19_voc_1', 'ta_cs2_u19_voc_2', 'ta_cs2_u19_voc_3',
+    'ta_cs2_u20_voc_1',
+  ]);
+  const VN_TO_EN_TRANSLATION_IDS = new Set([
+    'ta_hk1_p03_q01', 'ta_hk1_p03_q02', 'ta_hk1_p03_q03', 'ta_hk1_p03_q04', 'ta_hk1_p03_q05',
+  ]);
+
+  const hasUnallowedVn = (text?: string) =>
+    Boolean(text && VN_DIACRITIC_RE.test(text.replace(/caf[ée]/gi, 'cafe')));
+
+  const englishQs = ALL_QUESTIONS.filter((q) => q.subjectId === 'tieng_anh');
+  assert.ok(englishQs.length >= 2300, `Expected >= 2300 English questions, got ${englishQs.length}`);
+
+  const violations: string[] = [];
+  for (const q of englishQs) {
+    if (q.contextPassage && THEORY_DUMP_RE.test(q.contextPassage)) {
+      violations.push(`THEORY_DUMP ${q.id}`);
+    }
+    const check = (field: string, val?: string) => {
+      if (hasUnallowedVn(val)) {
+        violations.push(`VN ${q.id}.${field}: ${String(val).slice(0, 80)}`);
+      }
+    };
+
+    check('prompt', q.prompt);
+    check('contextPassage', q.contextPassage);
+    if (shouldShowImageCaption(q, false)) check('imageCaption', q.imageCaption);
+    if ('instruction' in q) check('instruction', q.instruction);
+    if ('placeholder' in q) check('placeholder', q.placeholder);
+    if ('expression' in q && !VN_TO_EN_TRANSLATION_IDS.has(q.id)) check('expression', q.expression);
+    if ('underlineSentence' in q) check('underlineSentence', q.underlineSentence);
+    if ('leftColumnTitle' in q) check('leftColumnTitle', q.leftColumnTitle);
+    if ('rightColumnTitle' in q) check('rightColumnTitle', q.rightColumnTitle);
+    if ('trueLabel' in q) check('trueLabel', q.trueLabel);
+    if ('falseLabel' in q) check('falseLabel', q.falseLabel);
+    if ('options' in q) q.options.forEach((o, i) => check(`options[${i}].text`, o.text));
+    if ('pairs' in q) {
+      q.pairs.forEach((p, i) => {
+        check(`pairs[${i}].leftText`, p.leftText);
+        if (!VOCAB_VN_MEANING_IDS.has(q.id)) check(`pairs[${i}].rightText`, p.rightText);
+      });
+    }
+    if ('steps' in q) {
+      q.steps.forEach((s, i) => {
+        if ('label' in s) check(`steps[${i}].label`, s.label);
+        if ('placeholder' in s) check(`steps[${i}].placeholder`, s.placeholder);
+      });
+    }
+    if ('zones' in q) {
+      q.zones.forEach((z, i) => {
+        check(`zones[${i}].label`, z.label);
+        check(`zones[${i}].description`, z.description);
+      });
+    }
+    if ('items' in q) q.items.forEach((it, i) => check(`items[${i}].label`, it.label));
+    if ('statements' in q) q.statements.forEach((st, i) => check(`statements[${i}].text`, st.text));
+    if ('words' in q) q.words.forEach((w, i) => check(`words[${i}]`, w));
+  }
+
+  assert.deepEqual(violations, [], `Found English bank violations:\n${violations.slice(0, 20).join('\n')}`);
+});
+
+test('Display & A4 layout audit: inline <u>/**bold** parsing, Word Box chips, MC columns, and balanced image placement', async () => {
+  const { parseWordBoxExpression, stripInlineFormatting, hasInlineRichFormatting } = await import(
+    '../src/utils/questionDisplay'
+  );
+  const { parseInlineMarkupSpans } = await import('../src/utils/worksheetPdfExporter');
+  const { buildPrintableWorksheet, computeMcColumns, DEFAULT_WORKSHEET_PRINT_OPTIONS } =
+    await import('../src/utils/worksheetPrintBuilder');
+
+  // 1. Inline markup parser produces clean spans with zero raw <u>/<b>/** tags
+  const spans1 = parseInlineMarkupSpans('thr<u>ee</u>');
+  assert.deepEqual(spans1, [
+    { text: 'thr' },
+    { text: 'ee', underline: true, bold: true },
+  ]);
+  const spans2 = parseInlineMarkupSpans('D (m<u>i</u>lk) — **đúng**');
+  assert.equal(spans2.map((s) => s.text).join(''), 'D (milk) — đúng');
+  assert.ok(spans2.some((s) => s.text === 'i' && s.underline));
+  assert.ok(spans2.some((s) => s.text === 'đúng' && s.bold));
+  assert.equal(stripInlineFormatting('bel<u>ie</u>ve **hay**'), 'believe hay');
+  assert.equal(hasInlineRichFormatting('m<u>i</u>lk'), true);
+  assert.equal(hasInlineRichFormatting('plain word'), false);
+
+  // 2. MC column measurement ignores raw <u> tags so short phonics words stay compact (4 cols)
+  const phonicsCols = computeMcColumns([
+    { id: 'a', text: 'thr<u>ee</u>' },
+    { id: 'b', text: 'agr<u>ee</u>' },
+    { id: 'c', text: 'scr<u>ee</u>n' },
+    { id: 'd', text: 'm<u>i</u>lk' },
+  ]);
+  assert.equal(phonicsCols, 4);
+
+  // 3. Word box parser extracts horizontal word chips and ignores Math multi-part expressions
+  const wb = parseWordBoxExpression('Word box: in | busy | quiet | at | big');
+  assert.deepEqual(wb, { label: 'Word box', words: ['in', 'busy', 'quiet', 'at', 'big'] });
+  assert.equal(parseWordBoxExpression('a) 75 + 29 | b) 27 + 84'), null);
+
+  // 4. Balanced 3-tier A4 image layout classification
+  const qCompactBlank = ALL_QUESTIONS.find((q) => q.id === 'ta_gs_st_01');
+  const qCompactClockMc = ALL_QUESTIONS.find((q) => q.id === 'ta_hk1_p04_q01');
+  const qPassageIllustration = ALL_QUESTIONS.find((q) => q.id === 'ta_gs_u01_r1_01');
+  const qWideRoute = ALL_QUESTIONS.find((q) => q.id === 'ta_cs2_u17_ex10');
+  const qMap = ALL_QUESTIONS.find((q) => q.id === 'lsdl_pdf_de01_q2');
+  assert.ok(qCompactBlank && qCompactClockMc && qPassageIllustration && qWideRoute && qMap);
+
+  const enModel = buildPrintableWorksheet(
+    {
+      subjectId: 'tieng_anh',
+      subjectName: 'Tiếng Anh',
+      title: 'Layout Audit',
+      questions: [qCompactBlank, qCompactClockMc, qPassageIllustration, qWideRoute],
+    },
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  );
+  assert.equal(enModel.allItems[0].imageLayout, 'side_left');
+  assert.equal(enModel.allItems[1].imageLayout, 'side_left');
+  assert.equal(enModel.allItems[2].imageLayout, 'center');
+  assert.equal(enModel.allItems[3].imageLayout, 'center');
+
+  const geoModel = buildPrintableWorksheet(
+    {
+      subjectId: 'lich_su_dia_li',
+      subjectName: 'Lịch sử & Địa lí',
+      title: 'Map Layout Audit',
+      questions: [qMap],
+    },
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  );
+  assert.equal(geoModel.allItems[0].imageLayout, 'center');
+});
+
+test('Công nghệ inline prompt blanks & universal print question-status filter (all subjects, zero Firestore)', async () => {
+  const {
+    buildPrintableWorksheet,
+    buildQuestionStatusMap,
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  } = await import('../src/utils/worksheetPrintBuilder');
+
+  // 1. All 24 Công nghệ "Điền từ thích hợp vào chỗ trống" essay questions render inline blanks with 0 separate essay lines
+  const cnFillBlanks = ALL_QUESTIONS.filter(
+    (q) =>
+      q.subjectId === 'cong_nghe' &&
+      q.type === 'essay' &&
+      /điền\s+từ\s+thích\s+hợp\s+vào\s+chỗ\s+trống/i.test(q.prompt),
+  );
+  assert.equal(cnFillBlanks.length, 24, `Expected 24 Công nghệ fill-blank essays, got ${cnFillBlanks.length}`);
+
+  const cnModel = buildPrintableWorksheet(
+    {
+      subjectId: 'cong_nghe',
+      subjectName: 'Công nghệ',
+      title: 'Ôn tập Công nghệ',
+      questions: cnFillBlanks,
+    },
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  );
+
+  for (const item of cnModel.allItems) {
+    assert.ok(item.inlinePromptBlankSpec, `${item.question.id} must produce inlinePromptBlankSpec`);
+    assert.equal(item.writingLinesCount, 0, `${item.question.id} must NOT render separate essay writing box`);
+    const blanks = item.inlinePromptBlankSpec.segments.filter((s) => s.type === 'blank');
+    assert.ok(blanks.length >= 1, `${item.question.id} must have >= 1 inline blank segment`);
+    for (const b of blanks) {
+      if (b.type === 'blank') {
+        assert.ok(b.widthMm >= 40, `${item.question.id} inline blank width (${b.widthMm}mm) must be generous for Grade-4 handwriting`);
+      }
+    }
+    const headerText = item.inlinePromptBlankSpec.segments[0];
+    assert.ok(
+      headerText?.type === 'text' && headerText.text.includes('(...)'),
+      `${item.question.id} must preserve '(...)' inside the instruction header instead of replacing it`,
+    );
+    assert.equal(
+      item.quickAnswerSummary,
+      item.question.type === 'essay' ? item.question.modelAnswer.trim() : '',
+      `${item.question.id} answer key must display exact short answer`,
+    );
+  }
+
+  // 2. Multi-part essay fill-blank (tv_t32_t2_b3a) must keep essaySubparts instead of collapsing into inlinePromptBlankSpec
+  const multiPartFill = QUESTION_MAP['tv_t32_t2_b3a'];
+  assert.ok(multiPartFill);
+  const tvModel = buildPrintableWorksheet(
+    {
+      subjectId: 'tieng_viet',
+      subjectName: 'Tiếng Việt',
+      title: 'Multi-part check',
+      questions: [multiPartFill],
+    },
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  );
+  assert.equal(tvModel.allItems[0].inlinePromptBlankSpec, undefined);
+  assert.ok((tvModel.allItems[0].essaySubparts?.length ?? 0) >= 2);
+
+  // 3. Universal question-status map & filtering across sessions + wrongBank
+  const sampleQs = ALL_QUESTIONS.filter((q) => q.subjectId === 'toan').slice(0, 5);
+  assert.equal(sampleQs.length, 5);
+  const [q0, q1, q2, q3, q4] = sampleQs;
+
+  const statusMap = buildQuestionStatusMap(
+    [
+      {
+        sessionId: 's1',
+        mode: 'lesson',
+        subjectId: 'toan',
+        targetId: 't1',
+        targetTitle: 'Test',
+        status: 'completed',
+        questionIds: [q0.id, q1.id, q2.id],
+        shuffleOptions: false,
+        optionOrderMap: {},
+        currentIndex: 2,
+        answers: {},
+        checkedMap: { [q0.id]: true, [q1.id]: true, [q2.id]: true },
+        hintLevels: {},
+        score: 2,
+        maxScore: 3,
+        accuracyPercent: 67,
+        wrongQuestionIds: [q1.id],
+        elapsedSeconds: 60,
+        createdAtIso: '2026-01-01T10:00:00.000Z',
+        updatedAtIso: '2026-01-01T10:05:00.000Z',
+      },
+      {
+        sessionId: 's2',
+        mode: 'lesson',
+        subjectId: 'toan',
+        targetId: 't1',
+        targetTitle: 'In Progress',
+        status: 'in_progress',
+        questionIds: [q3.id, q4.id],
+        shuffleOptions: false,
+        optionOrderMap: {},
+        currentIndex: 0,
+        answers: {},
+        checkedMap: { [q3.id]: true },
+        hintLevels: {},
+        score: 1,
+        maxScore: 2,
+        accuracyPercent: 50,
+        wrongQuestionIds: [],
+        elapsedSeconds: 20,
+        createdAtIso: '2026-01-02T10:00:00.000Z',
+        updatedAtIso: '2026-01-02T10:02:00.000Z',
+      },
+    ],
+    {
+      [q1.id]: {
+        questionId: q1.id,
+        subjectId: 'toan',
+        topicId: q1.topicId,
+        lessonId: q1.lessonId,
+        wrongCount: 1,
+        correctCount: 0,
+        status: 'needs_review',
+        firstWrongAtIso: '2026-01-01T10:05:00.000Z',
+        lastWrongAtIso: '2026-01-01T10:05:00.000Z',
+        lastSourceTitle: 'Test',
+        lastEarnedPoints: 0,
+        maxPoints: 1,
+        lastStatus: 'wrong',
+      },
+    },
+  );
+
+  // Expected: q0=correct, q1=wrong, q2=correct, q3=correct (checked in_progress), q4=unanswered
+  assert.equal(statusMap[q0.id], 'correct');
+  assert.equal(statusMap[q1.id], 'wrong');
+  assert.equal(statusMap[q2.id], 'correct');
+  assert.equal(statusMap[q3.id], 'correct');
+  assert.equal(statusMap[q4.id], undefined);
+
+  const req = {
+    subjectId: 'toan' as const,
+    subjectName: 'Toán học',
+    title: 'Filter Test',
+    questions: sampleQs,
+    questionStatusMap: statusMap,
+  };
+
+  const wrongOnly = buildPrintableWorksheet(req, {
+    ...DEFAULT_WORKSHEET_PRINT_OPTIONS,
+    questionStatusFilter: 'wrong',
+  });
+  assert.deepEqual(wrongOnly.questionStatusCounts, {
+    all: 5,
+    unanswered: 1,
+    wrong: 1,
+    unmastered: 2,
+    correct: 3,
+  });
+  assert.deepEqual(wrongOnly.allItems.map((i) => i.question.id), [q1.id]);
+
+  const unmasteredOnly = buildPrintableWorksheet(req, {
+    ...DEFAULT_WORKSHEET_PRINT_OPTIONS,
+    questionStatusFilter: 'unmastered',
+  });
+  assert.deepEqual(unmasteredOnly.allItems.map((i) => i.question.id), [q1.id, q4.id]);
+
+  const unansweredOnly = buildPrintableWorksheet(req, {
+    ...DEFAULT_WORKSHEET_PRINT_OPTIONS,
+    questionStatusFilter: 'unanswered',
+  });
+  assert.deepEqual(unansweredOnly.allItems.map((i) => i.question.id), [q4.id]);
+
+  const correctOnly = buildPrintableWorksheet(req, {
+    ...DEFAULT_WORKSHEET_PRINT_OPTIONS,
+    questionStatusFilter: 'correct',
+  });
+  assert.deepEqual(correctOnly.allItems.map((i) => i.question.id), [q0.id, q2.id, q3.id]);
+
+  // Empty-match filter (0 wrong questions when statusMap is empty) returns 0 items cleanly
+  const emptyWrong = buildPrintableWorksheet(
+    { ...req, questionStatusMap: {} },
+    { ...DEFAULT_WORKSHEET_PRINT_OPTIONS, questionStatusFilter: 'wrong' },
+  );
+  assert.equal(emptyWrong.totalQuestions, 0);
+  assert.equal(emptyWrong.availableQuestionsCount, 0);
+  assert.equal(emptyWrong.sourceQuestionsCount, 5);
+  assert.equal(emptyWrong.sections.length, 0);
+});

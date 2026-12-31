@@ -1,5 +1,4 @@
 import {
-  CS2_SOURCE_LABEL,
   Cs2QuestionList,
   Cs2Scope,
   cs2Fill,
@@ -14,10 +13,8 @@ const SCOPE_TY4: Cs2Scope = {
   examIds: ['ta_cs2_exam_ty4'],
 };
 
-const TY4_PASSAGE = [
-  `Nguồn: ${CS2_SOURCE_LABEL} — Test Yourself IV (Part VII)`,
-  'My name is Sofia. Today is Sunday so my family has a lot of activities. In the morning, we clean the house, wash the clothes and go to the supermarket. In the afternoon, my mother has time to read her favourite book. My father and I water the plants and listen to our favourite songs. My little sister watches TV. In the evening, I help my mother with the cooking and we have dinner together.',
-].join('\n');
+const TY4_PASSAGE =
+  'My name is Sofia. Today is Sunday so my family has a lot of activities. In the morning, we clean the house, wash the clothes and go to the supermarket. In the afternoon, my mother has time to read her favourite book. My father and I water the plants and listen to our favourite songs. My little sister watches TV. In the evening, I help my mother with the cooking and we have dinner together.';
 
 export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   // =========================================================================
@@ -26,7 +23,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   cs2Mc(
     SCOPE_TY4,
     'ta_cs2_ty4_p1_1',
-    '[Test Yourself IV — Part I.1] Circle the word which is stressed differently (Chọn từ có trọng âm khác).',
+    '[Test Yourself IV — Part I.1] Circle the word which is stressed differently.',
     [
       ['a', 'cloudy'],
       ['b', 'campsite'],
@@ -39,7 +36,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   cs2Mc(
     SCOPE_TY4,
     'ta_cs2_ty4_p1_2',
-    '[Test Yourself IV — Part I.2] Circle the word which is stressed differently (Chọn từ có trọng âm khác).',
+    '[Test Yourself IV — Part I.2] Circle the word which is stressed differently.',
     [
       ['a', 'sunny'],
       ['b', 'rainy'],
@@ -52,7 +49,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   cs2Mc(
     SCOPE_TY4,
     'ta_cs2_ty4_p1_3',
-    '[Test Yourself IV — Part I.3] Circle the word which is stressed differently (Chọn từ có trọng âm khác).',
+    '[Test Yourself IV — Part I.3] Circle the word which is stressed differently.',
     [
       ['a', 'become'],
       ['b', 'bookshop'],
@@ -65,7 +62,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   cs2Mc(
     SCOPE_TY4,
     'ta_cs2_ty4_p1_4',
-    '[Test Yourself IV — Part I.4] Circle the word which is stressed differently (Chọn từ có trọng âm khác).',
+    '[Test Yourself IV — Part I.4] Circle the word which is stressed differently.',
     [
       ['a', 'behind'],
       ['b', 'canteen'],
@@ -78,7 +75,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   cs2Mc(
     SCOPE_TY4,
     'ta_cs2_ty4_p1_5',
-    '[Test Yourself IV — Part I.5] Circle the word which is stressed differently (Chọn từ có trọng âm khác).',
+    '[Test Yourself IV — Part I.5] Circle the word which is stressed differently.',
     [
       ['a', 'windy'],
       ['b', 'weather'],
@@ -95,7 +92,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   cs2Mc(
     SCOPE_TY4,
     'ta_cs2_ty4_p2_1',
-    '[Test Yourself IV — Part II.1] Circle the odd one out (Chọn từ khác loại).',
+    '[Test Yourself IV — Part II.1] Circle the odd one out.',
     [
       ['a', 'rainy'],
       ['b', 'weather'],
@@ -108,7 +105,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   cs2Mc(
     SCOPE_TY4,
     'ta_cs2_ty4_p2_2',
-    '[Test Yourself IV — Part II.2] Circle the odd one out (Chọn từ khác loại).',
+    '[Test Yourself IV — Part II.2] Circle the odd one out.',
     [
       ['a', 'left'],
       ['b', 'right'],
@@ -121,7 +118,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   cs2Mc(
     SCOPE_TY4,
     'ta_cs2_ty4_p2_3',
-    '[Test Yourself IV — Part II.3] Circle the odd one out (Chọn từ khác loại).',
+    '[Test Yourself IV — Part II.3] Circle the odd one out.',
     [
       ['a', 'behind'],
       ['b', 'skirt'],
@@ -134,7 +131,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   cs2Mc(
     SCOPE_TY4,
     'ta_cs2_ty4_p2_4',
-    '[Test Yourself IV — Part II.4] Circle the odd one out (Chọn từ khác loại).',
+    '[Test Yourself IV — Part II.4] Circle the odd one out.',
     [
       ['a', 'giraffes'],
       ['b', 'lions'],
@@ -147,7 +144,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   cs2Mc(
     SCOPE_TY4,
     'ta_cs2_ty4_p2_5',
-    '[Test Yourself IV — Part II.5] Circle the odd one out (Chọn từ khác loại).',
+    '[Test Yourself IV — Part II.5] Circle the odd one out.',
     [
       ['a', 'campfire'],
       ['b', 'dance'],
@@ -298,7 +295,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   cs2Match(
     SCOPE_TY4,
     'ta_cs2_ty4_p4',
-    '[Test Yourself IV — Part IV] Match each question with a suitable answer (Nối câu hỏi với câu trả lời phù hợp).',
+    '[Test Yourself IV — Part IV] Match each question with a suitable answer.',
     [
       { leftText: '1. What was the weather like?', rightText: "It's sunny." },
       { leftText: '2. Why do you like peacocks?', rightText: 'Because they dance beautifully.' },
@@ -318,7 +315,7 @@ export const TIENG_ANH_CS2_TEST_YOURSELF_4: Cs2QuestionList = [
   cs2Fill(
     SCOPE_TY4,
     'ta_cs2_ty4_p5',
-    '[Test Yourself IV — Part V] Find the mistake in each sentence and rewrite the correct sentence (Tìm lỗi sai và viết lại câu đúng).',
+    '[Test Yourself IV — Part V] Find the mistake in each sentence and rewrite the correct sentence.',
     [
       {
         label: '1. I went to Phu Quoc island with my family today.',

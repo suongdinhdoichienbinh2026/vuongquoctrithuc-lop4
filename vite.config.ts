@@ -56,7 +56,12 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
           globIgnores: ['**/assets/aistudio/**'],
-          navigateFallbackDenylist: [/^\/api\//, /^\/\.netlify\//],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/\.netlify\//,
+            /^\/assets\//,
+            /\.(?:wav|mp3|ogg|m4a|png|jpg|jpeg|webp|svg|pdf)$/i,
+          ],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

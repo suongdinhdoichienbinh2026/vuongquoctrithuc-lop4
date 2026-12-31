@@ -21,6 +21,168 @@ interface ListeningAudioPlayerProps {
   allowTranscript?: boolean;
 }
 
+export interface SpokenScriptTurn {
+  text: string;
+  speaker: 'narrator' | 'male' | 'female';
+}
+
+const NOVELTY_VOICE_BLACKLIST = [
+  'albert',
+  'bad news',
+  'bahh',
+  'bells',
+  'boing',
+  'bubbles',
+  'cellos',
+  'eddy',
+  'flo',
+  'fred',
+  'good news',
+  'grandma',
+  'grandpa',
+  'jester',
+  'junior',
+  'kathy',
+  'organ',
+  'ralph',
+  'reed',
+  'rocko',
+  'sandy',
+  'shelley',
+  'superstar',
+  'trinoids',
+  'whisper',
+  'wobble',
+  'zarvox',
+  'espeak',
+];
+
+const PREFERRED_ENGLISH_VOICE_PATTERNS = [
+  /^google us english$/i,
+  /^google uk english female$/i,
+  /^google uk english male$/i,
+  /microsoft aria/i,
+  /microsoft jenny/i,
+  /microsoft libby/i,
+  /microsoft sonia/i,
+  /microsoft guy/i,
+  /microsoft zira/i,
+  /^samantha$/i,
+  /^karen$/i,
+  /^daniel$/i,
+  /^moira$/i,
+  /^serena$/i,
+  /^tessa$/i,
+  /^ava$/i,
+  /^allison$/i,
+  /^nicky$/i,
+  /^aaron$/i,
+  /^alex$/i,
+];
+
+function isNoveltyVoice(voice: Pick<SpeechSynthesisVoice, 'name'>): boolean {
+  const lower = voice.name.toLowerCase();
+  return NOVELTY_VOICE_BLACKLIST.some((blocked) => lower.includes(blocked));
+}
+
+/**
+ * Picks a clear, natural-sounding English voice for primary-school listening exercises,
+ * avoiding macOS/iOS novelty voices (Albert, Bubbles, Bells, Zarvox...) and non-English voices.
+ */
+export function pickNaturalEnglishVoice(
+  voices: readonly SpeechSynthesisVoice[],
+  preferredLang = 'en-US',
+): SpeechSynthesisVoice | undefined {
+  if (!voices.length) return undefined;
+
+  const langPrefix = preferredLang.slice(0, 2).toLowerCase() || 'en';
+  const englishVoices = voices.filter(
+    (v) => v.lang.toLowerCase().startsWith(langPrefix) && !isNoveltyVoice(v),
+  );
+  if (!englishVoices.length) {
+    return voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
+  }
+
+  for (const pattern of PREFERRED_ENGLISH_VOICE_PATTERNS) {
+    const matched = englishVoices.find((v) => pattern.test(v.name));
+    if (matched) return matched;
+  }
+
+  const exactLang = englishVoices.find(
+    (v) => v.lang.toLowerCase() === preferredLang.toLowerCase(),
+  );
+  if (exactLang) return exactLang;
+
+  const usOrGb = englishVoices.find((v) => /^en-(us|gb)$/i.test(v.lang));
+  return usOrGb ?? englishVoices[0];
+}
+
+/**
+ * Splits raw listening scripts into natural spoken turns while stripping speaker labels
+ * ("Boy:", "Girl:", "Man:", "Woman:", "A:", "B:") so TTS never reads labels aloud.
+ */
+export function buildSpokenScriptTurns(script: string): SpokenScriptTurn[] {
+  const raw = script.trim();
+  if (!raw) return [];
+
+  // Insert clean line breaks before dialogue speaker labels so single-line scripts split cleanly
+  const normalized = raw
+    .replace(/\r\n/g, '\n')
+    .replace(
+      /(?:^|\s)(Boy|Girl|Man|Woman|Teacher|Student|Speaker\s*\d+|A|B):\s*/gi,
+      '\n$1: ',
+    );
+
+  const lines = normalized
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const turns: SpokenScriptTurn[] = [];
+  for (const line of lines) {
+    const labelMatch = line.match(
+      /^(Boy|Girl|Man|Woman|Teacher|Student|Speaker\s*\d+|A|B):\s*(.+)$/i,
+    );
+    if (labelMatch) {
+      const role = labelMatch[1].toLowerCase();
+      const spokenText = labelMatch[2].trim();
+      if (!spokenText) continue;
+      const speaker: SpokenScriptTurn['speaker'] =
+        role === 'boy' || role === 'man' || role === 'a'
+          ? 'male'
+          : role === 'girl' || role === 'woman' || role === 'b'
+            ? 'female'
+            : 'narrator';
+      turns.push({ text: spokenText, speaker });
+    } else {
+      turns.push({ text: line, speaker: 'narrator' });
+    }
+  }
+
+  return turns;
+}
+
+function waitForSpeechVoices(timeoutMs = 450): Promise<SpeechSynthesisVoice[]> {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return Promise.resolve([]);
+  }
+  const existing = window.speechSynthesis.getVoices();
+  if (existing.length > 0) return Promise.resolve(existing);
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.speechSynthesis.removeEventListener?.('voiceschanged', handleChange);
+      resolve(window.speechSynthesis.getVoices());
+    };
+    const handleChange = () => finish();
+    window.speechSynthesis.addEventListener?.('voiceschanged', handleChange);
+    window.setTimeout(finish, timeoutMs);
+  });
+}
+
 function formatAudioTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
   const total = Math.floor(seconds);
@@ -38,18 +200,22 @@ export const ListeningAudioPlayer: React.FC<ListeningAudioPlayerProps> = ({
   allowTranscript = false,
 }) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const speechSessionRef = useRef(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [rate, setRate] = useState<1 | 0.8>(1);
   const [playCount, setPlayCount] = useState(0);
   const [showTranscript, setShowTranscript] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [speechProgress, setSpeechProgress] = useState(0);
+  const [showNativeFallback, setShowNativeFallback] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const hasAudioFile = Boolean(audioUrl && audioUrl.trim().length > 0);
   const hasScript = Boolean(audioScript && audioScript.trim().length > 0);
 
   const stopSpeechOnly = () => {
+    speechSessionRef.current += 1;
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -63,6 +229,7 @@ export const ListeningAudioPlayer: React.FC<ListeningAudioPlayerProps> = ({
     stopSpeechOnly();
     setIsPlaying(false);
     setCurrentTime(0);
+    setSpeechProgress(0);
   };
 
   // When audioUrl changes (different exam/track) or component unmounts, reset audio completely.
@@ -72,6 +239,7 @@ export const ListeningAudioPlayer: React.FC<ListeningAudioPlayerProps> = ({
     stopAllPlayback();
     setDuration(0);
     setPlayCount(0);
+    setShowNativeFallback(false);
     setErrorMsg(null);
     return () => {
       stopAllPlayback();
@@ -86,9 +254,10 @@ export const ListeningAudioPlayer: React.FC<ListeningAudioPlayerProps> = ({
       stopSpeechOnly();
       setIsPlaying(false);
       setCurrentTime(0);
+      setSpeechProgress(0);
       setPlayCount(0);
     }
-  }, [questionId, hasAudioFile]);
+  }, [questionId, audioScript, hasAudioFile]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -98,78 +267,117 @@ export const ListeningAudioPlayer: React.FC<ListeningAudioPlayerProps> = ({
 
   if (!hasAudioFile && !hasScript) return null;
 
-  const speakWithWebSpeech = (targetRate: 1 | 0.8) => {
+  const speakWithWebSpeech = async (targetRate: 1 | 0.8) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       setErrorMsg('Trình duyệt hiện tại chưa hỗ trợ đọc giọng nói tự động.');
       return;
     }
-    const text = audioScript?.trim();
-    if (!text) return;
+    const turns = buildSpokenScriptTurns(audioScript ?? '');
+    if (!turns.length) return;
 
+    const sessionId = speechSessionRef.current + 1;
+    speechSessionRef.current = sessionId;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = audioLang;
-    utterance.rate = targetRate;
 
-    const voices = window.speechSynthesis.getVoices();
-    const preferred =
-      voices.find((v) => v.lang.toLowerCase() === audioLang.toLowerCase()) ??
-      voices.find((v) =>
-        v.lang.toLowerCase().startsWith(audioLang.slice(0, 2).toLowerCase()),
-      );
-    if (preferred) {
-      utterance.voice = preferred;
-    }
+    const voices = await waitForSpeechVoices();
+    if (speechSessionRef.current !== sessionId) return;
 
-    utterance.onstart = () => {
-      setErrorMsg(null);
-      setIsPlaying(true);
-    };
-    utterance.onend = () => {
-      setIsPlaying(false);
-    };
-    utterance.onerror = () => {
-      setIsPlaying(false);
-    };
-
+    const voice = pickNaturalEnglishVoice(voices, audioLang);
+    setErrorMsg(null);
+    setIsPlaying(true);
+    setSpeechProgress(6);
     setPlayCount((c) => c + 1);
-    window.speechSynthesis.speak(utterance);
+
+    const speakTurn = (index: number) => {
+      if (speechSessionRef.current !== sessionId) return;
+      if (index >= turns.length) {
+        setIsPlaying(false);
+        setSpeechProgress(100);
+        return;
+      }
+
+      const turn = turns[index];
+      const utterance = new SpeechSynthesisUtterance(turn.text);
+      utterance.lang = voice?.lang || audioLang;
+      utterance.rate = targetRate;
+      utterance.pitch = turn.speaker === 'female' ? 1.06 : turn.speaker === 'male' ? 0.94 : 1;
+      if (voice) {
+        utterance.voice = voice;
+      }
+
+      utterance.onstart = () => {
+        if (speechSessionRef.current !== sessionId) return;
+        setIsPlaying(true);
+        setSpeechProgress(Math.round(((index + 0.35) / turns.length) * 100));
+      };
+      utterance.onend = () => {
+        if (speechSessionRef.current !== sessionId) return;
+        setSpeechProgress(Math.round(((index + 1) / turns.length) * 100));
+        window.setTimeout(() => speakTurn(index + 1), 240);
+      };
+      utterance.onerror = () => {
+        if (speechSessionRef.current !== sessionId) return;
+        setIsPlaying(false);
+        setErrorMsg('Không thể phát giọng đọc tiếng Anh trên trình duyệt này.');
+      };
+
+      window.speechSynthesis.speak(utterance);
+    };
+
+    speakTurn(0);
+  };
+
+  const playRealAudioFile = async (restartFromStart: boolean) => {
+    const el = audioRef.current;
+    if (!el) return;
+    setErrorMsg(null);
+
+    try {
+      el.playbackRate = rate;
+      const wasAtStartOrEnd =
+        restartFromStart ||
+        el.currentTime <= 0.2 ||
+        (el.duration > 0 && el.currentTime >= el.duration - 0.2);
+      if (restartFromStart || (el.duration > 0 && el.currentTime >= el.duration - 0.2)) {
+        el.currentTime = 0;
+        setCurrentTime(0);
+      }
+      await el.play();
+      setIsPlaying(true);
+      setShowNativeFallback(false);
+      if (wasAtStartOrEnd) {
+        setPlayCount((c) => c + 1);
+      }
+    } catch {
+      // Retry once after reloading stream (handles mobile buffering / stalled metadata);
+      // NEVER silently fall back to WebSpeech when a studio recording exists!
+      try {
+        el.load();
+        el.playbackRate = rate;
+        await el.play();
+        setIsPlaying(true);
+        setShowNativeFallback(false);
+        setPlayCount((c) => c + 1);
+      } catch {
+        setIsPlaying(false);
+        setShowNativeFallback(true);
+        setErrorMsg(
+          'Trình duyệt đang tạm chặn phát nhanh. Con hãy bấm nút phát ở thanh âm thanh bên dưới nhé.',
+        );
+      }
+    }
   };
 
   const handleTogglePlayPause = async () => {
     setErrorMsg(null);
 
     if (hasAudioFile && audioRef.current) {
-      const el = audioRef.current;
       if (isPlaying) {
-        el.pause();
+        audioRef.current.pause();
         setIsPlaying(false);
         return;
       }
-
-      try {
-        el.playbackRate = rate;
-        const wasAtStartOrEnd =
-          el.currentTime <= 0.2 || (el.duration > 0 && el.currentTime >= el.duration - 0.2);
-        if (el.duration > 0 && el.currentTime >= el.duration - 0.2) {
-          el.currentTime = 0;
-          setCurrentTime(0);
-        }
-        await el.play();
-        setIsPlaying(true);
-        if (wasAtStartOrEnd) {
-          setPlayCount((c) => c + 1);
-        }
-        return;
-      } catch {
-        if (hasScript) {
-          speakWithWebSpeech(rate);
-          return;
-        }
-        setErrorMsg(
-          'Không thể phát tệp âm thanh. Con hãy kiểm tra lại loa hoặc bấm Nghe lại nhé.',
-        );
-      }
+      await playRealAudioFile(false);
       return;
     }
 
@@ -177,26 +385,16 @@ export const ListeningAudioPlayer: React.FC<ListeningAudioPlayerProps> = ({
       stopSpeechOnly();
       setIsPlaying(false);
     } else if (hasScript) {
-      speakWithWebSpeech(rate);
+      await speakWithWebSpeech(rate);
     }
   };
 
   const handleReplayFromStart = async () => {
     setErrorMsg(null);
     if (hasAudioFile && audioRef.current) {
-      try {
-        const el = audioRef.current;
-        el.playbackRate = rate;
-        el.currentTime = 0;
-        setCurrentTime(0);
-        await el.play();
-        setIsPlaying(true);
-        setPlayCount((c) => c + 1);
-      } catch {
-        setErrorMsg('Không thể phát lại tệp âm thanh.');
-      }
+      await playRealAudioFile(true);
     } else if (hasScript) {
-      speakWithWebSpeech(rate);
+      await speakWithWebSpeech(rate);
     }
   };
 
@@ -220,13 +418,11 @@ export const ListeningAudioPlayer: React.FC<ListeningAudioPlayerProps> = ({
       audioRef.current.playbackRate = nextRate;
     }
     if (isPlaying && !hasAudioFile && hasScript) {
-      speakWithWebSpeech(nextRate);
+      void speakWithWebSpeech(nextRate);
     }
   };
 
   const hasStartedAudio = currentTime > 0.2;
-  const progressPercent =
-    duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
     <div
@@ -238,7 +434,17 @@ export const ListeningAudioPlayer: React.FC<ListeningAudioPlayerProps> = ({
         <audio
           ref={audioRef}
           src={audioUrl}
-          preload="metadata"
+          preload="auto"
+          playsInline
+          controls={showNativeFallback}
+          className={showNativeFallback ? 'w-full rounded-xl' : 'hidden'}
+          onPlay={() => {
+            setIsPlaying(true);
+            setErrorMsg(null);
+          }}
+          onPause={() => {
+            setIsPlaying(false);
+          }}
           onLoadedMetadata={() => {
             const el = audioRef.current;
             if (el && Number.isFinite(el.duration)) {
@@ -263,6 +469,13 @@ export const ListeningAudioPlayer: React.FC<ListeningAudioPlayerProps> = ({
               setCurrentTime(audioRef.current.duration);
             }
           }}
+          onError={() => {
+            setIsPlaying(false);
+            setShowNativeFallback(true);
+            setErrorMsg(
+              'Không tải được tệp âm thanh gốc. Con hãy kiểm tra kết nối mạng rồi bấm phát lại nhé.',
+            );
+          }}
         />
       )}
 
@@ -285,7 +498,9 @@ export const ListeningAudioPlayer: React.FC<ListeningAudioPlayerProps> = ({
             </p>
             <p className="text-xs sm:text-sm font-medium text-indigo-800 mt-0.5">
               {isPlaying
-                ? 'Đang phát bài nghe · Con có thể chuyển qua lại Câu 1–5 mà không bị ngắt tiếng'
+                ? hasAudioFile
+                  ? 'Đang phát tệp ghi âm gốc · Con có thể nghe lại bất cứ lúc nào'
+                  : 'Đang đọc bài nghe giọng tiếng Anh chuẩn'
                 : 'Bấm nút Nghe bài nghe bên cạnh để nghe giọng đọc tiếng Anh'}
               {playCount > 0 ? ` · Đã nghe ${playCount} lượt` : ''}
             </p>
@@ -385,7 +600,7 @@ export const ListeningAudioPlayer: React.FC<ListeningAudioPlayerProps> = ({
         <div className="h-2 w-full rounded-full bg-indigo-200/80 overflow-hidden">
           <div
             className="h-full rounded-full bg-indigo-600 transition-all duration-300"
-            style={{ width: `${isPlaying ? 65 : progressPercent}%` }}
+            style={{ width: `${speechProgress}%` }}
           />
         </div>
       )}

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Headphones, Sparkles, Volume2 } from 'lucide-react';
 import { ALL_QUESTIONS, QUESTION_MAP } from '../../data/questionBank';
 import { ListeningAudioPlayer } from '../practice/ListeningAudioPlayer';
@@ -13,7 +13,8 @@ interface QrListeningPageProps {
  * Standalone mobile-first English Listening Player opened when a student or parent
  * scans a printed QR code (`/?listen=<questionId>`).
  * - Zero login friction, zero Firestore calls, zero answer spoilers.
- * - Supports both real `.wav` audio files and Web Speech TTS (`audioScript`).
+ * - Supports both real `.wav` audio files (HK1 Mock Exams) and grouped script-based
+ *   listening sections (HK2 Mock Exams) with per-question & full-section playback.
  */
 export const QrListeningPage: React.FC<QrListeningPageProps> = ({
   questionId,
@@ -27,8 +28,65 @@ export const QrListeningPage: React.FC<QrListeningPageProps> = ({
     if (audioUrl) {
       return ALL_QUESTIONS.filter((q) => q.audioUrl?.trim() === audioUrl);
     }
+    const primaryExamId = question.examIds?.[0];
+    if (primaryExamId) {
+      const siblingAudioQs = ALL_QUESTIONS.filter(
+        (q) =>
+          q.examIds?.includes(primaryExamId) &&
+          Boolean(q.audioScript?.trim() || q.audioUrl?.trim()),
+      );
+      if (siblingAudioQs.length > 0) return siblingAudioQs;
+    }
     return [question];
   }, [question]);
+
+  const hasAudioFile = Boolean(question?.audioUrl?.trim());
+  const isMultiScriptGroup = !hasAudioFile && relatedTrackQuestions.length > 1;
+  const [selectedTrackKey, setSelectedTrackKey] = useState<'all' | string>('all');
+
+  const combinedExamScript = useMemo(() => {
+    if (!isMultiScriptGroup) return question?.audioScript?.trim();
+    return relatedTrackQuestions
+      .map((q) => q.audioScript?.trim())
+      .filter(Boolean)
+      .join('\n\n');
+  }, [isMultiScriptGroup, question, relatedTrackQuestions]);
+
+  const activeScriptTrack = useMemo(() => {
+    if (!isMultiScriptGroup) {
+      return {
+        id: question?.id ?? questionId,
+        script: question?.audioScript?.trim(),
+        caption:
+          relatedTrackQuestions.length > 1
+            ? `Bài nghe dùng chung cho ${relatedTrackQuestions.length} câu hỏi trên phiếu`
+            : 'Bài nghe tiếng Anh cho câu hỏi trên phiếu',
+      };
+    }
+
+    if (selectedTrackKey === 'all') {
+      return {
+        id: `${question?.examIds?.[0] ?? questionId}:all`,
+        script: combinedExamScript,
+        caption: `Nghe toàn bộ ${relatedTrackQuestions.length} câu phần Listening`,
+      };
+    }
+
+    const idx = relatedTrackQuestions.findIndex((q) => q.id === selectedTrackKey);
+    const picked = idx >= 0 ? relatedTrackQuestions[idx] : relatedTrackQuestions[0];
+    return {
+      id: picked.id,
+      script: picked.audioScript?.trim(),
+      caption: `Bài nghe riêng cho Câu ${idx >= 0 ? idx + 1 : 1}`,
+    };
+  }, [
+    isMultiScriptGroup,
+    question,
+    questionId,
+    relatedTrackQuestions,
+    selectedTrackKey,
+    combinedExamScript,
+  ]);
 
   const hasAudio = Boolean(
     question && (question.audioUrl?.trim() || question.audioScript?.trim()),
@@ -91,17 +149,44 @@ export const QrListeningPage: React.FC<QrListeningPageProps> = ({
             </div>
           ) : (
             <>
+              {/* Track selector for multi-question script-based exams (HK2 Mock Exams) */}
+              {isMultiScriptGroup && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTrackKey('all')}
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition-colors cursor-pointer ${
+                      selectedTrackKey === 'all'
+                        ? 'bg-indigo-600 border-indigo-600 text-white'
+                        : 'bg-white border-indigo-200 text-indigo-900 hover:border-indigo-400'
+                    }`}
+                  >
+                    Nghe tất cả ({relatedTrackQuestions.length} câu)
+                  </button>
+                  {relatedTrackQuestions.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSelectedTrackKey(item.id)}
+                      className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition-colors cursor-pointer ${
+                        selectedTrackKey === item.id
+                          ? 'bg-indigo-600 border-indigo-600 text-white'
+                          : 'bg-white border-indigo-200 text-indigo-900 hover:border-indigo-400'
+                      }`}
+                    >
+                      Câu {idx + 1}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {/* Audio Player — allowTranscript=false so printed exam stays spoiler-free */}
               <ListeningAudioPlayer
-                questionId={question.id}
+                questionId={activeScriptTrack.id}
                 audioUrl={question.audioUrl}
-                audioScript={question.audioScript}
+                audioScript={activeScriptTrack.script}
                 audioLang={question.audioLang || 'en-US'}
-                caption={
-                  relatedTrackQuestions.length > 1
-                    ? `Bài nghe dùng chung cho ${relatedTrackQuestions.length} câu hỏi trên phiếu`
-                    : 'Bài nghe tiếng Anh cho câu hỏi trên phiếu'
-                }
+                caption={activeScriptTrack.caption}
                 allowTranscript={false}
               />
 
@@ -120,7 +205,15 @@ export const QrListeningPage: React.FC<QrListeningPageProps> = ({
                     Nếu giọng đọc hơi nhanh, con bấm nút <strong>0.8x Chậm</strong> để nghe rõ từng từ nhé.
                   </li>
                   <li>
-                    Có thể bấm <strong>-5s</strong> hoặc <strong>Từ đầu</strong> để nghe lại đoạn chưa kịp nghe.
+                    {hasAudioFile ? (
+                      <>
+                        Có thể bấm <strong>-5s</strong> hoặc <strong>Từ đầu</strong> để nghe lại đoạn chưa kịp nghe.
+                      </>
+                    ) : (
+                      <>
+                        Con có thể bấm chọn từng <strong>Câu 1 – Câu {relatedTrackQuestions.length}</strong> ở trên để nghe lại riêng từng câu.
+                      </>
+                    )}
                   </li>
                 </ul>
               </div>
@@ -135,10 +228,13 @@ export const QrListeningPage: React.FC<QrListeningPageProps> = ({
                 <div className="space-y-2">
                   {relatedTrackQuestions.map((item, idx) => {
                     const { cleanPrompt } = parsePromptDisplay(item.prompt);
+                    const isActive = isMultiScriptGroup && selectedTrackKey === item.id;
                     return (
                       <div
                         key={item.id}
-                        className="flex items-start gap-2.5 text-sm text-slate-800 leading-relaxed"
+                        className={`flex items-start gap-2.5 text-sm leading-relaxed rounded-xl p-1.5 transition-colors ${
+                          isActive ? 'bg-indigo-50 text-indigo-950' : 'text-slate-800'
+                        }`}
                       >
                         <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-100 text-indigo-800 font-extrabold text-xs shrink-0 mt-0.5">
                           {idx + 1}

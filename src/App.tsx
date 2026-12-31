@@ -1721,6 +1721,8 @@ const AppShell: React.FC = () => {
           <Suspense fallback={null}>
             <PrintWorksheetModal
               request={printRequest}
+              sessions={sessions}
+              wrongBank={wrongBank}
               onClose={() => setPrintRequest(null)}
             />
           </Suspense>

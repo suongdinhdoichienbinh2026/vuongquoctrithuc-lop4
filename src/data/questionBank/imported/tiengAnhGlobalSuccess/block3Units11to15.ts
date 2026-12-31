@@ -27,26 +27,26 @@ const U11_WR = s('ta_gs_u11', 'ta_gs_u11_writing', 'ta_gs_exam_u11');
 
 const UNIT_11: GsQuestionList = [
   // PART 1. PHONETICS — Exercise 1: Write E or I to complete the words (10 pictures)
-  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_01', 'Unit 11 · Phonetics · Ex 1 (1/10): Nhìn tranh và điền chữ E hoặc I để hoàn thành từ.', 'SH _ _ P', 'SHEEP', { imageSlug: 'sheep', imageCaption: 'Con cừu' }),
-  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_02', 'Unit 11 · Phonetics · Ex 1 (2/10): Nhìn tranh và điền chữ E hoặc I để hoàn thành từ.', 'M _ RROR', 'MIRROR', { imageSlug: 'mirror', imageCaption: 'Cái gương' }),
-  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_03', 'Unit 11 · Phonetics · Ex 1 (3/10): Nhìn tranh và điền chữ E hoặc I để hoàn thành từ.', 'B _ N', 'BIN', { imageSlug: 'bin', imageCaption: 'Thùng rác' }),
-  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_04', 'Unit 11 · Phonetics · Ex 1 (4/10): Nhìn tranh và điền chữ E hoặc I để hoàn thành từ.', 'B _ ANS', 'BEANS', { imageSlug: 'beans', imageCaption: 'Hạt đậu' }),
-  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_05', 'Unit 11 · Phonetics · Ex 1 (5/10): Nhìn tranh và điền chữ E hoặc I để hoàn thành từ.', 'P _ CN _ C', 'PICNIC', { imageSlug: 'picnic', imageCaption: 'Chuyến dã ngoại' }),
-  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_06', 'Unit 11 · Phonetics · Ex 1 (6/10): Nhìn tranh và điền chữ E hoặc I để hoàn thành từ.', 'CHE _ S _', 'CHEESE', { imageSlug: 'cheese', imageCaption: 'Phô mai' }),
-  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_07', 'Unit 11 · Phonetics · Ex 1 (7/10): Nhìn tranh và điền chữ E hoặc I để hoàn thành từ.', 'W _ _ K', 'WEEK', { imageSlug: 'week', imageCaption: 'Một tuần (7 ngày)' }),
-  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_08', 'Unit 11 · Phonetics · Ex 1 (8/10): Nhìn tranh và điền chữ E hoặc I để hoàn thành từ.', 'B _ SCU _ T', 'BISCUIT', { imageSlug: 'biscuit', imageCaption: 'Bánh quy' }),
-  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_09', 'Unit 11 · Phonetics · Ex 1 (9/10): Nhìn tranh và điền chữ E hoặc I để hoàn thành từ.', 'DR _ AM', 'DREAM', { imageSlug: 'dream', imageCaption: 'Giấc mơ' }),
-  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_10', 'Unit 11 · Phonetics · Ex 1 (10/10): Nhìn tranh và điền chữ E hoặc I để hoàn thành từ.', 'P _ G', 'PIG', { imageSlug: 'pig', imageCaption: 'Con lợn' }),
+  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_01', 'Unit 11 · Phonetics · Ex 1 (1/10): Look at the picture and write E or I to complete the word.', 'SH _ _ P', 'SHEEP', { imageSlug: 'sheep', imageCaption: 'Con cừu' }),
+  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_02', 'Unit 11 · Phonetics · Ex 1 (2/10): Look at the picture and write E or I to complete the word.', 'M _ RROR', 'MIRROR', { imageSlug: 'mirror', imageCaption: 'Cái gương' }),
+  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_03', 'Unit 11 · Phonetics · Ex 1 (3/10): Look at the picture and write E or I to complete the word.', 'B _ N', 'BIN', { imageSlug: 'bin', imageCaption: 'Thùng rác' }),
+  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_04', 'Unit 11 · Phonetics · Ex 1 (4/10): Look at the picture and write E or I to complete the word.', 'B _ ANS', 'BEANS', { imageSlug: 'beans', imageCaption: 'Hạt đậu' }),
+  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_05', 'Unit 11 · Phonetics · Ex 1 (5/10): Look at the picture and write E or I to complete the word.', 'P _ CN _ C', 'PICNIC', { imageSlug: 'picnic', imageCaption: 'Chuyến dã ngoại' }),
+  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_06', 'Unit 11 · Phonetics · Ex 1 (6/10): Look at the picture and write E or I to complete the word.', 'CHE _ S _', 'CHEESE', { imageSlug: 'cheese', imageCaption: 'Phô mai' }),
+  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_07', 'Unit 11 · Phonetics · Ex 1 (7/10): Look at the picture and write E or I to complete the word.', 'W _ _ K', 'WEEK', { imageSlug: 'week', imageCaption: 'Một tuần (7 ngày)' }),
+  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_08', 'Unit 11 · Phonetics · Ex 1 (8/10): Look at the picture and write E or I to complete the word.', 'B _ SCU _ T', 'BISCUIT', { imageSlug: 'biscuit', imageCaption: 'Bánh quy' }),
+  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_09', 'Unit 11 · Phonetics · Ex 1 (9/10): Look at the picture and write E or I to complete the word.', 'DR _ AM', 'DREAM', { imageSlug: 'dream', imageCaption: 'Giấc mơ' }),
+  gsLetterBlank(U11_PH, 'ta_gs_u11_ph1_10', 'Unit 11 · Phonetics · Ex 1 (10/10): Look at the picture and write E or I to complete the word.', 'P _ G', 'PIG', { imageSlug: 'pig', imageCaption: 'Con lợn' }),
 
   // Phonetics Ex 2: Drag-sort /ɪ/ vs /iː/
   gsDragSort(
     U11_PH,
     'ta_gs_u11_ph2',
-    'Unit 11 · Phonetics · Ex 2: Kéo các từ vào đúng nhóm phát âm /ɪ/ hoặc /iː/.',
-    'Phân loại từng từ theo âm của chữ cái được gạch chân: /ɪ/ (ngắn) hay /iː/ (dài).',
+    'Unit 11 · Phonetics · Ex 2: Sort the words into the correct /ɪ/ or /iː/ sound group.',
+    'Sort each word by the sound of the underlined letters: /ɪ/ (short) or /iː/ (long).',
     [
-      { id: 'short_i', label: 'Âm /ɪ/', description: 'Âm i ngắn', words: ['m<u>i</u>nute', 'dr<u>i</u>nk', 'm<u>i</u>lk'] },
-      { id: 'long_i', label: 'Âm /iː/', description: 'Âm i dài', words: ['ch<u>ea</u>p', 's<u>ee</u>', 'bel<u>ie</u>ve'] },
+      { id: 'short_i', label: 'Sound /ɪ/', description: 'Short /ɪ/ sound', words: ['m<u>i</u>nute', 'dr<u>i</u>nk', 'm<u>i</u>lk'] },
+      { id: 'long_i', label: 'Sound /iː/', description: 'Long /iː/ sound', words: ['ch<u>ea</u>p', 's<u>ee</u>', 'bel<u>ie</u>ve'] },
     ],
   ),
 
@@ -58,12 +58,12 @@ const UNIT_11: GsQuestionList = [
   gsMc(U11_PH, 'ta_gs_u11_ph3_05', 'Unit 11 · Phonetics · Ex 3 (5/5): Find the word which has a different sound in the part underlined.', [['a', 'ch<u>ie</u>f'], ['b', 'g<u>y</u>m'], ['c', 'ph<u>y</u>sic'], ['d', 's<u>y</u>stem']], 'a', 'chief phát âm /iː/, các từ còn lại phát âm /ɪ/.'),
 
   // PART 2. I. VOCABULARY — Exercise 1 (6 pictures)
-  gsLetterBlank(U11_VC, 'ta_gs_u11_vc1_01', 'Unit 11 · Vocabulary · Ex 1 (1/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'H _ _ _', 'HOME', { imageSlug: 'home', imageCaption: 'Ngôi nhà' }),
-  gsLetterBlank(U11_VC, 'ta_gs_u11_vc1_02', 'Unit 11 · Vocabulary · Ex 1 (2/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'P _ _ _ _', 'PARTY', { imageSlug: 'party', imageCaption: 'Bữa tiệc' }),
-  gsLetterBlank(U11_VC, 'ta_gs_u11_vc1_03', 'Unit 11 · Vocabulary · Ex 1 (3/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'H _ _ _ _', 'HOTEL', { imageSlug: 'hotel', imageCaption: 'Khách sạn' }),
-  gsLetterBlank(U11_VC, 'ta_gs_u11_vc1_04', 'Unit 11 · Vocabulary · Ex 1 (4/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'G _ _ _ _ _', 'GARDEN', { imageSlug: 'garden', imageCaption: 'Khu vườn' }),
-  gsLetterBlank(U11_VC, 'ta_gs_u11_vc1_05', 'Unit 11 · Vocabulary · Ex 1 (5/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'S _ _ _ _ _', 'STREET', { imageSlug: 'street', imageCaption: 'Con phố' }),
-  gsLetterBlank(U11_VC, 'ta_gs_u11_vc1_06', 'Unit 11 · Vocabulary · Ex 1 (6/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'R _ _ _', 'ROAD', { imageSlug: 'road', imageCaption: 'Con đường' }),
+  gsLetterBlank(U11_VC, 'ta_gs_u11_vc1_01', 'Unit 11 · Vocabulary · Ex 1 (1/6): Look at the picture and fill in the missing letters to complete the word.', 'H _ _ _', 'HOME', { imageSlug: 'home', imageCaption: 'Ngôi nhà' }),
+  gsLetterBlank(U11_VC, 'ta_gs_u11_vc1_02', 'Unit 11 · Vocabulary · Ex 1 (2/6): Look at the picture and fill in the missing letters to complete the word.', 'P _ _ _ _', 'PARTY', { imageSlug: 'party', imageCaption: 'Bữa tiệc' }),
+  gsLetterBlank(U11_VC, 'ta_gs_u11_vc1_03', 'Unit 11 · Vocabulary · Ex 1 (3/6): Look at the picture and fill in the missing letters to complete the word.', 'H _ _ _ _', 'HOTEL', { imageSlug: 'hotel', imageCaption: 'Khách sạn' }),
+  gsLetterBlank(U11_VC, 'ta_gs_u11_vc1_04', 'Unit 11 · Vocabulary · Ex 1 (4/6): Look at the picture and fill in the missing letters to complete the word.', 'G _ _ _ _ _', 'GARDEN', { imageSlug: 'garden', imageCaption: 'Khu vườn' }),
+  gsLetterBlank(U11_VC, 'ta_gs_u11_vc1_05', 'Unit 11 · Vocabulary · Ex 1 (5/6): Look at the picture and fill in the missing letters to complete the word.', 'S _ _ _ _ _', 'STREET', { imageSlug: 'street', imageCaption: 'Con phố' }),
+  gsLetterBlank(U11_VC, 'ta_gs_u11_vc1_06', 'Unit 11 · Vocabulary · Ex 1 (6/6): Look at the picture and fill in the missing letters to complete the word.', 'R _ _ _', 'ROAD', { imageSlug: 'road', imageCaption: 'Con đường' }),
 
   // Vocabulary Ex 2: Reorder letters (10 words)
   gsFill(
@@ -140,7 +140,7 @@ const UNIT_11: GsQuestionList = [
   gsFill(
     U11_GR,
     'ta_gs_u11_gr4',
-    'Unit 11 · Grammar · Ex 4: Find and correct the mistake in each sentence (viết theo dạng: lỗi sai -> sửa đúng, hoặc viết từ sửa đúng).',
+    'Unit 11 · Grammar · Ex 4: Find and correct the mistake in each sentence (format: wrong -> right, or write the correct word).',
     [
       { label: '1. Where does you live? - I live in Quang Trung Road.', answer: 'does -> do', accepted: ['do', 'does → do'] },
       { label: "2. What's the street like? - It's an busy street.", answer: 'an -> a', accepted: ['a', 'an → a'] },
@@ -182,11 +182,11 @@ const UNIT_11: GsQuestionList = [
     'ta_gs_u11_rd2',
     'Unit 11 · Reading · Ex 2: Fill in the blanks with the suitable words in the box: [ my | is | hometown | playgrounds | comfortable ].',
     [
-      { label: 'Chỗ trống (1):', answer: 'hometown' },
-      { label: 'Chỗ trống (2):', answer: 'is' },
-      { label: 'Chỗ trống (3):', answer: 'playgrounds' },
-      { label: 'Chỗ trống (4):', answer: 'comfortable' },
-      { label: 'Chỗ trống (5):', answer: 'my' },
+      { label: 'Blank (1):', answer: 'hometown' },
+      { label: 'Blank (2):', answer: 'is' },
+      { label: 'Blank (3):', answer: 'playgrounds' },
+      { label: 'Blank (4):', answer: 'comfortable' },
+      { label: 'Blank (5):', answer: 'my' },
     ],
     {
       contextPassage:
@@ -213,7 +213,7 @@ const UNIT_11: GsQuestionList = [
   gsFill(
     U11_WR,
     'ta_gs_u11_wr1_t1',
-    'Unit 11 · Writing · Ex 1 (Task 1): Write questions and answers using the information given. (Ví dụ: busy / street → What\'s the street like? - It\'s a busy street.)',
+    'Unit 11 · Writing · Ex 1 (Task 1): Write questions and answers using the information given. (Example: busy / street → What\'s the street like? - It\'s a busy street.)',
     [
       { label: '1. quiet / village', answer: "What's the village like? - It's a quiet village.", accepted: ["What is the village like? - It is a quiet village."] },
       { label: '2. noisy / road', answer: "What's the road like? - It's a noisy road.", accepted: ["What is the road like? - It is a noisy road."] },
@@ -230,7 +230,7 @@ const UNIT_11: GsQuestionList = [
   gsFill(
     U11_WR,
     'ta_gs_u11_wr1_t2',
-    'Unit 11 · Writing · Ex 1 (Task 2): Write questions and answers using the information given. (Ví dụ: you / in Tran Hung Dao Street → Where do you live? - I live in Tran Hung Dao Street.)',
+    'Unit 11 · Writing · Ex 1 (Task 2): Write questions and answers using the information given. (Example: you / in Tran Hung Dao Street → Where do you live? - I live in Tran Hung Dao Street.)',
     [
       { label: '1. he / in Quang Trung Street', answer: 'Where does he live? - He lives in Quang Trung Street.' },
       { label: '2. Linda / at 17 Quang Trung Street', answer: 'Where does Linda live? - She lives at 17 Quang Trung Street.', accepted: ['Where does Linda live? - Linda lives at 17 Quang Trung Street.'] },
@@ -246,16 +246,16 @@ const UNIT_11: GsQuestionList = [
   ),
 
   // Writing Ex 2: Sentence Order (10 items)
-  gsOrder(U11_WR, 'ta_gs_u11_wr2_01', 'Unit 11 · Writing · Ex 2 (1/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['a', 'My', 'village.', 'live', 'grandparents', 'in'], 'My grandparents live in a village.'),
-  gsOrder(U11_WR, 'ta_gs_u11_wr2_02', 'Unit 11 · Writing · Ex 2 (2/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['like?', 'street', "What's", 'the', '-', 'noisy', "It's", 'street.', 'a'], "What's the street like? - It's a noisy street."),
-  gsOrder(U11_WR, 'ta_gs_u11_wr2_03', 'Unit 11 · Writing · Ex 2 (3/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['in a village.', 'a beautiful garden', 'live', 'in a big house', 'They', 'with'], 'They live in a big house with a beautiful garden in a village.'),
-  gsOrder(U11_WR, 'ta_gs_u11_wr2_04', 'Unit 11 · Writing · Ex 2 (4/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['party', 'on Friday.', 'My birthday', 'is', 'my party?', 'Can', 'come to', 'you', '-', 'can.', 'I', 'Yes,'], 'My birthday party is on Friday. Can you come to my party? - Yes, I can.'),
-  gsOrder(U11_WR, 'ta_gs_u11_wr2_05', 'Unit 11 · Writing · Ex 2 (5/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['lives in', 'her parents.', 'with', 'a small flat', 'She'], 'She lives in a small flat with her parents.'),
-  gsOrder(U11_WR, 'ta_gs_u11_wr2_06', 'Unit 11 · Writing · Ex 2 (6/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['live', 'My', 'in the countryside.', 'grandparents'], 'My grandparents live in the countryside.'),
-  gsOrder(U11_WR, 'ta_gs_u11_wr2_07', 'Unit 11 · Writing · Ex 2 (7/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['my parents.', 'visit', 'At the weekend,', 'I'], 'At the weekend, I visit my parents.'),
-  gsOrder(U11_WR, 'ta_gs_u11_wr2_08', 'Unit 11 · Writing · Ex 2 (8/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['do', 'Where', 'live?', 'you', '-', 'live', 'in London Road.', 'I'], 'Where do you live? - I live in London Road.'),
-  gsOrder(U11_WR, 'ta_gs_u11_wr2_09', 'Unit 11 · Writing · Ex 2 (9/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['quiet', 'and', 'The', 'beautiful.', 'is', 'village'], 'The village is quiet and beautiful.'),
-  gsOrder(U11_WR, 'ta_gs_u11_wr2_10', 'Unit 11 · Writing · Ex 2 (10/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['house.', 'I', 'in', 'live', 'a', 'a', 'house.', "It's", 'small'], "I live in a house. It's a small house."),
+  gsOrder(U11_WR, 'ta_gs_u11_wr2_01', 'Unit 11 · Writing · Ex 2 (1/10): Put the words/phrases in the correct order to make a complete sentence.', ['a', 'My', 'village.', 'live', 'grandparents', 'in'], 'My grandparents live in a village.'),
+  gsOrder(U11_WR, 'ta_gs_u11_wr2_02', 'Unit 11 · Writing · Ex 2 (2/10): Put the words/phrases in the correct order to make a complete sentence.', ['like?', 'street', "What's", 'the', '-', 'noisy', "It's", 'street.', 'a'], "What's the street like? - It's a noisy street."),
+  gsOrder(U11_WR, 'ta_gs_u11_wr2_03', 'Unit 11 · Writing · Ex 2 (3/10): Put the words/phrases in the correct order to make a complete sentence.', ['in a village.', 'a beautiful garden', 'live', 'in a big house', 'They', 'with'], 'They live in a big house with a beautiful garden in a village.'),
+  gsOrder(U11_WR, 'ta_gs_u11_wr2_04', 'Unit 11 · Writing · Ex 2 (4/10): Put the words/phrases in the correct order to make a complete sentence.', ['party', 'on Friday.', 'My birthday', 'is', 'my party?', 'Can', 'come to', 'you', '-', 'can.', 'I', 'Yes,'], 'My birthday party is on Friday. Can you come to my party? - Yes, I can.'),
+  gsOrder(U11_WR, 'ta_gs_u11_wr2_05', 'Unit 11 · Writing · Ex 2 (5/10): Put the words/phrases in the correct order to make a complete sentence.', ['lives in', 'her parents.', 'with', 'a small flat', 'She'], 'She lives in a small flat with her parents.'),
+  gsOrder(U11_WR, 'ta_gs_u11_wr2_06', 'Unit 11 · Writing · Ex 2 (6/10): Put the words/phrases in the correct order to make a complete sentence.', ['live', 'My', 'in the countryside.', 'grandparents'], 'My grandparents live in the countryside.'),
+  gsOrder(U11_WR, 'ta_gs_u11_wr2_07', 'Unit 11 · Writing · Ex 2 (7/10): Put the words/phrases in the correct order to make a complete sentence.', ['my parents.', 'visit', 'At the weekend,', 'I'], 'At the weekend, I visit my parents.'),
+  gsOrder(U11_WR, 'ta_gs_u11_wr2_08', 'Unit 11 · Writing · Ex 2 (8/10): Put the words/phrases in the correct order to make a complete sentence.', ['do', 'Where', 'live?', 'you', '-', 'live', 'in London Road.', 'I'], 'Where do you live? - I live in London Road.'),
+  gsOrder(U11_WR, 'ta_gs_u11_wr2_09', 'Unit 11 · Writing · Ex 2 (9/10): Put the words/phrases in the correct order to make a complete sentence.', ['quiet', 'and', 'The', 'beautiful.', 'is', 'village'], 'The village is quiet and beautiful.'),
+  gsOrder(U11_WR, 'ta_gs_u11_wr2_10', 'Unit 11 · Writing · Ex 2 (10/10): Put the words/phrases in the correct order to make a complete sentence.', ['house.', 'I', 'in', 'live', 'a', 'a', 'house.', "It's", 'small'], "I live in a house. It's a small house."),
 ];
 
 // =============================================================================
@@ -269,26 +269,26 @@ const U12_WR = s('ta_gs_u12', 'ta_gs_u12_writing', 'ta_gs_exam_u12');
 
 const UNIT_12: GsQuestionList = [
   // PART 1. PHONETICS — Ex 1: Write AR or ER (10 pictures)
-  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_01', 'Unit 12 · Phonetics · Ex 1 (1/10): Nhìn tranh và điền AR hoặc ER để hoàn thành từ.', 'P _ _ K', 'PARK', { imageSlug: 'park', imageCaption: 'Công viên' }),
-  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_02', 'Unit 12 · Phonetics · Ex 1 (2/10): Nhìn tranh và điền AR hoặc ER để hoàn thành từ.', 'DESS _ _ T', 'DESSERT', { imageSlug: 'dessert', imageCaption: 'Món tráng miệng' }),
-  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_03', 'Unit 12 · Phonetics · Ex 1 (3/10): Nhìn tranh và điền AR hoặc ER để hoàn thành từ.', 'P _ _ SON', 'PERSON', { imageSlug: 'person', imageCaption: 'Con người' }),
-  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_04', 'Unit 12 · Phonetics · Ex 1 (4/10): Nhìn tranh và điền AR hoặc ER để hoàn thành từ.', 'F _ _ M', 'FARM', { imageSlug: 'farm', imageCaption: 'Nông trại' }),
-  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_05', 'Unit 12 · Phonetics · Ex 1 (5/10): Nhìn tranh và điền AR hoặc ER để hoàn thành từ.', 'N _ _ VOUS', 'NERVOUS', { imageSlug: 'nervous', imageCaption: 'Lo lắng, hồi hộp' }),
-  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_06', 'Unit 12 · Phonetics · Ex 1 (6/10): Nhìn tranh và điền AR hoặc ER để hoàn thành từ.', 'ST _ _', 'STAR', { imageSlug: 'star', imageCaption: 'Ngôi sao' }),
-  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_07', 'Unit 12 · Phonetics · Ex 1 (7/10): Nhìn tranh và điền AR hoặc ER để hoàn thành từ.', '_ _ MY', 'ARMY', { imageSlug: 'army', imageCaption: 'Quân đội / Chú bộ đội' }),
-  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_08', 'Unit 12 · Phonetics · Ex 1 (8/10): Nhìn tranh và điền AR hoặc ER để hoàn thành từ.', 'V _ _ B', 'VERB', { imageSlug: 'verb', imageCaption: 'Động từ (hành động)' }),
-  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_09', 'Unit 12 · Phonetics · Ex 1 (9/10): Nhìn tranh và điền AR hoặc ER để hoàn thành từ.', 'S _ _ VE', 'SERVE', { imageSlug: 'serve', imageCaption: 'Phục vụ' }),
-  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_10', 'Unit 12 · Phonetics · Ex 1 (10/10): Nhìn tranh và điền AR hoặc ER để hoàn thành từ.', 'G _ _ DEN', 'GARDEN', { imageSlug: 'garden', imageCaption: 'Khu vườn' }),
+  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_01', 'Unit 12 · Phonetics · Ex 1 (1/10): Look at the picture and write AR or ER to complete the word.', 'P _ _ K', 'PARK', { imageSlug: 'park', imageCaption: 'Công viên' }),
+  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_02', 'Unit 12 · Phonetics · Ex 1 (2/10): Look at the picture and write AR or ER to complete the word.', 'DESS _ _ T', 'DESSERT', { imageSlug: 'dessert', imageCaption: 'Món tráng miệng' }),
+  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_03', 'Unit 12 · Phonetics · Ex 1 (3/10): Look at the picture and write AR or ER to complete the word.', 'P _ _ SON', 'PERSON', { imageSlug: 'person', imageCaption: 'Con người' }),
+  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_04', 'Unit 12 · Phonetics · Ex 1 (4/10): Look at the picture and write AR or ER to complete the word.', 'F _ _ M', 'FARM', { imageSlug: 'farm', imageCaption: 'Nông trại' }),
+  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_05', 'Unit 12 · Phonetics · Ex 1 (5/10): Look at the picture and write AR or ER to complete the word.', 'N _ _ VOUS', 'NERVOUS', { imageSlug: 'nervous', imageCaption: 'Lo lắng, hồi hộp' }),
+  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_06', 'Unit 12 · Phonetics · Ex 1 (6/10): Look at the picture and write AR or ER to complete the word.', 'ST _ _', 'STAR', { imageSlug: 'star', imageCaption: 'Ngôi sao' }),
+  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_07', 'Unit 12 · Phonetics · Ex 1 (7/10): Look at the picture and write AR or ER to complete the word.', '_ _ MY', 'ARMY', { imageSlug: 'army', imageCaption: 'Quân đội / Chú bộ đội' }),
+  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_08', 'Unit 12 · Phonetics · Ex 1 (8/10): Look at the picture and write AR or ER to complete the word.', 'V _ _ B', 'VERB', { imageSlug: 'verb', imageCaption: 'Động từ (hành động)' }),
+  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_09', 'Unit 12 · Phonetics · Ex 1 (9/10): Look at the picture and write AR or ER to complete the word.', 'S _ _ VE', 'SERVE', { imageSlug: 'serve', imageCaption: 'Phục vụ' }),
+  gsLetterBlank(U12_PH, 'ta_gs_u12_ph1_10', 'Unit 12 · Phonetics · Ex 1 (10/10): Look at the picture and write AR or ER to complete the word.', 'G _ _ DEN', 'GARDEN', { imageSlug: 'garden', imageCaption: 'Khu vườn' }),
 
   // Phonetics Ex 2: Drag-sort /ɑː/ vs /ɜː/
   gsDragSort(
     U12_PH,
     'ta_gs_u12_ph2',
-    'Unit 12 · Phonetics · Ex 2: Kéo các từ vào đúng nhóm phát âm /ɑː/ hoặc /ɜː/.',
-    'Phân loại các từ dựa theo âm của phần gạch chân: /ɑː/ hay /ɜː/.',
+    'Unit 12 · Phonetics · Ex 2: Sort the words into the correct /ɑː/ or /ɜː/ sound group.',
+    'Sort the words by the sound of the underlined letters: /ɑː/ or /ɜː/.',
     [
-      { id: 'ar_sound', label: 'Âm /ɑː/', description: 'Âm a dài', words: ['d<u>a</u>nce', 'cl<u>a</u>ss', '<u>a</u>fternoon'] },
-      { id: 'er_sound', label: 'Âm /ɜː/', description: 'Âm ơ dài', words: ['l<u>ear</u>n', 'f<u>ir</u>m', 'b<u>ir</u>d'] },
+      { id: 'ar_sound', label: 'Sound /ɑː/', description: 'Long /ɑː/ sound', words: ['d<u>a</u>nce', 'cl<u>a</u>ss', '<u>a</u>fternoon'] },
+      { id: 'er_sound', label: 'Sound /ɜː/', description: 'Long /ɜː/ sound', words: ['l<u>ear</u>n', 'f<u>ir</u>m', 'b<u>ir</u>d'] },
     ],
   ),
 
@@ -300,12 +300,12 @@ const UNIT_12: GsQuestionList = [
   gsMc(U12_PH, 'ta_gs_u12_ph3_05', 'Unit 12 · Phonetics · Ex 3 (5/5): Find the word which has a different sound in the part underlined.', [['a', 'c<u>ar</u>'], ['b', 'p<u>ar</u>k'], ['c', 'c<u>a</u>tch'], ['d', 'c<u>ar</u>pet']], 'c', 'catch phát âm /æ/, các từ còn lại phát âm /ɑː/.'),
 
   // PART 2. I. VOCABULARY — Ex 1 (6 pictures)
-  gsLetterBlank(U12_VC, 'ta_gs_u12_vc1_01', 'Unit 12 · Vocabulary · Ex 1 (1/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'N _ _ _ _', 'NURSE', { imageSlug: 'nurse', imageCaption: 'Y tá' }),
-  gsLetterBlank(U12_VC, 'ta_gs_u12_vc1_02', 'Unit 12 · Vocabulary · Ex 1 (2/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'F _ _ _ _ _', 'FARMER', { imageSlug: 'farmer', imageCaption: 'Nông dân' }),
-  gsLetterBlank(U12_VC, 'ta_gs_u12_vc1_03', 'Unit 12 · Vocabulary · Ex 1 (3/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'G _ _ _ _ _ _ _', 'GARDENER', { imageSlug: 'gardener', imageCaption: 'Người làm vườn' }),
-  gsLetterBlank(U12_VC, 'ta_gs_u12_vc1_04', 'Unit 12 · Vocabulary · Ex 1 (4/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'P _ _ _ _', 'PHOTO', { imageSlug: 'photo', imageCaption: 'Chụp ảnh / Bức ảnh' }),
-  gsLetterBlank(U12_VC, 'ta_gs_u12_vc1_05', 'Unit 12 · Vocabulary · Ex 1 (5/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'W _ _ _ _ _', 'WORKER', { imageSlug: 'worker', imageCaption: 'Công nhân' }),
-  gsLetterBlank(U12_VC, 'ta_gs_u12_vc1_06', 'Unit 12 · Vocabulary · Ex 1 (6/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'F _ _ _ _ _', 'FAMILY', { imageSlug: 'family', imageCaption: 'Gia đình' }),
+  gsLetterBlank(U12_VC, 'ta_gs_u12_vc1_01', 'Unit 12 · Vocabulary · Ex 1 (1/6): Look at the picture and fill in the missing letters to complete the word.', 'N _ _ _ _', 'NURSE', { imageSlug: 'nurse', imageCaption: 'Y tá' }),
+  gsLetterBlank(U12_VC, 'ta_gs_u12_vc1_02', 'Unit 12 · Vocabulary · Ex 1 (2/6): Look at the picture and fill in the missing letters to complete the word.', 'F _ _ _ _ _', 'FARMER', { imageSlug: 'farmer', imageCaption: 'Nông dân' }),
+  gsLetterBlank(U12_VC, 'ta_gs_u12_vc1_03', 'Unit 12 · Vocabulary · Ex 1 (3/6): Look at the picture and fill in the missing letters to complete the word.', 'G _ _ _ _ _ _ _', 'GARDENER', { imageSlug: 'gardener', imageCaption: 'Người làm vườn' }),
+  gsLetterBlank(U12_VC, 'ta_gs_u12_vc1_04', 'Unit 12 · Vocabulary · Ex 1 (4/6): Look at the picture and fill in the missing letters to complete the word.', 'P _ _ _ _', 'PHOTO', { imageSlug: 'photo', imageCaption: 'Chụp ảnh / Bức ảnh' }),
+  gsLetterBlank(U12_VC, 'ta_gs_u12_vc1_05', 'Unit 12 · Vocabulary · Ex 1 (5/6): Look at the picture and fill in the missing letters to complete the word.', 'W _ _ _ _ _', 'WORKER', { imageSlug: 'worker', imageCaption: 'Công nhân' }),
+  gsLetterBlank(U12_VC, 'ta_gs_u12_vc1_06', 'Unit 12 · Vocabulary · Ex 1 (6/6): Look at the picture and fill in the missing letters to complete the word.', 'F _ _ _ _ _', 'FAMILY', { imageSlug: 'family', imageCaption: 'Gia đình' }),
 
   // Vocabulary Ex 2: Reorder letters
   gsFill(
@@ -395,11 +395,11 @@ const UNIT_12: GsQuestionList = [
     'ta_gs_u12_rd1',
     'Unit 12 · Reading · Ex 1: Read the text and fill in the blanks with the suitable words: [ teacher | relationships | between | language | dream ].',
     [
-      { label: 'Chỗ trống (1):', answer: 'dream' },
-      { label: 'Chỗ trống (2):', answer: 'teacher' },
-      { label: 'Chỗ trống (3):', answer: 'relationships' },
-      { label: 'Chỗ trống (4):', answer: 'between' },
-      { label: 'Chỗ trống (5):', answer: 'language' },
+      { label: 'Blank (1):', answer: 'dream' },
+      { label: 'Blank (2):', answer: 'teacher' },
+      { label: 'Blank (3):', answer: 'relationships' },
+      { label: 'Blank (4):', answer: 'between' },
+      { label: 'Blank (5):', answer: 'language' },
     ],
     {
       imageSlug: 'u12_teacher_board',
@@ -413,19 +413,19 @@ const UNIT_12: GsQuestionList = [
   gsMatch(
     U12_RD,
     'ta_gs_u12_rd2',
-    'Unit 12 · Reading · Ex 2: Ghép mỗi vị trí (1)–(5) với câu thoại thích hợp để hoàn thành hội thoại giữa Nancy và John.',
+    'Unit 12 · Reading · Ex 2: Match each blank (1)–(5) with the suitable sentence to complete the dialogue between Nancy and John.',
     [
-      { leftText: 'Chỗ trống (1) — Nancy', rightText: 'Hi. It is good to see you, John.' },
-      { leftText: 'Chỗ trống (2) — Nancy', rightText: "Yes, the last time we saw each other was New Year's Eve. What do you do?" },
-      { leftText: 'Chỗ trống (3) — Nancy', rightText: "I'm a dancer. How about your mother? What does she do?" },
-      { leftText: 'Chỗ trống (4) — John', rightText: 'What does your brother do?' },
-      { leftText: 'Chỗ trống (5) — Nancy', rightText: 'He works in a store near here.' },
+      { leftText: 'Blank (1) — Nancy', rightText: 'Hi. It is good to see you, John.' },
+      { leftText: 'Blank (2) — Nancy', rightText: "Yes, the last time we saw each other was New Year's Eve. What do you do?" },
+      { leftText: 'Blank (3) — Nancy', rightText: "I'm a dancer. How about your mother? What does she do?" },
+      { leftText: 'Blank (4) — John', rightText: 'What does your brother do?' },
+      { leftText: 'Blank (5) — Nancy', rightText: 'He works in a store near here.' },
     ],
     {
       contextPassage:
         'Nancy: (1) ___\nJohn: Same here, Nancy. It has been a long time since I last saw you.\nNancy: (2) ___\nJohn: I\'m a singer. What do you do, Nancy?\nNancy: (3) ___\nJohn: She\'s a nurse at my dad\'s hospital. What does your father do, Nancy?\nNancy: He is a hairdresser.\nJohn: (4) ___\nNancy: He is a sales assistant.\nJohn: Where does he work?\nNancy: (5) ___',
-      leftColumnTitle: 'Vị trí trong hội thoại',
-      rightColumnTitle: 'Câu thoại tương ứng',
+      leftColumnTitle: 'Dialogue Blank',
+      rightColumnTitle: 'Matching Sentence',
     },
   ),
 
@@ -448,16 +448,16 @@ const UNIT_12: GsQuestionList = [
   gsFill(
     U12_WR,
     'ta_gs_u12_wr1',
-    'Unit 12 · Writing · Ex 1: Dựa vào bảng nghề nghiệp & nơi làm việc, hoàn thành các đoạn hội thoại (Ví dụ: Your father / teacher / school → What does your father do? - He is a teacher. Where does he work? - He works in a school.).',
+    'Unit 12 · Writing · Ex 1: Use the job and workplace cues to complete the conversations (Example: Your father / teacher / school → What does your father do? - He is a teacher. Where does he work? - He works in a school.).',
     [
-      { label: '2. Her brother | doctor | hospital (Hỏi & trả lời nghề nghiệp)', answer: 'What does her brother do? - He is a doctor.', accepted: ["What does her brother do? - He's a doctor."] },
-      { label: '2. Her brother | doctor | hospital (Hỏi & trả lời nơi làm việc)', answer: 'Where does he work? - He works in a hospital.', accepted: ['Where does he work? - He works at a hospital.'] },
-      { label: "3. Ben's mother | lawyer | lawyer's office (Hỏi & trả lời nghề nghiệp)", answer: "What does Ben's mother do? - She is a lawyer.", accepted: ["What does Ben's mother do? - She's a lawyer."] },
-      { label: "3. Ben's mother | lawyer | lawyer's office (Hỏi & trả lời nơi làm việc)", answer: "Where does she work? - She works in a lawyer's office.", accepted: ["Where does she work? - She works at a lawyer's office."] },
-      { label: '4. His uncle | accountant | company (Hỏi & trả lời nghề nghiệp)', answer: 'What does his uncle do? - He is an accountant.', accepted: ["What does his uncle do? - He's an accountant."] },
-      { label: '4. His uncle | accountant | company (Hỏi & trả lời nơi làm việc)', answer: 'Where does he work? - He works in a company.', accepted: ['Where does he work? - He works at a company.'] },
-      { label: '5. His parents | police officer | police station (Hỏi & trả lời nghề nghiệp)', answer: 'What do his parents do? - They are police officers.', accepted: ["What do his parents do? - They're police officers."] },
-      { label: '5. His parents | police officer | police station (Hỏi & trả lời nơi làm việc)', answer: 'Where do they work? - They work in a police station.', accepted: ['Where do they work? - They work at a police station.'] },
+      { label: '2. Her brother | doctor | hospital (Ask & answer about job)', answer: 'What does her brother do? - He is a doctor.', accepted: ["What does her brother do? - He's a doctor."] },
+      { label: '2. Her brother | doctor | hospital (Ask & answer about workplace)', answer: 'Where does he work? - He works in a hospital.', accepted: ['Where does he work? - He works at a hospital.'] },
+      { label: "3. Ben's mother | lawyer | lawyer's office (Ask & answer about job)", answer: "What does Ben's mother do? - She is a lawyer.", accepted: ["What does Ben's mother do? - She's a lawyer."] },
+      { label: "3. Ben's mother | lawyer | lawyer's office (Ask & answer about workplace)", answer: "Where does she work? - She works in a lawyer's office.", accepted: ["Where does she work? - She works at a lawyer's office."] },
+      { label: '4. His uncle | accountant | company (Ask & answer about job)', answer: 'What does his uncle do? - He is an accountant.', accepted: ["What does his uncle do? - He's an accountant."] },
+      { label: '4. His uncle | accountant | company (Ask & answer about workplace)', answer: 'Where does he work? - He works in a company.', accepted: ['Where does he work? - He works at a company.'] },
+      { label: '5. His parents | police officer | police station (Ask & answer about job)', answer: 'What do his parents do? - They are police officers.', accepted: ["What do his parents do? - They're police officers."] },
+      { label: '5. His parents | police officer | police station (Ask & answer about workplace)', answer: 'Where do they work? - They work in a police station.', accepted: ['Where do they work? - They work at a police station.'] },
     ],
     {
       imageSlug: 'u12_teacher_pupil',
@@ -480,16 +480,16 @@ const UNIT_12: GsQuestionList = [
   ),
 
   // Writing Ex 3: Sentence Order (10 items)
-  gsOrder(U12_WR, 'ta_gs_u12_wr3_01', 'Unit 12 · Writing · Ex 3 (1/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['work', 'your', 'a nursing home?', 'mother', 'Does', 'at', '-', 'she', "doesn't.", 'No,', 'a', 'at', 'hospital.', 'She', 'works'], "Does your mother work at a nursing home? - No, she doesn't. She works at a hospital."),
-  gsOrder(U12_WR, 'ta_gs_u12_wr3_02', 'Unit 12 · Writing · Ex 3 (2/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['in', 'are', 'my', '6 people', 'There', 'family:', 'me.', 'my sister', 'my parents,', 'and', 'my grandparents,'], 'There are 6 people in my family: my grandparents, my parents, my sister and me.'),
-  gsOrder(U12_WR, 'ta_gs_u12_wr3_03', 'Unit 12 · Writing · Ex 3 (3/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['at', 'I', 'a primary', 'a', 'school.', 'study', 'pupil.', 'I am'], 'I am a pupil. I study at a primary school.'),
-  gsOrder(U12_WR, 'ta_gs_u12_wr3_04', 'Unit 12 · Writing · Ex 3 (4/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['How many', 'your family?', 'there', 'in', 'people', 'are', '-', 'four.', 'are', 'There'], 'How many people are there in your family? - There are four.'),
-  gsOrder(U12_WR, 'ta_gs_u12_wr3_05', 'Unit 12 · Writing · Ex 3 (5/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['do?', 'What', 'your mother', 'does', '-', 'an', "She's", 'office worker.'], "What does your mother do? - She's an office worker."),
-  gsOrder(U12_WR, 'ta_gs_u12_wr3_06', 'Unit 12 · Writing · Ex 3 (6/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['four', 'are', 'in my family.', 'people', 'There'], 'There are four people in my family.'),
-  gsOrder(U12_WR, 'ta_gs_u12_wr3_07', 'Unit 12 · Writing · Ex 3 (7/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['does', 'Where', 'work?', 'farmer', 'the', '-', 'works', 'The', 'on the farm.', 'farmer'], 'Where does the farmer work? - The farmer works on the farm.'),
-  gsOrder(U12_WR, 'ta_gs_u12_wr3_08', 'Unit 12 · Writing · Ex 3 (8/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['brother', 'My', 'at a factory.', 'works'], 'My brother works at a factory.'),
-  gsOrder(U12_WR, 'ta_gs_u12_wr3_09', 'Unit 12 · Writing · Ex 3 (9/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['does', 'work?', 'the', 'Where', 'teacher', '-', 'teacher', 'at the school.', 'works', 'The'], 'Where does the teacher work? - The teacher works at the school.'),
-  gsOrder(U12_WR, 'ta_gs_u12_wr3_10', 'Unit 12 · Writing · Ex 3 (10/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['my family.', 'of', 'Look', 'the photo', 'at'], 'Look at the photo of my family.'),
+  gsOrder(U12_WR, 'ta_gs_u12_wr3_01', 'Unit 12 · Writing · Ex 3 (1/10): Put the words/phrases in the correct order to make a complete sentence.', ['work', 'your', 'a nursing home?', 'mother', 'Does', 'at', '-', 'she', "doesn't.", 'No,', 'a', 'at', 'hospital.', 'She', 'works'], "Does your mother work at a nursing home? - No, she doesn't. She works at a hospital."),
+  gsOrder(U12_WR, 'ta_gs_u12_wr3_02', 'Unit 12 · Writing · Ex 3 (2/10): Put the words/phrases in the correct order to make a complete sentence.', ['in', 'are', 'my', '6 people', 'There', 'family:', 'me.', 'my sister', 'my parents,', 'and', 'my grandparents,'], 'There are 6 people in my family: my grandparents, my parents, my sister and me.'),
+  gsOrder(U12_WR, 'ta_gs_u12_wr3_03', 'Unit 12 · Writing · Ex 3 (3/10): Put the words/phrases in the correct order to make a complete sentence.', ['at', 'I', 'a primary', 'a', 'school.', 'study', 'pupil.', 'I am'], 'I am a pupil. I study at a primary school.'),
+  gsOrder(U12_WR, 'ta_gs_u12_wr3_04', 'Unit 12 · Writing · Ex 3 (4/10): Put the words/phrases in the correct order to make a complete sentence.', ['How many', 'your family?', 'there', 'in', 'people', 'are', '-', 'four.', 'are', 'There'], 'How many people are there in your family? - There are four.'),
+  gsOrder(U12_WR, 'ta_gs_u12_wr3_05', 'Unit 12 · Writing · Ex 3 (5/10): Put the words/phrases in the correct order to make a complete sentence.', ['do?', 'What', 'your mother', 'does', '-', 'an', "She's", 'office worker.'], "What does your mother do? - She's an office worker."),
+  gsOrder(U12_WR, 'ta_gs_u12_wr3_06', 'Unit 12 · Writing · Ex 3 (6/10): Put the words/phrases in the correct order to make a complete sentence.', ['four', 'are', 'in my family.', 'people', 'There'], 'There are four people in my family.'),
+  gsOrder(U12_WR, 'ta_gs_u12_wr3_07', 'Unit 12 · Writing · Ex 3 (7/10): Put the words/phrases in the correct order to make a complete sentence.', ['does', 'Where', 'work?', 'farmer', 'the', '-', 'works', 'The', 'on the farm.', 'farmer'], 'Where does the farmer work? - The farmer works on the farm.'),
+  gsOrder(U12_WR, 'ta_gs_u12_wr3_08', 'Unit 12 · Writing · Ex 3 (8/10): Put the words/phrases in the correct order to make a complete sentence.', ['brother', 'My', 'at a factory.', 'works'], 'My brother works at a factory.'),
+  gsOrder(U12_WR, 'ta_gs_u12_wr3_09', 'Unit 12 · Writing · Ex 3 (9/10): Put the words/phrases in the correct order to make a complete sentence.', ['does', 'work?', 'the', 'Where', 'teacher', '-', 'teacher', 'at the school.', 'works', 'The'], 'Where does the teacher work? - The teacher works at the school.'),
+  gsOrder(U12_WR, 'ta_gs_u12_wr3_10', 'Unit 12 · Writing · Ex 3 (10/10): Put the words/phrases in the correct order to make a complete sentence.', ['my family.', 'of', 'Look', 'the photo', 'at'], 'Look at the photo of my family.'),
 ];
 
 // =============================================================================
@@ -503,26 +503,26 @@ const U13_WR = s('ta_gs_u13', 'ta_gs_u13_writing', 'ta_gs_exam_u13');
 
 const UNIT_13: GsQuestionList = [
   // PART 1. PHONETICS — Ex 1: Write L or R (10 pictures)
-  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_01', 'Unit 13 · Phonetics · Ex 1 (1/10): Nhìn tranh và điền chữ L hoặc R để hoàn thành từ.', '_ AMP', 'LAMP', { imageSlug: 'lamp', imageCaption: 'Đèn bàn' }),
-  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_02', 'Unit 13 · Phonetics · Ex 1 (2/10): Nhìn tranh và điền chữ L hoặc R để hoàn thành từ.', '_ OAD', 'ROAD', { imageSlug: 'road', imageCaption: 'Con đường' }),
-  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_03', 'Unit 13 · Phonetics · Ex 1 (3/10): Nhìn tranh và điền chữ L hoặc R để hoàn thành từ.', 'RU _ ER', 'RULER', { imageSlug: 'ruler', imageCaption: 'Thước kẻ' }),
-  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_04', 'Unit 13 · Phonetics · Ex 1 (4/10): Nhìn tranh và điền chữ L hoặc R để hoàn thành từ.', 'SO _ _ Y', 'SORRY', { imageSlug: 'sorry', imageCaption: 'Xin lỗi' }),
-  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_05', 'Unit 13 · Phonetics · Ex 1 (5/10): Nhìn tranh và điền chữ L hoặc R để hoàn thành từ.', '_ OOM', 'ROOM', { imageSlug: 'room', imageCaption: 'Căn phòng' }),
-  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_06', 'Unit 13 · Phonetics · Ex 1 (6/10): Nhìn tranh và điền chữ L hoặc R để hoàn thành từ.', '_ EAF', 'LEAF', { imageSlug: 'leaf', imageCaption: 'Chiếc lá' }),
-  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_07', 'Unit 13 · Phonetics · Ex 1 (7/10): Nhìn tranh và điền chữ L hoặc R để hoàn thành từ.', 'W _ ITE', 'WRITE', { imageSlug: 'write', imageCaption: 'Viết bài' }),
-  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_08', 'Unit 13 · Phonetics · Ex 1 (8/10): Nhìn tranh và điền chữ L hoặc R để hoàn thành từ.', '_ AKE', 'LAKE', { imageSlug: 'lake', imageCaption: 'Hồ nước (Hồ Gươm)' }),
-  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_09', 'Unit 13 · Phonetics · Ex 1 (9/10): Nhìn tranh và điền chữ L hoặc R để hoàn thành từ.', 'SAI _', 'SAIL', { imageSlug: 'sail', imageCaption: 'Đi thuyền buồm' }),
-  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_10', 'Unit 13 · Phonetics · Ex 1 (10/10): Nhìn tranh và điền chữ L hoặc R để hoàn thành từ.', '_ AIN', 'RAIN', { imageSlug: 'rain', imageCaption: 'Trời mưa' }),
+  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_01', 'Unit 13 · Phonetics · Ex 1 (1/10): Look at the picture and write L or R to complete the word.', '_ AMP', 'LAMP', { imageSlug: 'lamp', imageCaption: 'Đèn bàn' }),
+  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_02', 'Unit 13 · Phonetics · Ex 1 (2/10): Look at the picture and write L or R to complete the word.', '_ OAD', 'ROAD', { imageSlug: 'road', imageCaption: 'Con đường' }),
+  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_03', 'Unit 13 · Phonetics · Ex 1 (3/10): Look at the picture and write L or R to complete the word.', 'RU _ ER', 'RULER', { imageSlug: 'ruler', imageCaption: 'Thước kẻ' }),
+  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_04', 'Unit 13 · Phonetics · Ex 1 (4/10): Look at the picture and write L or R to complete the word.', 'SO _ _ Y', 'SORRY', { imageSlug: 'sorry', imageCaption: 'Xin lỗi' }),
+  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_05', 'Unit 13 · Phonetics · Ex 1 (5/10): Look at the picture and write L or R to complete the word.', '_ OOM', 'ROOM', { imageSlug: 'room', imageCaption: 'Căn phòng' }),
+  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_06', 'Unit 13 · Phonetics · Ex 1 (6/10): Look at the picture and write L or R to complete the word.', '_ EAF', 'LEAF', { imageSlug: 'leaf', imageCaption: 'Chiếc lá' }),
+  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_07', 'Unit 13 · Phonetics · Ex 1 (7/10): Look at the picture and write L or R to complete the word.', 'W _ ITE', 'WRITE', { imageSlug: 'write', imageCaption: 'Viết bài' }),
+  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_08', 'Unit 13 · Phonetics · Ex 1 (8/10): Look at the picture and write L or R to complete the word.', '_ AKE', 'LAKE', { imageSlug: 'lake', imageCaption: 'Hồ nước (Hồ Gươm)' }),
+  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_09', 'Unit 13 · Phonetics · Ex 1 (9/10): Look at the picture and write L or R to complete the word.', 'SAI _', 'SAIL', { imageSlug: 'sail', imageCaption: 'Đi thuyền buồm' }),
+  gsLetterBlank(U13_PH, 'ta_gs_u13_ph1_10', 'Unit 13 · Phonetics · Ex 1 (10/10): Look at the picture and write L or R to complete the word.', '_ AIN', 'RAIN', { imageSlug: 'rain', imageCaption: 'Trời mưa' }),
 
   // Phonetics Ex 2: Drag-sort /l/ vs /r/
   gsDragSort(
     U13_PH,
     'ta_gs_u13_ph2',
-    'Unit 13 · Phonetics · Ex 2: Kéo các từ vào đúng nhóm âm /l/ hoặc /r/.',
-    'Phân loại từng từ vào đúng nhóm phát âm của chữ cái gạch chân: /l/ hay /r/.',
+    'Unit 13 · Phonetics · Ex 2: Sort the words into the correct /l/ or /r/ sound group.',
+    'Sort each word by the sound of the underlined letters: /l/ or /r/.',
     [
-      { id: 'sound_l', label: 'Âm /l/', description: 'Phụ âm /l/', words: ['<u>l</u>unch', 'fami<u>l</u>y', 's<u>l</u>im', 'ta<u>ll</u>'] },
-      { id: 'sound_r', label: 'Âm /r/', description: 'Phụ âm /r/', words: ['<u>r</u>oof', 'o<u>r</u>ange'] },
+      { id: 'sound_l', label: 'Sound /l/', description: 'Consonant /l/', words: ['<u>l</u>unch', 'fami<u>l</u>y', 's<u>l</u>im', 'ta<u>ll</u>'] },
+      { id: 'sound_r', label: 'Sound /r/', description: 'Consonant /r/', words: ['<u>r</u>oof', 'o<u>r</u>ange'] },
     ],
   ),
 
@@ -534,12 +534,12 @@ const UNIT_13: GsQuestionList = [
   gsMc(U13_PH, 'ta_gs_u13_ph3_05', 'Unit 13 · Phonetics · Ex 3 (5/5): Find the word which has a different sound in the part underlined.', [['a', 'bow<u>l</u>'], ['b', 'bi<u>ll</u>'], ['c', 'f<u>l</u>ower'], ['d', 'f<u>r</u>uit']], 'd', 'fruit phát âm /r/, các từ còn lại phát âm /l/.'),
 
   // PART 2. I. VOCABULARY — Ex 1 (6 pictures)
-  gsLetterBlank(U13_VC, 'ta_gs_u13_vc1_01', 'Unit 13 · Vocabulary · Ex 1 (1/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'E _ _ _', 'EYES', { imageSlug: 'eyes', imageCaption: 'Đôi mắt' }),
-  gsLetterBlank(U13_VC, 'ta_gs_u13_vc1_02', 'Unit 13 · Vocabulary · Ex 1 (2/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'H _ _ _', 'HAIR', { imageSlug: 'hair', imageCaption: 'Mái tóc' }),
-  gsLetterBlank(U13_VC, 'ta_gs_u13_vc1_03', 'Unit 13 · Vocabulary · Ex 1 (3/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'F _ _ _', 'FACE', { imageSlug: 'face', imageCaption: 'Khuôn mặt' }),
-  gsLetterBlank(U13_VC, 'ta_gs_u13_vc1_04', 'Unit 13 · Vocabulary · Ex 1 (4/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'N _ _ _', 'NOSE', { imageSlug: 'nose', imageCaption: 'Cái mũi' }),
-  gsLetterBlank(U13_VC, 'ta_gs_u13_vc1_05', 'Unit 13 · Vocabulary · Ex 1 (5/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'H _ _ _ _', 'HANDS', { imageSlug: 'hands', imageCaption: 'Đôi bàn tay' }),
-  gsLetterBlank(U13_VC, 'ta_gs_u13_vc1_06', 'Unit 13 · Vocabulary · Ex 1 (6/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'T _ _ _', 'TALL', { imageSlug: 'tall', imageCaption: 'Cao (so với người thấp)' }),
+  gsLetterBlank(U13_VC, 'ta_gs_u13_vc1_01', 'Unit 13 · Vocabulary · Ex 1 (1/6): Look at the picture and fill in the missing letters to complete the word.', 'E _ _ _', 'EYES', { imageSlug: 'eyes', imageCaption: 'Đôi mắt' }),
+  gsLetterBlank(U13_VC, 'ta_gs_u13_vc1_02', 'Unit 13 · Vocabulary · Ex 1 (2/6): Look at the picture and fill in the missing letters to complete the word.', 'H _ _ _', 'HAIR', { imageSlug: 'hair', imageCaption: 'Mái tóc' }),
+  gsLetterBlank(U13_VC, 'ta_gs_u13_vc1_03', 'Unit 13 · Vocabulary · Ex 1 (3/6): Look at the picture and fill in the missing letters to complete the word.', 'F _ _ _', 'FACE', { imageSlug: 'face', imageCaption: 'Khuôn mặt' }),
+  gsLetterBlank(U13_VC, 'ta_gs_u13_vc1_04', 'Unit 13 · Vocabulary · Ex 1 (4/6): Look at the picture and fill in the missing letters to complete the word.', 'N _ _ _', 'NOSE', { imageSlug: 'nose', imageCaption: 'Cái mũi' }),
+  gsLetterBlank(U13_VC, 'ta_gs_u13_vc1_05', 'Unit 13 · Vocabulary · Ex 1 (5/6): Look at the picture and fill in the missing letters to complete the word.', 'H _ _ _ _', 'HANDS', { imageSlug: 'hands', imageCaption: 'Đôi bàn tay' }),
+  gsLetterBlank(U13_VC, 'ta_gs_u13_vc1_06', 'Unit 13 · Vocabulary · Ex 1 (6/6): Look at the picture and fill in the missing letters to complete the word.', 'T _ _ _', 'TALL', { imageSlug: 'tall', imageCaption: 'Cao (so với người thấp)' }),
 
   // Vocabulary Ex 2: Reorder letters
   gsFill(
@@ -627,7 +627,7 @@ const UNIT_13: GsQuestionList = [
   gsMc(
     U13_RD,
     'ta_gs_u13_rd1_01',
-    'Unit 13 · Reading · Ex 1 (1/5): Chọn đáp án đúng cho chỗ trống (1).',
+    'Unit 13 · Reading · Ex 1 (1/5): Choose the correct answer for blank (1).',
     [['a', 'is'], ['b', 'have'], ['c', 'are'], ['d', 'has']],
     'd',
     'Thì hiện tại hoàn thành với chủ ngữ Billy (số ít): Billy has been my best friend...',
@@ -636,28 +636,28 @@ const UNIT_13: GsQuestionList = [
         "Billy (1) ___ been my best friend since we were in primary school. He's a tall and slim young man with tanned skin and curly dark hair. He has small brown (2) ___ in an oval, shiny face. He always wears casual clothes in a very messy way. Billy is very outgoing. He is an extroverted person who loves having fun all the time. He's got a great sense of humor, and he always makes me laugh. Billy (3) ___ a very generous and sensitive person. Billy is very keen on playing games, particularly soccer. During the weekends, he (4) ___ hours either training his football team or watching matches on TV. Everybody likes him for his modesty and sociability. All in all, I'm satisfied to have such a good (5) ___ like Billy as a friend. I never feel bored or sad when I am with him. I'm sure we'll always be intimate friends.",
     },
   ),
-  gsMc(U13_RD, 'ta_gs_u13_rd1_02', 'Unit 13 · Reading · Ex 1 (2/5): Chọn đáp án đúng cho chỗ trống (2) — "He has small brown (2) ___ in an oval, shiny face."', [['a', 'head'], ['b', 'eyes'], ['c', 'face'], ['d', 'eye']], 'b', 'Đôi mắt nâu nhỏ: small brown eyes.'),
-  gsMc(U13_RD, 'ta_gs_u13_rd1_03', 'Unit 13 · Reading · Ex 1 (3/5): Chọn đáp án đúng cho chỗ trống (3) — "Billy (3) ___ a very generous and sensitive person."', [['a', 'are'], ['b', 'has'], ['c', 'have'], ['d', 'is']], 'd', 'Billy is a very generous and sensitive person.'),
-  gsMc(U13_RD, 'ta_gs_u13_rd1_04', 'Unit 13 · Reading · Ex 1 (4/5): Chọn đáp án đúng cho chỗ trống (4) — "During the weekends, he (4) ___ hours either training his football team..."', [['a', 'spends'], ['b', 'take'], ['c', 'spend'], ['d', 'have']], 'a', 'spend + thời gian + V-ing; chủ ngữ he -> spends.'),
-  gsMc(U13_RD, 'ta_gs_u13_rd1_05', 'Unit 13 · Reading · Ex 1 (5/5): Chọn đáp án đúng cho chỗ trống (5) — "...have such a good (5) ___ like Billy as a friend."', [['a', 'children'], ['b', 'people'], ['c', 'person'], ['d', 'boys']], 'c', 'Sau "a good" cần danh từ số ít -> person.'),
+  gsMc(U13_RD, 'ta_gs_u13_rd1_02', 'Unit 13 · Reading · Ex 1 (2/5): Choose the correct answer for blank (2) — "He has small brown (2) ___ in an oval, shiny face."', [['a', 'head'], ['b', 'eyes'], ['c', 'face'], ['d', 'eye']], 'b', 'Đôi mắt nâu nhỏ: small brown eyes.'),
+  gsMc(U13_RD, 'ta_gs_u13_rd1_03', 'Unit 13 · Reading · Ex 1 (3/5): Choose the correct answer for blank (3) — "Billy (3) ___ a very generous and sensitive person."', [['a', 'are'], ['b', 'has'], ['c', 'have'], ['d', 'is']], 'd', 'Billy is a very generous and sensitive person.'),
+  gsMc(U13_RD, 'ta_gs_u13_rd1_04', 'Unit 13 · Reading · Ex 1 (4/5): Choose the correct answer for blank (4) — "During the weekends, he (4) ___ hours either training his football team..."', [['a', 'spends'], ['b', 'take'], ['c', 'spend'], ['d', 'have']], 'a', 'spend + thời gian + V-ing; chủ ngữ he -> spends.'),
+  gsMc(U13_RD, 'ta_gs_u13_rd1_05', 'Unit 13 · Reading · Ex 1 (5/5): Choose the correct answer for blank (5) — "...have such a good (5) ___ like Billy as a friend."', [['a', 'children'], ['b', 'people'], ['c', 'person'], ['d', 'boys']], 'c', 'Sau "a good" cần danh từ số ít -> person.'),
 
   // Reading Ex 2: Dialogue completion (Alice & Anna)
   gsMatch(
     U13_RD,
     'ta_gs_u13_rd2',
-    'Unit 13 · Reading · Ex 2: Ghép mỗi vị trí (1)–(5) với câu thích hợp để hoàn thành hội thoại giữa Alice và Anna.',
+    'Unit 13 · Reading · Ex 2: Match each blank (1)–(5) with the suitable sentence to complete the dialogue between Alice and Anna.',
     [
-      { leftText: 'Chỗ trống (1) — Alice', rightText: "There's a new girl in school, have you met her yet?" },
-      { leftText: 'Chỗ trống (2) — Alice', rightText: "She's one of the prettiest girls at the school, but she's pretty short." },
-      { leftText: 'Chỗ trống (3) — Alice', rightText: 'Maybe about 1,50 meters.' },
-      { leftText: 'Chỗ trống (4) — Anna', rightText: 'What does she look like?' },
-      { leftText: 'Chỗ trống (5) — Anna', rightText: 'Great idea!' },
+      { leftText: 'Blank (1) — Alice', rightText: "There's a new girl in school, have you met her yet?" },
+      { leftText: 'Blank (2) — Alice', rightText: "She's one of the prettiest girls at the school, but she's pretty short." },
+      { leftText: 'Blank (3) — Alice', rightText: 'Maybe about 1,50 meters.' },
+      { leftText: 'Blank (4) — Anna', rightText: 'What does she look like?' },
+      { leftText: 'Blank (5) — Anna', rightText: 'Great idea!' },
     ],
     {
       contextPassage:
         "Alice: (1) ___\nAnna: No. Have you?\nAlice: Yes. She is my neighbor. (2) ___\nAnna: How tall would you say that she is?\nAlice: (3) ___\nAnna: (4) ___\nAlice: She's got long dark hair and light brown eyes, absolutely beautiful. She's outgoing and very athletic.\nAnna: Do you think she would like to meet me?\nAlice: Sure! Why don't we meet?\nAnna: (5) ___",
-      leftColumnTitle: 'Vị trí chỗ trống',
-      rightColumnTitle: 'Câu thoại phù hợp',
+      leftColumnTitle: 'Dialogue Blank',
+      rightColumnTitle: 'Matching Sentence',
     },
   ),
 
@@ -683,7 +683,7 @@ const UNIT_13: GsQuestionList = [
   gsFill(
     U13_WR,
     'ta_gs_u13_wr1',
-    'Unit 13 · Writing · Ex 1: Write questions and answers using the information given. (Ví dụ: 1. Daniel - tall and thin → What does Daniel look like? - He is tall and thin.)',
+    'Unit 13 · Writing · Ex 1: Write questions and answers using the information given. (Example: 1. Daniel - tall and thin → What does Daniel look like? - He is tall and thin.)',
     [
       { label: '2. Misa - young and nice', answer: 'What does Misa look like? - She is young and nice.', accepted: ["What does Misa look like? - She's young and nice."] },
       { label: '3. Bobby - short and fat', answer: 'What does Bobby look like? - He is short and fat.', accepted: ["What does Bobby look like? - He's short and fat."] },
@@ -701,7 +701,7 @@ const UNIT_13: GsQuestionList = [
   gsFill(
     U13_WR,
     'ta_gs_u13_wr2_a',
-    'Unit 13 · Writing · Ex 2 (Câu 1–5): Đổi các câu khẳng định (+) sang phủ định (-) và nghi vấn (?).',
+    'Unit 13 · Writing · Ex 2 (1–5): Change the affirmative (+) sentences into negative (-) and interrogative (?) forms.',
     [
       { label: '1 (-) I eat breakfast every morning.', answer: "I don't eat breakfast every morning.", accepted: ['I do not eat breakfast every morning.'] },
       { label: '1 (?) I eat breakfast every morning.', answer: 'Do you eat breakfast every morning?', accepted: ['Do I eat breakfast every morning?'] },
@@ -718,7 +718,7 @@ const UNIT_13: GsQuestionList = [
   gsFill(
     U13_WR,
     'ta_gs_u13_wr2_b',
-    'Unit 13 · Writing · Ex 2 (Câu 6–10): Đổi các câu khẳng định (+) sang phủ định (-) và nghi vấn (?).',
+    'Unit 13 · Writing · Ex 2 (6–10): Change the affirmative (+) sentences into negative (-) and interrogative (?) forms.',
     [
       { label: '6 (-) We watch television in the evening.', answer: "We don't watch television in the evening.", accepted: ['We do not watch television in the evening.'] },
       { label: '6 (?) We watch television in the evening.', answer: 'Do we watch television in the evening?', accepted: ['Do you watch television in the evening?', 'Do I watch television in the evening?'] },
@@ -734,16 +734,16 @@ const UNIT_13: GsQuestionList = [
   ),
 
   // Writing Ex 3: Sentence Order (10 items)
-  gsOrder(U13_WR, 'ta_gs_u13_wr3_01', 'Unit 13 · Writing · Ex 3 (1/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['father', 'What', 'look', 'does', 'like?', 'your', '-', 'big.', "He's", 'and', 'short'], "What does your father look like? - He's short and big.", { acceptedSentences: ["What does your father look like? - He's big and short."] }),
-  gsOrder(U13_WR, 'ta_gs_u13_wr3_02', 'Unit 13 · Writing · Ex 3 (2/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['your', 'like?', 'teacher', 'does', 'look', 'What', '-', 'has', 'eyes.', 'small', 'She'], 'What does your teacher look like? - She has small eyes.'),
-  gsOrder(U13_WR, 'ta_gs_u13_wr3_03', 'Unit 13 · Writing · Ex 3 (3/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['What', 'sister', 'does', 'like?', 'your', 'look', '-', 'face.', 'She', 'chubby', 'has', 'a'], 'What does your sister look like? - She has a chubby face.'),
-  gsOrder(U13_WR, 'ta_gs_u13_wr3_04', 'Unit 13 · Writing · Ex 3 (4/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['your', 'does', 'like?', 'grandmother', 'What', 'look', '-', 'short.', "She's"], "What does your grandmother look like? - She's short."),
-  gsOrder(U13_WR, 'ta_gs_u13_wr3_05', 'Unit 13 · Writing · Ex 3 (5/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['does', 'father', 'like?', 'your', 'look', 'What', '-', 'tall.', "He's", 'and', 'big'], "What does your father look like? - He's big and tall.", { acceptedSentences: ["What does your father look like? - He's tall and big."] }),
-  gsOrder(U13_WR, 'ta_gs_u13_wr3_06', 'Unit 13 · Writing · Ex 3 (6/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['like?', 'What', 'look', 'does', 'he', '-', 'short.', "He's", 'a', 'has', 'round face.', 'He'], "What does he look like? - He's short. He has a round face."),
-  gsOrder(U13_WR, 'ta_gs_u13_wr3_07', 'Unit 13 · Writing · Ex 3 (7/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['big.', 'My', 'is', 'grandfather', 'My', 'too.', 'big,', 'grandmother', 'is'], 'My grandfather is big. My grandmother is big, too.'),
-  gsOrder(U13_WR, 'ta_gs_u13_wr3_08', 'Unit 13 · Writing · Ex 3 (8/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['and', 'has', 'My', 'round face', 'sister', 'big eyes.', 'a'], 'My sister has a round face and big eyes.'),
-  gsOrder(U13_WR, 'ta_gs_u13_wr3_09', 'Unit 13 · Writing · Ex 3 (9/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['old', 'mother?', 'How', 'your', 'is', '-', 'thirty-five.', "She's"], "How old is your mother? - She's thirty-five."),
-  gsOrder(U13_WR, 'ta_gs_u13_wr3_10', 'Unit 13 · Writing · Ex 3 (10/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['your', 'Does', 'long hair?', 'have', 'mother', '-', 'does.', 'Yes,', 'she'], 'Does your mother have long hair? - Yes, she does.'),
+  gsOrder(U13_WR, 'ta_gs_u13_wr3_01', 'Unit 13 · Writing · Ex 3 (1/10): Put the words/phrases in the correct order to make a complete sentence.', ['father', 'What', 'look', 'does', 'like?', 'your', '-', 'big.', "He's", 'and', 'short'], "What does your father look like? - He's short and big.", { acceptedSentences: ["What does your father look like? - He's big and short."] }),
+  gsOrder(U13_WR, 'ta_gs_u13_wr3_02', 'Unit 13 · Writing · Ex 3 (2/10): Put the words/phrases in the correct order to make a complete sentence.', ['your', 'like?', 'teacher', 'does', 'look', 'What', '-', 'has', 'eyes.', 'small', 'She'], 'What does your teacher look like? - She has small eyes.'),
+  gsOrder(U13_WR, 'ta_gs_u13_wr3_03', 'Unit 13 · Writing · Ex 3 (3/10): Put the words/phrases in the correct order to make a complete sentence.', ['What', 'sister', 'does', 'like?', 'your', 'look', '-', 'face.', 'She', 'chubby', 'has', 'a'], 'What does your sister look like? - She has a chubby face.'),
+  gsOrder(U13_WR, 'ta_gs_u13_wr3_04', 'Unit 13 · Writing · Ex 3 (4/10): Put the words/phrases in the correct order to make a complete sentence.', ['your', 'does', 'like?', 'grandmother', 'What', 'look', '-', 'short.', "She's"], "What does your grandmother look like? - She's short."),
+  gsOrder(U13_WR, 'ta_gs_u13_wr3_05', 'Unit 13 · Writing · Ex 3 (5/10): Put the words/phrases in the correct order to make a complete sentence.', ['does', 'father', 'like?', 'your', 'look', 'What', '-', 'tall.', "He's", 'and', 'big'], "What does your father look like? - He's big and tall.", { acceptedSentences: ["What does your father look like? - He's tall and big."] }),
+  gsOrder(U13_WR, 'ta_gs_u13_wr3_06', 'Unit 13 · Writing · Ex 3 (6/10): Put the words/phrases in the correct order to make a complete sentence.', ['like?', 'What', 'look', 'does', 'he', '-', 'short.', "He's", 'a', 'has', 'round face.', 'He'], "What does he look like? - He's short. He has a round face."),
+  gsOrder(U13_WR, 'ta_gs_u13_wr3_07', 'Unit 13 · Writing · Ex 3 (7/10): Put the words/phrases in the correct order to make a complete sentence.', ['big.', 'My', 'is', 'grandfather', 'My', 'too.', 'big,', 'grandmother', 'is'], 'My grandfather is big. My grandmother is big, too.'),
+  gsOrder(U13_WR, 'ta_gs_u13_wr3_08', 'Unit 13 · Writing · Ex 3 (8/10): Put the words/phrases in the correct order to make a complete sentence.', ['and', 'has', 'My', 'round face', 'sister', 'big eyes.', 'a'], 'My sister has a round face and big eyes.'),
+  gsOrder(U13_WR, 'ta_gs_u13_wr3_09', 'Unit 13 · Writing · Ex 3 (9/10): Put the words/phrases in the correct order to make a complete sentence.', ['old', 'mother?', 'How', 'your', 'is', '-', 'thirty-five.', "She's"], "How old is your mother? - She's thirty-five."),
+  gsOrder(U13_WR, 'ta_gs_u13_wr3_10', 'Unit 13 · Writing · Ex 3 (10/10): Put the words/phrases in the correct order to make a complete sentence.', ['your', 'Does', 'long hair?', 'have', 'mother', '-', 'does.', 'Yes,', 'she'], 'Does your mother have long hair? - Yes, she does.'),
 ];
 
 // =============================================================================
@@ -757,26 +757,26 @@ const U14_WR = s('ta_gs_u14', 'ta_gs_u14_writing', 'ta_gs_exam_u14');
 
 const UNIT_14: GsQuestionList = [
   // PART 1. PHONETICS — Ex 1: Write CH or SH (10 pictures)
-  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_01', 'Unit 14 · Phonetics · Ex 1 (1/10): Nhìn tranh và điền CH hoặc SH để hoàn thành từ.', '_ _ OES', 'SHOES', { imageSlug: 'shoes', imageCaption: 'Đôi giày' }),
-  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_02', 'Unit 14 · Phonetics · Ex 1 (2/10): Nhìn tranh và điền CH hoặc SH để hoàn thành từ.', 'TEA _ _ ER', 'TEACHER', { imageSlug: 'teacher', imageCaption: 'Giáo viên' }),
-  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_03', 'Unit 14 · Phonetics · Ex 1 (3/10): Nhìn tranh và điền CH hoặc SH để hoàn thành từ.', 'KIT _ _ EN', 'KITCHEN', { imageSlug: 'kitchen', imageCaption: 'Nhà bếp' }),
-  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_04', 'Unit 14 · Phonetics · Ex 1 (4/10): Nhìn tranh và điền CH hoặc SH để hoàn thành từ.', 'FI _ _', 'FISH', { imageSlug: 'fish', imageCaption: 'Con cá' }),
-  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_05', 'Unit 14 · Phonetics · Ex 1 (5/10): Nhìn tranh và điền CH hoặc SH để hoàn thành từ.', 'CA _ _', 'CASH', { imageSlug: 'cash', imageCaption: 'Tiền mặt' }),
-  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_06', 'Unit 14 · Phonetics · Ex 1 (6/10): Nhìn tranh và điền CH hoặc SH để hoàn thành từ.', 'MA _ _ INE', 'MACHINE', { imageSlug: 'machine', imageCaption: 'Cỗ máy' }),
-  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_07', 'Unit 14 · Phonetics · Ex 1 (7/10): Nhìn tranh và điền CH hoặc SH để hoàn thành từ.', '_ _ EF', 'CHEF', { imageSlug: 'chef', imageCaption: 'Đầu bếp' }),
-  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_08', 'Unit 14 · Phonetics · Ex 1 (8/10): Nhìn tranh và điền CH hoặc SH để hoàn thành từ.', '_ _ IPS', 'CHIPS', { imageSlug: 'chips', imageCaption: 'Khoai tây chiên' }),
-  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_09', 'Unit 14 · Phonetics · Ex 1 (9/10): Nhìn tranh và điền CH hoặc SH để hoàn thành từ.', '_ _ IP', 'SHIP', { imageSlug: 'ship', imageCaption: 'Con tàu thủy' }),
-  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_10', 'Unit 14 · Phonetics · Ex 1 (10/10): Nhìn tranh và điền CH hoặc SH để hoàn thành từ.', '_ _ ESS', 'CHESS', { imageSlug: 'chess', imageCaption: 'Bàn cờ vua' }),
+  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_01', 'Unit 14 · Phonetics · Ex 1 (1/10): Look at the picture and write CH or SH to complete the word.', '_ _ OES', 'SHOES', { imageSlug: 'shoes', imageCaption: 'Đôi giày' }),
+  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_02', 'Unit 14 · Phonetics · Ex 1 (2/10): Look at the picture and write CH or SH to complete the word.', 'TEA _ _ ER', 'TEACHER', { imageSlug: 'teacher', imageCaption: 'Giáo viên' }),
+  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_03', 'Unit 14 · Phonetics · Ex 1 (3/10): Look at the picture and write CH or SH to complete the word.', 'KIT _ _ EN', 'KITCHEN', { imageSlug: 'kitchen', imageCaption: 'Nhà bếp' }),
+  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_04', 'Unit 14 · Phonetics · Ex 1 (4/10): Look at the picture and write CH or SH to complete the word.', 'FI _ _', 'FISH', { imageSlug: 'fish', imageCaption: 'Con cá' }),
+  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_05', 'Unit 14 · Phonetics · Ex 1 (5/10): Look at the picture and write CH or SH to complete the word.', 'CA _ _', 'CASH', { imageSlug: 'cash', imageCaption: 'Tiền mặt' }),
+  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_06', 'Unit 14 · Phonetics · Ex 1 (6/10): Look at the picture and write CH or SH to complete the word.', 'MA _ _ INE', 'MACHINE', { imageSlug: 'machine', imageCaption: 'Cỗ máy' }),
+  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_07', 'Unit 14 · Phonetics · Ex 1 (7/10): Look at the picture and write CH or SH to complete the word.', '_ _ EF', 'CHEF', { imageSlug: 'chef', imageCaption: 'Đầu bếp' }),
+  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_08', 'Unit 14 · Phonetics · Ex 1 (8/10): Look at the picture and write CH or SH to complete the word.', '_ _ IPS', 'CHIPS', { imageSlug: 'chips', imageCaption: 'Khoai tây chiên' }),
+  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_09', 'Unit 14 · Phonetics · Ex 1 (9/10): Look at the picture and write CH or SH to complete the word.', '_ _ IP', 'SHIP', { imageSlug: 'ship', imageCaption: 'Con tàu thủy' }),
+  gsLetterBlank(U14_PH, 'ta_gs_u14_ph1_10', 'Unit 14 · Phonetics · Ex 1 (10/10): Look at the picture and write CH or SH to complete the word.', '_ _ ESS', 'CHESS', { imageSlug: 'chess', imageCaption: 'Bàn cờ vua' }),
 
   // Phonetics Ex 2: Drag-sort /ʃ/ vs /tʃ/
   gsDragSort(
     U14_PH,
     'ta_gs_u14_ph2',
-    'Unit 14 · Phonetics · Ex 2: Kéo các từ vào đúng nhóm phát âm /ʃ/ hoặc /tʃ/.',
-    'Phân loại từng từ theo âm của phần gạch chân: /ʃ/ hay /tʃ/.',
+    'Unit 14 · Phonetics · Ex 2: Sort the words into the correct /ʃ/ or /tʃ/ sound group.',
+    'Sort each word by the sound of the underlined letters: /ʃ/ or /tʃ/.',
     [
-      { id: 'sh_sound', label: 'Âm /ʃ/', description: 'Âm /ʃ/ (nhẹ)', words: ['na<u>ti</u>on', '<u>s</u>ure', 'so<u>ci</u>al'] },
-      { id: 'ch_sound', label: 'Âm /tʃ/', description: 'Âm /tʃ/ (bật hơi)', words: ['ques<u>ti</u>on', 'fu<u>t</u>ure', '<u>ch</u>ild'] },
+      { id: 'sh_sound', label: 'Sound /ʃ/', description: 'Fricative /ʃ/ sound', words: ['na<u>ti</u>on', '<u>s</u>ure', 'so<u>ci</u>al'] },
+      { id: 'ch_sound', label: 'Sound /tʃ/', description: 'Affricate /tʃ/ sound', words: ['ques<u>ti</u>on', 'fu<u>t</u>ure', '<u>ch</u>ild'] },
     ],
   ),
 
@@ -788,12 +788,12 @@ const UNIT_14: GsQuestionList = [
   gsMc(U14_PH, 'ta_gs_u14_ph3_05', 'Unit 14 · Phonetics · Ex 3 (5/5): Find the word which has a different sound in the part underlined.', [['a', 'kit<u>ch</u>en'], ['b', 'wat<u>ch</u>'], ['c', 'o<u>c</u>ean'], ['d', 'cat<u>ch</u>']], 'c', 'ocean phát âm /ʃ/, các từ còn lại phát âm /tʃ/.'),
 
   // PART 2. I. VOCABULARY — Ex 1 (6 pictures)
-  gsLetterBlank(U14_VC, 'ta_gs_u14_vc1_01', 'Unit 14 · Vocabulary · Ex 1 (1/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'D _ _ _ _ _', 'DISHES', { imageSlug: 'dishes', imageCaption: 'Bát đĩa' }),
-  gsLetterBlank(U14_VC, 'ta_gs_u14_vc1_02', 'Unit 14 · Vocabulary · Ex 1 (2/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'C _ _ _ _ _ _', 'CLOTHES', { imageSlug: 'clothes', imageCaption: 'Quần áo' }),
-  gsLetterBlank(U14_VC, 'ta_gs_u14_vc1_03', 'Unit 14 · Vocabulary · Ex 1 (3/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'B _ _ _ _', 'BOOKS', { imageSlug: 'books', imageCaption: 'Những quyển sách' }),
-  gsLetterBlank(U14_VC, 'ta_gs_u14_vc1_04', 'Unit 14 · Vocabulary · Ex 1 (4/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'H _ _ _ _ _ _ _ _', 'HOUSEWORK', { imageSlug: 'housework', imageCaption: 'Việc nhà' }),
-  gsLetterBlank(U14_VC, 'ta_gs_u14_vc1_05', 'Unit 14 · Vocabulary · Ex 1 (5/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'F _ _ _ _', 'FLOOR', { imageSlug: 'floor', imageCaption: 'Sàn nhà' }),
-  gsLetterBlank(U14_VC, 'ta_gs_u14_vc1_06', 'Unit 14 · Vocabulary · Ex 1 (6/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'T _', 'TV', { imageSlug: 'tv', imageCaption: 'Chiếc ti-vi' }),
+  gsLetterBlank(U14_VC, 'ta_gs_u14_vc1_01', 'Unit 14 · Vocabulary · Ex 1 (1/6): Look at the picture and fill in the missing letters to complete the word.', 'D _ _ _ _ _', 'DISHES', { imageSlug: 'dishes', imageCaption: 'Bát đĩa' }),
+  gsLetterBlank(U14_VC, 'ta_gs_u14_vc1_02', 'Unit 14 · Vocabulary · Ex 1 (2/6): Look at the picture and fill in the missing letters to complete the word.', 'C _ _ _ _ _ _', 'CLOTHES', { imageSlug: 'clothes', imageCaption: 'Quần áo' }),
+  gsLetterBlank(U14_VC, 'ta_gs_u14_vc1_03', 'Unit 14 · Vocabulary · Ex 1 (3/6): Look at the picture and fill in the missing letters to complete the word.', 'B _ _ _ _', 'BOOKS', { imageSlug: 'books', imageCaption: 'Những quyển sách' }),
+  gsLetterBlank(U14_VC, 'ta_gs_u14_vc1_04', 'Unit 14 · Vocabulary · Ex 1 (4/6): Look at the picture and fill in the missing letters to complete the word.', 'H _ _ _ _ _ _ _ _', 'HOUSEWORK', { imageSlug: 'housework', imageCaption: 'Việc nhà' }),
+  gsLetterBlank(U14_VC, 'ta_gs_u14_vc1_05', 'Unit 14 · Vocabulary · Ex 1 (5/6): Look at the picture and fill in the missing letters to complete the word.', 'F _ _ _ _', 'FLOOR', { imageSlug: 'floor', imageCaption: 'Sàn nhà' }),
+  gsLetterBlank(U14_VC, 'ta_gs_u14_vc1_06', 'Unit 14 · Vocabulary · Ex 1 (6/6): Look at the picture and fill in the missing letters to complete the word.', 'T _', 'TV', { imageSlug: 'tv', imageCaption: 'Chiếc ti-vi' }),
 
   // Vocabulary Ex 2: Reorder letters
   gsFill(
@@ -909,18 +909,18 @@ const UNIT_14: GsQuestionList = [
   gsMatch(
     U14_RD,
     'ta_gs_u14_rd2',
-    'Unit 14 · Reading · Ex 2: Sắp xếp thứ tự đúng (1 → 8) cho cuộc hội thoại giữa Tom và John.',
+    'Unit 14 · Reading · Ex 2: Put the sentences in the correct order (1 → 8) for the dialogue between Tom and John.',
     [
-      { leftText: 'Lượt 1', rightText: 'A. Tom: Tell me about your morning routine, John.' },
-      { leftText: 'Lượt 2', rightText: 'C. John: My morning routine? After I get up, I always go jogging.' },
-      { leftText: 'Lượt 3', rightText: "G. Tom: I don't particularly appreciate jogging. What time do you go to work, John?" },
-      { leftText: 'Lượt 4', rightText: "D. John: I go to work at 8 o'clock. What do you do after you get up, Tom?" },
-      { leftText: 'Lượt 5', rightText: 'E. Tom: I have breakfast, then go to work.' },
-      { leftText: 'Lượt 6', rightText: 'B. John: What do you do at noon, Tom?' },
-      { leftText: 'Lượt 7', rightText: 'H. Tom: I have lunch and take a rest at my company. How about you, John?' },
-      { leftText: 'Lượt 8', rightText: 'F. John: I go home then have lunch.' },
+      { leftText: 'Turn 1', rightText: 'A. Tom: Tell me about your morning routine, John.' },
+      { leftText: 'Turn 2', rightText: 'C. John: My morning routine? After I get up, I always go jogging.' },
+      { leftText: 'Turn 3', rightText: "G. Tom: I don't particularly appreciate jogging. What time do you go to work, John?" },
+      { leftText: 'Turn 4', rightText: "D. John: I go to work at 8 o'clock. What do you do after you get up, Tom?" },
+      { leftText: 'Turn 5', rightText: 'E. Tom: I have breakfast, then go to work.' },
+      { leftText: 'Turn 6', rightText: 'B. John: What do you do at noon, Tom?' },
+      { leftText: 'Turn 7', rightText: 'H. Tom: I have lunch and take a rest at my company. How about you, John?' },
+      { leftText: 'Turn 8', rightText: 'F. John: I go home then have lunch.' },
     ],
-    { leftColumnTitle: 'Thứ tự hội thoại', rightColumnTitle: 'Câu thoại' },
+    { leftColumnTitle: 'Dialogue Order', rightColumnTitle: 'Sentence' },
   ),
 
   // Reading Ex 3: TONY'S DAY (5 MCQs)
@@ -948,7 +948,7 @@ const UNIT_14: GsQuestionList = [
   gsFill(
     U14_WR,
     'ta_gs_u14_wr1_t1',
-    'Unit 14 · Writing · Ex 1 (Task 1): Write questions and answers using the information given. (Ví dụ: you / watch TV / in the evening → What do you do in the evening? - I watch TV.)',
+    'Unit 14 · Writing · Ex 1 (Task 1): Write questions and answers using the information given. (Example: you / watch TV / in the evening → What do you do in the evening? - I watch TV.)',
     [
       { label: '1. your mom / cook a meal / in the afternoon', answer: 'What does your mom do in the afternoon? - She cooks meals.', accepted: ['What does your mom do in the afternoon? - She cooks a meal.'] },
       { label: '2. your brother / read books / in the evening', answer: 'What does your brother do in the evening? - He reads books.' },
@@ -965,7 +965,7 @@ const UNIT_14: GsQuestionList = [
   gsFill(
     U14_WR,
     'ta_gs_u14_wr1_t2',
-    'Unit 14 · Writing · Ex 1 (Task 2): Write questions and answers using the information given. (Ví dụ: you / watch TV / at noon → When do you watch TV? - I watch TV at noon.)',
+    'Unit 14 · Writing · Ex 1 (Task 2): Write questions and answers using the information given. (Example: you / watch TV / at noon → When do you watch TV? - I watch TV at noon.)',
     [
       { label: '1. she / clean the floor / in the afternoon', answer: 'When does she clean the floor? - She cleans the floor in the afternoon.' },
       { label: '2. Linda / read books / in the evening', answer: 'When does Linda read books? - She reads books in the evening.', accepted: ['When does Linda read books? - Linda reads books in the evening.'] },
@@ -981,16 +981,16 @@ const UNIT_14: GsQuestionList = [
   ),
 
   // Writing Ex 2: Sentence Order (10 items)
-  gsOrder(U14_WR, 'ta_gs_u14_wr2_01', 'Unit 14 · Writing · Ex 2 (1/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['is', 'What', 'hobby,', 'your', 'Sam?', '-', 'I', 'cartoons.', 'watching', 'like'], 'What is your hobby, Sam? - I like watching cartoons.'),
-  gsOrder(U14_WR, 'ta_gs_u14_wr2_02', 'Unit 14 · Writing · Ex 2 (2/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['do you do', 'When', 'housework?', 'the', '-', 'in the morning.', 'I', 'housework', 'the', 'do'], 'When do you do the housework? - I do the housework in the morning.'),
-  gsOrder(U14_WR, 'ta_gs_u14_wr2_03', 'Unit 14 · Writing · Ex 2 (3/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['do', 'What', 'your', 'on', 'does', 'Sundays?', 'brother', '-', 'the', 'He', 'clothes.', 'washes'], 'What does your brother do on Sundays? - He washes the clothes.'),
-  gsOrder(U14_WR, 'ta_gs_u14_wr2_04', 'Unit 14 · Writing · Ex 2 (4/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['I', 'with', 'read', 'my', 'in the morning', 'dad.', 'books'], 'I read books in the morning with my dad.', { acceptedSentences: ['I read books with my dad in the morning.'] }),
-  gsOrder(U14_WR, 'ta_gs_u14_wr2_05', 'Unit 14 · Writing · Ex 2 (5/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['watch TV?', 'When', 'you', 'do', '-', 'I', 'in the morning.', 'TV', 'watch'], 'When do you watch TV? - I watch TV in the morning.'),
-  gsOrder(U14_WR, 'ta_gs_u14_wr2_06', 'Unit 14 · Writing · Ex 2 (6/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['Linh?', 'What', 'do', 'on', 'do', 'Sundays,', 'you', '-', 'do', 'housework.', 'I', 'the'], 'What do you do on Sundays, Linh? - I do the housework.'),
-  gsOrder(U14_WR, 'ta_gs_u14_wr2_07', 'Unit 14 · Writing · Ex 2 (7/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['I', 'housework', 'do', 'on Sundays.', 'a lot of'], 'I do a lot of housework on Sundays.'),
-  gsOrder(U14_WR, 'ta_gs_u14_wr2_08', 'Unit 14 · Writing · Ex 2 (8/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['in the morning?', 'do you do', 'What', '-', 'the cooking.', 'I', 'help', 'with', 'my mum'], 'What do you do in the morning? - I help my mum with the cooking.'),
-  gsOrder(U14_WR, 'ta_gs_u14_wr2_09', 'Unit 14 · Writing · Ex 2 (9/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['the housework', 'my family', 'does', 'At the weekend,', 'together.'], 'At the weekend, my family does the housework together.'),
-  gsOrder(U14_WR, 'ta_gs_u14_wr2_10', 'Unit 14 · Writing · Ex 2 (10/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['do you do?', 'In the evening,', 'what', '-', 'my family.', 'I', 'with', 'watch TV'], 'In the evening, what do you do? - I watch TV with my family.'),
+  gsOrder(U14_WR, 'ta_gs_u14_wr2_01', 'Unit 14 · Writing · Ex 2 (1/10): Put the words/phrases in the correct order to make a complete sentence.', ['is', 'What', 'hobby,', 'your', 'Sam?', '-', 'I', 'cartoons.', 'watching', 'like'], 'What is your hobby, Sam? - I like watching cartoons.'),
+  gsOrder(U14_WR, 'ta_gs_u14_wr2_02', 'Unit 14 · Writing · Ex 2 (2/10): Put the words/phrases in the correct order to make a complete sentence.', ['do you do', 'When', 'housework?', 'the', '-', 'in the morning.', 'I', 'housework', 'the', 'do'], 'When do you do the housework? - I do the housework in the morning.'),
+  gsOrder(U14_WR, 'ta_gs_u14_wr2_03', 'Unit 14 · Writing · Ex 2 (3/10): Put the words/phrases in the correct order to make a complete sentence.', ['do', 'What', 'your', 'on', 'does', 'Sundays?', 'brother', '-', 'the', 'He', 'clothes.', 'washes'], 'What does your brother do on Sundays? - He washes the clothes.'),
+  gsOrder(U14_WR, 'ta_gs_u14_wr2_04', 'Unit 14 · Writing · Ex 2 (4/10): Put the words/phrases in the correct order to make a complete sentence.', ['I', 'with', 'read', 'my', 'in the morning', 'dad.', 'books'], 'I read books in the morning with my dad.', { acceptedSentences: ['I read books with my dad in the morning.'] }),
+  gsOrder(U14_WR, 'ta_gs_u14_wr2_05', 'Unit 14 · Writing · Ex 2 (5/10): Put the words/phrases in the correct order to make a complete sentence.', ['watch TV?', 'When', 'you', 'do', '-', 'I', 'in the morning.', 'TV', 'watch'], 'When do you watch TV? - I watch TV in the morning.'),
+  gsOrder(U14_WR, 'ta_gs_u14_wr2_06', 'Unit 14 · Writing · Ex 2 (6/10): Put the words/phrases in the correct order to make a complete sentence.', ['Linh?', 'What', 'do', 'on', 'do', 'Sundays,', 'you', '-', 'do', 'housework.', 'I', 'the'], 'What do you do on Sundays, Linh? - I do the housework.'),
+  gsOrder(U14_WR, 'ta_gs_u14_wr2_07', 'Unit 14 · Writing · Ex 2 (7/10): Put the words/phrases in the correct order to make a complete sentence.', ['I', 'housework', 'do', 'on Sundays.', 'a lot of'], 'I do a lot of housework on Sundays.'),
+  gsOrder(U14_WR, 'ta_gs_u14_wr2_08', 'Unit 14 · Writing · Ex 2 (8/10): Put the words/phrases in the correct order to make a complete sentence.', ['in the morning?', 'do you do', 'What', '-', 'the cooking.', 'I', 'help', 'with', 'my mum'], 'What do you do in the morning? - I help my mum with the cooking.'),
+  gsOrder(U14_WR, 'ta_gs_u14_wr2_09', 'Unit 14 · Writing · Ex 2 (9/10): Put the words/phrases in the correct order to make a complete sentence.', ['the housework', 'my family', 'does', 'At the weekend,', 'together.'], 'At the weekend, my family does the housework together.'),
+  gsOrder(U14_WR, 'ta_gs_u14_wr2_10', 'Unit 14 · Writing · Ex 2 (10/10): Put the words/phrases in the correct order to make a complete sentence.', ['do you do?', 'In the evening,', 'what', '-', 'my family.', 'I', 'with', 'watch TV'], 'In the evening, what do you do? - I watch TV with my family.'),
 ];
 
 // =============================================================================
@@ -1004,26 +1004,26 @@ const U15_WR = s('ta_gs_u15', 'ta_gs_u15_writing', 'ta_gs_exam_u15');
 
 const UNIT_15: GsQuestionList = [
   // PART 1. PHONETICS — Ex 1: Write S or G (10 pictures)
-  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_01', 'Unit 15 · Phonetics · Ex 1 (1/10): Nhìn tranh và điền chữ S hoặc G để hoàn thành từ.', 'MEA _ URE', 'MEASURE', { imageSlug: 'measure', imageCaption: 'Đo lường' }),
-  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_02', 'Unit 15 · Phonetics · Ex 1 (2/10): Nhìn tranh và điền chữ S hoặc G để hoàn thành từ.', 'PI _', 'PIG', { imageSlug: 'pig', imageCaption: 'Con lợn' }),
-  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_03', 'Unit 15 · Phonetics · Ex 1 (3/10): Nhìn tranh và điền chữ S hoặc G để hoàn thành từ.', '_ OLD', 'GOLD', { imageSlug: 'gold', imageCaption: 'Thỏi vàng' }),
-  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_04', 'Unit 15 · Phonetics · Ex 1 (4/10): Nhìn tranh và điền chữ S hoặc G để hoàn thành từ.', 'BA _', 'BAG', { imageSlug: 'bag', imageCaption: 'Cặp sách / Ba lô' }),
-  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_05', 'Unit 15 · Phonetics · Ex 1 (5/10): Nhìn tranh và điền chữ S hoặc G để hoàn thành từ.', 'TREA _ URE', 'TREASURE', { imageSlug: 'treasure', imageCaption: 'Kho báu' }),
-  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_06', 'Unit 15 · Phonetics · Ex 1 (6/10): Nhìn tranh và điền chữ S hoặc G để hoàn thành từ.', 'VI _ ION', 'VISION', { imageSlug: 'vision', imageCaption: 'Thị giác / Ánh mắt' }),
-  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_07', 'Unit 15 · Phonetics · Ex 1 (7/10): Nhìn tranh và điền chữ S hoặc G để hoàn thành từ.', '_ ARDEN', 'GARDEN', { imageSlug: 'garden', imageCaption: 'Khu vườn' }),
-  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_08', 'Unit 15 · Phonetics · Ex 1 (8/10): Nhìn tranh và điền chữ S hoặc G để hoàn thành từ.', '_ IRLS', 'GIRLS', { imageSlug: 'girls', imageCaption: 'Các bạn gái' }),
-  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_09', 'Unit 15 · Phonetics · Ex 1 (9/10): Nhìn tranh và điền chữ S hoặc G để hoàn thành từ.', '_ REEN', 'GREEN', { imageSlug: 'green', imageCaption: 'Màu xanh lá cây' }),
-  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_10', 'Unit 15 · Phonetics · Ex 1 (10/10): Nhìn tranh và điền chữ S hoặc G để hoàn thành từ.', 'TELEVI _ ION', 'TELEVISION', { imageSlug: 'tv', imageCaption: 'Ti-vi' }),
+  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_01', 'Unit 15 · Phonetics · Ex 1 (1/10): Look at the picture and write S or G to complete the word.', 'MEA _ URE', 'MEASURE', { imageSlug: 'measure', imageCaption: 'Đo lường' }),
+  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_02', 'Unit 15 · Phonetics · Ex 1 (2/10): Look at the picture and write S or G to complete the word.', 'PI _', 'PIG', { imageSlug: 'pig', imageCaption: 'Con lợn' }),
+  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_03', 'Unit 15 · Phonetics · Ex 1 (3/10): Look at the picture and write S or G to complete the word.', '_ OLD', 'GOLD', { imageSlug: 'gold', imageCaption: 'Thỏi vàng' }),
+  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_04', 'Unit 15 · Phonetics · Ex 1 (4/10): Look at the picture and write S or G to complete the word.', 'BA _', 'BAG', { imageSlug: 'bag', imageCaption: 'Cặp sách / Ba lô' }),
+  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_05', 'Unit 15 · Phonetics · Ex 1 (5/10): Look at the picture and write S or G to complete the word.', 'TREA _ URE', 'TREASURE', { imageSlug: 'treasure', imageCaption: 'Kho báu' }),
+  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_06', 'Unit 15 · Phonetics · Ex 1 (6/10): Look at the picture and write S or G to complete the word.', 'VI _ ION', 'VISION', { imageSlug: 'vision', imageCaption: 'Thị giác / Ánh mắt' }),
+  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_07', 'Unit 15 · Phonetics · Ex 1 (7/10): Look at the picture and write S or G to complete the word.', '_ ARDEN', 'GARDEN', { imageSlug: 'garden', imageCaption: 'Khu vườn' }),
+  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_08', 'Unit 15 · Phonetics · Ex 1 (8/10): Look at the picture and write S or G to complete the word.', '_ IRLS', 'GIRLS', { imageSlug: 'girls', imageCaption: 'Các bạn gái' }),
+  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_09', 'Unit 15 · Phonetics · Ex 1 (9/10): Look at the picture and write S or G to complete the word.', '_ REEN', 'GREEN', { imageSlug: 'green', imageCaption: 'Màu xanh lá cây' }),
+  gsLetterBlank(U15_PH, 'ta_gs_u15_ph1_10', 'Unit 15 · Phonetics · Ex 1 (10/10): Look at the picture and write S or G to complete the word.', 'TELEVI _ ION', 'TELEVISION', { imageSlug: 'tv', imageCaption: 'Ti-vi' }),
 
   // Phonetics Ex 2: Drag-sort /g/ vs /ʒ/
   gsDragSort(
     U15_PH,
     'ta_gs_u15_ph2',
-    'Unit 15 · Phonetics · Ex 2: Kéo các từ vào đúng nhóm phát âm /g/ hoặc /ʒ/.',
-    'Phân loại từng từ theo âm của phần gạch chân: /g/ hay /ʒ/.',
+    'Unit 15 · Phonetics · Ex 2: Sort the words into the correct /g/ or /ʒ/ sound group.',
+    'Sort each word by the sound of the underlined letter: /g/ or /ʒ/.',
     [
-      { id: 'sound_g', label: 'Âm /g/', description: 'Phụ âm /g/', words: ['e<u>gg</u>', '<u>g</u>o', '<u>g</u>oat'] },
-      { id: 'sound_zh', label: 'Âm /ʒ/', description: 'Phụ âm /ʒ/', words: ['gara<u>g</u>e', 'massa<u>g</u>e', 'A<u>s</u>ian'] },
+      { id: 'sound_g', label: 'Sound /g/', description: 'Consonant /g/', words: ['e<u>gg</u>', '<u>g</u>o', '<u>g</u>oat'] },
+      { id: 'sound_zh', label: 'Sound /ʒ/', description: 'Consonant /ʒ/', words: ['gara<u>g</u>e', 'massa<u>g</u>e', 'A<u>s</u>ian'] },
     ],
   ),
 
@@ -1035,12 +1035,12 @@ const UNIT_15: GsQuestionList = [
   gsMc(U15_PH, 'ta_gs_u15_ph3_05', 'Unit 15 · Phonetics · Ex 3 (5/5): Find the word which has a different sound in the part underlined.', [['a', '<u>g</u>ift'], ['b', '<u>g</u>arden'], ['c', '<u>g</u>ene'], ['d', '<u>g</u>un']], 'c', 'gene phát âm /dʒ/, các từ còn lại phát âm /g/.'),
 
   // PART 2. I. VOCABULARY — Ex 1 (6 pictures)
-  gsLetterBlank(U15_VC, 'ta_gs_u15_vc1_01', 'Unit 15 · Vocabulary · Ex 1 (1/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'S _ _ _ _ _ _ _   P _ _ _', 'SWIMMING POOL', { imageSlug: 'swimming_pool', imageCaption: 'Bể bơi' }),
-  gsLetterBlank(U15_VC, 'ta_gs_u15_vc1_02', 'Unit 15 · Vocabulary · Ex 1 (2/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'C _ _ _ _ _', 'CINEMA', { imageSlug: 'cinema', imageCaption: 'Rạp chiếu phim' }),
-  gsLetterBlank(U15_VC, 'ta_gs_u15_vc1_03', 'Unit 15 · Vocabulary · Ex 1 (3/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'B _ _ _ _ _', 'BAKERY', { imageSlug: 'bakery', imageCaption: 'Tiệm bánh mì' }),
-  gsLetterBlank(U15_VC, 'ta_gs_u15_vc1_04', 'Unit 15 · Vocabulary · Ex 1 (4/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'B _ _ _ _ _ _ _ _', 'BOOKSTORE', { imageSlug: 'bookstore', imageCaption: 'Hiệu sách' }),
-  gsLetterBlank(U15_VC, 'ta_gs_u15_vc1_05', 'Unit 15 · Vocabulary · Ex 1 (5/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'Y _ _ _', 'YOGA', { imageSlug: 'yoga', imageCaption: 'Bài tập thiền dẻo dai' }),
-  gsLetterBlank(U15_VC, 'ta_gs_u15_vc1_06', 'Unit 15 · Vocabulary · Ex 1 (6/6): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'T _ _ _ _ _', 'TENNIS', { imageSlug: 'tennis', imageCaption: 'Quần vợt' }),
+  gsLetterBlank(U15_VC, 'ta_gs_u15_vc1_01', 'Unit 15 · Vocabulary · Ex 1 (1/6): Look at the picture and fill in the missing letters to complete the word.', 'S _ _ _ _ _ _ _   P _ _ _', 'SWIMMING POOL', { imageSlug: 'swimming_pool', imageCaption: 'Bể bơi' }),
+  gsLetterBlank(U15_VC, 'ta_gs_u15_vc1_02', 'Unit 15 · Vocabulary · Ex 1 (2/6): Look at the picture and fill in the missing letters to complete the word.', 'C _ _ _ _ _', 'CINEMA', { imageSlug: 'cinema', imageCaption: 'Rạp chiếu phim' }),
+  gsLetterBlank(U15_VC, 'ta_gs_u15_vc1_03', 'Unit 15 · Vocabulary · Ex 1 (3/6): Look at the picture and fill in the missing letters to complete the word.', 'B _ _ _ _ _', 'BAKERY', { imageSlug: 'bakery', imageCaption: 'Tiệm bánh mì' }),
+  gsLetterBlank(U15_VC, 'ta_gs_u15_vc1_04', 'Unit 15 · Vocabulary · Ex 1 (4/6): Look at the picture and fill in the missing letters to complete the word.', 'B _ _ _ _ _ _ _ _', 'BOOKSTORE', { imageSlug: 'bookstore', imageCaption: 'Hiệu sách' }),
+  gsLetterBlank(U15_VC, 'ta_gs_u15_vc1_05', 'Unit 15 · Vocabulary · Ex 1 (5/6): Look at the picture and fill in the missing letters to complete the word.', 'Y _ _ _', 'YOGA', { imageSlug: 'yoga', imageCaption: 'Bài tập thiền dẻo dai' }),
+  gsLetterBlank(U15_VC, 'ta_gs_u15_vc1_06', 'Unit 15 · Vocabulary · Ex 1 (6/6): Look at the picture and fill in the missing letters to complete the word.', 'T _ _ _ _ _', 'TENNIS', { imageSlug: 'tennis', imageCaption: 'Quần vợt' }),
 
   // Vocabulary Ex 2: Reorder letters
   gsFill(
@@ -1158,11 +1158,11 @@ const UNIT_15: GsQuestionList = [
     'ta_gs_u15_rd2',
     'Unit 15 · Reading · Ex 2: Read the text and fill in the blanks with the suitable words: [ afternoon | are | breakfast | friends | helps ].',
     [
-      { label: 'Chỗ trống (1):', answer: 'are' },
-      { label: 'Chỗ trống (2):', answer: 'helps' },
-      { label: 'Chỗ trống (3):', answer: 'afternoon' },
-      { label: 'Chỗ trống (4):', answer: 'breakfast' },
-      { label: 'Chỗ trống (5):', answer: 'friends' },
+      { label: 'Blank (1):', answer: 'are' },
+      { label: 'Blank (2):', answer: 'helps' },
+      { label: 'Blank (3):', answer: 'afternoon' },
+      { label: 'Blank (4):', answer: 'breakfast' },
+      { label: 'Blank (5):', answer: 'friends' },
     ],
     {
       imageSlug: 'u15_jimmy',
@@ -1194,7 +1194,7 @@ const UNIT_15: GsQuestionList = [
   gsFill(
     U15_WR,
     'ta_gs_u15_wr1',
-    'Unit 15 · Writing · Ex 1: Write questions and answers using the information given. (Ví dụ: he / play tennis / on Sundays → What does he do on Sundays? - He plays tennis on Sundays.)',
+    'Unit 15 · Writing · Ex 1: Write questions and answers using the information given. (Example: he / play tennis / on Sundays → What does he do on Sundays? - He plays tennis on Sundays.)',
     [
       { label: '1. she / cook meals / on Saturdays', answer: 'What does she do on Saturdays? - She cooks meals on Saturdays.' },
       { label: '2. they / play tennis / on Sundays', answer: 'What do they do on Sundays? - They play tennis on Sundays.' },
@@ -1211,7 +1211,7 @@ const UNIT_15: GsQuestionList = [
   gsFill(
     U15_WR,
     'ta_gs_u15_wr2',
-    'Unit 15 · Writing · Ex 2: Write questions and answers using the information given. (Ví dụ: you / cinema / on Saturdays → Where do you go on Saturdays? - I go to the cinema.)',
+    'Unit 15 · Writing · Ex 2: Write questions and answers using the information given. (Example: you / cinema / on Saturdays → Where do you go on Saturdays? - I go to the cinema.)',
     [
       { label: '1. he / sports center / on Sundays', answer: 'Where does he go on Sundays? - He goes to the sports center.' },
       { label: '2. Linda / stay at home / on Sundays', answer: 'Where does Linda go on Sundays? - She stays at home.', accepted: ['Where does Linda go on Sundays? - Linda stays at home.'] },
@@ -1227,16 +1227,16 @@ const UNIT_15: GsQuestionList = [
   ),
 
   // Writing Ex 3: Sentence Order (10 items)
-  gsOrder(U15_WR, 'ta_gs_u15_wr3_01', 'Unit 15 · Writing · Ex 3 (1/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['at the weekend', 'My family', 'things', 'do', 'together.', 'a lot of'], 'My family do a lot of things at the weekend together.'),
-  gsOrder(U15_WR, 'ta_gs_u15_wr3_02', 'Unit 15 · Writing · Ex 3 (2/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['a lot of', 'Ben', 'do', 'and', 'things.', 'his family'], 'Ben and his family do a lot of things.'),
-  gsOrder(U15_WR, 'ta_gs_u15_wr3_03', 'Unit 15 · Writing · Ex 3 (3/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['your brother', 'does', 'on Saturday?', 'Where', 'go', '-', 'the zoo.', 'to', 'He', 'goes'], 'Where does your brother go on Saturday? - He goes to the zoo.'),
-  gsOrder(U15_WR, 'ta_gs_u15_wr3_04', 'Unit 15 · Writing · Ex 3 (4/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['the sports center?', 'do', 'What', 'your sister', 'does', 'in', '-', 'yoga.', 'She', 'does'], 'What does your sister do in the sports center? - She does yoga.'),
-  gsOrder(U15_WR, 'ta_gs_u15_wr3_05', 'Unit 15 · Writing · Ex 3 (5/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['does', 'on Saturdays?', 'your brother', 'Where', 'go', '-', 'goes', 'the swimming pool.', 'to', 'He'], 'Where does your brother go on Saturdays? - He goes to the swimming pool.'),
-  gsOrder(U15_WR, 'ta_gs_u15_wr3_06', 'Unit 15 · Writing · Ex 3 (6/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['to', 'the sports center.', 'Sundays,', 'my father', 'On', 'goes', 'He', 'tennis.', 'plays'], 'On Sundays, my father goes to the sports center. He plays tennis.'),
-  gsOrder(U15_WR, 'ta_gs_u15_wr3_07', 'Unit 15 · Writing · Ex 3 (7/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['on Saturday?', 'go', 'does', 'Where', 'she', '-', 'goes', 'the shopping centre.', 'to', 'She'], 'Where does she go on Saturday? - She goes to the shopping centre.'),
-  gsOrder(U15_WR, 'ta_gs_u15_wr3_08', 'Unit 15 · Writing · Ex 3 (8/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['does', 'Where', 'your', 'on Saturday?', 'sister', 'go', '-', 'to', 'the swimming pool.', 'She', 'goes'], 'Where does your sister go on Saturday? - She goes to the swimming pool.'),
-  gsOrder(U15_WR, 'ta_gs_u15_wr3_09', 'Unit 15 · Writing · Ex 3 (9/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['to', 'I', 'the', 'cinema', 'at', 'weekends.', 'go'], 'I go to the cinema at weekends.'),
-  gsOrder(U15_WR, 'ta_gs_u15_wr3_10', 'Unit 15 · Writing · Ex 3 (10/10): Sắp xếp các từ/cụm từ thành câu hoàn chỉnh.', ['Where', 'she', 'on Saturday?', 'go', 'does', '-', 'the cinema.', 'She', 'to', 'goes'], 'Where does she go on Saturday? - She goes to the cinema.'),
+  gsOrder(U15_WR, 'ta_gs_u15_wr3_01', 'Unit 15 · Writing · Ex 3 (1/10): Put the words/phrases in the correct order to make a complete sentence.', ['at the weekend', 'My family', 'things', 'do', 'together.', 'a lot of'], 'My family do a lot of things at the weekend together.'),
+  gsOrder(U15_WR, 'ta_gs_u15_wr3_02', 'Unit 15 · Writing · Ex 3 (2/10): Put the words/phrases in the correct order to make a complete sentence.', ['a lot of', 'Ben', 'do', 'and', 'things.', 'his family'], 'Ben and his family do a lot of things.'),
+  gsOrder(U15_WR, 'ta_gs_u15_wr3_03', 'Unit 15 · Writing · Ex 3 (3/10): Put the words/phrases in the correct order to make a complete sentence.', ['your brother', 'does', 'on Saturday?', 'Where', 'go', '-', 'the zoo.', 'to', 'He', 'goes'], 'Where does your brother go on Saturday? - He goes to the zoo.'),
+  gsOrder(U15_WR, 'ta_gs_u15_wr3_04', 'Unit 15 · Writing · Ex 3 (4/10): Put the words/phrases in the correct order to make a complete sentence.', ['the sports center?', 'do', 'What', 'your sister', 'does', 'in', '-', 'yoga.', 'She', 'does'], 'What does your sister do in the sports center? - She does yoga.'),
+  gsOrder(U15_WR, 'ta_gs_u15_wr3_05', 'Unit 15 · Writing · Ex 3 (5/10): Put the words/phrases in the correct order to make a complete sentence.', ['does', 'on Saturdays?', 'your brother', 'Where', 'go', '-', 'goes', 'the swimming pool.', 'to', 'He'], 'Where does your brother go on Saturdays? - He goes to the swimming pool.'),
+  gsOrder(U15_WR, 'ta_gs_u15_wr3_06', 'Unit 15 · Writing · Ex 3 (6/10): Put the words/phrases in the correct order to make a complete sentence.', ['to', 'the sports center.', 'Sundays,', 'my father', 'On', 'goes', 'He', 'tennis.', 'plays'], 'On Sundays, my father goes to the sports center. He plays tennis.'),
+  gsOrder(U15_WR, 'ta_gs_u15_wr3_07', 'Unit 15 · Writing · Ex 3 (7/10): Put the words/phrases in the correct order to make a complete sentence.', ['on Saturday?', 'go', 'does', 'Where', 'she', '-', 'goes', 'the shopping centre.', 'to', 'She'], 'Where does she go on Saturday? - She goes to the shopping centre.'),
+  gsOrder(U15_WR, 'ta_gs_u15_wr3_08', 'Unit 15 · Writing · Ex 3 (8/10): Put the words/phrases in the correct order to make a complete sentence.', ['does', 'Where', 'your', 'on Saturday?', 'sister', 'go', '-', 'to', 'the swimming pool.', 'She', 'goes'], 'Where does your sister go on Saturday? - She goes to the swimming pool.'),
+  gsOrder(U15_WR, 'ta_gs_u15_wr3_09', 'Unit 15 · Writing · Ex 3 (9/10): Put the words/phrases in the correct order to make a complete sentence.', ['to', 'I', 'the', 'cinema', 'at', 'weekends.', 'go'], 'I go to the cinema at weekends.'),
+  gsOrder(U15_WR, 'ta_gs_u15_wr3_10', 'Unit 15 · Writing · Ex 3 (10/10): Put the words/phrases in the correct order to make a complete sentence.', ['Where', 'she', 'on Saturday?', 'go', 'does', '-', 'the cinema.', 'She', 'to', 'goes'], 'Where does she go on Saturday? - She goes to the cinema.'),
 ];
 
 // =============================================================================
@@ -1247,55 +1247,55 @@ const R3_P2 = s('ta_gs_r3', 'ta_gs_r3_part2', 'ta_gs_exam_r3');
 
 const REVIEW_3: GsQuestionList = [
   // Ex 1: 10 picture letter-blanks (jobs & workplaces)
-  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_01', 'Review 3 · Ex 1 (1/10): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'C _ _ _ _ _ _ _ _', 'CARPENTER', { imageSlug: 'carpenter', imageCaption: 'Thợ mộc' }),
-  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_02', 'Review 3 · Ex 1 (2/10): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'D _ _ _ _ _ _', 'DENTIST', { imageSlug: 'dentist', imageCaption: 'Nha sĩ' }),
-  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_03', 'Review 3 · Ex 1 (3/10): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'E _ _ _ _ _ _ _', 'ENGINEER', { imageSlug: 'engineer', imageCaption: 'Kỹ sư xây dựng' }),
-  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_04', 'Review 3 · Ex 1 (4/10): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'F _ _ _ _ _ _', 'FIREMAN', { imageSlug: 'fireman', imageCaption: 'Lính cứu hỏa' }),
-  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_05', 'Review 3 · Ex 1 (5/10): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'P _ _ _ _ _ _', 'POSTMAN', { imageSlug: 'postman', imageCaption: 'Người đưa thư' }),
-  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_06', 'Review 3 · Ex 1 (6/10): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'F _ _ _ _ _', 'FARMER', { imageSlug: 'farmer', imageCaption: 'Bác nông dân' }),
-  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_07', 'Review 3 · Ex 1 (7/10): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'D _ _ _ _ _', 'DRIVER', { imageSlug: 'driver', imageCaption: 'Tài xế lái xe' }),
-  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_08', 'Review 3 · Ex 1 (8/10): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'H _ _ _ _ _ _ _', 'HOSPITAL', { imageSlug: 'hospital', imageCaption: 'Bệnh viện' }),
-  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_09', 'Review 3 · Ex 1 (9/10): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'T _ _ _ _ _ _', 'TEACHER', { imageSlug: 'teacher', imageCaption: 'Thầy giáo' }),
-  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_10', 'Review 3 · Ex 1 (10/10): Nhìn tranh và điền chữ cái còn thiếu để hoàn thành từ.', 'A _ _ _ _ _ _', 'AIRPORT', { imageSlug: 'airport', imageCaption: 'Sân bay' }),
+  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_01', 'Review 3 · Ex 1 (1/10): Look at the picture and fill in the missing letters to complete the word.', 'C _ _ _ _ _ _ _ _', 'CARPENTER', { imageSlug: 'carpenter', imageCaption: 'Thợ mộc' }),
+  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_02', 'Review 3 · Ex 1 (2/10): Look at the picture and fill in the missing letters to complete the word.', 'D _ _ _ _ _ _', 'DENTIST', { imageSlug: 'dentist', imageCaption: 'Nha sĩ' }),
+  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_03', 'Review 3 · Ex 1 (3/10): Look at the picture and fill in the missing letters to complete the word.', 'E _ _ _ _ _ _ _', 'ENGINEER', { imageSlug: 'engineer', imageCaption: 'Kỹ sư xây dựng' }),
+  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_04', 'Review 3 · Ex 1 (4/10): Look at the picture and fill in the missing letters to complete the word.', 'F _ _ _ _ _ _', 'FIREMAN', { imageSlug: 'fireman', imageCaption: 'Lính cứu hỏa' }),
+  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_05', 'Review 3 · Ex 1 (5/10): Look at the picture and fill in the missing letters to complete the word.', 'P _ _ _ _ _ _', 'POSTMAN', { imageSlug: 'postman', imageCaption: 'Người đưa thư' }),
+  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_06', 'Review 3 · Ex 1 (6/10): Look at the picture and fill in the missing letters to complete the word.', 'F _ _ _ _ _', 'FARMER', { imageSlug: 'farmer', imageCaption: 'Bác nông dân' }),
+  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_07', 'Review 3 · Ex 1 (7/10): Look at the picture and fill in the missing letters to complete the word.', 'D _ _ _ _ _', 'DRIVER', { imageSlug: 'driver', imageCaption: 'Tài xế lái xe' }),
+  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_08', 'Review 3 · Ex 1 (8/10): Look at the picture and fill in the missing letters to complete the word.', 'H _ _ _ _ _ _ _', 'HOSPITAL', { imageSlug: 'hospital', imageCaption: 'Bệnh viện' }),
+  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_09', 'Review 3 · Ex 1 (9/10): Look at the picture and fill in the missing letters to complete the word.', 'T _ _ _ _ _ _', 'TEACHER', { imageSlug: 'teacher', imageCaption: 'Thầy giáo' }),
+  gsLetterBlank(R3_P1, 'ta_gs_r3_ex1_10', 'Review 3 · Ex 1 (10/10): Look at the picture and fill in the missing letters to complete the word.', 'A _ _ _ _ _ _', 'AIRPORT', { imageSlug: 'airport', imageCaption: 'Sân bay' }),
 
   // Ex 2: Match 10 colorful place pictures with words
   gsMatch(
     R3_P1,
     'ta_gs_r3_ex2',
-    'Review 3 · Ex 2: Match the pictures with the correct words (Ghép 10 tranh địa điểm với từ tiếng Anh tương ứng).',
+    'Review 3 · Ex 2: Match the pictures with the correct words.',
     [
-      { leftText: 'Tranh 1', leftImageSlug: 'bookstore', rightText: 'bookstore' },
-      { leftText: 'Tranh 2', leftImageSlug: 'sweet_shop', rightText: 'sweet shop' },
-      { leftText: 'Tranh 3', leftImageSlug: 'bank', rightText: 'bank' },
-      { leftText: 'Tranh 4', leftImageSlug: 'airport', rightText: 'airport' },
-      { leftText: 'Tranh 5', leftImageSlug: 'cinema', rightText: 'cinema' },
-      { leftText: 'Tranh 6', leftImageSlug: 'bakery', rightText: 'bakery' },
-      { leftText: 'Tranh 7', leftImageSlug: 'greengrocers', rightText: 'greengrocers' },
-      { leftText: 'Tranh 8', leftImageSlug: 'church', rightText: 'church' },
-      { leftText: 'Tranh 9', leftImageSlug: 'pharmacy', rightText: 'pharmacy' },
-      { leftText: 'Tranh 10', leftImageSlug: 'swimming_pool', rightText: 'swimming pool' },
+      { leftText: 'Picture 1', leftImageSlug: 'bookstore', rightText: 'bookstore' },
+      { leftText: 'Picture 2', leftImageSlug: 'sweet_shop', rightText: 'sweet shop' },
+      { leftText: 'Picture 3', leftImageSlug: 'bank', rightText: 'bank' },
+      { leftText: 'Picture 4', leftImageSlug: 'airport', rightText: 'airport' },
+      { leftText: 'Picture 5', leftImageSlug: 'cinema', rightText: 'cinema' },
+      { leftText: 'Picture 6', leftImageSlug: 'bakery', rightText: 'bakery' },
+      { leftText: 'Picture 7', leftImageSlug: 'greengrocers', rightText: 'greengrocers' },
+      { leftText: 'Picture 8', leftImageSlug: 'church', rightText: 'church' },
+      { leftText: 'Picture 9', leftImageSlug: 'pharmacy', rightText: 'pharmacy' },
+      { leftText: 'Picture 10', leftImageSlug: 'swimming_pool', rightText: 'swimming pool' },
     ],
-    { leftColumnTitle: 'Hình minh họa', rightColumnTitle: 'Địa điểm' },
+    { leftColumnTitle: 'Picture', rightColumnTitle: 'Place' },
   ),
 
   // Ex 3: Match 10 colorful daily activity pictures with phrases
   gsMatch(
     R3_P1,
     'ta_gs_r3_ex3',
-    'Review 3 · Ex 3: Match the pictures with the correct phrases (Ghép 10 tranh hoạt động hằng ngày với cụm từ tiếng Anh).',
+    'Review 3 · Ex 3: Match the pictures with the correct phrases.',
     [
-      { leftText: 'Tranh 1', leftImageSlug: 'football', rightText: 'play football' },
-      { leftText: 'Tranh 2', leftImageSlug: 'do_homework', rightText: 'do the homework' },
-      { leftText: 'Tranh 3', leftImageSlug: 'cook_dinner', rightText: 'cook dinner' },
-      { leftText: 'Tranh 4', leftImageSlug: 'go_to_bed', rightText: 'go to bed' },
-      { leftText: 'Tranh 5', leftImageSlug: 'brush_teeth', rightText: 'brush the teeth' },
-      { leftText: 'Tranh 6', leftImageSlug: 'go_to_school', rightText: 'go to school' },
-      { leftText: 'Tranh 7', leftImageSlug: 'talk_friends', rightText: 'talk with friends' },
-      { leftText: 'Tranh 8', leftImageSlug: 'watch_tv', rightText: 'watch TV' },
-      { leftText: 'Tranh 9', leftImageSlug: 'go_shopping', rightText: 'go shopping' },
-      { leftText: 'Tranh 10', leftImageSlug: 'get_up', rightText: 'get up' },
+      { leftText: 'Picture 1', leftImageSlug: 'football', rightText: 'play football' },
+      { leftText: 'Picture 2', leftImageSlug: 'do_homework', rightText: 'do the homework' },
+      { leftText: 'Picture 3', leftImageSlug: 'cook_dinner', rightText: 'cook dinner' },
+      { leftText: 'Picture 4', leftImageSlug: 'go_to_bed', rightText: 'go to bed' },
+      { leftText: 'Picture 5', leftImageSlug: 'brush_teeth', rightText: 'brush the teeth' },
+      { leftText: 'Picture 6', leftImageSlug: 'go_to_school', rightText: 'go to school' },
+      { leftText: 'Picture 7', leftImageSlug: 'talk_friends', rightText: 'talk with friends' },
+      { leftText: 'Picture 8', leftImageSlug: 'watch_tv', rightText: 'watch TV' },
+      { leftText: 'Picture 9', leftImageSlug: 'go_shopping', rightText: 'go shopping' },
+      { leftText: 'Picture 10', leftImageSlug: 'get_up', rightText: 'get up' },
     ],
-    { leftColumnTitle: 'Hình minh họa', rightColumnTitle: 'Hoạt động' },
+    { leftColumnTitle: 'Picture', rightColumnTitle: 'Activity' },
   ),
 
   // Ex 4: Fill in each blank with a word from the box (jobs & workplaces)

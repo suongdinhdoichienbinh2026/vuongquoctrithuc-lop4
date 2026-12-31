@@ -1,5 +1,4 @@
 import {
-  CS2_SOURCE_LABEL,
   Cs2QuestionList,
   Cs2Scope,
   cs2Essay,
@@ -30,27 +29,6 @@ const U15_RW: Cs2Scope = {
   examIds: [],
 };
 
-const U15_VOCAB_AND_GRAMMAR_GUIDE = [
-  `Nguồn: ${CS2_SOURCE_LABEL} — Unit 15: My Family’s Weekends`,
-  'I. VOCABULARY (8 từ vựng trọng tâm):',
-  '1. cinema /ˈsɪnəmə/ (n): rạp chiếu phim — We go to the cinema today.',
-  '2. shopping centre /ˈʃɒpɪŋ sentə(r)/ (n): trung tâm thương mại — My mom goes to the shopping centre every weekend.',
-  '3. sports centre /ˈspɔːts sentə(r)/ (n): trung tâm thể thao — My dad goes to the sports centre on Saturdays.',
-  '4. swimming pool /ˈswɪmɪŋ puːl/ (n): bể bơi — I go to the swimming pool.',
-  '5. meal /miːl/ (n): bữa ăn — My dad cooks meals for us.',
-  '6. yoga /ˈjəʊɡə/ (n): tập yo-ga — I do yoga in the morning.',
-  '7. tennis /ˈtenɪs/ (n): môn quần vợt — I can’t play tennis.',
-  '8. film /fɪlm/ (n): phim — We watch a film at noon.',
-  '',
-  'II. GRAMMAR (2 mẫu câu trọng tâm):',
-  '1. Hỏi ai đó đi đâu vào thứ Bảy/Chủ nhật: Where does he/ she go on Saturdays/ Sundays? → He/ She goes to the + place. (VD: Where does she go on Sundays? — She goes to the cinema.)',
-  '2. Hỏi ai đó làm gì vào thứ Bảy/Chủ nhật: What does he/ she do on Saturdays/ Sundays? → He/ She + V(s/es). (VD: What does he do on Saturdays? — He plays tennis.)',
-  '',
-  'III. PHONICS (Ngữ âm):',
-  '• /g/: go, gate, good',
-  '• /s/ (/ʒ/): television, decision, vision',
-].join('\n');
-
 export const U15_CS2_VOCAB_WORDS = [
   'cinema',
   'shopping centre',
@@ -75,7 +53,7 @@ const EX13_PASSAGE = [
 ].join('\n');
 
 const EX14_TABLE_CONTEXT = [
-  'Bảng kế hoạch cuối tuần của gia đình Ben (Ví dụ mẫu 0):',
+  'Ben’s family weekend plan (Example 0):',
   '0. Ben | sports centre | plays football → Ben goes to the sports centre at the weekend. He plays football.',
   '1. His father | shopping centre | buys a birthday gift for his mother',
   '2. His mother | gym | does yoga',
@@ -89,19 +67,18 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
   cs2LetterBlank(
     U15_THEORY,
     'ta_cs2_u15_ex1_1',
-    'Unit 15 · Exercise 1 (1/4): Complete the word with "g" or "s" (Nhìn tranh và điền "g" hoặc "s").',
+    'Unit 15 · Exercise 1 (1/4): Complete the word with "g" or "s".',
     '__ o',
     'go',
     {
       imageUrl: cs2Img('u15_go_walk'),
       imageCaption: 'Đi bộ / di chuyển (go)',
-      contextPassage: U15_VOCAB_AND_GRAMMAR_GUIDE,
     },
   ),
   cs2LetterBlank(
     U15_THEORY,
     'ta_cs2_u15_ex1_2',
-    'Unit 15 · Exercise 1 (2/4): Complete the word with "g" or "s" (Nhìn tranh và điền "g" hoặc "s").',
+    'Unit 15 · Exercise 1 (2/4): Complete the word with "g" or "s".',
     '__ a t e',
     'gate',
     {
@@ -112,7 +89,7 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
   cs2LetterBlank(
     U15_THEORY,
     'ta_cs2_u15_ex1_3',
-    'Unit 15 · Exercise 1 (3/4): Complete the word with "g" or "s" (Nhìn tranh và điền "g" hoặc "s").',
+    'Unit 15 · Exercise 1 (3/4): Complete the word with "g" or "s".',
     't e l e v i __ i o n',
     'television',
     {
@@ -123,7 +100,7 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
   cs2LetterBlank(
     U15_THEORY,
     'ta_cs2_u15_ex1_4',
-    'Unit 15 · Exercise 1 (4/4): Complete the word with "g" or "s" (Nhìn tranh và điền "g" hoặc "s").',
+    'Unit 15 · Exercise 1 (4/4): Complete the word with "g" or "s".',
     'd e c i __ i o n',
     'decision',
     {
@@ -156,8 +133,8 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
     'ta_cs2_u15_ex3_1',
     'Unit 15 · Exercise 3 (1/8): Look at the picture and choose Tick (✓) or Cross (✗) for "sports centre".',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Tranh vẽ sân vận động/trung tâm thể thao (sports centre) → Đúng (✓).',
@@ -168,8 +145,8 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
     'ta_cs2_u15_ex3_2',
     'Unit 15 · Exercise 3 (2/8): Look at the picture and choose Tick (✓) or Cross (✗) for "shopping centre".',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'b',
     'Tranh vẽ công viên/sân chơi (park/playground), không phải trung tâm thương mại (shopping centre) → Sai (✗).',
@@ -180,8 +157,8 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
     'ta_cs2_u15_ex3_3',
     'Unit 15 · Exercise 3 (3/8): Look at the picture and choose Tick (✓) or Cross (✗) for "swimming pool".',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Tranh vẽ bể bơi (swimming pool) → Đúng (✓).',
@@ -192,8 +169,8 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
     'ta_cs2_u15_ex3_4',
     'Unit 15 · Exercise 3 (4/8): Look at the picture and choose Tick (✓) or Cross (✗) for "cinema".',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Tranh vẽ rạp chiếu phim (cinema) → Đúng (✓).',
@@ -204,8 +181,8 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
     'ta_cs2_u15_ex3_5',
     'Unit 15 · Exercise 3 (5/8): Look at the picture and choose Tick (✓) or Cross (✗) for "gym".',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Tranh vẽ phòng tập thể dục/thể hình (gym) → Đúng (✓).',
@@ -216,8 +193,8 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
     'ta_cs2_u15_ex3_6',
     'Unit 15 · Exercise 3 (6/8): Look at the picture and choose Tick (✓) or Cross (✗) for "cook meals".',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Tranh vẽ hoạt động nấu bữa ăn (cook meals) → Đúng (✓).',
@@ -228,8 +205,8 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
     'ta_cs2_u15_ex3_7',
     'Unit 15 · Exercise 3 (7/8): Look at the picture and choose Tick (✓) or Cross (✗) for "do yoga".',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Tranh vẽ người đang tập yoga (do yoga) → Đúng (✓).',
@@ -240,8 +217,8 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
     'ta_cs2_u15_ex3_8',
     'Unit 15 · Exercise 3 (8/8): Look at the picture and choose Tick (✓) or Cross (✗) for "play tennis".',
     [
-      ['a', '✓ Đúng (Tick)'],
-      ['b', '✗ Sai (Cross)'],
+      ['a', '✓ Tick'],
+      ['b', '✗ Cross'],
     ],
     'a',
     'Tranh vẽ chơi quần vợt (play tennis) → Đúng (✓).',
@@ -252,7 +229,7 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
   cs2Fill(
     U15_VG,
     'ta_cs2_u15_ex4',
-    'Unit 15 · Exercise 4: Unscramble the following words (Sắp xếp chữ cái thành 8 từ/cụm từ đúng).',
+    'Unit 15 · Exercise 4: Unscramble the following words.',
     [
       { label: '1. adecn →', answer: 'dance' },
       { label: '2. nemaci →', answer: 'cinema' },
@@ -280,8 +257,8 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
       { leftText: '6. watch', rightText: 'films' },
     ],
     {
-      leftColumnTitle: 'Cột A',
-      rightColumnTitle: 'Cột B',
+      leftColumnTitle: 'Column A',
+      rightColumnTitle: 'Column B',
     },
   ),
 
@@ -426,7 +403,7 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
   cs2Match(
     U15_VG,
     'ta_cs2_u15_ex8',
-    'Unit 15 · Exercise 8: Match each question with a suitable answer (Nối câu hỏi với câu trả lời phù hợp).',
+    'Unit 15 · Exercise 8: Match each question with a suitable answer.',
     [
       { leftText: '1. Where does your brother go on Sundays?', rightText: 'C. He goes to the gym.' },
       { leftText: '2. What does she do there?', rightText: 'A. She does yoga.' },
@@ -618,7 +595,7 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
   cs2Fill(
     U15_RW,
     'ta_cs2_u15_ex11',
-    'Unit 15 · Exercise 11: Read and complete the conversation using words in the box (chia động từ khi cần thiết).',
+    'Unit 15 · Exercise 11: Read and complete the conversation using words in the box (change the verb form if necessary).',
     [
       { label: '(1) it’s my mom’s ____.', answer: 'birthday' },
       { label: '(2) ____ does your father go on Sundays?', answer: 'Where' },
@@ -628,7 +605,7 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
     ],
     {
       contextPassage: EX11_DIALOGUE,
-      expression: 'Box: Where · does · birthday · play (chia đúng ngôi) · goes',
+      expression: 'Word box: Where · does · birthday · play · goes',
       hint1: 'Lưu ý ở chỗ trống (5), chủ ngữ là "He" nên động từ "play" phải thêm -s thành "plays".',
     },
   ),
@@ -637,7 +614,7 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
   cs2Fill(
     U15_RW,
     'ta_cs2_u15_ex12',
-    'Unit 15 · Exercise 12: Find the mistake and correct each sentence (Nhập phần sửa lỗi theo mẫu: "từ sai -> từ đúng" hoặc viết lại cả câu đúng. Ví dụ 1: She go to the cinema → go -> goes).',
+    'Unit 15 · Exercise 12: Find the mistake and correct each sentence (write "wrong -> correct" or rewrite the full sentence. Example 1: She go to the cinema → go -> goes).',
     [
       {
         label: '2. Rose and her family does a lot of things on Sundays.',
@@ -699,7 +676,7 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
   cs2Fill(
     U15_RW,
     'ta_cs2_u15_ex13',
-    'Unit 15 · Exercise 13: Read the text and answer the questions (Đọc đoạn văn về gia đình Minh và trả lời 5 câu hỏi).',
+    'Unit 15 · Exercise 13: Read the text and answer the questions.',
     [
       {
         label: '1. How many people are there in Minh’s family?',
@@ -740,7 +717,7 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
   cs2Fill(
     U15_RW,
     'ta_cs2_u15_ex14',
-    'Unit 15 · Exercise 14: Look at Ben’s family table and make sentences (Dựa vào bảng thông tin viết câu giống ví dụ 0).',
+    'Unit 15 · Exercise 14: Look at Ben’s family table and make sentences (follow Example 0).',
     [
       {
         label: '1. His father (shopping centre / buys a birthday gift for his mother):',
@@ -771,10 +748,10 @@ export const TIENG_ANH_CS2_UNIT15: Cs2QuestionList = [
   cs2Essay(
     U15_RW,
     'ta_cs2_u15_ex15',
-    'Unit 15 · Exercise 15: Write a short paragraph about your family’s weekend activities (Viết đoạn văn về hoạt động cuối tuần của gia đình em).',
+    'Unit 15 · Exercise 15: Write a short paragraph about your family’s weekend activities.',
     {
       contextPassage: [
-        'Gợi ý (Cues):',
+        'Cues:',
         '- Where does your father / mother / brother / sister go on Saturdays or Sundays?',
         '- What does he / she do there?',
         '- What do you and your family do together?',

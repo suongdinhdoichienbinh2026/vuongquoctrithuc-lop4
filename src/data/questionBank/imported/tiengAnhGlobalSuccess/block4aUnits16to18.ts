@@ -41,23 +41,23 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsDragSort(
     u16('phonetics'),
     'ta_gs_u16_ph1',
-    'Unit 16 — Phonetics Ex. 1: Phân loại các từ theo số âm tiết (1-syllable vs 2-syllable).',
-    'Kéo thả từng từ vào đúng nhóm 1 âm tiết hoặc 2 âm tiết.',
+    'Unit 16 — Phonetics Ex. 1: Sort the words by number of syllables (1-syllable vs 2-syllable).',
+    'Drag or tap each word into the 1-syllable or 2-syllable group.',
     [
-      { id: 'syl1', label: '1-syllable words (1 âm tiết)', words: ['slow', 'tall', 'sweet'] },
-      { id: 'syl2', label: '2-syllable words (2 âm tiết)', words: ['heavy', 'happy', 'noble'] },
+      { id: 'syl1', label: '1-syllable words', words: ['slow', 'tall', 'sweet'] },
+      { id: 'syl2', label: '2-syllable words', words: ['heavy', 'happy', 'noble'] },
     ],
   ),
   gsDragSort(
     u16('phonetics'),
     'ta_gs_u16_ph2',
-    'Unit 16 — Phonetics Ex. 2: Đếm số vỗ tay (số âm tiết) khi đọc từng từ (Ví dụ: bakery = 3 claps).',
-    'Kéo thả từng từ vào đúng nhóm 1 vỗ tay (1 clap) hoặc 2 vỗ tay (2 claps).',
+    'Unit 16 — Phonetics Ex. 2: Count the claps (syllables) for each word (Example: bakery = 3 claps).',
+    'Drag or tap each word into the 1 clap or 2 claps group.',
     [
-      { id: 'c1', label: '👏 1 clap (1 âm tiết)', words: ['cake', 'hot', 'cold', 'park'] },
+      { id: 'c1', label: '👏 1 clap', words: ['cake', 'hot', 'cold', 'park'] },
       {
         id: 'c2',
-        label: '👏👏 2 claps (2 âm tiết)',
+        label: '👏👏 2 claps',
         words: ['bookshop', 'water', 'sunny', 'cloudy', 'weather'],
       },
     ],
@@ -65,12 +65,12 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsDragSort(
     u16('phonetics'),
     'ta_gs_u16_ph3',
-    'Unit 16 — Phonetics Ex. 3: Xác định vị trí trọng âm chính của các từ.',
-    'Kéo thả từng từ vào đúng nhóm trọng âm rơi vào âm tiết thứ nhất hay âm tiết thứ hai.',
+    'Unit 16 — Phonetics Ex. 3: Sort the words by their main stress position.',
+    'Drag or tap each word into the 1st syllable stress or 2nd syllable stress group.',
     [
       {
         id: 'st1',
-        label: 'Trọng âm âm tiết 1',
+        label: '1st syllable stress',
         words: [
           'chilly',
           'rainbow',
@@ -83,7 +83,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
           'drizzle',
         ],
       },
-      { id: 'st2', label: 'Trọng âm âm tiết 2', words: ['today'] },
+      { id: 'st2', label: '2nd syllable stress', words: ['today'] },
     ],
     { difficulty: 'van_dung' },
   ),
@@ -92,7 +92,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u16('vocab'),
     'ta_gs_u16_vc1_1',
-    'Unit 16 — Vocabulary Ex. 1 (1/6): Nhìn tranh và điền các chữ cái còn thiếu.',
+    'Unit 16 — Vocabulary Ex. 1 (1/6): Look at the picture and complete the word.',
     'C __ __ __ __ __ __',
     'CHICKEN',
     { imageSlug: 'u16_chicken', imageCaption: 'Món gà rán / thịt gà' },
@@ -100,7 +100,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u16('vocab'),
     'ta_gs_u16_vc1_2',
-    'Unit 16 — Vocabulary Ex. 1 (2/6): Nhìn tranh và điền các chữ cái còn thiếu.',
+    'Unit 16 — Vocabulary Ex. 1 (2/6): Look at the picture and complete the word.',
     'B __ __ __ __',
     'BREAD',
     { imageSlug: 'u16_bread', imageCaption: 'Ổ bánh mì' },
@@ -108,7 +108,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u16('vocab'),
     'ta_gs_u16_vc1_3',
-    'Unit 16 — Vocabulary Ex. 1 (3/6): Nhìn tranh và điền các chữ cái còn thiếu.',
+    'Unit 16 — Vocabulary Ex. 1 (3/6): Look at the picture and complete the word.',
     'S __ __ __ __',
     'SUNNY',
     { imageSlug: 'u16_sunny', imageCaption: 'Trời nắng' },
@@ -116,7 +116,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u16('vocab'),
     'ta_gs_u16_vc1_4',
-    'Unit 16 — Vocabulary Ex. 1 (4/6): Nhìn tranh và điền các chữ cái còn thiếu.',
+    'Unit 16 — Vocabulary Ex. 1 (4/6): Look at the picture and complete the word.',
     'W __ __ __ __',
     'WINDY',
     { imageSlug: 'u16_windy', imageCaption: 'Trời có gió' },
@@ -124,7 +124,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u16('vocab'),
     'ta_gs_u16_vc1_5',
-    'Unit 16 — Vocabulary Ex. 1 (5/6): Nhìn tranh và điền các chữ cái còn thiếu.',
+    'Unit 16 — Vocabulary Ex. 1 (5/6): Look at the picture and complete the word.',
     'R __ __ __ __',
     'RAINY',
     { imageSlug: 'u16_rainy', imageCaption: 'Trời mưa' },
@@ -132,7 +132,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u16('vocab'),
     'ta_gs_u16_vc1_6',
-    'Unit 16 — Vocabulary Ex. 1 (6/6): Nhìn tranh và điền các chữ cái còn thiếu.',
+    'Unit 16 — Vocabulary Ex. 1 (6/6): Look at the picture and complete the word.',
     'C __ __ __ __ __',
     'CLOUDY',
     { imageSlug: 'u16_cloudy', imageCaption: 'Trời nhiều mây' },
@@ -140,7 +140,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u16('vocab'),
     'ta_gs_u16_vc2',
-    'Unit 16 — Vocabulary Ex. 2: Sắp xếp các chữ cái thành từ tiếng Anh đúng.',
+    'Unit 16 — Vocabulary Ex. 2: Reorder the letters to make the correct words.',
     [
       { label: '1. E-W-A-H-T-R-E →', answer: 'WEATHER' },
       { label: '2. D-O-F-O →', answer: 'FOOD' },
@@ -158,7 +158,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsMc(
     u16('vocab'),
     'ta_gs_u16_vc3_1',
-    'Unit 16 — Vocabulary Ex. 3 (1/5): Odd one out (Chọn từ khác loại).',
+    'Unit 16 — Vocabulary Ex. 3 (1/5): Odd one out.',
     [['a', 'weather'], ['b', 'sunny'], ['c', 'windy'], ['d', 'cloudy']],
     'a',
     'weather là danh từ (thời tiết), các từ còn lại là tính từ mô tả thời tiết.',
@@ -166,7 +166,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsMc(
     u16('vocab'),
     'ta_gs_u16_vc3_2',
-    'Unit 16 — Vocabulary Ex. 3 (2/5): Odd one out (Chọn từ khác loại).',
+    'Unit 16 — Vocabulary Ex. 3 (2/5): Odd one out.',
     [['a', 'today'], ['b', 'tomorrow'], ['c', 'rainy'], ['d', 'yesterday']],
     'c',
     'rainy là tính từ thời tiết, các từ còn lại chỉ ngày/thời gian.',
@@ -174,7 +174,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsMc(
     u16('vocab'),
     'ta_gs_u16_vc3_3',
-    'Unit 16 — Vocabulary Ex. 3 (3/5): Odd one out (Chọn từ khác loại).',
+    'Unit 16 — Vocabulary Ex. 3 (3/5): Odd one out.',
     [['a', 'bookshop'], ['b', 'food stall'], ['c', 'water'], ['d', 'bakery']],
     'c',
     'water là đồ uống, các từ còn lại là địa điểm mua sắm/cửa hàng.',
@@ -182,7 +182,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsMc(
     u16('vocab'),
     'ta_gs_u16_vc3_4',
-    'Unit 16 — Vocabulary Ex. 3 (4/5): Odd one out (Chọn từ khác loại).',
+    'Unit 16 — Vocabulary Ex. 3 (4/5): Odd one out.',
     [['a', 'look!'], ['b', 'great!'], ['c', 'lovely!'], ['d', 'bread']],
     'd',
     'bread là danh từ đồ ăn, các từ còn lại là thán từ cảm thán.',
@@ -190,7 +190,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsMc(
     u16('vocab'),
     'ta_gs_u16_vc3_5',
-    'Unit 16 — Vocabulary Ex. 3 (5/5): Odd one out (Chọn từ khác loại).',
+    'Unit 16 — Vocabulary Ex. 3 (5/5): Odd one out.',
     [['a', 'chicken'], ['b', 'supermarket'], ['c', 'bread'], ['d', 'chips']],
     'b',
     'supermarket là địa điểm (siêu thị), các từ còn lại là đồ ăn.',
@@ -200,7 +200,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u16('grammar'),
     'ta_gs_u16_gr1',
-    'Unit 16 — Grammar Ex. 1: Điền "was" hoặc "were" vào chỗ trống.',
+    'Unit 16 — Grammar Ex. 1: Fill in each blank with "was" or "were".',
     [
       { label: '1. Anna ___ very happy last night.', answer: 'was' },
       { label: '2. The dog ___ in the living room this morning.', answer: 'was' },
@@ -230,7 +230,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
     gsMc(
       u16('grammar'),
       `ta_gs_u16_gr2_${i + 1}`,
-      `Unit 16 — Grammar Ex. 2 (${i + 1}/10): Chọn đáp án đúng — ${q}`,
+      `Unit 16 — Grammar Ex. 2 (${i + 1}/10): Choose the correct word — ${q}`,
       [['a', o1], ['b', o2]],
       ans,
       exp,
@@ -260,7 +260,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u16('grammar'),
     'ta_gs_u16_gr4',
-    'Unit 16 — Grammar Ex. 4: Tìm lỗi sai và viết từ sửa đúng cho mỗi câu (ví dụ: wants -> want).',
+    'Unit 16 — Grammar Ex. 4: Find and correct the mistake in each sentence (Example: wants -> want).',
     [
       { label: '1. Does she wants to go to the zoo? - Yes, she does.', answer: 'want', accepted: ['wants -> want', 'wants->want'] },
       { label: "2. It's sun today.", answer: 'sunny', accepted: ['sun -> sunny', 'sun->sunny'] },
@@ -280,7 +280,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsMatch(
     u16('reading'),
     'ta_gs_u16_rd1',
-    'Unit 16 — Reading Ex. 1: Nối câu hỏi ở Cột A với câu trả lời phù hợp ở Cột B.',
+    'Unit 16 — Reading Ex. 1: Match the questions in Column A with the suitable answers in Column B.',
     [
       { leftText: '1. What is the weather like today?', rightText: "It's sunny." },
       { leftText: '2. What does your father do in the sports center?', rightText: 'He plays tennis.' },
@@ -298,7 +298,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsTrueFalse(
     u16('reading'),
     'ta_gs_u16_rd2',
-    'Unit 16 — Reading Ex. 2: Đọc đoạn văn về mùa hè và chọn True (T) hoặc False (F).',
+    'Unit 16 — Reading Ex. 2: Read the passage about summer and choose True (T) or False (F).',
     'In my country, summer is a very sunny and warm time of year. The Sun shines bright, and the days are long. We love to go to the beach, play on the sand, or swim in the cool water. We also enjoy outdoor picnics and barbecues with hamburgers and hotdogs. In summer, beautiful flowers and green trees appear everywhere. It is a wonderful season for outdoor adventures.',
     [
       ['Summer is a very cold time of year in her country.', false, 'Mùa hè rất nắng và ấm (very sunny and warm), không lạnh.'],
@@ -311,7 +311,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u16('reading'),
     'ta_gs_u16_rd3',
-    'Unit 16 — Reading Ex. 3: Chọn từ trong khung [weather | interesting | jackets | shines | is] điền vào chỗ trống.',
+    'Unit 16 — Reading Ex. 3: Fill in the blanks with the words from the box [weather | interesting | jackets | shines | is].',
     [
       { label: '(1)', answer: 'is' },
       { label: '(2)', answer: 'interesting' },
@@ -329,7 +329,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u16('writing'),
     'ta_gs_u16_wr1',
-    'Unit 16 — Writing Ex. 1: Viết câu hỏi và trả lời về thời tiết (1–5: today; 6–10: last weekend).',
+    'Unit 16 — Writing Ex. 1: Write questions and answers about the weather (1–5: today; 6–10: last weekend).',
     [
       { label: '1. today / windy and cloudy', answer: "What is the weather like today? - It's windy and cloudy.", accepted: ["What's the weather like today? - It's windy and cloudy.", 'What is the weather like today? - It is windy and cloudy.'] },
       { label: '2. today / cloudy', answer: "What is the weather like today? - It's cloudy.", accepted: ["What's the weather like today? - It's cloudy.", 'What is the weather like today? - It is cloudy.'] },
@@ -347,7 +347,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u16('writing'),
     'ta_gs_u16_wr2',
-    'Unit 16 — Writing Ex. 2: Viết câu mời "Do you want to go to the ...?" và câu đáp ("Great! Let\'s go." / "No, I can\'t.").',
+    'Unit 16 — Writing Ex. 2: Write questions "Do you want to go to the ...?" and answers ("Great! Let\'s go." / "No, I can\'t.").',
     [
       { label: '1. food stall / Yes', answer: "Do you want to go to the food stall? - Great! Let's go." },
       { label: '2. bookshop / Yes', answer: "Do you want to go to the bookshop? - Great! Let's go." },
@@ -377,7 +377,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
     gsOrder(
       u16('writing'),
       `ta_gs_u16_wr3_${i + 1}`,
-      `Unit 16 — Writing Ex. 3 (${i + 1}/10): Sắp xếp từ/cụm từ thành câu hoàn chỉnh.`,
+      `Unit 16 — Writing Ex. 3 (${i + 1}/10): Reorder the words/phrases to make a complete sentence.`,
       words as string[],
       ans as string,
     ),
@@ -389,18 +389,18 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsDragSort(
     u17('phonetics'),
     'ta_gs_u17_ph1',
-    'Unit 17 — Phonetics Ex. 1: Phân loại các từ 1 âm tiết và 2 âm tiết.',
-    'Kéo thả từng từ vào đúng nhóm 1-syllable hoặc 2-syllable.',
+    'Unit 17 — Phonetics Ex. 1: Sort the 1-syllable and 2-syllable words.',
+    'Drag or tap each word into the 1-syllable or 2-syllable group.',
     [
-      { id: 's1', label: '1-syllable words (1 âm tiết)', words: ['home', 'room'] },
-      { id: 's2', label: '2-syllable words (2 âm tiết)', words: ['mother', 'money', 'story', 'water'] },
+      { id: 's1', label: '1-syllable words', words: ['home', 'room'] },
+      { id: 's2', label: '2-syllable words', words: ['mother', 'money', 'story', 'water'] },
     ],
   ),
   gsDragSort(
     u17('phonetics'),
     'ta_gs_u17_ph2',
-    'Unit 17 — Phonetics Ex. 2: Đếm số âm tiết (số vỗ tay) của từng từ.',
-    'Kéo thả từng từ vào nhóm 1 clap, 2 claps hoặc 3 claps.',
+    'Unit 17 — Phonetics Ex. 2: Count the claps (syllables) for each word.',
+    'Drag or tap each word into the 1 clap, 2 claps, or 3 claps group.',
     [
       { id: 'c1', label: '👏 1 clap', words: ['road', 'lane', 'park', 'bus', 'shop'] },
       { id: 'c2', label: '👏👏 2 claps', words: ['airport', 'station', 'signpost', 'pavement'] },
@@ -410,15 +410,15 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsDragSort(
     u17('phonetics'),
     'ta_gs_u17_ph3',
-    'Unit 17 — Phonetics Ex. 3: Phân loại trọng âm của các từ.',
-    'Kéo thả các từ vào nhóm Trọng âm âm tiết 1 hoặc Trọng âm âm tiết 2.',
+    'Unit 17 — Phonetics Ex. 3: Sort the words by their main stress position.',
+    'Drag or tap each word into the 1st syllable stress or 2nd syllable stress group.',
     [
       {
         id: 'st1',
-        label: 'Trọng âm âm tiết 1',
+        label: '1st syllable stress',
         words: ['city', 'modern', 'noisy', 'tower', 'downtown', 'yellow', 'bookshop', 'fountain', 'supermarket'],
       },
-      { id: 'st2', label: 'Trọng âm âm tiết 2', words: ['apartment'] },
+      { id: 'st2', label: '2nd syllable stress', words: ['apartment'] },
     ],
     { difficulty: 'van_dung' },
   ),
@@ -427,7 +427,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u17('vocab'),
     'ta_gs_u17_vc1_1',
-    'Unit 17 — Vocabulary Ex. 1 (1/6): Nhìn tranh và điền chữ cái còn thiếu.',
+    'Unit 17 — Vocabulary Ex. 1 (1/6): Look at the picture and complete the word.',
     'R __ __ __',
     'ROAD',
     { imageSlug: 'u17_road', imageCaption: 'Con đường' },
@@ -435,7 +435,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u17('vocab'),
     'ta_gs_u17_vc1_2',
-    'Unit 17 — Vocabulary Ex. 1 (2/6): Nhìn tranh và điền chữ cái còn thiếu.',
+    'Unit 17 — Vocabulary Ex. 1 (2/6): Look at the picture and complete the word.',
     'C __ __ __',
     'CITY',
     { imageSlug: 'u17_city', imageCaption: 'Thành phố' },
@@ -443,7 +443,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u17('vocab'),
     'ta_gs_u17_vc1_3',
-    'Unit 17 — Vocabulary Ex. 1 (3/6): Nhìn tranh và điền chữ cái còn thiếu.',
+    'Unit 17 — Vocabulary Ex. 1 (3/6): Look at the picture and complete the word.',
     'L __ __ __ __ __ __',
     'LIBRARY',
     { imageSlug: 'u17_library', imageCaption: 'Thư viện' },
@@ -451,7 +451,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u17('vocab'),
     'ta_gs_u17_vc1_4',
-    'Unit 17 — Vocabulary Ex. 1 (4/6): Nhìn tranh và điền chữ cái còn thiếu.',
+    'Unit 17 — Vocabulary Ex. 1 (4/6): Look at the picture and complete the word.',
     'C __ __ __ __ __ __ __',
     'CAMPSITE',
     { imageSlug: 'u10_campsite', imageCaption: 'Khu cắm trại' },
@@ -459,7 +459,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u17('vocab'),
     'ta_gs_u17_vc1_5',
-    'Unit 17 — Vocabulary Ex. 1 (5/6): Nhìn tranh và điền chữ cái còn thiếu.',
+    'Unit 17 — Vocabulary Ex. 1 (5/6): Look at the picture and complete the word.',
     'S __ __ __',
     'SHOP',
     { imageSlug: 'u17_shop', imageCaption: 'Cửa hàng' },
@@ -467,7 +467,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u17('vocab'),
     'ta_gs_u17_vc1_6',
-    'Unit 17 — Vocabulary Ex. 1 (6/6): Nhìn tranh và điền chữ cái còn thiếu.',
+    'Unit 17 — Vocabulary Ex. 1 (6/6): Look at the picture and complete the word.',
     'V __ __ __ __ __ __',
     'VILLAGE',
     { imageSlug: 'u06_village', imageCaption: 'Ngôi làng' },
@@ -475,7 +475,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u17('vocab'),
     'ta_gs_u17_vc2',
-    'Unit 17 — Vocabulary Ex. 2: Sắp xếp chữ cái thành từ đúng.',
+    'Unit 17 — Vocabulary Ex. 2: Reorder the letters to make the correct words.',
     [
       { label: '1. C-T-Y-I →', answer: 'CITY' },
       { label: '2. Y-A-S →', answer: 'SAY' },
@@ -570,7 +570,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u17('grammar'),
     'ta_gs_u17_gr3',
-    'Unit 17 — Grammar Ex. 3: Chọn từ trong khung [How | plane | in | straight | near | right | between | at the end | opposite | walk] điền vào chỗ trống.',
+    'Unit 17 — Grammar Ex. 3: Fill in the blanks with the words from the box [How | plane | in | straight | near | right | between | at the end | opposite | walk].',
     [
       { label: '1. ___ can we go to the cinema? - We can go by taxi.', answer: 'How' },
       { label: '2. This is the only market ___ our town.', answer: 'in' },
@@ -588,7 +588,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u17('grammar'),
     'ta_gs_u17_gr4',
-    'Unit 17 — Grammar Ex. 4: Tìm lỗi sai và viết từ sửa đúng cho mỗi câu.',
+    'Unit 17 — Grammar Ex. 4: Find the mistake and write the correct word for each sentence.',
     [
       { label: '1. Bill want to buy some clothes.', answer: 'wants', accepted: ['want -> wants'] },
       { label: '2. How can we get there? - Goes straight and turn left.', answer: 'Go', accepted: ['Goes -> Go'] },
@@ -608,7 +608,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsMatch(
     u17('reading'),
     'ta_gs_u17_rd1',
-    'Unit 17 — Reading Ex. 1: Nối câu hỏi Cột A với câu trả lời Cột B.',
+    'Unit 17 — Reading Ex. 1: Match the questions in Column A with the suitable answers in Column B.',
     [
       { leftText: '1. What does it say?', rightText: "It says 'go straight'." },
       { leftText: '2. How can I get to the shopping center?', rightText: 'Go straight. The shopping center is on the right.' },
@@ -626,7 +626,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u17('reading'),
     'ta_gs_u17_rd2',
-    'Unit 17 — Reading Ex. 2: Chọn từ trong khung [left | going | buy | bookstore | money] điền vào chỗ trống.',
+    'Unit 17 — Reading Ex. 2: Fill in the blanks with the words from the box [left | going | buy | bookstore | money].',
     [
       { label: '(1)', answer: 'bookstore' },
       { label: '(2)', answer: 'left' },
@@ -642,7 +642,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsTrueFalse(
     u17('reading'),
     'ta_gs_u17_rd3',
-    'Unit 17 — Reading Ex. 3: Đọc chỉ đường tới siêu thị và chọn True (T) hoặc False (F).',
+    'Unit 17 — Reading Ex. 3: Read the directions to the supermarket and choose True (T) or False (F).',
     'Here is the way to the supermarket. Walk to Maple Avenue, turn left, and go straight for two blocks. The supermarket is on your right with a large sign above the entrance. There is a parking lot in front of the store, and a bus stop right in front of the supermarket too. The store is very easy to find.',
     [
       ['Turn left onto Maple Avenue and continue straight for three blocks.', false, 'Chỉ đi thẳng 2 dãy phố (two blocks), không phải 3.'],
@@ -657,7 +657,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u17('writing'),
     'ta_gs_u17_wr1',
-    'Unit 17 — Writing Ex. 1: Nhìn biển chỉ dẫn và viết câu hỏi – đáp "What does it say? - It says ..."',
+    'Unit 17 — Writing Ex. 1: Look at the road signs and write questions and answers "What does it say? - It says ..."',
     [
       { label: '1. go straight', answer: 'What does it say? - It says "go straight".', accepted: ['What does it say? - It says go straight.'] },
       { label: '2. turn right', answer: 'What does it say? - It says "turn right".', accepted: ['What does it say? - It says turn right.'] },
@@ -670,12 +670,12 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
       { label: '9. go straight and turn left', answer: 'What does it say? - It says "go straight and turn left".', accepted: ['What does it say? - It says go straight and turn left.'] },
       { label: '10. turn left and go straight', answer: 'What does it say? - It says "turn left and go straight".', accepted: ['What does it say? - It says turn left and go straight.'] },
     ],
-    { imageSlug: 'u17_road_signs', imageCaption: 'Các biển báo chỉ đường giao thông', difficulty: 'van_dung' },
+    { imageSlug: 'u17_road_signs', imageCaption: 'Road direction signs', difficulty: 'van_dung' },
   ),
   gsFill(
     u17('writing'),
     'ta_gs_u17_wr2',
-    'Unit 17 — Writing Ex. 2: Viết câu hỏi đường "How can I get to the ...?" và câu chỉ đường.',
+    'Unit 17 — Writing Ex. 2: Write questions "How can I get to the ...?" and give directions.',
     [
       { label: '1. bookshop / go straight', answer: 'How can I get to the bookshop? - Go straight.' },
       { label: '2. supermarket / turn left', answer: 'How can I get to the supermarket? - Turn left.' },
@@ -705,7 +705,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
     gsOrder(
       u17('writing'),
       `ta_gs_u17_wr3_${i + 1}`,
-      `Unit 17 — Writing Ex. 3 (${i + 1}/10): Sắp xếp từ/cụm từ thành câu hoàn chỉnh.`,
+      `Unit 17 — Writing Ex. 3 (${i + 1}/10): Reorder the words/phrases to make a complete sentence.`,
       words as string[],
       ans as string,
     ),
@@ -717,18 +717,18 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsDragSort(
     u18('phonetics'),
     'ta_gs_u18_ph1',
-    'Unit 18 — Phonetics Ex. 1: Phân loại giới từ 1 âm tiết và 2 âm tiết.',
-    'Kéo thả từng từ vào đúng nhóm 1-syllable hoặc 2-syllable.',
+    'Unit 18 — Phonetics Ex. 1: Sort the 1-syllable and 2-syllable prepositions.',
+    'Drag or tap each word into the 1-syllable or 2-syllable group.',
     [
-      { id: 's1', label: '1-syllable words (1 âm tiết)', words: ['at', 'in', 'near'] },
-      { id: 's2', label: '2-syllable words (2 âm tiết)', words: ['above', 'behind', 'between'] },
+      { id: 's1', label: '1-syllable words', words: ['at', 'in', 'near'] },
+      { id: 's2', label: '2-syllable words', words: ['above', 'behind', 'between'] },
     ],
   ),
   gsDragSort(
     u18('phonetics'),
     'ta_gs_u18_ph2',
-    'Unit 18 — Phonetics Ex. 2: Đếm số vỗ tay (số âm tiết) của từng từ.',
-    'Kéo thả từng từ vào nhóm 1 clap, 2 claps hoặc 4 claps.',
+    'Unit 18 — Phonetics Ex. 2: Count the claps (syllables) for each word.',
+    'Drag or tap each word into the 1 clap, 2 claps, or 4 claps group.',
     [
       { id: 'c1', label: '👏 1 clap', words: ['shop', 'mall', 'sale', 'bill', 'change'] },
       { id: 'c2', label: '👏👏 2 claps', words: ['cashier', 'trolley', 'counter', 'checkout'] },
@@ -738,15 +738,15 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsDragSort(
     u18('phonetics'),
     'ta_gs_u18_ph3',
-    'Unit 18 — Phonetics Ex. 3: Phân loại trọng âm âm tiết 1 và âm tiết 2.',
-    'Kéo thả từng từ vào đúng nhóm trọng âm.',
+    'Unit 18 — Phonetics Ex. 3: Sort the words by their main stress position (1st vs 2nd syllable).',
+    'Drag or tap each word into the correct stress group.',
     [
       {
         id: 'st1',
-        label: 'Trọng âm âm tiết 1',
+        label: '1st syllable stress',
         words: ['thousand', 'modern', 'noisy', 'sample', 'bookshop', 'under', 'fitting room'],
       },
-      { id: 'st2', label: 'Trọng âm âm tiết 2', words: ['behind', 'between', 'among'] },
+      { id: 'st2', label: '2nd syllable stress', words: ['behind', 'between', 'among'] },
     ],
     { difficulty: 'van_dung' },
   ),
@@ -755,7 +755,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u18('vocab'),
     'ta_gs_u18_vc1_1',
-    'Unit 18 — Vocabulary Ex. 1 (1/6): Nhìn tranh và điền chữ cái còn thiếu.',
+    'Unit 18 — Vocabulary Ex. 1 (1/6): Look at the picture and complete the word.',
     'G __ __ __',
     'GIFT',
     { imageSlug: 'u18_gift', imageCaption: 'Hộp quà tặng' },
@@ -763,7 +763,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u18('vocab'),
     'ta_gs_u18_vc1_2',
-    'Unit 18 — Vocabulary Ex. 1 (2/6): Nhìn tranh và điền chữ cái còn thiếu.',
+    'Unit 18 — Vocabulary Ex. 1 (2/6): Look at the picture and complete the word.',
     'P __ __',
     'PET',
     { imageSlug: 'u18_pet', imageCaption: 'Thú cưng' },
@@ -771,7 +771,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u18('vocab'),
     'ta_gs_u18_vc1_3',
-    'Unit 18 — Vocabulary Ex. 1 (3/6): Nhìn tranh và điền chữ cái còn thiếu.',
+    'Unit 18 — Vocabulary Ex. 1 (3/6): Look at the picture and complete the word.',
     'B __ __ __',
     'BALL',
     { imageSlug: 'u18_ball', imageCaption: 'Quả bóng' },
@@ -779,7 +779,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u18('vocab'),
     'ta_gs_u18_vc1_4',
-    'Unit 18 — Vocabulary Ex. 1 (4/6): Nhìn tranh và điền chữ cái còn thiếu.',
+    'Unit 18 — Vocabulary Ex. 1 (4/6): Look at the picture and complete the word.',
     'D __ __ __',
     'DOLL',
     { imageSlug: 'u18_doll', imageCaption: 'Búp bê' },
@@ -787,7 +787,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u18('vocab'),
     'ta_gs_u18_vc1_5',
-    'Unit 18 — Vocabulary Ex. 1 (5/6): Nhìn tranh và điền chữ cái còn thiếu.',
+    'Unit 18 — Vocabulary Ex. 1 (5/6): Look at the picture and complete the word.',
     'I __ __   C __ __ __ __',
     'ICE CREAM',
     { imageSlug: 'u18_ice_cream', imageCaption: 'Que kem mát lạnh' },
@@ -795,7 +795,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsLetterBlank(
     u18('vocab'),
     'ta_gs_u18_vc1_6',
-    'Unit 18 — Vocabulary Ex. 1 (6/6): Nhìn tranh và điền chữ cái còn thiếu.',
+    'Unit 18 — Vocabulary Ex. 1 (6/6): Look at the picture and complete the word.',
     'B __ __',
     'BAG',
     { imageSlug: 'u18_bag', imageCaption: 'Chiếc túi / cặp' },
@@ -803,7 +803,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u18('vocab'),
     'ta_gs_u18_vc2',
-    'Unit 18 — Vocabulary Ex. 2: Sắp xếp chữ cái thành từ đúng.',
+    'Unit 18 — Vocabulary Ex. 2: Reorder the letters to make the correct words.',
     [
       { label: '1. S-P-H-O-P-G-N-I →', answer: 'SHOPPING' },
       { label: '2. E-N-C-E-R-T →', answer: 'CENTER', accepted: ['CENTRE'] },
@@ -828,7 +828,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u18('grammar'),
     'ta_gs_u18_gr1',
-    'Unit 18 — Grammar Ex. 1: Điền "How much" hoặc "How many" vào chỗ trống.',
+    'Unit 18 — Grammar Ex. 1: Fill in each blank with "How much" or "How many".',
     [
       { label: '1. ___ juice do you drink every day?', answer: 'How much' },
       { label: '2. ___ children do you have?', answer: 'How many' },
@@ -881,7 +881,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u18('grammar'),
     'ta_gs_u18_gr4',
-    'Unit 18 — Grammar Ex. 4: Tìm lỗi sai và viết từ sửa đúng cho mỗi câu.',
+    'Unit 18 — Grammar Ex. 4: Find the mistake and write the correct word for each sentence.',
     [
       { label: '1. Linh want to buy a doll. It is 50,000 VND.', answer: 'wants', accepted: ['want -> wants'] },
       { label: "2. How many is the skirt? - It's one hundred sixty thousand VND.", answer: 'much', accepted: ['many -> much'] },
@@ -901,7 +901,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsMatch(
     u18('reading'),
     'ta_gs_u18_rd1',
-    'Unit 18 — Reading Ex. 1: Nối câu ở Cột A với câu đáp phù hợp ở Cột B.',
+    'Unit 18 — Reading Ex. 1: Match the sentences in Column A with the suitable responses in Column B.',
     [
       { leftText: "1. Excuse me, where's the pet shop?", rightText: "It's opposite the gift shop." },
       { leftText: '2. How much is the skirt?', rightText: "It's seventy thousand VND." },
@@ -919,19 +919,19 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsMatch(
     u18('reading'),
     'ta_gs_u18_rd2',
-    'Unit 18 — Reading Ex. 2: Ghép câu thích hợp vào các vị trí (1)–(5) để hoàn thành đoạn hội thoại mua sắm của Lisa.',
+    "Unit 18 — Reading Ex. 2: Match each blank (1)–(5) with the suitable sentence to complete Lisa's shopping dialogue.",
     [
-      { leftText: 'Chỗ trống (1) — Lisa', rightText: 'Yes, have you got this skirt in other colors? How much is that skirt?' },
-      { leftText: 'Chỗ trống (2) — Assistant', rightText: 'OK, try a size 10. The changing room is over there.' },
-      { leftText: 'Chỗ trống (3) — Lisa', rightText: 'Yes, here you are.' },
-      { leftText: 'Chỗ trống (4) — Assistant', rightText: 'Would you like to pay by credit card or with cash?' },
-      { leftText: 'Chỗ trống (5) — Lisa', rightText: 'Thanks. Bye.' },
+      { leftText: 'Blank (1) — Lisa', rightText: 'Yes, have you got this skirt in other colors? How much is that skirt?' },
+      { leftText: 'Blank (2) — Assistant', rightText: 'OK, try a size 10. The changing room is over there.' },
+      { leftText: 'Blank (3) — Lisa', rightText: 'Yes, here you are.' },
+      { leftText: 'Blank (4) — Assistant', rightText: 'Would you like to pay by credit card or with cash?' },
+      { leftText: 'Blank (5) — Lisa', rightText: 'Thanks. Bye.' },
     ],
     {
       contextPassage:
         'Assistant: Can I help you?\nLisa: (1) ___\nAssistant: Yes, we have it in blue and black. It is £20. What size are you?\nLisa: Size 10.\nAssistant: (2) ___\nLisa: It fits well! I will take it.\nAssistant: (4) ___\nLisa: By cash, please. (3) ___\nAssistant: Thank you. Here is your receipt.\nLisa: (5) ___',
-      leftColumnTitle: 'Vị trí trong hội thoại',
-      rightColumnTitle: 'Câu thoại phù hợp',
+      leftColumnTitle: 'Blank',
+      rightColumnTitle: 'Sentence',
       difficulty: 'van_dung',
     },
   ),
@@ -945,13 +945,13 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
     gsMc(
       u18('reading'),
       `ta_gs_u18_rd3_${i + 1}`,
-      `Unit 18 — Reading Ex. 3 (${i + 1}/5): Quan sát bảng giá COOL CLOTHES FOR KIDS và chọn đáp án đúng — ${q as string}`,
+      `Unit 18 — Reading Ex. 3 (${i + 1}/5): Look at the COOL CLOTHES FOR KIDS price list and choose the correct answer — ${q as string}`,
       (opts as string[]).map((t, idx) => [String.fromCharCode(97 + idx), t] as [string, string]),
       ans as string,
       exp as string,
       {
         imageSlug: 'u18_clothes_catalogue',
-        imageCaption: 'Bảng giá cửa hàng COOL CLOTHES FOR KIDS',
+        imageCaption: 'COOL CLOTHES FOR KIDS price list',
       },
     ),
   ),
@@ -960,7 +960,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u18('writing'),
     'ta_gs_u18_wr1',
-    'Unit 18 — Writing Ex. 1: Viết câu hỏi và trả lời về vị trí các cửa hàng.',
+    'Unit 18 — Writing Ex. 1: Write questions and answers about the locations of the shops.',
     [
       { label: '1. bookshop / near / bakery', answer: 'Where is the bookshop? - It is near the bakery.', accepted: ["Where's the bookshop? - It's near the bakery."] },
       { label: '2. sports center / opposite / bookshop', answer: 'Where is the sports center? - It is opposite the bookshop.', accepted: ["Where's the sports center? - It's opposite the bookshop."] },
@@ -978,7 +978,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
   gsFill(
     u18('writing'),
     'ta_gs_u18_wr2',
-    'Unit 18 — Writing Ex. 2: Viết câu hỏi giá "How much is/are ...?" và câu trả lời bằng chữ tiếng Anh.',
+    'Unit 18 — Writing Ex. 2: Write price questions "How much is/are ...?" and answers in words.',
     [
       { label: '1. pen / 10.000 VND', answer: "How much is the pen? - It's ten thousand VND." },
       { label: '2. skirts / 80.000 VND', answer: "How much are the skirts? - They're eighty thousand VND." },
@@ -1008,7 +1008,7 @@ export const GS_BLOCK4A_QUESTIONS: GsQuestionList = [
     gsOrder(
       u18('writing'),
       `ta_gs_u18_wr3_${i + 1}`,
-      `Unit 18 — Writing Ex. 3 (${i + 1}/10): Sắp xếp từ/cụm từ thành câu hoàn chỉnh.`,
+      `Unit 18 — Writing Ex. 3 (${i + 1}/10): Reorder the words/phrases to make a complete sentence.`,
       words as string[],
       ans as string,
     ),

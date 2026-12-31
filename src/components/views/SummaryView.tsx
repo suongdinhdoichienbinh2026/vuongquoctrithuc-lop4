@@ -50,6 +50,7 @@ import { TreasureChestSvg, Trophy3DSvg } from '../../game/svg/GameArtAssets';
 import { ListeningAudioPlayer } from '../practice/ListeningAudioPlayer';
 import { MathText } from '../practice/MathText';
 import { hasMathFraction, isMathSubject } from '../../utils/mathFormat';
+import { hasInlineRichFormatting } from '../../utils/questionDisplay';
 import {
   MISTAKE_REASON_TAGS,
   MAX_MISTAKE_NOTE_LENGTH,
@@ -1315,7 +1316,13 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                               ) : (
                                 <XCircle className="w-4 h-4 text-rose-700 shrink-0" />
                               )}
-                              <span>{isMath ? <MathText text={item.label} /> : item.label}</span>
+                              <span>
+                                {isMath || hasInlineRichFormatting(item.label) ? (
+                                  <MathText text={item.label} />
+                                ) : (
+                                  item.label
+                                )}
+                              </span>
                             </span>
                             <span
                               className={`font-mono text-xs sm:text-sm tabular-nums shrink-0 ${
@@ -1337,19 +1344,31 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                             <p>
                               Bài làm:{' '}
                               <span className="font-bold text-slate-950">
-                                {isMath ? <MathText text={item.userDisplay} /> : item.userDisplay}
+                                {isMath || hasInlineRichFormatting(item.userDisplay) ? (
+                                  <MathText text={item.userDisplay} />
+                                ) : (
+                                  item.userDisplay
+                                )}
                               </span>
                             </p>
                             <p>
                               Đáp án:{' '}
                               <span className="font-bold text-emerald-900">
-                                {isMath ? <MathText text={item.expectedDisplay} /> : item.expectedDisplay}
+                                {isMath || hasInlineRichFormatting(item.expectedDisplay) ? (
+                                  <MathText text={item.expectedDisplay} />
+                                ) : (
+                                  item.expectedDisplay
+                                )}
                               </span>
                             </p>
                           </div>
                           {item.note && (
                             <p className="mt-1 text-xs sm:text-sm text-slate-600 italic leading-relaxed">
-                              {isMath ? <MathText text={item.note} /> : item.note}
+                              {isMath || hasInlineRichFormatting(item.note) ? (
+                                <MathText text={item.note} />
+                              ) : (
+                                item.note
+                              )}
                             </p>
                           )}
                         </div>

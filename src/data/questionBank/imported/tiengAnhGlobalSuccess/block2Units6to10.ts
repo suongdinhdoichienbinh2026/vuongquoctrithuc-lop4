@@ -37,10 +37,10 @@ const UNIT6_QUESTIONS: GsQuestionList = [
     U6_PH,
     'ta_gs_u06_ph2',
     'Unit 6 — Phonetics Ex 2: Match each word with its sound (/z/ or /ɪz/).',
-    'Kéo thả từng từ vào nhóm phát âm /z/ hoặc /ɪz/ tương ứng.',
+    'Drag or tap each word into the correct sound group (/z/ or /ɪz/).',
     [
-      { id: 'z_z', label: 'Âm /z/', words: ['calls', 'easy', 'rise'] },
-      { id: 'z_iz', label: 'Âm /ɪz/', words: ['wishes', 'garages', 'changes'] },
+      { id: 'z_z', label: 'Sound /z/', words: ['calls', 'easy', 'rise'] },
+      { id: 'z_iz', label: 'Sound /ɪz/', words: ['wishes', 'garages', 'changes'] },
     ],
   ),
 
@@ -125,7 +125,7 @@ const UNIT6_QUESTIONS: GsQuestionList = [
   gsFill(
     U6_GR,
     'ta_gs_u06_gr4',
-    'Unit 6 — Grammar Ex 4: Find and correct the mistake in each sentence (gõ "từ sai -> từ đúng" hoặc chỉ gõ từ đúng).',
+    'Unit 6 — Grammar Ex 4: Find and correct the mistake in each sentence (type "wrong word -> correct word" or just the correct word).',
     [
       { label: '1. How many buildings is there at your school?', answer: 'is -> are', accepted: ['are', 'is → are'] },
       { label: '2. The garden have many trees and flowers.', answer: 'have -> has', accepted: ['has', 'have → has'] },
@@ -170,17 +170,17 @@ const UNIT6_QUESTIONS: GsQuestionList = [
     'ta_gs_u06_rd2',
     'Unit 6 — Reading Ex 2: Fill in the blanks with the suitable sentence to complete the conversation.',
     [
-      { leftText: 'Chỗ trống (1) — Alice', rightText: 'She has just gone to school. She is a bit nervous as it is her first day at school.' },
-      { leftText: 'Chỗ trống (2) — Emily', rightText: 'Where is her school?' },
-      { leftText: 'Chỗ trống (3) — Emily', rightText: 'Is it Ha Dong primary school?' },
-      { leftText: 'Chỗ trống (4) — Alice', rightText: 'Yes, it is. She is in class 1B.' },
-      { leftText: 'Chỗ trống (5) — Emily', rightText: 'He is in class 1A. He studies at Ha Dong primary school, too.' },
+      { leftText: 'Blank (1) — Alice', rightText: 'She has just gone to school. She is a bit nervous as it is her first day at school.' },
+      { leftText: 'Blank (2) — Emily', rightText: 'Where is her school?' },
+      { leftText: 'Blank (3) — Emily', rightText: 'Is it Ha Dong primary school?' },
+      { leftText: 'Blank (4) — Alice', rightText: 'Yes, it is. She is in class 1B.' },
+      { leftText: 'Blank (5) — Emily', rightText: 'He is in class 1A. He studies at Ha Dong primary school, too.' },
     ],
     {
       contextPassage:
         'Emily: Hey, Alice. Where is your daughter, Mimi?\nAlice: (1) ___\nEmily: Yes, I understand. A lot of children find the classroom situation a bit overwhelming at first. But, she’ll be full of smiles when you see her in the afternoon. (2) ___\nAlice: Thank you. It’s at 97 Le Loi street.\nEmily: (3) ___ What class is she in?\nAlice: (4) ___\nEmily: What time can you come and collect her?\nAlice: I can collect her at 5 p.m. What class is your son in?\nEmily: (5) ___\nAlice: Oh, then, see you at 5 p.m., at school.',
-      leftColumnTitle: 'Vị trí chỗ trống',
-      rightColumnTitle: 'Câu hoàn chỉnh',
+      leftColumnTitle: 'Blank',
+      rightColumnTitle: 'Sentence',
     },
   ),
 
@@ -199,7 +199,7 @@ const UNIT6_QUESTIONS: GsQuestionList = [
     {
       imageSlug: 'u06_school_building',
       contextPassage:
-        'Hello, my name is Long. I am nine years old. Currently, I study at Le Loi primary school. It is full of colorful flowers and green plants. It’s at 35 Ba Trieu street. It is a two-storey building with thirty classrooms. Our teachers teach us to obey our parents, respect elders, and be good citizens. I have many friends at school in different classes. I am in class 3D, Linh is in class 3A, Giang is in class 3E, and Ngọc is in class 3B. I play and have lunch with them during break time. My school is the best in the whole city because we all live in school like a family. We help and support one another in hard times.',
+        'Hello, my name is Long. I am nine years old. Currently, I study at Le Loi primary school. It is full of colorful flowers and green plants. It’s at 35 Ba Trieu street. It is a two-storey building with thirty classrooms. Our teachers teach us to obey our parents, respect elders, and be good citizens. I have many friends at school in different classes. I am in class 3D, Linh is in class 3A, Giang is in class 3E, and Ngoc is in class 3B. I play and have lunch with them during break time. My school is the best in the whole city because we all live in school like a family. We help and support one another in hard times.',
     },
   ),
 
@@ -286,10 +286,10 @@ const UNIT7_QUESTIONS: GsQuestionList = [
     U7_PH,
     'ta_gs_u07_ph2',
     'Unit 7 — Phonetics Ex 2: Match each word with its sound (/z/ or /s/).',
-    'Kéo thả từng từ vào nhóm phát âm /z/ hoặc /s/.',
+    'Drag or tap each word into the correct sound group (/z/ or /s/).',
     [
-      { id: 'z_z', label: 'Âm /z/', words: ['raise', 'ozone', 'lose'] },
-      { id: 'z_s', label: 'Âm /s/', words: ['sue', 'race', 'rice'] },
+      { id: 'z_z', label: 'Sound /z/', words: ['raise', 'ozone', 'lose'] },
+      { id: 'z_s', label: 'Sound /s/', words: ['sue', 'race', 'rice'] },
     ],
   ),
 
@@ -342,14 +342,14 @@ const UNIT7_QUESTIONS: GsQuestionList = [
     [
       { label: '1. Pat (have) ___ a little sister.', answer: 'has' },
       { label: '2. The boys (have) ___ two balloons.', answer: 'have' },
-      { label: '3. ___ she (have) ___ a pretty painting? (điền 2 từ cách nhau bằng " ... ")', answer: 'Does ... have', accepted: ['Does - have', 'Does, have', 'Does have'] },
+      { label: '3. ___ she (have) ___ a pretty painting? (write 2 words separated by " ... ")', answer: 'Does ... have', accepted: ['Does - have', 'Does, have', 'Does have'] },
       { label: '4. My town (have) ___ four primary schools.', answer: 'has' },
       { label: '5. Those horses (not have) ___ long brown tails.', answer: "don't have", accepted: ['do not have'] },
-      { label: '6. ___ he (have) ___ Maths on Mondays? (điền 2 từ cách nhau bằng " ... ")', answer: 'Does ... have', accepted: ['Does - have', 'Does, have', 'Does have'] },
+      { label: '6. ___ he (have) ___ Maths on Mondays? (write 2 words separated by " ... ")', answer: 'Does ... have', accepted: ['Does - have', 'Does, have', 'Does have'] },
       { label: '7. The kitten (not have) ___ two brown noses.', answer: "doesn't have", accepted: ['does not have'] },
       { label: '8. Her garden (have) ___ many flowers.', answer: 'has' },
       { label: '9. My younger sister (have) ___ two bikes.', answer: 'has' },
-      { label: '10. ___ you (have) ___ a pen? (điền 2 từ cách nhau bằng " ... ")', answer: 'Do ... have', accepted: ['Do - have', 'Do, have', 'Do have'] },
+      { label: '10. ___ you (have) ___ a pen? (write 2 words separated by " ... ")', answer: 'Do ... have', accepted: ['Do - have', 'Do, have', 'Do have'] },
     ],
   ),
 
@@ -529,10 +529,10 @@ const UNIT8_QUESTIONS: GsQuestionList = [
     U8_PH,
     'ta_gs_u08_ph2',
     'Unit 8 — Phonetics Ex 2: Match each word with its sound (/t/ or /k/).',
-    'Kéo thả từng từ vào nhóm phát âm /t/ hoặc /k/.',
+    'Drag or tap each word into the correct sound group (/t/ or /k/).',
     [
-      { id: 'z_t', label: 'Âm /t/', words: ['television', 'toy', 'next'] },
-      { id: 'z_k', label: 'Âm /k/', words: ['kind', 'silk', 'Christmas'] },
+      { id: 'z_t', label: 'Sound /t/', words: ['television', 'toy', 'next'] },
+      { id: 'z_k', label: 'Sound /k/', words: ['kind', 'silk', 'Christmas'] },
     ],
   ),
 
@@ -578,18 +578,18 @@ const UNIT8_QUESTIONS: GsQuestionList = [
     [
       { label: '1. Anna and Tom have ___ on Tuesdays.', answer: 'English' },
       { label: '2. Tom has ___ on Mondays.', answer: 'Music' },
-      { label: '3. Jenny has Music on ___ and ___. (viết 2 thứ cách nhau bằng " - ")', answer: 'Mondays - Wednesdays', accepted: ['Mondays, Wednesdays', 'Mondays and Wednesdays', 'Monday - Wednesday'] },
+      { label: '3. Jenny has Music on ___ and ___. (write 2 days separated by " - ")', answer: 'Mondays - Wednesdays', accepted: ['Mondays, Wednesdays', 'Mondays and Wednesdays', 'Monday - Wednesday'] },
       { label: '4. Tom has Maths on ___.', answer: 'Thursdays', accepted: ['Thursday'] },
       { label: '5. Tom and Jenny ___ Music on Mondays.', answer: 'have' },
       { label: '6. Anna has ___ on Thursdays.', answer: 'IT' },
       { label: '7. Tom has Vietnamese ___ Fridays.', answer: 'on' },
       { label: '8. ___ has IT on Wednesdays.', answer: 'Tom' },
-      { label: '9. ___ and ___ have Maths on Thursdays. (viết 2 tên cách nhau bằng " - ")', answer: 'Tom - Jenny', accepted: ['Tom, Jenny', 'Tom and Jenny', 'Jenny - Tom', 'Jenny and Tom'] },
+      { label: '9. ___ and ___ have Maths on Thursdays. (write 2 names separated by " - ")', answer: 'Tom - Jenny', accepted: ['Tom, Jenny', 'Tom and Jenny', 'Jenny - Tom', 'Jenny and Tom'] },
       { label: '10. Jenny ___ English on Fridays.', answer: 'has' },
     ],
     {
       imageSlug: 'u08_timetable_chart',
-      imageCaption: 'Thời khóa biểu màu sắc của Anna, Tom và Jenny (Thứ 2 – Thứ 6)',
+      imageCaption: 'Weekly timetable of Anna, Tom and Jenny (Monday – Friday)',
     },
   ),
 
@@ -597,7 +597,7 @@ const UNIT8_QUESTIONS: GsQuestionList = [
   gsFill(
     U8_GR,
     'ta_gs_u08_gr1',
-    'Unit 8 — Grammar Ex 1: Fill in the blanks with "Why" or "Because" (viết 2 từ cho 2 chỗ trống, cách nhau bằng " - ").',
+    'Unit 8 — Grammar Ex 1: Fill in the blanks with "Why" or "Because" (write 2 words separated by " - ").',
     [
       { label: '1. ___ do you like Maths? - ___ it’s fun to count and add numbers.', answer: 'Why - Because', accepted: ['Why, Because', 'Why Because'] },
       { label: '2. ___ does she like English? - ___ she loves to learn new words.', answer: 'Why - Because', accepted: ['Why, Because', 'Why Because'] },
@@ -757,10 +757,10 @@ const UNIT9_QUESTIONS: GsQuestionList = [
     U9_PH,
     'ta_gs_u09_ph2',
     'Unit 9 — Phonetics Ex 2: Match each word with its sound (/ɪ/ or /aɪ/).',
-    'Kéo thả từng từ vào nhóm phát âm /ɪ/ hoặc /aɪ/.',
+    'Drag or tap each word into the correct sound group (/ɪ/ or /aɪ/).',
     [
-      { id: 'z_short_i', label: 'Âm /ɪ/', words: ['bill', 'sister', 'big'] },
-      { id: 'z_ai', label: 'Âm /aɪ/', words: ['white', 'buy', 'die'] },
+      { id: 'z_short_i', label: 'Sound /ɪ/', words: ['bill', 'sister', 'big'] },
+      { id: 'z_ai', label: 'Sound /aɪ/', words: ['white', 'buy', 'die'] },
     ],
   ),
 
@@ -775,7 +775,7 @@ const UNIT9_QUESTIONS: GsQuestionList = [
   gsLetterBlank(U9_VC, 'ta_gs_u09_vc1_1', 'Unit 9 — Vocabulary Ex 1 (1/6): Look at the picture and complete the word.', 'S __ __ __ __ __', 'SPORTS', { imageSlug: 'u09_sports', imageCaption: 'Các môn thể thao' }),
   gsLetterBlank(U9_VC, 'ta_gs_u09_vc1_2', 'Unit 9 — Vocabulary Ex 1 (2/6): Look at the picture and complete the word.', 'P __ __ __ __', 'PLANE', { imageSlug: 'u09_plane', imageCaption: 'Máy bay' }),
   gsLetterBlank(U9_VC, 'ta_gs_u09_vc1_3', 'Unit 9 — Vocabulary Ex 1 (3/6): Look at the picture and complete the word.', 'G __ __', 'GYM', { imageSlug: 'u09_gym', imageCaption: 'Phòng thể chất' }),
-  gsLetterBlank(U9_VC, 'ta_gs_u09_vc1_4', 'Unit 9 — Vocabulary Ex 1 (4/6): Nhìn tranh minh họa và điền các chữ cái còn thiếu.', 'P __ __ __ __ __ __', 'PICTURE', { imageSlug: 'u09_picture', imageCaption: 'Bức tranh' }),
+  gsLetterBlank(U9_VC, 'ta_gs_u09_vc1_4', 'Unit 9 — Vocabulary Ex 1 (4/6): Look at the picture and complete the word.', 'P __ __ __ __ __ __', 'PICTURE', { imageSlug: 'u09_picture', imageCaption: 'Bức tranh' }),
   gsLetterBlank(U9_VC, 'ta_gs_u09_vc1_5', 'Unit 9 — Vocabulary Ex 1 (5/6): Look at the picture and complete the word.', 'V __ __ __ __ __ __ __ __ __', 'VOLLEYBALL', { imageSlug: 'u09_volleyball', imageCaption: 'Bóng chuyền' }),
   gsLetterBlank(U9_VC, 'ta_gs_u09_vc1_6', 'Unit 9 — Vocabulary Ex 1 (6/6): Look at the picture and complete the word.', 'B __ __ __ __ __ __ __ __ __', 'BASKETBALL', { imageSlug: 'u09_basketball', imageCaption: 'Bóng rổ' }),
 
@@ -912,7 +912,7 @@ const UNIT9_QUESTIONS: GsQuestionList = [
   gsOrder(U9_WR, 'ta_gs_u09_wr2_2', 'Unit 9 — Writing Ex 2 (2/10): Reorder the words/phrases to make a complete sentence.', ['Our', 'November.', 'sports', 'is in', 'day'], 'Our sports day is in November.'),
   gsOrder(U9_WR, 'ta_gs_u09_wr2_3', 'Unit 9 — Writing Ex 2 (3/10): Reorder the words/phrases to make a complete sentence.', ['day', 'Is', 'in', 'your', 'April?', 'sports', '-', 'it', 'is.', 'Yes,'], 'Is your sports day in April? - Yes, it is.'),
   gsOrder(U9_WR, 'ta_gs_u09_wr2_4', 'Unit 9 — Writing Ex 2 (4/10): Reorder the words/phrases to make a complete sentence.', ['your', 'Is', 'sports day in', 'too?', 'May', '-', "No, it isn't. It's in April."], "Is your sports day in May too? - No, it isn't. It's in April."),
-  gsOrder(U9_WR, 'ta_gs_u09_wr2_5', 'Unit 9 — Writing Ex 2 (5/10): Reorder the words/phrases to make a complete sentence.', ['that?', "What's", '-', 'a picture of', 'sports', "It's", 'day.', 'our'], "What's that? - It's a picture of our sports day."),
+  gsOrder(U9_WR, 'ta_gs_u09_wr2_5', 'Unit 9 — Writing Ex 2 (5/10): Reorder the words/phrases to make a complete sentence.', ['football', 'We', 'play', 'on', 'our', 'sports', 'day.'], 'We play football on our sports day.'),
   gsOrder(U9_WR, 'ta_gs_u09_wr2_6', 'Unit 9 — Writing Ex 2 (6/10): Reorder the words/phrases to make a complete sentence.', ['gym.', 'The', 'school', 'sports day is in the'], 'The sports day is in the school gym.'),
   gsOrder(U9_WR, 'ta_gs_u09_wr2_7', 'Unit 9 — Writing Ex 2 (7/10): Reorder the words/phrases to make a complete sentence.', ['boys', 'badminton.', 'play', 'The'], 'The boys play badminton.'),
   gsOrder(U9_WR, 'ta_gs_u09_wr2_8', 'Unit 9 — Writing Ex 2 (8/10): Reorder the words/phrases to make a complete sentence.', ['day?', 'your', "When's", 'sports', '-', 'in', 'September.', "It's"], "When's your sports day? - It's in September."),
@@ -947,10 +947,10 @@ const UNIT10_QUESTIONS: GsQuestionList = [
     U10_PH,
     'ta_gs_u10_ph2',
     'Unit 10 — Phonetics Ex 2: Match each word with its sound (/ɜː/ or /eə/).',
-    'Kéo thả từng từ vào nhóm phát âm /ɜː/ hoặc /eə/.',
+    'Drag or tap each word into the correct sound group (/ɜː/ or /eə/).',
     [
-      { id: 'z_er', label: 'Âm /ɜː/', words: ['bird', 'word', 'prefer'] },
-      { id: 'z_ea', label: 'Âm /eə/', words: ['area', 'wear', 'bare'] },
+      { id: 'z_er', label: 'Sound /ɜː/', words: ['bird', 'word', 'prefer'] },
+      { id: 'z_ea', label: 'Sound /eə/', words: ['area', 'wear', 'bare'] },
     ],
   ),
 
@@ -1005,7 +1005,7 @@ const UNIT10_QUESTIONS: GsQuestionList = [
       { leftText: 'Picture 9', leftImageSlug: 'u10_last_night', rightText: 'last night' },
       { leftText: 'Picture 10', leftImageSlug: 'u10_paint_picture', rightText: 'paint a picture' },
     ],
-    { leftColumnTitle: 'Tranh minh họa', rightColumnTitle: 'Cụm từ tiếng Anh' },
+    { leftColumnTitle: 'Picture', rightColumnTitle: 'English Phrase' },
   ),
 
   // Grammar Ex 1: was / were
@@ -1094,11 +1094,11 @@ const UNIT10_QUESTIONS: GsQuestionList = [
     'ta_gs_u10_rd2',
     'Unit 10 — Reading Ex 2: Fill in the blanks with the suitable sentence to complete the conversation.',
     [
-      { leftText: 'Chỗ trống (1) — John', rightText: 'Hello, Tim. What did you do last weekend?' },
-      { leftText: 'Chỗ trống (2) — Tim', rightText: 'I bought some new clothes. I also played tennis. Where were you yesterday?' },
-      { leftText: 'Chỗ trống (3) — Tim', rightText: 'Great! What did you do there, John?' },
-      { leftText: 'Chỗ trống (4) — Tim', rightText: 'Yes, I did. My friend Jacky and I ate at KFC.' },
-      { leftText: 'Chỗ trống (5) — Tim', rightText: 'Yes, we enjoyed our dinner very much.' },
+      { leftText: 'Blank (1) — John', rightText: 'Hello, Tim. What did you do last weekend?' },
+      { leftText: 'Blank (2) — Tim', rightText: 'I bought some new clothes. I also played tennis. Where were you yesterday?' },
+      { leftText: 'Blank (3) — Tim', rightText: 'Great! What did you do there, John?' },
+      { leftText: 'Blank (4) — Tim', rightText: 'Yes, I did. My friend Jacky and I ate at KFC.' },
+      { leftText: 'Blank (5) — Tim', rightText: 'Yes, we enjoyed our dinner very much.' },
     ],
     {
       contextPassage:
@@ -1200,7 +1200,7 @@ const REVIEW2_QUESTIONS: GsQuestionList = [
       { leftText: 'Picture 9', leftImageSlug: 'r2_play_badminton', rightText: 'play badminton' },
       { leftText: 'Picture 10', leftImageSlug: 'r2_play_soccer', rightText: 'play soccer' },
     ],
-    { leftColumnTitle: 'Tranh minh họa', rightColumnTitle: 'Hoạt động' },
+    { leftColumnTitle: 'Picture', rightColumnTitle: 'Activity' },
   ),
 
   // Ex 2: 10 picture preposition items (in, on, at)
@@ -1259,7 +1259,7 @@ const REVIEW2_QUESTIONS: GsQuestionList = [
   gsFill(
     R2_P2,
     'ta_gs_r2_ex5',
-    'Review 2 — Exercise 5: Write suitable questions for the underlined parts (phần trong ngoặc vuông).',
+    'Review 2 — Exercise 5: Write suitable questions for the underlined parts (in square brackets).',
     [
       { label: '1. I was in [Sydney] last summer.', answer: 'Where were you last summer?' },
       { label: '2. I have Maths on [Fridays].', answer: 'When do you have Maths?' },
@@ -1299,10 +1299,10 @@ const REVIEW2_QUESTIONS: GsQuestionList = [
     'ta_gs_r2_ex7',
     'Review 2 — Exercise 7: Look at the 4 colourful pictures and fill in the blanks.',
     [
-      { label: '(1) Tên đất nước (xem hình 1)', answer: 'Japan' },
-      { label: '(2) Nơi có nhiều hoa và cây ở trường (xem hình 2)', answer: 'garden' },
-      { label: '(3) Môn học yêu thích (xem hình 3)', answer: 'Art' },
-      { label: '(4) Hai phòng học môn Tin học (xem hình 4)', answer: 'computer rooms' },
+      { label: '(1) Country (Picture 1)', answer: 'Japan' },
+      { label: '(2) School place with flowers and trees (Picture 2)', answer: 'garden' },
+      { label: '(3) Favourite subject (Picture 3)', answer: 'Art' },
+      { label: '(4) Two IT rooms (Picture 4)', answer: 'computer rooms' },
     ],
     {
       imageSlug: 'r2_sarah_clues',

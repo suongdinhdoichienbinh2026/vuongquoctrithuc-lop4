@@ -1,5 +1,4 @@
 import {
-  CS2_SOURCE_LABEL,
   Cs2QuestionList,
   Cs2Scope,
   cs2Essay,
@@ -32,39 +31,6 @@ const SCOPE_READ_WRITE: Cs2Scope = {
   lessonId: 'ta_cs2_u19_read_write',
   examIds: [],
 };
-
-const U19_VOCAB_TABLE = [
-  `Nguồn: ${CS2_SOURCE_LABEL} — Unit 19: The Animal World (I. Vocabulary — Trọn bộ 17 từ vựng)`,
-  '1. animal /ˈænɪml/ (n): động vật — There are many animals on Earth.',
-  '2. crocodile /ˈkrɒkədaɪl/ (n): cá sấu — Crocodiles have sharp teeth.',
-  '3. giraffe /dʒəˈrɑːf/ (n): hươu cao cổ — Giraffes have long necks.',
-  '4. hippo /ˈhɪpəʊ/ (n): hà mã — Hippos look strong.',
-  '5. lion /ˈlaɪən/ (n): sư tử — Lions roar loudly.',
-  '6. peacock /ˈpiːkɒk/ (n): con công — Peacocks dance beautifully.',
-  '7. bird /bɜːd/ (n): con chim — Birds sing merrily.',
-  '8. dance /dɑːns/ (v): nhảy — Peacocks dance beautifully.',
-  '9. roar /rɔː(r)/ (v): gầm — Lions roar loudly.',
-  '10. run /rʌn/ (v): chạy — Giraffes run quickly.',
-  '11. sing /sɪŋ/ (v): hát — Birds sing merrily.',
-  '12. brave /breɪv/ (adj): dũng cảm — Lions look brave.',
-  '13. strong /strɒŋ/ (adj): mạnh mẽ — Hippos look strong.',
-  '14. beautifully /ˈbjuːtɪfli/ (adv): đẹp — Peacocks dance beautifully.',
-  '15. loudly /ˈlaʊdli/ (adv): ầm ĩ, inh ỏi — She screamed loudly.',
-  '16. quickly /ˈkwɪkli/ (adv): nhanh — Giraffes run quickly.',
-  '17. merrily /ˈmerəli/ (adv): vui vẻ — Birds sing merrily.',
-].join('\n');
-
-const U19_GRAMMAR_BOX = [
-  `Nguồn: ${CS2_SOURCE_LABEL} — Unit 19: The Animal World (II. Grammar & III. Phonics)`,
-  '1. Hỏi và trả lời những con vật này là gì:',
-  '   • Câu hỏi: What are these animals?',
-  "   • Câu trả lời: They're + tên loài vật số nhiều. (VD: What are these animals? — They're giraffes.)",
-  '2. Hỏi và trả lời lý do tại sao bạn thích loài vật nào đó:',
-  '   • Câu hỏi: Why do you like + tên loài vật số nhiều?',
-  '   • Câu trả lời: Because they + lý do. (VD: Why do you like birds? — Because they sing merrily.)',
-  '3. Ngữ âm / Trọng âm (III. Phonics — nhấn trọng âm vào âm tiết thứ nhất):',
-  "   • /ˈloudly/   • /ˈquickly/   • /ˈbeautifully/   • /ˈmerrily/",
-].join('\n');
 
 const U19_EX11_PASSAGE = [
   'My name is Lisa. Last weekend, my father wanted to take us somewhere. So we decided to go to the zoo. My mother made some sandwiches and packed some fruit. It was warm and sunny. After an hour\'s drive, we reached the zoo. The place was crowded. My father bought three tickets and we all walked into the zoo. Inside, we boarded a small train that took us around the park. I was so excited that I kept jumping on my seat. As the train moved slowly around the park, we saw a lion, peacocks, hippos, deer, giraffes, and crocodiles. I love peacocks because they can dance beautifully. However, my father and my brother like lions because they look strong and they can roar loudly.',
@@ -101,7 +67,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Match(
     SCOPE_THEORY,
     'ta_cs2_u19_voc_1',
-    '[Unit 19 — Vocabulary] Nối các danh từ chỉ động vật (animal, crocodile, giraffe, hippo, lion, peacock, bird) với nghĩa tiếng Việt và phiên âm tương ứng.',
+    '[Unit 19 — Vocabulary] Match each animal noun (animal, crocodile, giraffe, hippo, lion, peacock, bird) with its Vietnamese meaning.',
     [
       { leftText: 'animal /ˈænɪml/ (n)', rightText: 'động vật' },
       { leftText: 'crocodile /ˈkrɒkədaɪl/ (n)', rightText: 'cá sấu' },
@@ -112,16 +78,15 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
       { leftText: 'bird /bɜːd/ (n)', rightText: 'con chim' },
     ],
     {
-      contextPassage: U19_VOCAB_TABLE,
-      leftColumnTitle: 'Từ vựng (Nouns)',
-      rightColumnTitle: 'Nghĩa tiếng Việt',
+      leftColumnTitle: 'Vocabulary (Nouns)',
+      rightColumnTitle: 'Vietnamese Meaning',
     },
   ),
 
   cs2Match(
     SCOPE_THEORY,
     'ta_cs2_u19_voc_2',
-    '[Unit 19 — Vocabulary] Nối các động từ và tính từ (dance, roar, run, sing, brave, strong) với nghĩa tiếng Việt đúng.',
+    '[Unit 19 — Vocabulary] Match each verb or adjective (dance, roar, run, sing, brave, strong) with its Vietnamese meaning.',
     [
       { leftText: 'dance /dɑːns/ (v)', rightText: 'nhảy' },
       { leftText: 'roar /rɔː(r)/ (v)', rightText: 'gầm' },
@@ -131,16 +96,15 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
       { leftText: 'strong /strɒŋ/ (adj)', rightText: 'mạnh mẽ' },
     ],
     {
-      contextPassage: U19_VOCAB_TABLE,
-      leftColumnTitle: 'Động từ & Tính từ',
-      rightColumnTitle: 'Nghĩa tiếng Việt',
+      leftColumnTitle: 'Verbs & Adjectives',
+      rightColumnTitle: 'Vietnamese Meaning',
     },
   ),
 
   cs2Match(
     SCOPE_THEORY,
     'ta_cs2_u19_voc_3',
-    '[Unit 19 — Vocabulary] Nối các trạng từ chỉ cách thức (beautifully, loudly, quickly, merrily) với nghĩa tiếng Việt và ví dụ tương ứng.',
+    '[Unit 19 — Vocabulary] Match each adverb (beautifully, loudly, quickly, merrily) with its Vietnamese meaning and example.',
     [
       { leftText: 'beautifully /ˈbjuːtɪfli/ (adv)', rightText: 'đẹp (Peacocks dance beautifully.)' },
       { leftText: 'loudly /ˈlaʊdli/ (adv)', rightText: 'ầm ĩ, inh ỏi (Lions roar loudly.)' },
@@ -148,16 +112,15 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
       { leftText: 'merrily /ˈmerəli/ (adv)', rightText: 'vui vẻ (Birds sing merrily.)' },
     ],
     {
-      contextPassage: U19_VOCAB_TABLE,
-      leftColumnTitle: 'Trạng từ (Adverbs)',
-      rightColumnTitle: 'Nghĩa & Ví dụ',
+      leftColumnTitle: 'Adverbs',
+      rightColumnTitle: 'Vietnamese Meaning & Example',
     },
   ),
 
   cs2Mc(
     SCOPE_THEORY,
     'ta_cs2_u19_gram_1',
-    '[Unit 19 — Grammar] Hoàn thành mẫu câu hỏi và trả lời về loài vật:\nA: "What ____ these animals?"\nB: "____ giraffes."',
+    '[Unit 19 — Grammar] Complete the question and answer about animals:\nA: "What ____ these animals?"\nB: "____ giraffes."',
     [
       ['a', "is / It's"],
       ['b', "are / They're"],
@@ -166,13 +129,12 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     ],
     'b',
     'Mẫu câu hỏi các loài vật số nhiều: "What are these animals? — They\'re + tên loài vật số nhiều."',
-    { contextPassage: U19_GRAMMAR_BOX },
   ),
 
   cs2Mc(
     SCOPE_THEORY,
     'ta_cs2_u19_gram_2',
-    '[Unit 19 — Grammar] Hoàn thành mẫu câu hỏi và trả lời lý do thích một loài vật:\nA: "____ do you like birds?"\nB: "____ they sing merrily."',
+    '[Unit 19 — Grammar] Complete the question and answer about why you like an animal:\nA: "____ do you like birds?"\nB: "____ they sing merrily."',
     [
       ['a', 'What / Because'],
       ['b', 'Where / And'],
@@ -181,7 +143,6 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     ],
     'c',
     'Mẫu câu hỏi lý do: "Why do you like + animals? — Because they + reason."',
-    { contextPassage: U19_GRAMMAR_BOX },
   ),
 
   // Exercise 1: Look at the photo and complete the word with missing letters.
@@ -194,7 +155,6 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     {
       imageUrl: gsImg('u19_lion'),
       imageCaption: 'Lions roar loudly.',
-      contextPassage: U19_GRAMMAR_BOX,
       hint1: 'Sư tử gầm rất to, ầm ĩ.',
     },
   ),
@@ -207,7 +167,6 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     {
       imageUrl: cs2Img('u19_deer_running'),
       imageCaption: 'Running very fast!',
-      contextPassage: U19_GRAMMAR_BOX,
       hint1: 'Trạng từ chỉ tốc độ chạy rất nhanh.',
     },
   ),
@@ -220,7 +179,6 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     {
       imageUrl: gsImg('u19_peacock'),
       imageCaption: 'Peacocks dance beautifully.',
-      contextPassage: U19_GRAMMAR_BOX,
       hint1: 'Con công múa rất đẹp.',
     },
   ),
@@ -233,7 +191,6 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     {
       imageUrl: gsImg('u19_bird'),
       imageCaption: 'Birds sing merrily.',
-      contextPassage: U19_GRAMMAR_BOX,
       hint1: 'Chim hót rất vui vẻ.',
     },
   ),
@@ -242,31 +199,29 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Mc(
     SCOPE_THEORY,
     'ta_cs2_u19_ex2_1',
-    '[Unit 19 — Exercise 2.1] Chọn âm tiết nhận trọng âm (stronger sound) trong từ: LOUDLY',
+    '[Unit 19 — Exercise 2.1] Choose the stressed syllable (stronger sound) in the word: LOUDLY',
     [
       ['a', 'LOUD (ˈloudly)'],
       ['b', 'LY (loudˈly)'],
     ],
     'a',
     'Từ "loudly" /ˈlaʊdli/ có trọng âm rơi vào âm tiết thứ nhất (LOUD).',
-    { contextPassage: U19_GRAMMAR_BOX },
   ),
   cs2Mc(
     SCOPE_THEORY,
     'ta_cs2_u19_ex2_2',
-    '[Unit 19 — Exercise 2.2] Chọn âm tiết nhận trọng âm (stronger sound) trong từ: QUICKLY',
+    '[Unit 19 — Exercise 2.2] Choose the stressed syllable (stronger sound) in the word: QUICKLY',
     [
       ['a', 'QUICK (ˈquickly)'],
       ['b', 'LY (quickˈly)'],
     ],
     'a',
     'Từ "quickly" /ˈkwɪkli/ có trọng âm rơi vào âm tiết thứ nhất (QUICK).',
-    { contextPassage: U19_GRAMMAR_BOX },
   ),
   cs2Mc(
     SCOPE_THEORY,
     'ta_cs2_u19_ex2_3',
-    '[Unit 19 — Exercise 2.3] Chọn âm tiết nhận trọng âm (stronger sound) trong từ: BEAUTIFULLY',
+    '[Unit 19 — Exercise 2.3] Choose the stressed syllable (stronger sound) in the word: BEAUTIFULLY',
     [
       ['a', 'BEAU (ˈbeautifully)'],
       ['b', 'TI (beauˈtifully)'],
@@ -275,12 +230,11 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     ],
     'a',
     'Từ "beautifully" /ˈbjuːtɪfli/ có trọng âm rơi vào âm tiết thứ nhất (BEAU).',
-    { contextPassage: U19_GRAMMAR_BOX },
   ),
   cs2Mc(
     SCOPE_THEORY,
     'ta_cs2_u19_ex2_4',
-    '[Unit 19 — Exercise 2.4] Chọn âm tiết nhận trọng âm (stronger sound) trong từ: MERRILY',
+    '[Unit 19 — Exercise 2.4] Choose the stressed syllable (stronger sound) in the word: MERRILY',
     [
       ['a', 'MER (ˈmerrily)'],
       ['b', 'RI (merˈrily)'],
@@ -288,7 +242,6 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     ],
     'a',
     'Từ "merrily" /ˈmerəli/ có trọng âm rơi vào âm tiết thứ nhất (MER).',
-    { contextPassage: U19_GRAMMAR_BOX },
   ),
 
   // =========================================================================
@@ -298,7 +251,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Fill(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex3a',
-    '[Unit 19 — Exercise 3A] Reorder the letters to make correct animal words (Sắp xếp các chữ cái thành tên loài vật đúng).',
+    '[Unit 19 — Exercise 3A] Reorder the letters to make correct animal words.',
     [
       { label: '1. f / f / e / g / i / r / a', answer: 'giraffe' },
       { label: '2. p / p / o / h / i', answer: 'hippo' },
@@ -317,18 +270,18 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Match(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex3b',
-    '[Unit 19 — Exercise 3B] Look and match each animal picture with its correct word (Nối hình ảnh loài vật với từ tiếng Anh đúng).',
+    '[Unit 19 — Exercise 3B] Look and match each animal picture with its correct word.',
     [
-      { leftText: 'Hình 1', leftImageUrl: gsImg('u19_giraffe'), rightText: 'giraffe' },
-      { leftText: 'Hình 2', leftImageUrl: gsImg('u19_hippo'), rightText: 'hippo' },
-      { leftText: 'Hình 3', leftImageUrl: gsImg('u19_lion'), rightText: 'lion' },
-      { leftText: 'Hình 4', leftImageUrl: gsImg('r4_crocodile'), rightText: 'crocodile' },
-      { leftText: 'Hình 5', leftImageUrl: gsImg('u19_peacock'), rightText: 'peacock' },
-      { leftText: 'Hình 6', leftImageUrl: gsImg('u19_bird'), rightText: 'bird' },
+      { leftText: 'Picture 1', leftImageUrl: gsImg('u19_giraffe'), rightText: 'giraffe' },
+      { leftText: 'Picture 2', leftImageUrl: gsImg('u19_hippo'), rightText: 'hippo' },
+      { leftText: 'Picture 3', leftImageUrl: gsImg('u19_lion'), rightText: 'lion' },
+      { leftText: 'Picture 4', leftImageUrl: gsImg('r4_crocodile'), rightText: 'crocodile' },
+      { leftText: 'Picture 5', leftImageUrl: gsImg('u19_peacock'), rightText: 'peacock' },
+      { leftText: 'Picture 6', leftImageUrl: gsImg('u19_bird'), rightText: 'bird' },
     ],
     {
-      leftColumnTitle: 'Hình ảnh loài vật',
-      rightColumnTitle: 'Từ tiếng Anh',
+      leftColumnTitle: 'Animal Pictures',
+      rightColumnTitle: 'English Words',
     },
   ),
 
@@ -336,7 +289,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Mc(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex4_1',
-    '[Unit 19 — Exercise 4.1] Circle the odd one out (Chọn từ khác loại).',
+    '[Unit 19 — Exercise 4.1] Circle the odd one out.',
     [
       ['a', 'giraffe'],
       ['b', 'lion'],
@@ -349,7 +302,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Mc(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex4_2',
-    '[Unit 19 — Exercise 4.2] Circle the odd one out (Chọn từ khác loại).',
+    '[Unit 19 — Exercise 4.2] Circle the odd one out.',
     [
       ['a', 'dog'],
       ['b', 'cat'],
@@ -362,7 +315,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Mc(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex4_3',
-    '[Unit 19 — Exercise 4.3] Circle the odd one out (Chọn từ khác loại).',
+    '[Unit 19 — Exercise 4.3] Circle the odd one out.',
     [
       ['a', 'strong'],
       ['b', 'run'],
@@ -375,7 +328,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Mc(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex4_4',
-    '[Unit 19 — Exercise 4.4] Circle the odd one out (Chọn từ khác loại).',
+    '[Unit 19 — Exercise 4.4] Circle the odd one out.',
     [
       ['a', 'beautifully'],
       ['b', 'quickly'],
@@ -388,7 +341,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Mc(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex4_5',
-    '[Unit 19 — Exercise 4.5] Circle the odd one out (Chọn từ khác loại).',
+    '[Unit 19 — Exercise 4.5] Circle the odd one out.',
     [
       ['a', 'brave'],
       ['b', 'strong'],
@@ -404,7 +357,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex5_1',
     '[Unit 19 — Exercise 5.1] Look at the picture and fill in the blank:\n____________ dance beautifully.',
-    [{ label: 'Điền từ còn thiếu:', answer: 'Peacocks' }],
+    [{ label: 'Missing word:', answer: 'Peacocks' }],
     {
       imageUrl: gsImg('u19_peacock'),
       imageCaption: 'Picture 1',
@@ -416,7 +369,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex5_2',
     '[Unit 19 — Exercise 5.2] Look at the picture and fill in the blank:\n____________ run quickly.',
-    [{ label: 'Điền từ còn thiếu:', answer: 'Giraffes', accepted: ['Deer'] }],
+    [{ label: 'Missing word:', answer: 'Giraffes', accepted: ['Deer'] }],
     {
       imageUrl: gsImg('u19_giraffe'),
       imageCaption: 'Picture 2',
@@ -428,7 +381,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex5_3',
     '[Unit 19 — Exercise 5.3] Look at the picture and fill in the blank:\nLions ____________.',
-    [{ label: 'Điền cụm động từ + trạng từ:', answer: 'roar loudly' }],
+    [{ label: 'Verb + adverb:', answer: 'roar loudly' }],
     {
       imageUrl: gsImg('u19_lion'),
       imageCaption: 'Picture 3',
@@ -440,7 +393,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex5_4',
     '[Unit 19 — Exercise 5.4] Look at the picture and fill in the blank:\nBirds ____________.',
-    [{ label: 'Điền cụm động từ + trạng từ:', answer: 'sing merrily' }],
+    [{ label: 'Verb + adverb:', answer: 'sing merrily' }],
     {
       imageUrl: gsImg('u19_bird'),
       imageCaption: 'Picture 4',
@@ -452,7 +405,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex5_5',
     '[Unit 19 — Exercise 5.5] Look at the picture and fill in the blank:\n____________ swim in the lake.',
-    [{ label: 'Điền từ còn thiếu:', answer: 'Hippos' }],
+    [{ label: 'Missing word:', answer: 'Hippos' }],
     {
       imageUrl: gsImg('u19_hippo'),
       imageCaption: 'Picture 5',
@@ -465,7 +418,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Fill(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex6',
-    '[Unit 19 — Exercise 6] Read the clues and write the names of the animals (Đọc gợi ý và viết tên loài vật).',
+    '[Unit 19 — Exercise 6] Read the clues and write the names of the animals.',
     [
       { label: '1. This animal has a long neck and legs.', answer: 'giraffe', accepted: ['a giraffe'] },
       { label: '2. This animal has short legs and looks strong.', answer: 'hippo', accepted: ['a hippo'] },
@@ -483,7 +436,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Match(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex7',
-    '[Unit 19 — Exercise 7] Match each question with a suitable answer (Nối câu hỏi với câu trả lời phù hợp).',
+    '[Unit 19 — Exercise 7] Match each question with a suitable answer.',
     [
       { leftText: '1. What are these animals?', rightText: "They're crocodiles." },
       { leftText: '2. Why do you like lions?', rightText: 'Because they roar loudly.' },
@@ -633,7 +586,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Fill(
     SCOPE_VOCAB_GRAM,
     'ta_cs2_u19_ex9',
-    '[Unit 19 — Exercise 9] Find the mistake in each sentence and rewrite the correct sentence (Tìm lỗi sai và viết lại câu đúng).\nVí dụ: Today is on Monday. → Today is Monday.',
+    '[Unit 19 — Exercise 9] Find the mistake in each sentence and rewrite the correct sentence.\nExample: Today is on Monday. → Today is Monday.',
     [
       {
         label: '1. These animals are lion.',
@@ -755,7 +708,7 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Fill(
     SCOPE_READ_WRITE,
     'ta_cs2_u19_ex12',
-    '[Unit 19 — Exercise 12] Read the passage above and answer the questions (Đọc lại bài đọc về chuyến đi sở thú của Lisa và trả lời câu hỏi).',
+    '[Unit 19 — Exercise 12] Read the passage and answer the questions.',
     [
       {
         label: '1. Who went to the zoo last weekend?',
@@ -804,11 +757,11 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
     'ta_cs2_u19_ex13',
     '[Unit 19 — Exercise 13] Read the passage and fill in the 5 blanks with suitable words.',
     [
-      { label: 'Chỗ trống (1)', answer: 'went' },
-      { label: 'Chỗ trống (2)', answer: 'was' },
-      { label: 'Chỗ trống (3)', answer: 'down' },
-      { label: 'Chỗ trống (4)', answer: 'them', accepted: ['lions'] },
-      { label: 'Chỗ trống (5)', answer: 'giraffes' },
+      { label: 'Blank (1)', answer: 'went' },
+      { label: 'Blank (2)', answer: 'was' },
+      { label: 'Blank (3)', answer: 'down' },
+      { label: 'Blank (4)', answer: 'them', accepted: ['lions'] },
+      { label: 'Blank (5)', answer: 'giraffes' },
     ],
     {
       contextPassage: U19_EX13_PASSAGE,
@@ -821,32 +774,32 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Fill(
     SCOPE_READ_WRITE,
     'ta_cs2_u19_ex14',
-    '[Unit 19 — Exercise 14] Make questions and answers using the given words.\nVí dụ: mother / lions / roar loudly\n→ Why does your mother like lions? — Because they can roar loudly.',
+    '[Unit 19 — Exercise 14] Make questions and answers using the given words.\nExample: mother / lions / roar loudly\n→ Why does your mother like lions? — Because they can roar loudly.',
     [
       {
-        label: '1a. Câu hỏi (Ben / giraffes / run quickly):',
+        label: '1a. Question (Ben / giraffes / run quickly):',
         answer: 'Why does Ben like giraffes?',
       },
       {
-        label: '1b. Câu trả lời (Ben / giraffes / run quickly):',
+        label: '1b. Answer (Ben / giraffes / run quickly):',
         answer: 'Because they can run quickly.',
         accepted: ['Because they run quickly.'],
       },
       {
-        label: '2a. Câu hỏi (Minh / peacocks / dance beautifully):',
+        label: '2a. Question (Minh / peacocks / dance beautifully):',
         answer: 'Why does Minh like peacocks?',
       },
       {
-        label: '2b. Câu trả lời (Minh / peacocks / dance beautifully):',
+        label: '2b. Answer (Minh / peacocks / dance beautifully):',
         answer: 'Because they can dance beautifully.',
         accepted: ['Because they dance beautifully.'],
       },
       {
-        label: '3a. Câu hỏi (your brother / birds / sing merrily):',
+        label: '3a. Question (your brother / birds / sing merrily):',
         answer: 'Why does your brother like birds?',
       },
       {
-        label: '3b. Câu trả lời (your brother / birds / sing merrily):',
+        label: '3b. Answer (your brother / birds / sing merrily):',
         answer: 'Because they can sing merrily.',
         accepted: ['Because they sing merrily.'],
       },
@@ -861,10 +814,10 @@ export const TIENG_ANH_CS2_UNIT19: Cs2QuestionList = [
   cs2Essay(
     SCOPE_READ_WRITE,
     'ta_cs2_u19_ex15',
-    '[Unit 19 — Exercise 15] Write about your favourite zoo animals (Viết đoạn văn ngắn tiếng Anh giới thiệu loài vật em yêu thích ở sở thú).',
+    '[Unit 19 — Exercise 15] Write about your favourite zoo animals.',
     {
       contextPassage: [
-        'Gợi ý viết bài (You may use the following cues):',
+        'You may use the following cues:',
         '• When do you go to the zoo and who do you go with?',
         '• What animals can you see at the zoo?',
         '• What are your favourite animals?',
