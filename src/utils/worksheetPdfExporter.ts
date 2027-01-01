@@ -1032,7 +1032,14 @@ function drawStudentHeader(
     const nameLbl = 'Họ và tên học sinh:';
     ctx.fillText(nameLbl, leftPadX, infoY + 40);
     const nameLineX = leftPadX + ctx.measureText(nameLbl).width + 8;
-    drawDottedSegment(ctx, nameLineX, leftEndX, infoY + 53);
+    const studentNameText = options.studentName?.trim() ?? '';
+    if (studentNameText) {
+      ctx.font = `700 13.5px ${BODY_FONT}`;
+      ctx.fillStyle = '#0F172A';
+      ctx.fillText(studentNameText, nameLineX, infoY + 40, Math.max(80, leftEndX - nameLineX));
+    } else {
+      drawDottedSegment(ctx, nameLineX, leftEndX, infoY + 53);
+    }
 
     // Row 3: Lớp & Ngày kiểm tra
     ctx.font = `700 13.5px ${BODY_FONT}`;
@@ -1113,7 +1120,20 @@ function drawStudentHeader(
     const clsValW = clsText ? ctx.measureText(clsText).width : 58;
     const clsBlockX = leftEndX - (clsLblW + 6 + clsValW);
 
-    drawDottedSegment(ctx, nameLineStartX, clsBlockX - 16, row1Y + 14);
+    const studentNameText = options.studentName?.trim() ?? '';
+    if (studentNameText) {
+      ctx.font = `700 14px ${BODY_FONT}`;
+      ctx.fillStyle = '#0F172A';
+      ctx.fillText(
+        studentNameText,
+        nameLineStartX,
+        row1Y,
+        Math.max(80, clsBlockX - 16 - nameLineStartX),
+      );
+    } else {
+      drawDottedSegment(ctx, nameLineStartX, clsBlockX - 16, row1Y + 14);
+    }
+    ctx.font = `700 14px ${BODY_FONT}`;
     ctx.fillStyle = theme.badgeText;
     ctx.fillText(clsLbl, clsBlockX, row1Y);
     if (clsText) {

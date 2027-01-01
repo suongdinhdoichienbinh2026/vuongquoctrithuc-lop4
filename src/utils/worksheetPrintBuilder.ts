@@ -53,6 +53,7 @@ export interface WorksheetPrintOptions {
   shuffleOptions: boolean;
   shuffleSeed: number;
   schoolName: string;
+  studentName: string;
   className: string;
   customTitle: string;
   durationMinutes: number | null;
@@ -178,6 +179,7 @@ export const DEFAULT_WORKSHEET_PRINT_OPTIONS: WorksheetPrintOptions = {
   shuffleOptions: false,
   shuffleSeed: 101,
   schoolName: 'Trường Tiểu học ....................................',
+  studentName: '',
   className: '4......',
   customTitle: '',
   durationMinutes: null,
@@ -189,7 +191,7 @@ export function loadWorksheetPrintPrefs(): Partial<WorksheetPrintOptions> {
     const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Partial<WorksheetPrintOptions>;
-    return {
+    const prefs: Partial<WorksheetPrintOptions> = {
       template: parsed.template === 'exam' ? 'exam' : 'worksheet',
       fontScale: parsed.fontScale === 'large' ? 'large' : 'standard',
       sectionGrouping: parsed.sectionGrouping === 'by_type' ? 'by_type' : 'original',
@@ -203,9 +205,17 @@ export function loadWorksheetPrintPrefs(): Partial<WorksheetPrintOptions> {
           : true,
       showBrandIdentity:
         typeof parsed.showBrandIdentity === 'boolean' ? parsed.showBrandIdentity : true,
-      schoolName: typeof parsed.schoolName === 'string' ? parsed.schoolName : undefined,
-      className: typeof parsed.className === 'string' ? parsed.className : undefined,
     };
+    if (typeof parsed.schoolName === 'string') {
+      prefs.schoolName = parsed.schoolName;
+    }
+    if (typeof parsed.studentName === 'string') {
+      prefs.studentName = parsed.studentName;
+    }
+    if (typeof parsed.className === 'string') {
+      prefs.className = parsed.className;
+    }
+    return prefs;
   } catch {
     return {};
   }
@@ -225,6 +235,7 @@ export function saveWorksheetPrintPrefs(options: WorksheetPrintOptions): void {
         includeAudioTranscriptInKey: options.includeAudioTranscriptInKey,
         showBrandIdentity: options.showBrandIdentity,
         schoolName: options.schoolName,
+        studentName: options.studentName,
         className: options.className,
       }),
     );

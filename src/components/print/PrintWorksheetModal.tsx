@@ -682,15 +682,23 @@ export const PrintWorksheetModal: React.FC<PrintWorksheetModalProps> = ({
             </label>
             <input
               type="text"
-              value={options.customTitle}
+              value={options.customTitle ?? ''}
               onChange={(e) => updateOptions({ customTitle: e.target.value })}
               placeholder="Tên phiếu / đề kiểm tra..."
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-sky-500"
+            />
+            <input
+              type="text"
+              value={options.studentName ?? ''}
+              onChange={(e) => updateOptions({ studentName: e.target.value })}
+              placeholder="Họ và tên học sinh (để trống nếu tự viết)"
+              aria-label="Họ và tên học sinh"
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-sky-500"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
-                value={options.className}
+                value={options.className ?? ''}
                 onChange={(e) => updateOptions({ className: e.target.value })}
                 placeholder="Lớp (VD: 4A1)"
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-sky-500"
@@ -712,7 +720,7 @@ export const PrintWorksheetModal: React.FC<PrintWorksheetModalProps> = ({
             {options.template === 'exam' && (
               <input
                 type="text"
-                value={options.schoolName}
+                value={options.schoolName ?? ''}
                 onChange={(e) => updateOptions({ schoolName: e.target.value })}
                 placeholder="Tên trường Tiểu học..."
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-sky-500"

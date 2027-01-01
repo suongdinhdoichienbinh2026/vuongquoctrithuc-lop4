@@ -956,7 +956,13 @@ export const PrintableWorksheetDocument: React.FC<PrintableWorksheetDocumentProp
                   >
                     Họ và tên học sinh:
                   </span>
-                  <span className="flex-1 border-b border-dashed border-slate-400 mb-1" />
+                  {options.studentName?.trim() ? (
+                    <span className="truncate font-bold text-slate-900">
+                      {options.studentName.trim()}
+                    </span>
+                  ) : (
+                    <span className="flex-1 border-b border-dashed border-slate-400 mb-1" />
+                  )}
                 </div>
 
                 <div className="flex items-center gap-6 font-semibold text-slate-800 whitespace-nowrap">
@@ -1020,7 +1026,13 @@ export const PrintableWorksheetDocument: React.FC<PrintableWorksheetDocumentProp
                 <span className="font-extrabold shrink-0" style={{ color: theme.badgeText }}>
                   Họ và tên:
                 </span>
-                <span className="flex-1 min-w-[28mm] border-b border-dashed border-slate-400 mb-1" />
+                {options.studentName?.trim() ? (
+                  <span className="flex-1 min-w-[28mm] truncate font-bold text-slate-900">
+                    {options.studentName.trim()}
+                  </span>
+                ) : (
+                  <span className="flex-1 min-w-[28mm] border-b border-dashed border-slate-400 mb-1" />
+                )}
                 <span className="font-extrabold shrink-0 ml-2" style={{ color: theme.badgeText }}>
                   Lớp:
                 </span>
