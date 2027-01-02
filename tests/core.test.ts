@@ -7079,9 +7079,10 @@ test('58. Exam catalog organizer groups Lịch sử & Địa lí HK2 by lesson, 
         !info.shortTitle.includes('Bài kiểm tra'),
         `De-duplicated card title must omit repeated prefix: ${info.shortTitle}`,
       );
-      assert.ok(
-        Boolean(info.subtitle && info.subtitle.length > 0),
-        `Card ${ex.id} should include a concise focus subtitle`,
+      assert.equal(
+        info.subtitle,
+        undefined,
+        `Card ${ex.id} must not display a noisy sheet/topic subtitle (got "${info.subtitle}")`,
       );
       return info.shortTitle;
     });
@@ -7095,7 +7096,8 @@ test('58. Exam catalog organizer groups Lịch sử & Địa lí HK2 by lesson, 
     ]);
   });
 
-  // 2. Across all 7 subjects & semester views ('all', 'hk1', 'hk2'), zero exams are dropped or duplicated
+  // 2. Across all 7 subjects & semester views ('all', 'hk1', 'hk2'), zero exams are dropped or duplicated,
+  // and no exam card renders a redundant sheet/topic subtitle line.
   const semesters: Array<'all' | 'hk1' | 'hk2'> = ['all', 'hk1', 'hk2'];
   for (const subj of SUBJECTS) {
     for (const sem of semesters) {
@@ -7125,12 +7127,23 @@ test('58. Exam catalog organizer groups Lịch sử & Địa lí HK2 by lesson, 
       for (const g of groups) {
         assert.ok(g.id.length > 0 && g.title.length > 0 && g.jumpLabel.length > 0);
         assert.ok(g.gridCols === 2 || g.gridCols === 3);
+        const seenTitlesInGroup = new Set<string>();
         for (const ex of g.exams) {
           const cardInfo = getExamCardDisplayInfo(ex, g.id);
           assert.ok(
             cardInfo.shortTitle.trim().length > 0,
             `Exam ${ex.id} in ${g.id} must have a non-empty shortTitle`,
           );
+          assert.equal(
+            cardInfo.subtitle,
+            undefined,
+            `Exam ${ex.id} in ${g.id} must not display a card subtitle (got "${cardInfo.subtitle}")`,
+          );
+          assert.ok(
+            !seenTitlesInGroup.has(cardInfo.shortTitle),
+            `Duplicate card shortTitle "${cardInfo.shortTitle}" inside group ${g.id} (${subj.id})`,
+          );
+          seenTitlesInGroup.add(cardInfo.shortTitle);
         }
       }
     }

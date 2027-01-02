@@ -174,15 +174,13 @@ export function getExamCardDisplayInfo(
   if (tntvMeta) {
     const parts = tntvMeta.shortTitle.split(/\s+[—–-]\s+/);
     const shortTitle = parts[0]?.trim() || `Đề số ${tntvMeta.num}`;
-    const subtitle = parts.slice(1).join(' — ').trim() || undefined;
     return {
       shortTitle,
-      subtitle,
       difficultyLabel: tntvMeta.difficulty === 'nang_cao' ? 'Nâng cao' : 'Cơ bản',
     };
   }
 
-  // 2. Lịch sử & Địa lí HK2 KNTT Bài 15–23 grouped under its Lesson heading
+  // 2. Lịch sử & Địa lí HK2 KNTT Bài 15–26 grouped under its Lesson heading
   const lsdlMatch = LSDL_KNTT_EXAM_RE.exec(exam.id);
   if (lsdlMatch && groupId?.startsWith('lsdl_lesson_')) {
     const variant = lsdlMatch[2];
@@ -195,20 +193,9 @@ export function getExamCardDisplayInfo(
       de03: 6,
     };
     const num = examNumMap[variant] ?? 1;
-    const isStandardSheet = variant.startsWith('m10');
-
-    // For Đề 4–6 (de01..03), extract the distinct focus topic inside parentheses
-    let subtitle: string | undefined;
-    if (isStandardSheet) {
-      subtitle = 'Phiếu kiểm tra chuẩn';
-    } else {
-      const parenMatch = /\(([^)]+)\)\s*$/.exec(exam.title.trim());
-      subtitle = parenMatch ? parenMatch[1].trim() : 'Ôn tập trọng tâm';
-    }
 
     return {
       shortTitle: `Đề số ${num}`,
-      subtitle,
       difficultyLabel: exam.difficulty === 'nang_cao' ? 'Nâng cao' : 'Cơ bản',
     };
   }
@@ -226,19 +213,9 @@ export function getExamCardDisplayInfo(
       de03: 6,
     };
     const num = examNumMap[variant] ?? 1;
-    const isStandardSheet = variant.startsWith('m10');
-
-    let subtitle: string | undefined;
-    if (isStandardSheet) {
-      subtitle = 'Phiếu kiểm tra chuẩn';
-    } else {
-      const parenMatch = /\(([^)]+)\)\s*$/.exec(exam.title.trim());
-      subtitle = parenMatch ? parenMatch[1].trim() : 'Ôn tập trọng tâm';
-    }
 
     return {
       shortTitle: `Đề số ${num}`,
-      subtitle,
       difficultyLabel: exam.difficulty === 'nang_cao' ? 'Nâng cao' : 'Cơ bản',
     };
   }
@@ -249,8 +226,7 @@ export function getExamCardDisplayInfo(
     const parts = stripped.split(/\s+[—–]\s+/);
     if (parts.length >= 2) {
       return {
-        shortTitle: parts[0].trim(),
-        subtitle: parts.slice(1).join(' — ').trim(),
+        shortTitle: `${parts[0].trim()} · ${parts.slice(1).join(' — ').trim()}`,
       };
     }
     return { shortTitle: stripped };
@@ -275,22 +251,26 @@ export function getExamCardDisplayInfo(
     }
   }
 
-  // 5. English Mock Exams: "Đề thi thử HK1 số 01 — Tiếng Anh 4" -> concise "Đề thi thử HK1 · Số 01"
+  // 5. English Mock Exams & Starter: concise heading without redundant sheet subtitle
   if (exam.subjectId === 'tieng_anh' && exam.examCategory === 'mock_exam') {
     const cleaned = exam.title.replace(/\s+[—–-]\s+Tiếng Anh 4$/i, '').trim();
     return {
       shortTitle: cleaned,
-      subtitle: 'Đề chuẩn 40 phút · Đầy đủ 4 kĩ năng',
     };
   }
 
-  // 6. Violympic: strip redundant level prefix when already inside its level section
-  if (exam.subjectId === 'toan_violympic' && groupId?.startsWith('vio_level_')) {
+  if (exam.id === 'ta_gs_exam_starter') {
+    return {
+      shortTitle: 'Bài tập Starter',
+    };
+  }
+
+  // 6. Violympic: keep unique exam number inline without a separate subtitle row
+  if (exam.subjectId === 'toan_violympic') {
     const parts = exam.title.split(/\s+[—–]\s+/);
     if (parts.length >= 2) {
       return {
-        shortTitle: parts[0].trim(),
-        subtitle: parts.slice(1).join(' — ').trim(),
+        shortTitle: `${parts[0].trim()} · ${parts.slice(1).join(' — ').trim()}`,
       };
     }
   }
@@ -300,7 +280,6 @@ export function getExamCardDisplayInfo(
   if (dashParts.length >= 2) {
     return {
       shortTitle: dashParts[0].trim(),
-      subtitle: dashParts.slice(1).join(' — ').trim(),
       difficultyLabel:
         exam.difficulty === 'nang_cao'
           ? 'Nâng cao'
