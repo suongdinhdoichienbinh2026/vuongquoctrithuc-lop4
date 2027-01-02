@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 226" width="760" height="226">
+  <rect x="2" y="2" width="756" height="222" rx="14" fill="#FFFDF7" stroke="#E2D9C5" stroke-width="2"/>
+  <rect x="2" y="2" width="756" height="42" rx="14" fill="#7C2D12"/>
+  <rect x="2" y="28" width="756" height="16" fill="#7C2D12"/>
+  <text x="20" y="29" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="15" font-weight="800" fill="#FFFBEB">Hai thẻ thông tin tư liệu — Bài 24 (Đề số 3)</text>
+
+  <!-- Tư liệu A -->
+  <rect x="20" y="56" width="350" height="136" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.6"/>
+  <rect x="20" y="56" width="350" height="34" rx="12" fill="#B45309"/>
+  <rect x="20" y="78" width="350" height="12" fill="#B45309"/>
+  <text x="195" y="78" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Tư liệu A (tình huống minh hoạ)</text>
+  <text x="36" y="114" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#334155">Ở một chương trình giới thiệu văn hoá Nam Bộ,</text>
+  <text x="36" y="135" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#334155">người tham gia lựa chọn cả áo bà ba và khăn</text>
+  <text x="36" y="156" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#334155">rằn để biểu diễn.</text>
+
+  <!-- Tư liệu B -->
+  <rect x="390" y="56" width="350" height="136" rx="12" fill="#F0FDFA" stroke="#14B8A6" stroke-width="1.6"/>
+  <rect x="390" y="56" width="350" height="34" rx="12" fill="#0F766E"/>
+  <rect x="390" y="78" width="350" height="12" fill="#0F766E"/>
+  <text x="565" y="78" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Tư liệu B (diễn giải SGK)</text>
+  <text x="406" y="114" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#334155">Nguyễn Trung Trực được nhân dân tưởng nhớ vì</text>
+  <text x="406" y="135" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#334155">những đóng góp trong phong trào chống thực</text>
+  <text x="406" y="156" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#334155">dân Pháp ở Nam Bộ.</text>
+
+  <text x="20" y="212" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="11.5" font-style="italic" fill="#64748B">Ghi chú: Đọc hai thẻ thông tin (A: tình huống minh hoạ; B: diễn giải SGK) để trả lời câu hỏi.</text>
+</svg>

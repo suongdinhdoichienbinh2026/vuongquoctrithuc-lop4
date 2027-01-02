@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 310" width="540" height="310">
+  <rect x="2" y="2" width="536" height="306" rx="14" fill="#FFFDF7" stroke="#D6C7A9" stroke-width="2"/>
+  <rect x="2" y="2" width="536" height="42" rx="14" fill="#7C2D12"/>
+  <rect x="2" y="28" width="536" height="16" fill="#7C2D12"/>
+  <text x="20" y="29" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="15" font-weight="800" fill="#FFFBEB">Lược đồ vị trí tương đối của Hội An (Bài 20)</text>
+
+  <!-- Map panel -->
+  <rect x="20" y="56" width="500" height="218" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <!-- Subtle orientation grid -->
+  <line x1="20" y1="165" x2="520" y2="165" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="270" y1="56" x2="270" y2="274" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <!-- Subtle coastal connecting trend line -->
+  <path d="M 116 86 Q 158 118 176 132 T 236 184 T 318 248" fill="none" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="3 4"/>
+
+  <!-- North arrow / Compass -->
+  <g transform="translate(458, 72)">
+    <rect x="-32" y="-6" width="64" height="74" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2"/>
+    <text x="0" y="12" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#92400E">Bắc</text>
+    <line x1="0" y1="56" x2="0" y2="24" stroke="#92400E" stroke-width="2.4" stroke-linecap="round"/>
+    <polygon points="0,18 -6,29 6,29" fill="#92400E"/>
+    <line x1="-12" y1="42" x2="12" y2="42" stroke="#D97706" stroke-width="1.3"/>
+    <text x="-18" y="45" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#B45309">T</text>
+    <text x="18" y="45" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#B45309">Đ</text>
+  </g>
+
+  <!-- Point 1: Trung tâm Đà Nẵng -->
+  <circle cx="116" cy="86" r="5.5" fill="#1E293B"/>
+  <text x="129" y="91" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#1E293B">Trung tâm Đà Nẵng</text>
+
+  <!-- Point 2: Hội An (highlighted) -->
+  <circle cx="176" cy="132" r="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <circle cx="176" cy="132" r="5" fill="#DC2626"/>
+  <text x="192" y="137" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="16" font-weight="800" fill="#B91C1C">Hội An</text>
+
+  <!-- Point 3: Tam Kỳ -->
+  <circle cx="236" cy="184" r="5.5" fill="#1E293B"/>
+  <text x="249" y="189" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#1E293B">Tam Kỳ</text>
+
+  <!-- Point 4: Quảng Ngãi -->
+  <circle cx="318" cy="248" r="5.5" fill="#1E293B"/>
+  <text x="331" y="253" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#1E293B">Quảng Ngãi</text>
+
+  <text x="270" y="295" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#64748B">Lược đồ điểm – không thể hiện ranh giới</text>
+</svg>

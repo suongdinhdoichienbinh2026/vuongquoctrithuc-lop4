@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { EXAMS, LESSONS, TOPICS } from '../data/curriculumMeta';
 import { ALL_QUESTIONS } from '../data/questionBank';
+import { isLichSuKnttB15B17ExamOnlyQuestion } from '../data/questionBank/lichSuDiaLiKnttB15B17Helpers';
 import {
   SUBJECTS,
   resolveSubjectDescription,
@@ -344,15 +345,30 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
       }
     }
     const baselineTopicById = new Map(TOPICS.map((t) => [t.id, t]));
+    const normalizeLegacyLsdlTopicId = (topicId: string, lessonId?: string): string => {
+      if (topicId === 'lsdl_sgk_cd6') return 'lsdl_sgk_cd5';
+      if (
+        topicId === 'lsdl_sgk_cd5' &&
+        (lessonId === 'lsdl_sgk_b20' || lessonId === 'lsdl_sgk_b21')
+      ) {
+        return 'lsdl_sgk_cd4';
+      }
+      return topicId;
+    };
     for (const ct of cloud.topics) {
+      if (ct.id === 'lsdl_sgk_cd6') continue;
       if (hiddenTopics.has(ct.id) || !visibleSubjectIds.has(ct.subjectId)) continue;
       const baseTopic = baselineTopicById.get(ct.id);
+      const isStaleLsdlTopicTitle =
+        (ct.id === 'lsdl_sgk_cd4' && /Duyên hải miền Trung/i.test(ct.title)) ||
+        (ct.id === 'lsdl_sgk_cd5' && /Tây Nguyên/i.test(ct.title));
       topicById.set(ct.id, {
         id: ct.id,
         subjectId: ct.subjectId,
-        title: ct.title,
-        description: ct.description ?? '',
-        order: ct.order,
+        title: isStaleLsdlTopicTitle && baseTopic ? baseTopic.title : ct.title,
+        description:
+          isStaleLsdlTopicTitle && baseTopic ? baseTopic.description : (ct.description ?? ''),
+        order: baseTopic?.order ?? ct.order,
         semester: ct.semester ?? baseTopic?.semester,
         topicCategory: baseTopic?.topicCategory,
       });
@@ -374,9 +390,10 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
     }
     const baselineLessonById = new Map(LESSONS.map((l) => [l.id, l]));
     for (const cl of cloud.lessons) {
+      const normalizedTopicId = normalizeLegacyLsdlTopicId(cl.topicId, cl.id);
       if (
         hiddenLessons.has(cl.id) ||
-        hiddenTopics.has(cl.topicId) ||
+        hiddenTopics.has(normalizedTopicId) ||
         !visibleSubjectIds.has(cl.subjectId)
       ) {
         continue;
@@ -385,7 +402,7 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
       lessonById.set(cl.id, {
         id: cl.id,
         subjectId: cl.subjectId,
-        topicId: cl.topicId,
+        topicId: normalizedTopicId,
         title: cl.title,
         summary: cl.summary ?? '',
         estimatedMinutes: cl.estimatedMinutes,
@@ -404,15 +421,24 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
         }
       }
     }
+    const isDeprecatedLsdlHk2LessonExamId = (examId: string): boolean => {
+      const m = /^lsdl_nh_b(\d+)$/.exec(examId);
+      return Boolean(m && Number(m[1]) >= 15);
+    };
     const baselineExamById = new Map(EXAMS.map((ex) => [ex.id, ex]));
     for (const ce of cloud.examSets) {
+      if (isDeprecatedLsdlHk2LessonExamId(ce.id)) continue;
       if (hiddenExams.has(ce.id) || !visibleSubjectIds.has(ce.subjectId)) continue;
       const baseEx = baselineExamById.get(ce.id);
+      const isStaleLsdlKnttExamTitle =
+        Boolean(baseEx) &&
+        /^lsdl_b(1[5-9]|2[0-3])_(m10[123]|de0[123])$/.test(ce.id) &&
+        /^(Phiếu ôn tập|Đề ôn tập)\s+Bài\s+(1[5-9]|2[0-3])/i.test(ce.title);
       examById.set(ce.id, {
         id: ce.id,
         subjectId: ce.subjectId,
-        code: ce.code,
-        title: ce.title,
+        code: isStaleLsdlKnttExamTitle && baseEx ? baseEx.code : ce.code,
+        title: isStaleLsdlKnttExamTitle && baseEx ? baseEx.title : ce.title,
         durationMinutes: ce.durationMinutes,
         description: ce.description ?? '',
         difficulty: ce.difficulty,
@@ -452,10 +478,13 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
     for (const cq of allLoadedCloudQuestions) {
       if (hiddenQuestions.has(cq.id) || !visibleSubjectIds.has(cq.subjectId)) continue;
       const hydrated = questionRecordToQuestion(cq);
+      const normalizedTopicId = normalizeLegacyLsdlTopicId(hydrated.topicId, hydrated.lessonId);
       const ak = answerKeysByQuestionId[hydrated.id];
       const rb = rubricsByQuestionId[hydrated.id];
       const merged: Question = {
         ...hydrated,
+        topicId: normalizedTopicId,
+        examIds: (hydrated.examIds ?? []).filter((id) => !isDeprecatedLsdlHk2LessonExamId(id)),
         points: rb?.maxPoints ?? hydrated.points,
         hints: ak?.hints ? { ...hydrated.hints, ...ak.hints } : hydrated.hints,
       };
@@ -524,10 +553,10 @@ export const SharedCurriculumProvider: React.FC<{ children: React.ReactNode }> =
     };
 
     const getQuestionsByTopic = (topicId: string): Question[] =>
-      questions.filter((q) => q.topicId === topicId);
+      questions.filter((q) => q.topicId === topicId && !isLichSuKnttB15B17ExamOnlyQuestion(q));
 
     const getQuestionsByLesson = (lessonId: string): Question[] =>
-      questions.filter((q) => q.lessonId === lessonId);
+      questions.filter((q) => q.lessonId === lessonId && !isLichSuKnttB15B17ExamOnlyQuestion(q));
 
     return {
       isCloudLoading,

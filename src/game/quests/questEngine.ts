@@ -8,6 +8,7 @@ import {
   TopicMeta,
 } from '../../types/curriculum';
 import { WrongQuestionBankMap } from '../../utils/wrongQuestionBank';
+import { isLichSuKnttB15B17ExamOnlyQuestion } from '../../data/questionBank/lichSuDiaLiKnttB15B17Helpers';
 import {
   isSelfEarnedPerfectSession,
   sanitizeRewardEventId,
@@ -166,7 +167,9 @@ export function resolveSafeQuestAction(
   if (def.conditionType === 'specific_lesson_completed' && def.targetId) {
     const lesson = curriculum.lessons.find((l) => l.id === def.targetId);
     if (lesson) {
-      const qs = curriculum.questions.filter((q) => q.lessonId === lesson.id);
+      const qs = curriculum.questions.filter(
+        (q) => q.lessonId === lesson.id && !isLichSuKnttB15B17ExamOnlyQuestion(q),
+      );
       if (qs.length > 0) {
         return {
           kind: 'start_practice',
@@ -185,7 +188,9 @@ export function resolveSafeQuestAction(
   if (def.conditionType === 'specific_topic_completed' && def.targetId) {
     const topic = curriculum.topics.find((t) => t.id === def.targetId);
     if (topic) {
-      const qs = curriculum.questions.filter((q) => q.topicId === topic.id);
+      const qs = curriculum.questions.filter(
+        (q) => q.topicId === topic.id && !isLichSuKnttB15B17ExamOnlyQuestion(q),
+      );
       if (qs.length > 0) {
         return {
           kind: 'start_practice',
@@ -737,7 +742,9 @@ export function buildKingdomAdventureMap(params: {
 
     if (topicLessons.length > 0) {
       for (const lesson of topicLessons) {
-        const qs = questions.filter((q) => q.lessonId === lesson.id);
+        const qs = questions.filter(
+          (q) => q.lessonId === lesson.id && !isLichSuKnttB15B17ExamOnlyQuestion(q),
+        );
         const totalPoints = qs.reduce((sum, q) => sum + q.points, 0);
         const completed = sessions.filter(
           (s) => s.status === 'completed' && s.mode === 'lesson' && s.targetId === lesson.id,
@@ -780,7 +787,9 @@ export function buildKingdomAdventureMap(params: {
       }
     } else {
       // Topic without child lessons becomes a direct Topic stage node
-      const qs = questions.filter((q) => q.topicId === topic.id);
+      const qs = questions.filter(
+        (q) => q.topicId === topic.id && !isLichSuKnttB15B17ExamOnlyQuestion(q),
+      );
       const totalPoints = qs.reduce((sum, q) => sum + q.points, 0);
       const completed = sessions.filter(
         (s) => s.status === 'completed' && s.mode === 'topic' && s.targetId === topic.id,

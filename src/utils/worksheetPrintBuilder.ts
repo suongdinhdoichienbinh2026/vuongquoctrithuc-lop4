@@ -912,7 +912,7 @@ function estimateWritingLines(
 function isWideVisualImage(q: Question): boolean {
   const url = q.imageUrl ?? '';
   if (!url) return false;
-  return /timetable_chart|clothes_catalogue|park_scene|road_signs|bieu_do|bar_chart|o_chu|chuoi|hang_rao|dat_tinh|so_sanh|que_tinh|bang_kiem|strip|toan_vbt_nc|p31_b1|p36_b6|p62_b1|ban_do|so_do|route|fungi|regions|trong_dong|coc_nuoc|parallel_lines|plant_care/i.test(
+  return /timetable_chart|clothes_catalogue|park_scene|road_signs|bieu_do|bar_chart|o_chu|chuoi|hang_rao|dat_tinh|so_sanh|que_tinh|bang_kiem|strip|toan_vbt_nc|p31_b1|p36_b6|p62_b1|ban_do|so_do|route|fungi|regions|trong_dong|coc_nuoc|parallel_lines|plant_care|lsdl_b15|lsdl_b16|lsdl_b17|lsdl_b18|lsdl_b19|lsdl_b20|lsdl_b21|lsdl_b22|lsdl_b23|lsdl_b24|lsdl_b25|lsdl_b26|cn_b7|cn_b8|cn_b9|cn_b10|cn_b11|cn_b12/i.test(
     url,
   );
 }

@@ -6,8 +6,28 @@ import { KHOA_HOC_PDF_QUESTIONS } from './imported/khoaHocPdfBank';
 import { KHOA_HOC_BANK_378_QUESTIONS } from './imported/khoaHocBank378Bank';
 import { LICH_SU_PDF_QUESTIONS } from './imported/lichSuPdfBank';
 import { LICH_SU_BANK_483_QUESTIONS } from './imported/lichSuBank483Bank';
+import { LICH_SU_KNTT_BAI15_QUESTIONS } from './lichSuDiaLiKnttBai15';
+import { LICH_SU_KNTT_BAI16_QUESTIONS } from './lichSuDiaLiKnttBai16';
+import { LICH_SU_KNTT_BAI17_QUESTIONS } from './lichSuDiaLiKnttBai17';
+import { LICH_SU_KNTT_BAI18_QUESTIONS } from './lichSuDiaLiKnttBai18';
+import { LICH_SU_KNTT_BAI19_QUESTIONS } from './lichSuDiaLiKnttBai19';
+import { LICH_SU_KNTT_BAI20_QUESTIONS } from './lichSuDiaLiKnttBai20';
+import { LICH_SU_KNTT_BAI21_QUESTIONS } from './lichSuDiaLiKnttBai21';
+import { LICH_SU_KNTT_BAI22_QUESTIONS } from './lichSuDiaLiKnttBai22';
+import { LICH_SU_KNTT_BAI23_QUESTIONS } from './lichSuDiaLiKnttBai23';
+import { LICH_SU_KNTT_BAI24_QUESTIONS } from './lichSuDiaLiKnttBai24';
+import { LICH_SU_KNTT_BAI25_QUESTIONS } from './lichSuDiaLiKnttBai25';
+import { LICH_SU_KNTT_BAI26_QUESTIONS } from './lichSuDiaLiKnttBai26';
+import { isLichSuKnttB15B17ExamOnlyQuestion } from './lichSuDiaLiKnttB15B17Helpers';
 import { CONG_NGHE_PDF_QUESTIONS } from './imported/congNghePdfBank';
 import { CONG_NGHE_BANK_108_QUESTIONS } from './imported/congNgheBank108Bank';
+import { CONG_NGHE_KNTT_BAI7_QUESTIONS } from './congNgheKnttBai7';
+import { CONG_NGHE_KNTT_BAI8_QUESTIONS } from './congNgheKnttBai8';
+import { CONG_NGHE_KNTT_BAI9_QUESTIONS } from './congNgheKnttBai9';
+import { CONG_NGHE_KNTT_BAI10_QUESTIONS } from './congNgheKnttBai10';
+import { CONG_NGHE_KNTT_BAI11_QUESTIONS } from './congNgheKnttBai11';
+import { CONG_NGHE_KNTT_BAI12_QUESTIONS } from './congNgheKnttBai12';
+import { isCongNgheKnttB7B12ExamOnlyQuestion } from './congNgheKnttHelpers';
 import { TOAN_VIOLYMPIC_QUESTIONS } from './imported/toanViolympicBank';
 import { TOAN_VIOLYMPIC_V7_QUESTIONS } from './imported/toanViolympicV7Bank';
 import { TOAN_VIOLYMPIC_V8_QUESTIONS } from './imported/toanViolympicV8Bank';
@@ -139,8 +159,26 @@ export const ALL_QUESTIONS: Question[] = [
   ...KHOA_HOC_PHIEU_CD56_QUESTIONS,
   ...LICH_SU_PDF_QUESTIONS,
   ...LICH_SU_BANK_483_QUESTIONS,
+  ...LICH_SU_KNTT_BAI15_QUESTIONS,
+  ...LICH_SU_KNTT_BAI16_QUESTIONS,
+  ...LICH_SU_KNTT_BAI17_QUESTIONS,
+  ...LICH_SU_KNTT_BAI18_QUESTIONS,
+  ...LICH_SU_KNTT_BAI19_QUESTIONS,
+  ...LICH_SU_KNTT_BAI20_QUESTIONS,
+  ...LICH_SU_KNTT_BAI21_QUESTIONS,
+  ...LICH_SU_KNTT_BAI22_QUESTIONS,
+  ...LICH_SU_KNTT_BAI23_QUESTIONS,
+  ...LICH_SU_KNTT_BAI24_QUESTIONS,
+  ...LICH_SU_KNTT_BAI25_QUESTIONS,
+  ...LICH_SU_KNTT_BAI26_QUESTIONS,
   ...CONG_NGHE_PDF_QUESTIONS,
   ...CONG_NGHE_BANK_108_QUESTIONS,
+  ...CONG_NGHE_KNTT_BAI7_QUESTIONS,
+  ...CONG_NGHE_KNTT_BAI8_QUESTIONS,
+  ...CONG_NGHE_KNTT_BAI9_QUESTIONS,
+  ...CONG_NGHE_KNTT_BAI10_QUESTIONS,
+  ...CONG_NGHE_KNTT_BAI11_QUESTIONS,
+  ...CONG_NGHE_KNTT_BAI12_QUESTIONS,
   ...TOAN_VIOLYMPIC_QUESTIONS,
   ...TOAN_VIOLYMPIC_V7_QUESTIONS,
   ...TOAN_VIOLYMPIC_V8_QUESTIONS,
@@ -260,11 +298,21 @@ export function getQuestionsByExam(examId: string): Question[] {
 }
 
 export function getQuestionsByTopic(topicId: string): Question[] {
-  return ALL_QUESTIONS.filter((q) => q.topicId === topicId);
+  return ALL_QUESTIONS.filter(
+    (q) =>
+      q.topicId === topicId &&
+      !isLichSuKnttB15B17ExamOnlyQuestion(q) &&
+      !isCongNgheKnttB7B12ExamOnlyQuestion(q),
+  );
 }
 
 export function getQuestionsByLesson(lessonId: string): Question[] {
-  return ALL_QUESTIONS.filter((q) => q.lessonId === lessonId);
+  return ALL_QUESTIONS.filter(
+    (q) =>
+      q.lessonId === lessonId &&
+      !isLichSuKnttB15B17ExamOnlyQuestion(q) &&
+      !isCongNgheKnttB7B12ExamOnlyQuestion(q),
+  );
 }
 
 export function getTopicsBySubject(subjectId: SubjectId): TopicMeta[] {

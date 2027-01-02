@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 190" width="680" height="190" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif">
+  <rect x="1" y="1" width="678" height="188" rx="14" fill="#FFFDF7" stroke="#CBD5E1" stroke-width="2"/>
+  
+    <text x="340" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">Sơ đồ mối ghép nối thẳng (chấm đen biểu thị vị trí lắp vít và đai ốc)</text>
+    <rect x="246" y="81" width="116" height="34" rx="17" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2.2"/><circle cx="268" cy="98" r="8" fill="#FFFDF7" stroke="#1D4ED8" stroke-width="2"/><circle cx="304" cy="98" r="8" fill="#FFFDF7" stroke="#1D4ED8" stroke-width="2"/><circle cx="340" cy="98" r="8" fill="#FFFDF7" stroke="#1D4ED8" stroke-width="2"/>
+    <rect x="318" y="91" width="116" height="34" rx="17" fill="#FEF3C7" stroke="#B45309" stroke-width="2.2"/><circle cx="340" cy="108" r="8" fill="#0F172A" stroke="#B45309" stroke-width="2"/><circle cx="376" cy="108" r="8" fill="#FFFDF7" stroke="#B45309" stroke-width="2"/><circle cx="412" cy="108" r="8" fill="#FFFDF7" stroke="#B45309" stroke-width="2"/>
+    <circle cx="340" cy="103" r="9" fill="#0F172A"/>
+    <line x1="334" y1="103" x2="346" y2="103" stroke="#FFFFFF" stroke-width="2.2"/>
+    <text x="340" y="170" text-anchor="middle" font-size="12.5" fill="#475569">Hai thanh thẳng 3 lỗ đặt chồng lên nhau tại 1 lỗ chung ở giữa (tổng 5 lỗ nhìn thấy)</text>
+</svg>

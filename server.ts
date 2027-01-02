@@ -2,12 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
-import { handleExtractCrosswordRequest } from './server/extractCrosswordHandler.ts';
-import { handleExtractQuestionsRequest } from './server/extractQuestionsHandler.ts';
-import {
-  handleGradeEssayWithAi,
-  handleTutorExplainWithAi,
-} from './server/studentAiTutorHandler.ts';
+import type { ViteDevServer } from 'vite';
 
 dotenv.config();
 
@@ -38,64 +33,102 @@ async function startServer(): Promise<void> {
     res.json({ ok: true });
   });
 
-  app.post('/api/admin/extract-crossword', async (req, res) => {
-    req.setTimeout(120_000);
-    res.setTimeout(120_000);
-    const result = await handleExtractCrosswordRequest({
-      authorizationHeader: req.headers.authorization,
-      body: (req.body ?? {}) as Record<string, unknown>,
-    });
-    res.status(result.status).json(result.body);
+  app.post('/api/admin/extract-crossword', async (req, res, next) => {
+    try {
+      req.setTimeout(120_000);
+      res.setTimeout(120_000);
+      const { handleExtractCrosswordRequest } = await import(
+        './server/extractCrosswordHandler.ts'
+      );
+      const result = await handleExtractCrosswordRequest({
+        authorizationHeader: req.headers.authorization,
+        body: (req.body ?? {}) as Record<string, unknown>,
+      });
+      res.status(result.status).json(result.body);
+    } catch (err) {
+      next(err);
+    }
   });
 
-  app.post('/api/admin/extract-questions', async (req, res) => {
-    req.setTimeout(120_000);
-    res.setTimeout(120_000);
-    const result = await handleExtractQuestionsRequest({
-      authorizationHeader: req.headers.authorization,
-      body: (req.body ?? {}) as Record<string, unknown>,
-    });
-    res.status(result.status).json(result.body);
+  app.post('/api/admin/extract-questions', async (req, res, next) => {
+    try {
+      req.setTimeout(120_000);
+      res.setTimeout(120_000);
+      const { handleExtractQuestionsRequest } = await import(
+        './server/extractQuestionsHandler.ts'
+      );
+      const result = await handleExtractQuestionsRequest({
+        authorizationHeader: req.headers.authorization,
+        body: (req.body ?? {}) as Record<string, unknown>,
+      });
+      res.status(result.status).json(result.body);
+    } catch (err) {
+      next(err);
+    }
   });
 
-  app.post('/api/ai/grade-essay', async (req, res) => {
-    req.setTimeout(60_000);
-    res.setTimeout(60_000);
-    const clientKey = req.ip || 'anonymous';
-    const result = await handleGradeEssayWithAi({
-      clientKey,
-      authorizationHeader: req.headers.authorization,
-      body: (req.body ?? {}) as Record<string, unknown>,
-    });
-    res.status(result.status).json(result.body);
+  app.post('/api/ai/grade-essay', async (req, res, next) => {
+    try {
+      req.setTimeout(60_000);
+      res.setTimeout(60_000);
+      const { handleGradeEssayWithAi } = await import('./server/studentAiTutorHandler.ts');
+      const clientKey = req.ip || 'anonymous';
+      const result = await handleGradeEssayWithAi({
+        clientKey,
+        authorizationHeader: req.headers.authorization,
+        body: (req.body ?? {}) as Record<string, unknown>,
+      });
+      res.status(result.status).json(result.body);
+    } catch (err) {
+      next(err);
+    }
   });
 
-  app.post('/api/ai/tutor-hint', async (req, res) => {
-    req.setTimeout(60_000);
-    res.setTimeout(60_000);
-    const clientKey = req.ip || 'anonymous';
-    const result = await handleTutorExplainWithAi({
-      clientKey,
-      authorizationHeader: req.headers.authorization,
-      body: (req.body ?? {}) as Record<string, unknown>,
-    });
-    res.status(result.status).json(result.body);
+  app.post('/api/ai/tutor-hint', async (req, res, next) => {
+    try {
+      req.setTimeout(60_000);
+      res.setTimeout(60_000);
+      const { handleTutorExplainWithAi } = await import('./server/studentAiTutorHandler.ts');
+      const clientKey = req.ip || 'anonymous';
+      const result = await handleTutorExplainWithAi({
+        clientKey,
+        authorizationHeader: req.headers.authorization,
+        body: (req.body ?? {}) as Record<string, unknown>,
+      });
+      res.status(result.status).json(result.body);
+    } catch (err) {
+      next(err);
+    }
   });
 
   if (!IS_PROD) {
-    const { createServer: createViteServer } = await import('vite');
     const isHmrDisabled = process.env.DISABLE_HMR === 'true';
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        ...(isHmrDisabled ? { hmr: false, ws: false } : {}),
-      },
-      appType: 'spa',
+    let viteInstance: ViteDevServer | null = null;
+
+    // Start Vite initialization in parallel with HTTP port binding so cold-start
+    // readiness probes on PORT succeed immediately while frontend requests seamlessly
+    // wait for Vite to finish booting.
+    const viteReadyPromise: Promise<ViteDevServer> = (async () => {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: {
+          middlewareMode: true,
+          ...(isHmrDisabled ? { hmr: false, ws: false } : {}),
+        },
+        appType: 'spa',
+      });
+      viteInstance = vite;
+      return vite;
+    })();
+
+    viteReadyPromise.catch((err) => {
+      console.error('Failed to initialize Vite dev server:', err);
     });
 
     if (isHmrDisabled) {
       app.get('/@vite/client', async (_req, res, next) => {
         try {
+          const vite = viteInstance ?? (await viteReadyPromise);
           const result = await vite.transformRequest('/@vite/client');
           if (!result?.code) {
             next();
@@ -114,7 +147,15 @@ async function startServer(): Promise<void> {
       });
     }
 
-    app.use(vite.middlewares);
+    app.use((req, res, next) => {
+      if (viteInstance) {
+        viteInstance.middlewares(req, res, next);
+        return;
+      }
+      viteReadyPromise
+        .then((vite) => vite.middlewares(req, res, next))
+        .catch((err) => next(err));
+    });
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
@@ -123,9 +164,17 @@ async function startServer(): Promise<void> {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
+  });
+
+  server.on('error', (err) => {
+    console.error(`HTTP server error on port ${PORT}:`, err);
+    process.exit(1);
   });
 }
 
-void startServer();
+startServer().catch((err) => {
+  console.error('Fatal error starting server:', err);
+  process.exit(1);
+});

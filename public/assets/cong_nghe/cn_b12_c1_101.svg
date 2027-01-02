@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 214" width="760" height="214" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif">
+  <rect x="1" y="1" width="758" height="212" rx="14" fill="#FFFDF7" stroke="#CBD5E1" stroke-width="2"/>
+  
+  <g transform="translate(18, 16)">
+    <rect x="0" y="0" width="172" height="182" rx="12" fill="#FFFFFF" stroke="#D6D3D1" stroke-width="1.5"/>
+    <circle cx="20" cy="20" r="13" fill="#B45309"/>
+    <text x="20" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">1</text>
+    <g transform="translate(0, 12)">
+    <path d="M 28 48 Q 52 38 78 76 Q 104 38 128 48 Q 132 64 94 92 L 78 102 L 62 92 Q 24 64 28 48 Z" fill="#FDE68A" stroke="#B45309" stroke-width="2"/>
+    <circle cx="48" cy="58" r="5" fill="#EF4444"/>
+    <circle cx="108" cy="58" r="5" fill="#EF4444"/>
+    <circle cx="60" cy="74" r="4" fill="#2563EB"/>
+    <circle cx="96" cy="74" r="4" fill="#2563EB"/>
+    <path d="M 142 42 L 150 60 L 146 122 L 142 128 L 138 122 L 134 60 Z" fill="#FDE68A" stroke="#B45309" stroke-width="2"/>
+    <line x1="136" y1="74" x2="148" y2="74" stroke="#DC2626" stroke-width="2"/>
+    <line x1="136" y1="88" x2="148" y2="88" stroke="#2563EB" stroke-width="2"/>
+    
+    <g transform="translate(88, 122) rotate(-35)">
+      <rect x="0" y="-5" width="32" height="10" rx="2" fill="#EC4899" stroke="#1E293B" stroke-width="1.5"/>
+      <polygon points="32,-5 42,0 32,5" fill="#FDE68A" stroke="#1E293B" stroke-width="1.5"/>
+      <polygon points="38,-2 42,0 38,2" fill="#EC4899"/>
+    </g></g>
+  </g>
+  <g transform="translate(202, 16)">
+    <rect x="0" y="0" width="172" height="182" rx="12" fill="#FFFFFF" stroke="#D6D3D1" stroke-width="1.5"/>
+    <circle cx="20" cy="20" r="13" fill="#B45309"/>
+    <text x="20" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">2</text>
+    <g transform="translate(0, 12)">
+    <path d="M 34 50 Q 58 40 86 78 Q 114 40 138 50 Q 142 66 102 96 L 86 106 L 70 96 Q 30 66 34 50 Z" fill="#FDE68A" stroke="#B45309" stroke-width="2"/>
+    <path d="M 86 42 L 95 62 L 91 128 L 86 134 L 81 128 L 77 62 Z" fill="#FDE68A" stroke="#B45309" stroke-width="2"/>
+    <circle cx="86" cy="84" r="5" fill="#DC2626"/>
+    <path d="M 64 34 L 78 52" stroke="#DC2626" stroke-width="2.2"/>
+    <polygon points="78,52 70,50 76,44" fill="#DC2626"/></g>
+  </g>
+  <g transform="translate(386, 16)">
+    <rect x="0" y="0" width="172" height="182" rx="12" fill="#FFFFFF" stroke="#D6D3D1" stroke-width="1.5"/>
+    <circle cx="20" cy="20" r="13" fill="#B45309"/>
+    <text x="20" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">3</text>
+    <g transform="translate(0, 12)">
+    <rect x="24" y="34" width="124" height="92" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="5 3"/>
+    <path d="M 38 46 Q 62 36 86 78 Q 110 36 134 46 Q 140 62 102 96 L 86 108 L 70 96 Q 32 62 38 46 Z" fill="#FDE68A" stroke="#B45309" stroke-width="2"/>
+    
+    <g transform="translate(112, 114) rotate(-140)">
+      <line x1="0" y1="0" x2="26" y2="-6" stroke="#334155" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="0" y1="0" x2="26" y2="6" stroke="#334155" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="-8" cy="-7" r="6" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+      <circle cx="-8" cy="7" r="6" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+      <circle cx="3" cy="0" r="2" fill="#0F172A"/>
+    </g></g>
+  </g>
+  <g transform="translate(570, 16)">
+    <rect x="0" y="0" width="172" height="182" rx="12" fill="#FFFFFF" stroke="#D6D3D1" stroke-width="1.5"/>
+    <circle cx="20" cy="20" r="13" fill="#B45309"/>
+    <text x="20" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">4</text>
+    <g transform="translate(0, 12)">
+    <rect x="52" y="30" width="68" height="102" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="5 3"/>
+    <path d="M 86 38 L 96 58 L 92 122 L 86 128 L 80 122 L 76 58 Z" fill="#FDE68A" stroke="#B45309" stroke-width="2"/>
+    
+    <g transform="translate(112, 92) rotate(-160)">
+      <line x1="0" y1="0" x2="26" y2="-6" stroke="#334155" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="0" y1="0" x2="26" y2="6" stroke="#334155" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="-8" cy="-7" r="6" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+      <circle cx="-8" cy="7" r="6" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+      <circle cx="3" cy="0" r="2" fill="#0F172A"/>
+    </g></g>
+  </g>
+</svg>

@@ -43,6 +43,8 @@ import {
   TIENG_ANH_CS2_EXAMS,
   TIENG_ANH_CS2_LESSONS,
 } from './questionBank/tiengAnhChuyenSauTap2/curriculum';
+import { LICH_SU_KNTT_B15_B17_EXAMS } from './questionBank/lichSuDiaLiKnttB15B17Helpers';
+import { CONG_NGHE_KNTT_B7_B12_EXAMS } from './questionBank/congNgheKnttHelpers';
 
 const HK2_TOPIC_IDS = new Set<string>([
   'toan_hk2_cd8',
@@ -88,7 +90,6 @@ const HK2_TOPIC_IDS = new Set<string>([
   'kh_sgk_cd6',
   'lsdl_sgk_cd4',
   'lsdl_sgk_cd5',
-  'lsdl_sgk_cd6',
   'cn_sgk_p2',
 ]);
 
@@ -172,6 +173,8 @@ export const EXAMS: ExamMeta[] = [
   ...TIENG_VIET_HK2_INTENSIVE_EXAMS,
   ...TIENG_VIET_TNTV_EXAMS,
   ...TIENG_ANH_CS2_EXAMS,
+  ...LICH_SU_KNTT_B15_B17_EXAMS,
+  ...CONG_NGHE_KNTT_B7_B12_EXAMS,
 ].map((exam) => {
   const semester = resolveExamSemester(exam);
   return semester ? { ...exam, semester } : exam;

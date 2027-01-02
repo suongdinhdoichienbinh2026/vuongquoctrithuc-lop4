@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 216" width="680" height="216" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif">
+  <rect x="1" y="1" width="678" height="214" rx="14" fill="#FFFDF7" stroke="#CBD5E1" stroke-width="2"/>
+  
+    <g transform="translate(26, 18)">
+      <rect x="0" y="0" width="300" height="180" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+      <rect x="0" y="0" width="300" height="32" rx="12" fill="#FEF3C7"/>
+      <text x="150" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Hình A</text>
+      <g transform="translate(64, 24)">
+    <line x1="86" y1="74" x2="86" y2="142" stroke="#A16207" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M 86 72 L 86 30 L 114 48 Z" fill="#EF4444" stroke="#7F1D1D" stroke-width="1.6"/>
+    <path d="M 86 72 L 128 72 L 110 100 Z" fill="#FACC15" stroke="#854D0E" stroke-width="1.6"/>
+    <path d="M 86 72 L 86 114 L 58 96 Z" fill="#22C55E" stroke="#14532D" stroke-width="1.6"/>
+    <path d="M 86 72 L 44 72 L 62 44 Z" fill="#3B82F6" stroke="#1E3A8A" stroke-width="1.6"/>
+    <circle cx="86" cy="72" r="6" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/></g>
+    </g>
+    <g transform="translate(354, 18)">
+      <rect x="0" y="0" width="300" height="180" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+      <rect x="0" y="0" width="300" height="32" rx="12" fill="#DBEAFE"/>
+      <text x="150" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Hình B</text>
+      <g transform="translate(64, 24)">
+    <!-- Throwing string loop -->
+    <path d="M 86 24 C 102 18, 106 38, 86 44 C 66 38, 70 18, 86 24" fill="none" stroke="#92400E" stroke-width="2.2"/>
+    <!-- Patchwork diamond ball -->
+    <polygon points="86,44 114,72 86,100 58,72" fill="#EF4444" stroke="#7F1D1D" stroke-width="2"/>
+    <polygon points="86,44 114,72 86,72" fill="#FACC15" stroke="#7F1D1D" stroke-width="1.2"/>
+    <polygon points="86,72 114,72 86,100" fill="#22C55E" stroke="#7F1D1D" stroke-width="1.2"/>
+    <polygon points="58,72 86,72 86,100" fill="#3B82F6" stroke="#7F1D1D" stroke-width="1.2"/>
+    <!-- Tassels -->
+    <line x1="86" y1="100" x2="86" y2="140" stroke="#7F1D1D" stroke-width="2.2"/>
+    <polygon points="78,112 86,106 94,112 86,118" fill="#F97316"/>
+    <polygon points="78,128 86,122 94,128 86,134" fill="#EC4899"/>
+    <circle cx="56" cy="72" r="5" fill="#FDE047" stroke="#92400E" stroke-width="1.2"/>
+    <circle cx="116" cy="72" r="5" fill="#FDE047" stroke="#92400E" stroke-width="1.2"/></g>
+    </g>
+    
+</svg>

@@ -4,7 +4,13 @@ import path from 'node:path';
 import test from 'node:test';
 
 import { EXAMS, LESSONS, TOPICS } from '../src/data/curriculumMeta';
-import { ALL_QUESTIONS, QUESTION_MAP } from '../src/data/questionBank';
+import {
+  ALL_QUESTIONS,
+  getQuestionsByExam,
+  getQuestionsByLesson,
+  getQuestionsByTopic,
+  QUESTION_MAP,
+} from '../src/data/questionBank';
 import { SUBJECTS } from '../src/data/subjects';
 import {
   ConvenientCalcQuestion,
@@ -18,6 +24,12 @@ import {
   SentenceOrderQuestion,
 } from '../src/types/curriculum';
 import { buildDailyStudyPlan } from '../src/utils/dailyStudyPlan';
+import {
+  getExamCardDisplayInfo,
+  LSDL_HK2_LESSON_CATALOG,
+  organizeExamsForCatalog,
+  parseLsdlKnttLessonNumber,
+} from '../src/utils/examCatalogOrganizer';
 import {
   getGradeSummaryFeedback,
   gradeQuestion,
@@ -6291,3 +6303,1359 @@ test('Công nghệ inline prompt blanks & universal print question-status filter
   assert.equal(emptyWrong.sourceQuestionsCount, 5);
   assert.equal(emptyWrong.sections.length, 0);
 });
+
+test('Lịch sử & Địa lí 4 KNTT Bài 15–17 (18 exams / 207 questions): 100% completeness, 10đ scoring, assets, canonical grading & A4 print layout', async () => {
+  const {
+    buildPrintableWorksheet,
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  } = await import('../src/utils/worksheetPrintBuilder');
+
+  const expectedExams: Array<{
+    examId: string;
+    lessonId: string;
+    expectedCount: number;
+  }> = [
+    { examId: 'lsdl_b15_m101', lessonId: 'lsdl_sgk_b15', expectedCount: 12 },
+    { examId: 'lsdl_b15_m102', lessonId: 'lsdl_sgk_b15', expectedCount: 12 },
+    { examId: 'lsdl_b15_m103', lessonId: 'lsdl_sgk_b15', expectedCount: 12 },
+    { examId: 'lsdl_b15_de01', lessonId: 'lsdl_sgk_b15', expectedCount: 11 },
+    { examId: 'lsdl_b15_de02', lessonId: 'lsdl_sgk_b15', expectedCount: 11 },
+    { examId: 'lsdl_b15_de03', lessonId: 'lsdl_sgk_b15', expectedCount: 11 },
+    { examId: 'lsdl_b16_m101', lessonId: 'lsdl_sgk_b16', expectedCount: 12 },
+    { examId: 'lsdl_b16_m102', lessonId: 'lsdl_sgk_b16', expectedCount: 12 },
+    { examId: 'lsdl_b16_m103', lessonId: 'lsdl_sgk_b16', expectedCount: 12 },
+    { examId: 'lsdl_b16_de01', lessonId: 'lsdl_sgk_b16', expectedCount: 11 },
+    { examId: 'lsdl_b16_de02', lessonId: 'lsdl_sgk_b16', expectedCount: 11 },
+    { examId: 'lsdl_b16_de03', lessonId: 'lsdl_sgk_b16', expectedCount: 11 },
+    { examId: 'lsdl_b17_m101', lessonId: 'lsdl_sgk_b17', expectedCount: 12 },
+    { examId: 'lsdl_b17_m102', lessonId: 'lsdl_sgk_b17', expectedCount: 12 },
+    { examId: 'lsdl_b17_m103', lessonId: 'lsdl_sgk_b17', expectedCount: 12 },
+    { examId: 'lsdl_b17_de01', lessonId: 'lsdl_sgk_b17', expectedCount: 11 },
+    { examId: 'lsdl_b17_de02', lessonId: 'lsdl_sgk_b17', expectedCount: 11 },
+    { examId: 'lsdl_b17_de03', lessonId: 'lsdl_sgk_b17', expectedCount: 11 },
+  ];
+
+  const examIdSet = new Set(expectedExams.map((e) => e.examId));
+  const seenQuestionIds = new Set<string>();
+  const referencedImages = new Set<string>();
+  let totalQuestions = 0;
+
+  for (const spec of expectedExams) {
+    const examMeta = EXAMS.find((e) => e.id === spec.examId);
+    assert.ok(examMeta, `Missing ExamMeta for ${spec.examId}`);
+    assert.equal(examMeta.subjectId, 'lich_su_dia_li');
+    assert.equal(examMeta.semester, 'hk2');
+
+    const qs = ALL_QUESTIONS.filter((q) => q.examIds.includes(spec.examId));
+    assert.equal(
+      qs.length,
+      spec.expectedCount,
+      `${spec.examId} expected ${spec.expectedCount} questions, got ${qs.length}`,
+    );
+
+    const pointSum = qs.reduce((acc, q) => acc + q.points, 0);
+    assert.ok(
+      Math.abs(pointSum - 10) < 0.001,
+      `${spec.examId} must total 10.0 points, got ${pointSum}`,
+    );
+
+    for (const q of qs) {
+      totalQuestions += 1;
+      assert.ok(!seenQuestionIds.has(q.id), `Duplicate question ID ${q.id}`);
+      seenQuestionIds.add(q.id);
+      assert.equal(QUESTION_MAP[q.id]?.id, q.id, `${q.id} missing in QUESTION_MAP`);
+      assert.equal(q.subjectId, 'lich_su_dia_li');
+      assert.equal(q.topicId, 'lsdl_sgk_cd4');
+      assert.equal(q.lessonId, spec.lessonId, `${q.id} has wrong lessonId`);
+      assert.ok(q.prompt.trim().length > 10, `${q.id} has empty/short prompt`);
+      assert.ok(q.rubricGuide.trim().length > 10, `${q.id} has empty rubricGuide`);
+      assert.ok(q.hints.step1.trim().length > 5, `${q.id} missing hints.step1`);
+      assert.ok(q.hints.step2.trim().length > 5, `${q.id} missing hints.step2`);
+      assert.ok(q.hints.step3.trim().length > 5, `${q.id} missing hints.step3`);
+
+      if (q.imageUrl) {
+        referencedImages.add(q.imageUrl);
+        const rel = q.imageUrl.replace(/^\/+/, '');
+        const diskPath = rel.startsWith('src/')
+          ? path.resolve(process.cwd(), rel)
+          : path.resolve(process.cwd(), 'public', rel);
+        assert.ok(
+          fs.existsSync(diskPath),
+          `${q.id} references missing asset ${q.imageUrl} (checked ${diskPath})`,
+        );
+      }
+
+      // Canonical grading verification for all 207 questions
+      let graded;
+      if (q.type === 'multiple_choice') {
+        graded = gradeQuestion(q, {
+          kind: 'multiple_choice',
+          selectedOptionId: q.correctOptionId,
+        });
+      } else if (q.type === 'multi_part_choice') {
+        graded = gradeQuestion(q, {
+          kind: 'multi_part_choice',
+          selections: Object.fromEntries(q.statements.map((s) => [s.id, s.isTrue])),
+        });
+      } else if (q.type === 'matching_pairs') {
+        graded = gradeQuestion(q, {
+          kind: 'matching_pairs',
+          matches: Object.fromEntries(q.pairs.map((p) => [p.id, p.id])),
+        });
+      } else if (q.type === 'drag_drop') {
+        const placements: Record<string, string> = {};
+        for (const z of q.zones) {
+          for (const itemId of z.acceptedItemIds) {
+            placements[itemId] = z.id;
+          }
+        }
+        graded = gradeQuestion(q, {
+          kind: 'drag_drop',
+          placements,
+        });
+      } else if (q.type === 'essay') {
+        graded = gradeQuestion(q, {
+          kind: 'essay',
+          text: q.modelAnswer,
+        });
+      } else {
+        assert.fail(`Unexpected question type ${(q as { type: string }).type} on ${q.id}`);
+      }
+
+      assert.equal(
+        graded.status,
+        'correct',
+        `${q.id} (${q.type}) failed canonical grading: earned ${graded.earnedPoints}/${q.points}`,
+      );
+      assert.ok(
+        Math.abs(graded.earnedPoints - q.points) < 0.001,
+        `${q.id} earned ${graded.earnedPoints} instead of full ${q.points}`,
+      );
+    }
+
+    // Verify A4 worksheet print builder & synced answer keys
+    const ws = buildPrintableWorksheet(
+      {
+        subjectId: 'lich_su_dia_li',
+        subjectName: 'Lịch sử & Địa lí',
+        title: examMeta.title,
+        questions: qs,
+      },
+      {
+        ...DEFAULT_WORKSHEET_PRINT_OPTIONS,
+        includeAnswerKey: true,
+      },
+    );
+    assert.equal(ws.totalQuestions, spec.expectedCount, `${spec.examId} print item count mismatch`);
+    for (const item of ws.allItems) {
+      assert.ok(
+        item.quickAnswerSummary.trim().length > 0,
+        `${item.question.id} produced empty quickAnswerSummary on A4 print`,
+      );
+      if (
+        item.question.imageUrl &&
+        /(lsdl_b15|lsdl_b16|lsdl_b17|ban_do_viet_nam_2025)/i.test(item.question.imageUrl)
+      ) {
+        assert.equal(
+          item.imageLayout,
+          'center',
+          `${item.question.id} wide visual (${item.question.imageUrl}) must center on A4`,
+        );
+      }
+    }
+  }
+
+  assert.equal(totalQuestions, 207, `Expected 207 total questions for Bài 15–17, got ${totalQuestions}`);
+
+  // Verify no stray questions exist with unknown examIds in this set
+  const matchedInAll = ALL_QUESTIONS.filter((q) => q.examIds.some((id) => examIdSet.has(id)));
+  assert.equal(matchedInAll.length, 207);
+
+  // Verify the 18 newly updated exam sets stay strictly in "Bộ đề ôn tập" (getQuestionsByExam)
+  // and never pollute Lesson (Bài 15, 16, 17) or Topic (Chủ đề 4) practice lists.
+  for (const spec of expectedExams) {
+    assert.equal(
+      getQuestionsByExam(spec.examId).length,
+      spec.expectedCount,
+      `getQuestionsByExam(${spec.examId}) should return ${spec.expectedCount} questions`,
+    );
+  }
+  const b15LessonQs = getQuestionsByLesson('lsdl_sgk_b15');
+  const b16LessonQs = getQuestionsByLesson('lsdl_sgk_b16');
+  const b17LessonQs = getQuestionsByLesson('lsdl_sgk_b17');
+  const cd4TopicQs = getQuestionsByTopic('lsdl_sgk_cd4');
+  const cd5TopicQs = getQuestionsByTopic('lsdl_sgk_cd5');
+  assert.equal(b15LessonQs.length, 22, `Bài 15 lesson should keep 22 practice questions, got ${b15LessonQs.length}`);
+  assert.equal(b16LessonQs.length, 21, `Bài 16 lesson should keep 21 practice questions, got ${b16LessonQs.length}`);
+  assert.equal(b17LessonQs.length, 21, `Bài 17 lesson should keep 21 practice questions, got ${b17LessonQs.length}`);
+  assert.equal(cd4TopicQs.length, 148, `Chủ đề 4 (Bắc Trung Bộ và Nam Trung Bộ) should keep 148 practice questions, got ${cd4TopicQs.length}`);
+  assert.equal(cd5TopicQs.length, 106, `Chủ đề 5 (Nam Bộ) should keep 106 practice questions, got ${cd5TopicQs.length}`);
+  for (const q of [...b15LessonQs, ...b16LessonQs, ...b17LessonQs, ...cd4TopicQs, ...cd5TopicQs]) {
+    assert.ok(
+      !q.examIds.some((id) => examIdSet.has(id)),
+      `Exam-only question ${q.id} leaked into Lesson/Topic practice list`,
+    );
+  }
+
+  // Verify Lịch sử & Địa lí 4 topics match the official SGK KNTT table of contents (Mở đầu + Chủ đề 1–5)
+  const lsdlTopics = TOPICS.filter((t) => t.subjectId === 'lich_su_dia_li').sort(
+    (a, b) => a.order - b.order,
+  );
+  assert.deepEqual(
+    lsdlTopics.map((t) => ({ id: t.id, title: t.title, semester: t.semester })),
+    [
+      { id: 'lsdl_sgk_cd0', title: 'Mở đầu', semester: 'hk1' },
+      { id: 'lsdl_sgk_cd1', title: 'Chủ đề 1: Địa phương em (Tỉnh, Thành phố)', semester: 'hk1' },
+      { id: 'lsdl_sgk_cd2', title: 'Chủ đề 2: Trung du và miền núi phía Bắc', semester: 'hk1' },
+      { id: 'lsdl_sgk_cd3', title: 'Chủ đề 3: Đồng bằng Bắc Bộ', semester: 'hk1' },
+      { id: 'lsdl_sgk_cd4', title: 'Chủ đề 4: Bắc Trung Bộ và Nam Trung Bộ', semester: 'hk2' },
+      { id: 'lsdl_sgk_cd5', title: 'Chủ đề 5: Nam Bộ', semester: 'hk2' },
+    ],
+  );
+
+  // Verify HK2 per-lesson exams (lsdl_nh_b15..b27) are removed from EXAMS and all 18 Bài 15–17 exams use unified naming
+  const removedHk2LessonExams = EXAMS.filter(
+    (e) => e.subjectId === 'lich_su_dia_li' && /^lsdl_nh_b(\d+)$/.test(e.id) && Number(e.id.slice(9)) >= 15,
+  );
+  assert.equal(removedHk2LessonExams.length, 0, 'HK2 per-lesson exams (lsdl_nh_b15..b27) must be removed');
+  for (const spec of expectedExams) {
+    const ex = EXAMS.find((e) => e.id === spec.examId);
+    assert.ok(ex && /^Bài kiểm tra Bài 1[567] — Đề số [1-6]\b/.test(ex.title), `${spec.examId} title must follow unified "Bài kiểm tra Bài ..." format (got "${ex?.title}")`);
+  }
+
+  // Verify all 9 custom SVG charts/tables and 4 watercolor illustrations are wired and on disk
+  const expectedAssets = [
+    '/assets/imported/ban_do_viet_nam_2025.jpg',
+    '/src/assets/images/lsdl_b15_terrain_nature_1798794200796.jpg',
+    '/src/assets/images/lsdl_b16_sea_economy_1798794201774.jpg',
+    '/src/assets/images/lsdl_b16_highland_farms_1798794202664.jpg',
+    '/src/assets/images/lsdl_b17_heritage_culture_1798794203420.jpg',
+    '/assets/lich_su_dia_li/lsdl_b15_c6_climate_a.svg',
+    '/assets/lich_su_dia_li/lsdl_b15_c6_climate_b.svg',
+    '/assets/lich_su_dia_li/lsdl_b15_c6_climate_c.svg',
+    '/assets/lich_su_dia_li/lsdl_b16_c6_table_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b16_c6_table_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b16_c6_table_103.svg',
+    '/assets/lich_su_dia_li/lsdl_b17_c6_cards_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b17_c6_cards_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b17_c6_cards_103.svg',
+  ];
+  for (const assetUrl of expectedAssets) {
+    assert.ok(
+      referencedImages.has(assetUrl),
+      `Expected asset ${assetUrl} to be referenced in Bài 15–17 question bank`,
+    );
+  }
+});
+
+test('56. KNTT Lịch sử & Địa lí 4 Bài 18–20 (18 exam sets, 207 questions): 100% integration, canonical grading, A4 print, assets & isolation', async () => {
+  const {
+    buildPrintableWorksheet,
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  } = await import('../src/utils/worksheetPrintBuilder');
+
+  const expectedExams: { examId: string; lessonId: string; expectedCount: number }[] = [
+    { examId: 'lsdl_b18_m101', lessonId: 'lsdl_sgk_b18', expectedCount: 12 },
+    { examId: 'lsdl_b18_m102', lessonId: 'lsdl_sgk_b18', expectedCount: 12 },
+    { examId: 'lsdl_b18_m103', lessonId: 'lsdl_sgk_b18', expectedCount: 12 },
+    { examId: 'lsdl_b18_de01', lessonId: 'lsdl_sgk_b18', expectedCount: 11 },
+    { examId: 'lsdl_b18_de02', lessonId: 'lsdl_sgk_b18', expectedCount: 11 },
+    { examId: 'lsdl_b18_de03', lessonId: 'lsdl_sgk_b18', expectedCount: 11 },
+    { examId: 'lsdl_b19_m101', lessonId: 'lsdl_sgk_b19', expectedCount: 12 },
+    { examId: 'lsdl_b19_m102', lessonId: 'lsdl_sgk_b19', expectedCount: 12 },
+    { examId: 'lsdl_b19_m103', lessonId: 'lsdl_sgk_b19', expectedCount: 12 },
+    { examId: 'lsdl_b19_de01', lessonId: 'lsdl_sgk_b19', expectedCount: 11 },
+    { examId: 'lsdl_b19_de02', lessonId: 'lsdl_sgk_b19', expectedCount: 11 },
+    { examId: 'lsdl_b19_de03', lessonId: 'lsdl_sgk_b19', expectedCount: 11 },
+    { examId: 'lsdl_b20_m101', lessonId: 'lsdl_sgk_b20', expectedCount: 12 },
+    { examId: 'lsdl_b20_m102', lessonId: 'lsdl_sgk_b20', expectedCount: 12 },
+    { examId: 'lsdl_b20_m103', lessonId: 'lsdl_sgk_b20', expectedCount: 12 },
+    { examId: 'lsdl_b20_de01', lessonId: 'lsdl_sgk_b20', expectedCount: 11 },
+    { examId: 'lsdl_b20_de02', lessonId: 'lsdl_sgk_b20', expectedCount: 11 },
+    { examId: 'lsdl_b20_de03', lessonId: 'lsdl_sgk_b20', expectedCount: 11 },
+  ];
+
+  const examIdSet = new Set(expectedExams.map((e) => e.examId));
+  const seenQuestionIds = new Set<string>();
+  const referencedImages = new Set<string>();
+  let totalQuestions = 0;
+
+  for (const spec of expectedExams) {
+    const examMeta = EXAMS.find((e) => e.id === spec.examId);
+    assert.ok(examMeta, `Missing ExamMeta for ${spec.examId}`);
+    assert.equal(examMeta.subjectId, 'lich_su_dia_li');
+    assert.equal(examMeta.semester, 'hk2');
+    assert.ok(
+      /^Bài kiểm tra Bài (18|19|20) — Đề số [1-6]\b/.test(examMeta.title),
+      `${spec.examId} title must follow unified format (got "${examMeta.title}")`,
+    );
+    assert.ok(
+      /^Bài (18|19|20) • Đề [1-6]$/.test(examMeta.code),
+      `${spec.examId} code must follow unified format (got "${examMeta.code}")`,
+    );
+
+    const qs = getQuestionsByExam(spec.examId);
+    assert.equal(
+      qs.length,
+      spec.expectedCount,
+      `${spec.examId} expected ${spec.expectedCount} questions, got ${qs.length}`,
+    );
+
+    const pointSum = qs.reduce((acc, q) => acc + q.points, 0);
+    assert.ok(
+      Math.abs(pointSum - 10) < 0.001,
+      `${spec.examId} must total 10.0 points, got ${pointSum}`,
+    );
+
+    for (const q of qs) {
+      totalQuestions += 1;
+      assert.ok(!seenQuestionIds.has(q.id), `Duplicate question ID ${q.id}`);
+      seenQuestionIds.add(q.id);
+      assert.equal(QUESTION_MAP[q.id]?.id, q.id, `${q.id} missing in QUESTION_MAP`);
+      assert.equal(q.subjectId, 'lich_su_dia_li');
+      assert.equal(q.topicId, 'lsdl_sgk_cd4');
+      assert.equal(q.lessonId, spec.lessonId, `${q.id} has wrong lessonId`);
+      assert.ok(q.prompt.trim().length > 10, `${q.id} has empty/short prompt`);
+      assert.ok(q.rubricGuide.trim().length > 10, `${q.id} has empty rubricGuide`);
+      assert.ok(q.hints.step1.trim().length > 5, `${q.id} missing hints.step1`);
+      assert.ok(q.hints.step2.trim().length > 5, `${q.id} missing hints.step2`);
+      assert.ok(q.hints.step3.trim().length > 5, `${q.id} missing hints.step3`);
+
+      if (q.imageUrl) {
+        referencedImages.add(q.imageUrl);
+        const rel = q.imageUrl.replace(/^\/+/, '');
+        const diskPath = rel.startsWith('src/')
+          ? path.resolve(process.cwd(), rel)
+          : path.resolve(process.cwd(), 'public', rel);
+        assert.ok(
+          fs.existsSync(diskPath),
+          `${q.id} references missing asset ${q.imageUrl} (checked ${diskPath})`,
+        );
+      }
+
+      // Canonical grading verification for all 207 questions across all interactive types
+      let graded;
+      if (q.type === 'multiple_choice') {
+        graded = gradeQuestion(q, {
+          kind: 'multiple_choice',
+          selectedOptionId: q.correctOptionId,
+        });
+      } else if (q.type === 'multi_part_choice') {
+        graded = gradeQuestion(q, {
+          kind: 'multi_part_choice',
+          selections: Object.fromEntries(q.statements.map((s) => [s.id, s.isTrue])),
+        });
+      } else if (q.type === 'matching_pairs') {
+        graded = gradeQuestion(q, {
+          kind: 'matching_pairs',
+          matches: Object.fromEntries(q.pairs.map((p) => [p.id, p.id])),
+        });
+      } else if (q.type === 'drag_drop') {
+        const placements: Record<string, string> = {};
+        for (const z of q.zones) {
+          for (const itemId of z.acceptedItemIds) {
+            placements[itemId] = z.id;
+          }
+        }
+        graded = gradeQuestion(q, {
+          kind: 'drag_drop',
+          placements,
+        });
+      } else if (q.type === 'sentence_order') {
+        // Reconstruct canonical index sequence from correctSentence
+        const selectedIndices: number[] = [];
+        let remaining = q.correctSentence.trim();
+        const used = new Set<number>();
+        while (selectedIndices.length < q.words.length) {
+          const nextIdx = q.words.findIndex(
+            (w, idx) => !used.has(idx) && remaining.startsWith(w),
+          );
+          assert.ok(
+            nextIdx >= 0,
+            `${q.id} sentence_order could not align remaining "${remaining}" with words`,
+          );
+          used.add(nextIdx);
+          selectedIndices.push(nextIdx);
+          remaining = remaining.slice(q.words[nextIdx].length).trimStart();
+        }
+        graded = gradeQuestion(q, {
+          kind: 'sentence_order',
+          selectedIndices,
+        });
+      } else if (q.type === 'convenient_calc') {
+        graded = gradeQuestion(q, {
+          kind: 'convenient_calc',
+          stepValues: Object.fromEntries(
+            q.steps.map((st) => [st.id, st.displayAnswer]),
+          ),
+        });
+      } else if (q.type === 'essay') {
+        graded = gradeQuestion(q, {
+          kind: 'essay',
+          text: q.modelAnswer,
+        });
+      } else {
+        assert.fail(`Unexpected question type ${(q as { type: string }).type} on ${q.id}`);
+      }
+
+      assert.equal(
+        graded.status,
+        'correct',
+        `${q.id} (${q.type}) failed canonical grading: earned ${graded.earnedPoints}/${q.points}`,
+      );
+      assert.ok(
+        Math.abs(graded.earnedPoints - q.points) < 0.001,
+        `${q.id} earned ${graded.earnedPoints} instead of full ${q.points}`,
+      );
+    }
+
+    // Verify A4 worksheet print builder & synced answer keys
+    const ws = buildPrintableWorksheet(
+      {
+        subjectId: 'lich_su_dia_li',
+        subjectName: 'Lịch sử & Địa lí',
+        title: examMeta.title,
+        questions: qs,
+      },
+      {
+        ...DEFAULT_WORKSHEET_PRINT_OPTIONS,
+        includeAnswerKey: true,
+      },
+    );
+    assert.equal(ws.totalQuestions, spec.expectedCount, `${spec.examId} print item count mismatch`);
+    for (const item of ws.allItems) {
+      assert.ok(
+        item.quickAnswerSummary.trim().length > 0,
+        `${item.question.id} produced empty quickAnswerSummary on A4 print`,
+      );
+      if (
+        item.question.imageUrl &&
+        /(lsdl_b18|lsdl_b19|lsdl_b20)/i.test(item.question.imageUrl)
+      ) {
+        assert.equal(
+          item.imageLayout,
+          'center',
+          `${item.question.id} wide visual (${item.question.imageUrl}) must center on A4`,
+        );
+      }
+    }
+  }
+
+  assert.equal(totalQuestions, 207, `Expected 207 total questions for Bài 18–20, got ${totalQuestions}`);
+  const matchedInAll = ALL_QUESTIONS.filter((q) => q.examIds.some((id) => examIdSet.has(id)));
+  assert.equal(matchedInAll.length, 207);
+
+  // Verify 100% isolation: Bài 18–20 exam-only questions never pollute Bài học or Chủ đề practice lists
+  const b18LessonQs = getQuestionsByLesson('lsdl_sgk_b18');
+  const b19LessonQs = getQuestionsByLesson('lsdl_sgk_b19');
+  const b20LessonQs = getQuestionsByLesson('lsdl_sgk_b20');
+  const cd4TopicQs = getQuestionsByTopic('lsdl_sgk_cd4');
+  for (const q of [...b18LessonQs, ...b19LessonQs, ...b20LessonQs, ...cd4TopicQs]) {
+    assert.ok(
+      !q.examIds.some((id) => examIdSet.has(id)),
+      `Exam-only question ${q.id} leaked into Lesson/Topic practice list`,
+    );
+  }
+
+  // Verify all 14 new visual assets (3 watercolor illustrations + 2 sketch maps + 9 card tables) are wired and on disk
+  const expectedAssets = [
+    '/src/assets/images/lsdl_b18_patriotic_tradition_1798817213140.jpg',
+    '/src/assets/images/lsdl_b19_co_do_hue_1798817214043.jpg',
+    '/src/assets/images/lsdl_b20_pho_co_hoi_an_1798817214329.jpg',
+    '/assets/lich_su_dia_li/lsdl_b18_c6_cards_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b18_c6_cards_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b18_c6_cards_103.svg',
+    '/assets/lich_su_dia_li/lsdl_b19_luoc_do_hue.svg',
+    '/assets/lich_su_dia_li/lsdl_b19_c6_cards_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b19_c6_cards_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b19_c6_cards_103.svg',
+    '/assets/lich_su_dia_li/lsdl_b20_luoc_do_hoi_an.svg',
+    '/assets/lich_su_dia_li/lsdl_b20_c6_cards_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b20_c6_cards_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b20_c6_cards_103.svg',
+  ];
+  for (const assetUrl of expectedAssets) {
+    assert.ok(
+      referencedImages.has(assetUrl),
+      `Expected asset ${assetUrl} to be referenced in Bài 18–20 question bank`,
+    );
+  }
+});
+
+test('Lịch sử & Địa lí 4 KNTT Bài 21, 22, 23 (18 Bộ đề = 207 câu): 100% completeness, unified naming, topic/lesson isolation, visual assets, canonical grading & A4 print', async () => {
+  const {
+    buildPrintableWorksheet,
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  } = await import('../src/utils/worksheetPrintBuilder');
+  const { isLichSuKnttB15B17ExamId } = await import(
+    '../src/data/questionBank/lichSuDiaLiKnttB15B17Helpers'
+  );
+
+  const expectedExams: {
+    examId: string;
+    lessonId: string;
+    topicId: string;
+    expectedCount: number;
+  }[] = [
+    // Bài 21 (Chủ đề 4)
+    { examId: 'lsdl_b21_m101', lessonId: 'lsdl_sgk_b21', topicId: 'lsdl_sgk_cd4', expectedCount: 12 },
+    { examId: 'lsdl_b21_m102', lessonId: 'lsdl_sgk_b21', topicId: 'lsdl_sgk_cd4', expectedCount: 12 },
+    { examId: 'lsdl_b21_m103', lessonId: 'lsdl_sgk_b21', topicId: 'lsdl_sgk_cd4', expectedCount: 12 },
+    { examId: 'lsdl_b21_de01', lessonId: 'lsdl_sgk_b21', topicId: 'lsdl_sgk_cd4', expectedCount: 11 },
+    { examId: 'lsdl_b21_de02', lessonId: 'lsdl_sgk_b21', topicId: 'lsdl_sgk_cd4', expectedCount: 11 },
+    { examId: 'lsdl_b21_de03', lessonId: 'lsdl_sgk_b21', topicId: 'lsdl_sgk_cd4', expectedCount: 11 },
+    // Bài 22 (Chủ đề 5)
+    { examId: 'lsdl_b22_m101', lessonId: 'lsdl_sgk_b22', topicId: 'lsdl_sgk_cd5', expectedCount: 12 },
+    { examId: 'lsdl_b22_m102', lessonId: 'lsdl_sgk_b22', topicId: 'lsdl_sgk_cd5', expectedCount: 12 },
+    { examId: 'lsdl_b22_m103', lessonId: 'lsdl_sgk_b22', topicId: 'lsdl_sgk_cd5', expectedCount: 12 },
+    { examId: 'lsdl_b22_de01', lessonId: 'lsdl_sgk_b22', topicId: 'lsdl_sgk_cd5', expectedCount: 11 },
+    { examId: 'lsdl_b22_de02', lessonId: 'lsdl_sgk_b22', topicId: 'lsdl_sgk_cd5', expectedCount: 11 },
+    { examId: 'lsdl_b22_de03', lessonId: 'lsdl_sgk_b22', topicId: 'lsdl_sgk_cd5', expectedCount: 11 },
+    // Bài 23 (Chủ đề 5)
+    { examId: 'lsdl_b23_m101', lessonId: 'lsdl_sgk_b23', topicId: 'lsdl_sgk_cd5', expectedCount: 12 },
+    { examId: 'lsdl_b23_m102', lessonId: 'lsdl_sgk_b23', topicId: 'lsdl_sgk_cd5', expectedCount: 12 },
+    { examId: 'lsdl_b23_m103', lessonId: 'lsdl_sgk_b23', topicId: 'lsdl_sgk_cd5', expectedCount: 12 },
+    { examId: 'lsdl_b23_de01', lessonId: 'lsdl_sgk_b23', topicId: 'lsdl_sgk_cd5', expectedCount: 11 },
+    { examId: 'lsdl_b23_de02', lessonId: 'lsdl_sgk_b23', topicId: 'lsdl_sgk_cd5', expectedCount: 11 },
+    { examId: 'lsdl_b23_de03', lessonId: 'lsdl_sgk_b23', topicId: 'lsdl_sgk_cd5', expectedCount: 11 },
+  ];
+
+  const examIdSet = new Set(expectedExams.map((e) => e.examId));
+  const seenQuestionIds = new Set<string>();
+  const referencedImages = new Set<string>();
+  let totalQuestions = 0;
+
+  for (const spec of expectedExams) {
+    assert.equal(
+      isLichSuKnttB15B17ExamId(spec.examId),
+      true,
+      `${spec.examId} must be registered in LICH_SU_KNTT_B15_B17_EXAM_ID_SET`,
+    );
+    const examMeta = EXAMS.find((e) => e.id === spec.examId);
+    assert.ok(examMeta, `Missing ExamMeta for ${spec.examId}`);
+    assert.equal(examMeta.subjectId, 'lich_su_dia_li');
+    assert.equal(examMeta.semester, 'hk2');
+    assert.equal(examMeta.examCategory, 'review');
+    assert.ok(
+      /^Bài kiểm tra Bài (21|22|23) — Đề số [1-6]\b/.test(examMeta.title),
+      `${spec.examId} title must follow unified format (got "${examMeta.title}")`,
+    );
+    assert.ok(
+      /^Bài (21|22|23) • Đề [1-6]$/.test(examMeta.code),
+      `${spec.examId} code must follow unified format (got "${examMeta.code}")`,
+    );
+
+    const qs = getQuestionsByExam(spec.examId);
+    assert.equal(
+      qs.length,
+      spec.expectedCount,
+      `${spec.examId} expected ${spec.expectedCount} questions, got ${qs.length}`,
+    );
+
+    const pointSum = qs.reduce((acc, q) => acc + q.points, 0);
+    assert.ok(
+      Math.abs(pointSum - 10) < 0.001,
+      `${spec.examId} must total 10.0 points, got ${pointSum}`,
+    );
+
+    for (const q of qs) {
+      totalQuestions += 1;
+      assert.ok(!seenQuestionIds.has(q.id), `Duplicate question ID ${q.id}`);
+      seenQuestionIds.add(q.id);
+      assert.equal(QUESTION_MAP[q.id]?.id, q.id, `${q.id} missing in QUESTION_MAP`);
+      assert.equal(q.subjectId, 'lich_su_dia_li');
+      assert.equal(q.topicId, spec.topicId, `${q.id} has wrong topicId`);
+      assert.equal(q.lessonId, spec.lessonId, `${q.id} has wrong lessonId`);
+      assert.ok(q.prompt.trim().length > 10, `${q.id} has empty/short prompt`);
+      assert.ok(q.rubricGuide.trim().length > 10, `${q.id} has empty rubricGuide`);
+      assert.ok(q.hints.step1.trim().length > 5, `${q.id} missing hints.step1`);
+      assert.ok(q.hints.step2.trim().length > 5, `${q.id} missing hints.step2`);
+      assert.ok(q.hints.step3.trim().length > 5, `${q.id} missing hints.step3`);
+
+      if (q.imageUrl) {
+        referencedImages.add(q.imageUrl);
+        const rel = q.imageUrl.replace(/^\/+/, '');
+        const diskPath = rel.startsWith('src/')
+          ? path.resolve(process.cwd(), rel)
+          : path.resolve(process.cwd(), 'public', rel);
+        assert.ok(
+          fs.existsSync(diskPath),
+          `${q.id} references missing asset ${q.imageUrl} (checked ${diskPath})`,
+        );
+      }
+
+      // Canonical grading verification for all 207 questions across all interactive types
+      let graded;
+      if (q.type === 'multiple_choice') {
+        graded = gradeQuestion(q, {
+          kind: 'multiple_choice',
+          selectedOptionId: q.correctOptionId,
+        });
+      } else if (q.type === 'multi_part_choice') {
+        graded = gradeQuestion(q, {
+          kind: 'multi_part_choice',
+          selections: Object.fromEntries(q.statements.map((s) => [s.id, s.isTrue])),
+        });
+      } else if (q.type === 'matching_pairs') {
+        graded = gradeQuestion(q, {
+          kind: 'matching_pairs',
+          matches: Object.fromEntries(q.pairs.map((p) => [p.id, p.id])),
+        });
+      } else if (q.type === 'drag_drop') {
+        const placements: Record<string, string> = {};
+        for (const z of q.zones) {
+          for (const itemId of z.acceptedItemIds) {
+            placements[itemId] = z.id;
+          }
+        }
+        graded = gradeQuestion(q, {
+          kind: 'drag_drop',
+          placements,
+        });
+      } else if (q.type === 'sentence_order') {
+        const selectedIndices: number[] = [];
+        let remaining = q.correctSentence.trim();
+        const used = new Set<number>();
+        while (selectedIndices.length < q.words.length) {
+          const nextIdx = q.words.findIndex(
+            (w, idx) => !used.has(idx) && remaining.startsWith(w),
+          );
+          assert.ok(
+            nextIdx >= 0,
+            `${q.id} sentence_order could not align remaining "${remaining}" with words`,
+          );
+          used.add(nextIdx);
+          selectedIndices.push(nextIdx);
+          remaining = remaining.slice(q.words[nextIdx].length).trimStart();
+        }
+        graded = gradeQuestion(q, {
+          kind: 'sentence_order',
+          selectedIndices,
+        });
+      } else if (q.type === 'convenient_calc') {
+        graded = gradeQuestion(q, {
+          kind: 'convenient_calc',
+          stepValues: Object.fromEntries(
+            q.steps.map((st) => [st.id, st.displayAnswer]),
+          ),
+        });
+      } else if (q.type === 'essay') {
+        graded = gradeQuestion(q, {
+          kind: 'essay',
+          text: q.modelAnswer,
+        });
+      } else {
+        assert.fail(`Unexpected question type ${(q as { type: string }).type} on ${q.id}`);
+      }
+
+      assert.equal(
+        graded.status,
+        'correct',
+        `${q.id} (${q.type}) failed canonical grading: earned ${graded.earnedPoints}/${q.points}`,
+      );
+      assert.ok(
+        Math.abs(graded.earnedPoints - q.points) < 0.001,
+        `${q.id} earned ${graded.earnedPoints} instead of full ${q.points}`,
+      );
+    }
+
+    // Verify A4 worksheet print builder & synced answer keys
+    const ws = buildPrintableWorksheet(
+      {
+        subjectId: 'lich_su_dia_li',
+        subjectName: 'Lịch sử & Địa lí',
+        title: examMeta.title,
+        questions: qs,
+      },
+      {
+        ...DEFAULT_WORKSHEET_PRINT_OPTIONS,
+        includeAnswerKey: true,
+      },
+    );
+    assert.equal(ws.totalQuestions, spec.expectedCount, `${spec.examId} print item count mismatch`);
+    for (const item of ws.allItems) {
+      assert.ok(
+        item.quickAnswerSummary.trim().length > 0,
+        `${item.question.id} produced empty quickAnswerSummary on A4 print`,
+      );
+      if (
+        item.question.imageUrl &&
+        /(lsdl_b21|lsdl_b22|lsdl_b23)/i.test(item.question.imageUrl)
+      ) {
+        assert.equal(
+          item.imageLayout,
+          'center',
+          `${item.question.id} wide visual (${item.question.imageUrl}) must center on A4`,
+        );
+      }
+    }
+  }
+
+  assert.equal(totalQuestions, 207, `Expected 207 total questions for Bài 21–23, got ${totalQuestions}`);
+  const matchedInAll = ALL_QUESTIONS.filter((q) => q.examIds.some((id) => examIdSet.has(id)));
+  assert.equal(matchedInAll.length, 207);
+
+  // Verify 100% isolation: Bài 21–23 exam-only questions never pollute Bài học or Chủ đề practice lists
+  const b21LessonQs = getQuestionsByLesson('lsdl_sgk_b21');
+  const b22LessonQs = getQuestionsByLesson('lsdl_sgk_b22');
+  const b23LessonQs = getQuestionsByLesson('lsdl_sgk_b23');
+  const cd4TopicQs = getQuestionsByTopic('lsdl_sgk_cd4');
+  const cd5TopicQs = getQuestionsByTopic('lsdl_sgk_cd5');
+  for (const q of [...b21LessonQs, ...b22LessonQs, ...b23LessonQs, ...cd4TopicQs, ...cd5TopicQs]) {
+    assert.ok(
+      !q.examIds.some((id) => examIdSet.has(id)),
+      `Exam-only question ${q.id} leaked into Lesson/Topic practice list`,
+    );
+  }
+
+  // Verify all 18 new visual assets (3 watercolor illustrations + 6 schematic maps + 9 card tables) are wired and on disk
+  const expectedAssets = [
+    '/src/assets/images/lsdl_b21_cong_chieng_tay_nguyen_1798851149894.jpg',
+    '/src/assets/images/lsdl_b22_thien_nhien_nam_bo_1798851150172.jpg',
+    '/src/assets/images/lsdl_b23_san_xuat_nam_bo_1798851151302.jpg',
+    '/assets/lich_su_dia_li/lsdl_b21_c6_cards_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b21_c6_cards_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b21_c6_cards_103.svg',
+    '/assets/lich_su_dia_li/lsdl_b22_so_do_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b22_so_do_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b22_so_do_103.svg',
+    '/assets/lich_su_dia_li/lsdl_b22_c6_cards_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b22_c6_cards_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b22_c6_cards_103.svg',
+    '/assets/lich_su_dia_li/lsdl_b23_so_do_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b23_so_do_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b23_so_do_103.svg',
+    '/assets/lich_su_dia_li/lsdl_b23_c6_cards_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b23_c6_cards_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b23_c6_cards_103.svg',
+  ];
+  for (const assetUrl of expectedAssets) {
+    assert.ok(
+      referencedImages.has(assetUrl),
+      `Expected asset ${assetUrl} to be referenced in Bài 21–23 question bank`,
+    );
+  }
+});
+
+test('58. Exam catalog organizer groups Lịch sử & Địa lí HK2 by lesson, de-duplicates titles, and preserves 100% of exams across all 7 subjects', () => {
+  // 1. Lịch sử & Địa lí HK2: 72 exams must split into 12 lesson groups (Bài 15 → Bài 26), 6 exams each
+  const lsdlHk2Exams = EXAMS.filter((e) => e.subjectId === 'lich_su_dia_li' && e.semester === 'hk2');
+  assert.equal(lsdlHk2Exams.length, 72, 'Expected 72 HK2 Lịch sử & Địa lí exams');
+
+  const lsdlHk2Groups = organizeExamsForCatalog({
+    subjectId: 'lich_su_dia_li',
+    exams: lsdlHk2Exams,
+    selectedSemester: 'hk2',
+    selectedViolympicLevel: 'all',
+    isVietnameseTntvExamScope: false,
+    hasSearchQuery: false,
+  });
+
+  assert.equal(lsdlHk2Groups.length, 12, `Expected 12 lesson groups (Bài 15–26), got ${lsdlHk2Groups.length}`);
+  const expectedLessons = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26];
+
+  lsdlHk2Groups.forEach((group, idx) => {
+    const lessonNum = expectedLessons[idx];
+    assert.equal(group.id, `lsdl_lesson_${lessonNum}`);
+    assert.equal(group.jumpLabel, `Bài ${lessonNum}`);
+    assert.equal(group.title, LSDL_HK2_LESSON_CATALOG[lessonNum].title);
+    assert.equal(group.gridCols, 3);
+    assert.equal(group.exams.length, 6, `Bài ${lessonNum} must have 6 exams`);
+
+    // Theme kickers appear cleanly at the start of Chủ đề 4 (Bài 15) and Chủ đề 5 (Bài 22)
+    if (lessonNum === 15) {
+      assert.equal(group.themeKicker, 'Chủ đề 4 · Bắc Trung Bộ và Nam Trung Bộ');
+    } else if (lessonNum === 22) {
+      assert.equal(group.themeKicker, 'Chủ đề 5 · Nam Bộ');
+    } else {
+      assert.equal(group.themeKicker, undefined, `Non-start lesson Bài ${lessonNum} should not repeat themeKicker`);
+    }
+
+    // Verify concise de-duplicated card titles inside each lesson group
+    const shortTitles = group.exams.map((ex) => {
+      assert.equal(parseLsdlKnttLessonNumber(ex.id), lessonNum);
+      const info = getExamCardDisplayInfo(ex, group.id);
+      assert.ok(
+        !info.shortTitle.includes('Bài kiểm tra'),
+        `De-duplicated card title must omit repeated prefix: ${info.shortTitle}`,
+      );
+      assert.ok(
+        Boolean(info.subtitle && info.subtitle.length > 0),
+        `Card ${ex.id} should include a concise focus subtitle`,
+      );
+      return info.shortTitle;
+    });
+    assert.deepEqual(shortTitles, [
+      'Đề số 1',
+      'Đề số 2',
+      'Đề số 3',
+      'Đề số 4',
+      'Đề số 5',
+      'Đề số 6',
+    ]);
+  });
+
+  // 2. Across all 7 subjects & semester views ('all', 'hk1', 'hk2'), zero exams are dropped or duplicated
+  const semesters: Array<'all' | 'hk1' | 'hk2'> = ['all', 'hk1', 'hk2'];
+  for (const subj of SUBJECTS) {
+    for (const sem of semesters) {
+      const scoped = EXAMS.filter(
+        (e) => e.subjectId === subj.id && (sem === 'all' || e.semester === sem),
+      );
+      const groups = organizeExamsForCatalog({
+        subjectId: subj.id,
+        exams: scoped,
+        selectedSemester: sem,
+        selectedViolympicLevel: 'all',
+        isVietnameseTntvExamScope: false,
+        hasSearchQuery: false,
+      });
+
+      const flattenedIds = groups.flatMap((g) => g.exams.map((e) => e.id));
+      assert.equal(
+        flattenedIds.length,
+        scoped.length,
+        `${subj.id} (${sem}): flattened group count (${flattenedIds.length}) must equal input (${scoped.length})`,
+      );
+      assert.equal(
+        new Set(flattenedIds).size,
+        scoped.length,
+        `${subj.id} (${sem}): duplicate exam IDs detected across catalog groups`,
+      );
+      for (const g of groups) {
+        assert.ok(g.id.length > 0 && g.title.length > 0 && g.jumpLabel.length > 0);
+        assert.ok(g.gridCols === 2 || g.gridCols === 3);
+        for (const ex of g.exams) {
+          const cardInfo = getExamCardDisplayInfo(ex, g.id);
+          assert.ok(
+            cardInfo.shortTitle.trim().length > 0,
+            `Exam ${ex.id} in ${g.id} must have a non-empty shortTitle`,
+          );
+        }
+      }
+    }
+  }
+
+  // 3. Spot-check prefix stripping on Khoa học, Công nghệ, and Tiếng Việt TNTV
+  const khLessonExam = EXAMS.find((e) => e.id.startsWith('kh_nh_b'));
+  if (khLessonExam) {
+    const khInfo = getExamCardDisplayInfo(khLessonExam, 'kh_hk2_lesson');
+    assert.ok(!khInfo.shortTitle.startsWith('Đề kiểm tra '), `Khoa học prefix not stripped: ${khInfo.shortTitle}`);
+  }
+  const cnLessonExam = EXAMS.find((e) => e.id.startsWith('cn_nh_de') && e.title.includes('Bài '));
+  if (cnLessonExam) {
+    const cnInfo = getExamCardDisplayInfo(cnLessonExam, 'cn_lesson');
+    assert.ok(cnInfo.shortTitle.startsWith('Bài '), `Công nghệ lesson card should lead with Bài name: ${cnInfo.shortTitle}`);
+    assert.ok(Boolean(cnInfo.codeLabel), 'Công nghệ lesson card should carry compact codeLabel');
+  }
+  const tntvExam = EXAMS.find((e) => e.id.startsWith('tv_tntv_xa_de'));
+  if (tntvExam) {
+    const tntvInfo = getExamCardDisplayInfo(tntvExam, 'tv_tntv');
+    assert.ok(tntvInfo.shortTitle.startsWith('Đề '), `TNTV card shortTitle should be concise: ${tntvInfo.shortTitle}`);
+    assert.ok(
+      tntvInfo.difficultyLabel === 'Cơ bản' || tntvInfo.difficultyLabel === 'Nâng cao',
+      'TNTV card should expose plain-text difficulty label',
+    );
+  }
+});
+
+test('59. Lịch sử & Địa lí 4 KNTT Bài 24, 25, 26 (18 bộ đề · 207 câu): 100% completeness, unified naming, canonical grading, 14 visuals, A4 print & exam-only isolation', async () => {
+  const {
+    buildPrintableWorksheet,
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  } = await import('../src/utils/worksheetPrintBuilder');
+  const { isLichSuKnttB15B17ExamId } = await import(
+    '../src/data/questionBank/lichSuDiaLiKnttB15B17Helpers'
+  );
+
+  const expectedExams: Array<{
+    examId: string;
+    expectedCount: number;
+    lessonId: string;
+    topicId: string;
+    expectedPrefix: string;
+  }> = [
+    // Bài 24 (6 bộ đề: 3 × 12 câu + 3 × 11 câu = 69 câu)
+    { examId: 'lsdl_b24_m101', expectedCount: 12, lessonId: 'lsdl_sgk_b24', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 24 — Đề số 1' },
+    { examId: 'lsdl_b24_m102', expectedCount: 12, lessonId: 'lsdl_sgk_b24', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 24 — Đề số 2' },
+    { examId: 'lsdl_b24_m103', expectedCount: 12, lessonId: 'lsdl_sgk_b24', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 24 — Đề số 3' },
+    { examId: 'lsdl_b24_de01', expectedCount: 11, lessonId: 'lsdl_sgk_b24', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 24 — Đề số 4' },
+    { examId: 'lsdl_b24_de02', expectedCount: 11, lessonId: 'lsdl_sgk_b24', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 24 — Đề số 5' },
+    { examId: 'lsdl_b24_de03', expectedCount: 11, lessonId: 'lsdl_sgk_b24', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 24 — Đề số 6' },
+    // Bài 25 (6 bộ đề: 3 × 12 câu + 3 × 11 câu = 69 câu)
+    { examId: 'lsdl_b25_m101', expectedCount: 12, lessonId: 'lsdl_sgk_b25', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 25 — Đề số 1' },
+    { examId: 'lsdl_b25_m102', expectedCount: 12, lessonId: 'lsdl_sgk_b25', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 25 — Đề số 2' },
+    { examId: 'lsdl_b25_m103', expectedCount: 12, lessonId: 'lsdl_sgk_b25', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 25 — Đề số 3' },
+    { examId: 'lsdl_b25_de01', expectedCount: 11, lessonId: 'lsdl_sgk_b25', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 25 — Đề số 4' },
+    { examId: 'lsdl_b25_de02', expectedCount: 11, lessonId: 'lsdl_sgk_b25', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 25 — Đề số 5' },
+    { examId: 'lsdl_b25_de03', expectedCount: 11, lessonId: 'lsdl_sgk_b25', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 25 — Đề số 6' },
+    // Bài 26 (6 bộ đề: 3 × 12 câu + 3 × 11 câu = 69 câu)
+    { examId: 'lsdl_b26_m101', expectedCount: 12, lessonId: 'lsdl_sgk_b26', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 26 — Đề số 1' },
+    { examId: 'lsdl_b26_m102', expectedCount: 12, lessonId: 'lsdl_sgk_b26', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 26 — Đề số 2' },
+    { examId: 'lsdl_b26_m103', expectedCount: 12, lessonId: 'lsdl_sgk_b26', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 26 — Đề số 3' },
+    { examId: 'lsdl_b26_de01', expectedCount: 11, lessonId: 'lsdl_sgk_b26', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 26 — Đề số 4' },
+    { examId: 'lsdl_b26_de02', expectedCount: 11, lessonId: 'lsdl_sgk_b26', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 26 — Đề số 5' },
+    { examId: 'lsdl_b26_de03', expectedCount: 11, lessonId: 'lsdl_sgk_b26', topicId: 'lsdl_sgk_cd5', expectedPrefix: 'Bài kiểm tra Bài 26 — Đề số 6' },
+  ];
+
+  const examIdSet = new Set(expectedExams.map((e) => e.examId));
+  const seenQuestionIds = new Set<string>();
+  const referencedImages = new Set<string>();
+  let totalQuestions = 0;
+
+  // Verify Bài 24 curriculum lesson exists in LESSONS under Chủ đề 5
+  const b24Lesson = LESSONS.find((l) => l.id === 'lsdl_sgk_b24');
+  assert.ok(b24Lesson, 'Missing curriculum lesson lsdl_sgk_b24');
+  assert.equal(b24Lesson.topicId, 'lsdl_sgk_cd5');
+
+  for (const spec of expectedExams) {
+    assert.equal(
+      isLichSuKnttB15B17ExamId(spec.examId),
+      true,
+      `${spec.examId} must be registered in LICH_SU_KNTT_B15_B17_EXAM_ID_SET`,
+    );
+    const examMeta = EXAMS.find((e) => e.id === spec.examId);
+    assert.ok(examMeta, `Missing ExamMeta for ${spec.examId}`);
+    assert.equal(examMeta.subjectId, 'lich_su_dia_li');
+    assert.equal(examMeta.semester, 'hk2');
+    assert.equal(examMeta.examCategory, 'review');
+    assert.ok(
+      examMeta.title.startsWith(spec.expectedPrefix),
+      `Exam ${spec.examId} title "${examMeta.title}" must start with "${spec.expectedPrefix}"`,
+    );
+    assert.ok(
+      /^Bài (24|25|26) • Đề [1-6]$/.test(examMeta.code),
+      `${spec.examId} code must follow unified format (got "${examMeta.code}")`,
+    );
+
+    const qs = getQuestionsByExam(spec.examId);
+    assert.equal(
+      qs.length,
+      spec.expectedCount,
+      `${spec.examId} expected ${spec.expectedCount} questions, got ${qs.length}`,
+    );
+
+    const pointSum = qs.reduce((acc, q) => acc + q.points, 0);
+    assert.ok(
+      Math.abs(pointSum - 10) < 0.001,
+      `${spec.examId} must total 10.0 points, got ${pointSum}`,
+    );
+
+    for (const q of qs) {
+      totalQuestions += 1;
+      assert.ok(!seenQuestionIds.has(q.id), `Duplicate question ID ${q.id}`);
+      seenQuestionIds.add(q.id);
+      assert.equal(QUESTION_MAP[q.id]?.id, q.id, `${q.id} missing in QUESTION_MAP`);
+      assert.equal(q.subjectId, 'lich_su_dia_li');
+      assert.equal(q.topicId, spec.topicId, `${q.id} has wrong topicId`);
+      assert.equal(q.lessonId, spec.lessonId, `${q.id} has wrong lessonId`);
+      assert.ok(q.prompt.trim().length > 10, `${q.id} has empty/short prompt`);
+      assert.ok(q.rubricGuide.trim().length > 10, `${q.id} has empty rubricGuide`);
+      assert.ok(q.hints.step1.trim().length > 5, `${q.id} missing hints.step1`);
+      assert.ok(q.hints.step2.trim().length > 5, `${q.id} missing hints.step2`);
+      assert.ok(q.hints.step3.trim().length > 5, `${q.id} missing hints.step3`);
+
+      if (q.imageUrl) {
+        referencedImages.add(q.imageUrl);
+        const rel = q.imageUrl.replace(/^\/+/, '');
+        const diskPath = rel.startsWith('src/')
+          ? path.resolve(process.cwd(), rel)
+          : path.resolve(process.cwd(), 'public', rel);
+        assert.ok(
+          fs.existsSync(diskPath),
+          `${q.id} references missing asset ${q.imageUrl} (checked ${diskPath})`,
+        );
+      }
+
+      // Canonical grading verification across all interactive types
+      let graded;
+      if (q.type === 'multiple_choice') {
+        graded = gradeQuestion(q, {
+          kind: 'multiple_choice',
+          selectedOptionId: q.correctOptionId,
+        });
+      } else if (q.type === 'multi_part_choice') {
+        graded = gradeQuestion(q, {
+          kind: 'multi_part_choice',
+          selections: Object.fromEntries(q.statements.map((s) => [s.id, s.isTrue])),
+        });
+      } else if (q.type === 'matching_pairs') {
+        graded = gradeQuestion(q, {
+          kind: 'matching_pairs',
+          matches: Object.fromEntries(q.pairs.map((p) => [p.id, p.id])),
+        });
+      } else if (q.type === 'essay') {
+        graded = gradeQuestion(q, {
+          kind: 'essay',
+          text: q.modelAnswer,
+        });
+      } else {
+        assert.fail(`Unexpected question type ${(q as { type: string }).type} on ${q.id}`);
+      }
+
+      assert.equal(
+        graded.status,
+        'correct',
+        `${q.id} (${q.type}) failed canonical grading: earned ${graded.earnedPoints}/${q.points}`,
+      );
+      assert.ok(
+        Math.abs(graded.earnedPoints - q.points) < 0.001,
+        `${q.id} earned ${graded.earnedPoints} instead of full ${q.points}`,
+      );
+    }
+
+    // Verify A4 worksheet print builder & synced answer keys
+    const ws = buildPrintableWorksheet(
+      {
+        subjectId: 'lich_su_dia_li',
+        subjectName: 'Lịch sử & Địa lí',
+        title: examMeta.title,
+        questions: qs,
+      },
+      {
+        ...DEFAULT_WORKSHEET_PRINT_OPTIONS,
+        includeAnswerKey: true,
+      },
+    );
+    assert.equal(ws.totalQuestions, spec.expectedCount, `${spec.examId} print item count mismatch`);
+    for (const item of ws.allItems) {
+      assert.ok(
+        item.quickAnswerSummary.trim().length > 0,
+        `${item.question.id} produced empty quickAnswerSummary on A4 print`,
+      );
+      if (
+        item.question.imageUrl &&
+        /(lsdl_b24|lsdl_b25|lsdl_b26)/i.test(item.question.imageUrl)
+      ) {
+        assert.equal(
+          item.imageLayout,
+          'center',
+          `${item.question.id} wide visual (${item.question.imageUrl}) must center on A4`,
+        );
+      }
+    }
+  }
+
+  assert.equal(totalQuestions, 207, `Expected 207 total questions for Bài 24–26, got ${totalQuestions}`);
+  const matchedInAll = ALL_QUESTIONS.filter((q) => q.examIds.some((id) => examIdSet.has(id)));
+  assert.equal(matchedInAll.length, 207);
+
+  // Verify 100% isolation: Bài 24–26 exam-only questions never pollute Bài học or Chủ đề practice lists
+  const b24LessonQs = getQuestionsByLesson('lsdl_sgk_b24');
+  const b25LessonQs = getQuestionsByLesson('lsdl_sgk_b25');
+  const b26LessonQs = getQuestionsByLesson('lsdl_sgk_b26');
+  const cd5TopicQs = getQuestionsByTopic('lsdl_sgk_cd5');
+  for (const q of [...b24LessonQs, ...b25LessonQs, ...b26LessonQs, ...cd5TopicQs]) {
+    assert.ok(
+      !q.examIds.some((id) => examIdSet.has(id)),
+      `Exam-only question ${q.id} leaked into Lesson/Topic practice list`,
+    );
+  }
+
+  // Verify all 14 new visual assets (3 watercolor illustrations + 2 schematic maps + 9 card tables) are wired and on disk
+  const expectedAssets = [
+    '/src/assets/images/lsdl_b24_van_hoa_nam_bo_1798875076569.jpg',
+    '/src/assets/images/lsdl_b25_tp_ho_chi_minh_1798875078375.jpg',
+    '/src/assets/images/lsdl_b26_dia_dao_cu_chi_1798875085562.jpg',
+    '/assets/lich_su_dia_li/lsdl_b24_c6_cards_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b24_c6_cards_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b24_c6_cards_103.svg',
+    '/assets/lich_su_dia_li/lsdl_b25_so_do_tiep_giap.svg',
+    '/assets/lich_su_dia_li/lsdl_b25_c6_cards_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b25_c6_cards_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b25_c6_cards_103.svg',
+    '/assets/lich_su_dia_li/lsdl_b26_so_do_vi_tri.svg',
+    '/assets/lich_su_dia_li/lsdl_b26_c6_cards_101.svg',
+    '/assets/lich_su_dia_li/lsdl_b26_c6_cards_102.svg',
+    '/assets/lich_su_dia_li/lsdl_b26_c6_cards_103.svg',
+  ];
+  for (const assetUrl of expectedAssets) {
+    assert.ok(
+      referencedImages.has(assetUrl),
+      `Expected asset ${assetUrl} to be referenced in Bài 24–26 question bank`,
+    );
+  }
+});
+
+test('60. Công nghệ 4 KNTT Bài 7–12 (36 Bộ đề ôn tập, 360 câu hỏi, 48 hình ảnh/sơ đồ/bảng biểu, chấm chuẩn 10đ & in A4)', async () => {
+  const {
+    buildPrintableWorksheet,
+    DEFAULT_WORKSHEET_PRINT_OPTIONS,
+  } = await import('../src/utils/worksheetPrintBuilder');
+  const lessonNumbers = [7, 8, 9, 10, 11, 12] as const;
+  const expectedExams: Array<{
+    examId: string;
+    lessonNum: number;
+    lessonId: string;
+    expectedCount: number;
+    expectedCode: string;
+    expectedTitlePrefix: string;
+    expectedDuration: number;
+  }> = [];
+
+  for (const n of lessonNumbers) {
+    const lessonId = `cn_sgk_b${n}`;
+    expectedExams.push(
+      {
+        examId: `cn_b${n}_m101`,
+        lessonNum: n,
+        lessonId,
+        expectedCount: 12,
+        expectedCode: `Bài ${n} • Đề 1`,
+        expectedTitlePrefix: `Bài kiểm tra Bài ${n} — Đề số 1`,
+        expectedDuration: 40,
+      },
+      {
+        examId: `cn_b${n}_m102`,
+        lessonNum: n,
+        lessonId,
+        expectedCount: 12,
+        expectedCode: `Bài ${n} • Đề 2`,
+        expectedTitlePrefix: `Bài kiểm tra Bài ${n} — Đề số 2`,
+        expectedDuration: 40,
+      },
+      {
+        examId: `cn_b${n}_m103`,
+        lessonNum: n,
+        lessonId,
+        expectedCount: 12,
+        expectedCode: `Bài ${n} • Đề 3`,
+        expectedTitlePrefix: `Bài kiểm tra Bài ${n} — Đề số 3`,
+        expectedDuration: 40,
+      },
+      {
+        examId: `cn_b${n}_de01`,
+        lessonNum: n,
+        lessonId,
+        expectedCount: 8,
+        expectedCode: `Bài ${n} • Đề 4`,
+        expectedTitlePrefix: `Bài kiểm tra Bài ${n} — Đề số 4`,
+        expectedDuration: 30,
+      },
+      {
+        examId: `cn_b${n}_de02`,
+        lessonNum: n,
+        lessonId,
+        expectedCount: 8,
+        expectedCode: `Bài ${n} • Đề 5`,
+        expectedTitlePrefix: `Bài kiểm tra Bài ${n} — Đề số 5`,
+        expectedDuration: 30,
+      },
+      {
+        examId: `cn_b${n}_de03`,
+        lessonNum: n,
+        lessonId,
+        expectedCount: 8,
+        expectedCode: `Bài ${n} • Đề 6`,
+        expectedTitlePrefix: `Bài kiểm tra Bài ${n} — Đề số 6`,
+        expectedDuration: 30,
+      },
+    );
+  }
+
+  assert.equal(expectedExams.length, 36);
+  const examIdSet = new Set(expectedExams.map((e) => e.examId));
+  const referencedImages = new Set<string>();
+  let totalQuestions = 0;
+
+  for (const spec of expectedExams) {
+    const examMeta = EXAMS.find((e) => e.id === spec.examId);
+    assert.ok(examMeta, `Missing ExamMeta for ${spec.examId}`);
+    assert.equal(examMeta.subjectId, 'cong_nghe', `${spec.examId} wrong subjectId`);
+    assert.equal(examMeta.semester, 'hk2', `${spec.examId} wrong semester`);
+    assert.equal(examMeta.examCategory, 'review', `${spec.examId} wrong examCategory`);
+    assert.equal(examMeta.durationMinutes, spec.expectedDuration, `${spec.examId} wrong durationMinutes`);
+    assert.equal(examMeta.code, spec.expectedCode, `${spec.examId} wrong code`);
+    assert.ok(
+      examMeta.title.startsWith(spec.expectedTitlePrefix),
+      `${spec.examId} title "${examMeta.title}" does not start with "${spec.expectedTitlePrefix}"`,
+    );
+
+    const qs = getQuestionsByExam(spec.examId);
+    assert.equal(
+      qs.length,
+      spec.expectedCount,
+      `${spec.examId} expected ${spec.expectedCount} questions, got ${qs.length}`,
+    );
+    totalQuestions += qs.length;
+
+    const totalPts = qs.reduce((sum, q) => sum + q.points, 0);
+    assert.ok(
+      Math.abs(totalPts - 10) < 0.001,
+      `${spec.examId} total points = ${totalPts}, expected 10.0`,
+    );
+
+    for (const q of qs) {
+      assert.equal(q.subjectId, 'cong_nghe', `${q.id} wrong subjectId`);
+      assert.equal(q.topicId, 'cn_sgk_p2', `${q.id} wrong topicId`);
+      assert.equal(q.lessonId, spec.lessonId, `${q.id} wrong lessonId`);
+      assert.ok(q.prompt.trim().length > 10, `${q.id} has empty/short prompt`);
+      assert.ok(q.rubricGuide.trim().length > 10, `${q.id} has empty rubricGuide`);
+      assert.ok(q.hints.step1.trim().length > 5, `${q.id} missing hints.step1`);
+      assert.ok(q.hints.step2.trim().length > 5, `${q.id} missing hints.step2`);
+      assert.ok(q.hints.step3.trim().length > 5, `${q.id} missing hints.step3`);
+
+      if (q.imageUrl) {
+        referencedImages.add(q.imageUrl);
+        const rel = q.imageUrl.replace(/^\/+/, '');
+        const diskPath = rel.startsWith('src/')
+          ? path.resolve(process.cwd(), rel)
+          : path.resolve(process.cwd(), 'public', rel);
+        assert.ok(
+          fs.existsSync(diskPath),
+          `${q.id} references missing asset ${q.imageUrl} (checked ${diskPath})`,
+        );
+      }
+
+      let graded;
+      if (q.type === 'multiple_choice') {
+        graded = gradeQuestion(q, {
+          kind: 'multiple_choice',
+          selectedOptionId: q.correctOptionId,
+        });
+      } else if (q.type === 'multi_part_choice') {
+        graded = gradeQuestion(q, {
+          kind: 'multi_part_choice',
+          selections: Object.fromEntries(q.statements.map((s) => [s.id, s.isTrue])),
+        });
+      } else if (q.type === 'matching_pairs') {
+        graded = gradeQuestion(q, {
+          kind: 'matching_pairs',
+          matches: Object.fromEntries(q.pairs.map((p) => [p.id, p.id])),
+        });
+      } else if (q.type === 'convenient_calc') {
+        graded = gradeQuestion(q, {
+          kind: 'convenient_calc',
+          stepValues: Object.fromEntries(q.steps.map((s) => [s.id, s.displayAnswer])),
+        });
+      } else if (q.type === 'essay') {
+        graded = gradeQuestion(q, {
+          kind: 'essay',
+          text: q.modelAnswer,
+        });
+      } else {
+        assert.fail(`Unexpected question type ${(q as { type: string }).type} on ${q.id}`);
+      }
+
+      assert.equal(
+        graded.status,
+        'correct',
+        `${q.id} (${q.type}) failed canonical grading: earned ${graded.earnedPoints}/${q.points}`,
+      );
+      assert.ok(
+        Math.abs(graded.earnedPoints - q.points) < 0.001,
+        `${q.id} earned ${graded.earnedPoints} instead of full ${q.points}`,
+      );
+    }
+
+    const ws = buildPrintableWorksheet(
+      {
+        subjectId: 'cong_nghe',
+        subjectName: 'Công nghệ',
+        title: examMeta.title,
+        questions: qs,
+      },
+      {
+        ...DEFAULT_WORKSHEET_PRINT_OPTIONS,
+        includeAnswerKey: true,
+      },
+    );
+    assert.equal(ws.totalQuestions, spec.expectedCount, `${spec.examId} print item count mismatch`);
+    for (const item of ws.allItems) {
+      assert.ok(
+        item.quickAnswerSummary.trim().length > 0,
+        `${item.question.id} produced empty quickAnswerSummary on A4 print`,
+      );
+      if (
+        item.question.imageUrl &&
+        /(cn_b7|cn_b8|cn_b9|cn_b10|cn_b11|cn_b12)/i.test(item.question.imageUrl)
+      ) {
+        assert.equal(
+          item.imageLayout,
+          'center',
+          `${item.question.id} wide visual (${item.question.imageUrl}) must center on A4`,
+        );
+      }
+    }
+  }
+
+  assert.equal(totalQuestions, 360, `Expected 360 total questions for Công nghệ Bài 7–12, got ${totalQuestions}`);
+  const matchedInAll = ALL_QUESTIONS.filter((q) => q.examIds.some((id) => examIdSet.has(id)));
+  assert.equal(matchedInAll.length, 360);
+
+  // Verify 100% exam-only isolation: Bài 7–12 exam questions never leak into Bài học / Chủ đề practice lists
+  const practiceQs = [
+    ...lessonNumbers.flatMap((n) => getQuestionsByLesson(`cn_sgk_b${n}`)),
+    ...getQuestionsByTopic('cn_sgk_p2'),
+  ];
+  for (const q of practiceQs) {
+    assert.ok(
+      !q.examIds.some((id) => examIdSet.has(id)),
+      `Exam-only Công nghệ question ${q.id} leaked into Lesson/Topic practice list`,
+    );
+  }
+
+  // Verify all 48 visual assets (6 watercolor JPGs + 42 SVGs) exist on disk and are referenced
+  const expectedAssets = [
+    '/assets/cong_nghe/cn_b7_bo_lap_ghep.jpg',
+    '/assets/cong_nghe/cn_b8_mo_hinh_bap_benh.jpg',
+    '/assets/cong_nghe/cn_b9_mo_hinh_robot.jpg',
+    '/assets/cong_nghe/cn_b10_do_choi_dan_gian.jpg',
+    '/assets/cong_nghe/cn_b11_lam_den_long.jpg',
+    '/assets/cong_nghe/cn_b12_chuon_chuon_thang_bang.jpg',
+    ...lessonNumbers.flatMap((n) => [
+      `/assets/cong_nghe/cn_b${n}_c1_101.svg`,
+      `/assets/cong_nghe/cn_b${n}_c1_102.svg`,
+      `/assets/cong_nghe/cn_b${n}_c1_103.svg`,
+      `/assets/cong_nghe/cn_b${n}_c7_101.svg`,
+      `/assets/cong_nghe/cn_b${n}_c7_102.svg`,
+      `/assets/cong_nghe/cn_b${n}_c7_103.svg`,
+    ]),
+    '/assets/cong_nghe/cn_b11_c8_table_101.svg',
+    '/assets/cong_nghe/cn_b11_c8_table_102.svg',
+    '/assets/cong_nghe/cn_b11_c8_table_103.svg',
+    '/assets/cong_nghe/cn_b12_c8_table_101.svg',
+    '/assets/cong_nghe/cn_b12_c8_table_102.svg',
+    '/assets/cong_nghe/cn_b12_c8_table_103.svg',
+  ];
+  assert.equal(expectedAssets.length, 48);
+  for (const assetUrl of expectedAssets) {
+    const diskPath = path.resolve(process.cwd(), 'public', assetUrl.replace(/^\/+/, ''));
+    assert.ok(fs.existsSync(diskPath), `Missing Công nghệ visual asset on disk: ${diskPath}`);
+    assert.ok(
+      referencedImages.has(assetUrl),
+      `Expected Công nghệ visual asset ${assetUrl} to be referenced in Bài 7–12 question bank`,
+    );
+  }
+
+  // Verify catalog organization & card formatting in examCatalogOrganizer
+  const { organizeExamsForCatalog, getExamCardDisplayInfo } = await import(
+    '../src/utils/examCatalogOrganizer'
+  );
+  const cnExams = EXAMS.filter((e) => e.subjectId === 'cong_nghe');
+  const groups = organizeExamsForCatalog({
+    subjectId: 'cong_nghe',
+    exams: cnExams,
+    selectedSemester: 'hk2',
+  });
+  for (const n of lessonNumbers) {
+    const grp = groups.find((g) => g.id === `cn_lesson_${n}`);
+    assert.ok(grp, `Missing catalog group cn_lesson_${n}`);
+    assert.equal(grp.gridCols, 3, `cn_lesson_${n} should use 3-column grid`);
+    assert.equal(grp.accentTone, 'amber', `cn_lesson_${n} should use amber accentTone`);
+    assert.equal(grp.exams.length, 6, `cn_lesson_${n} should contain 6 exams`);
+    grp.exams.forEach((exam, idx) => {
+      const card = getExamCardDisplayInfo(exam, grp.id);
+      assert.equal(
+        card.shortTitle,
+        `Đề số ${idx + 1}`,
+        `cn_lesson_${n} card #${idx + 1} (${exam.id}) formatted as "${card.shortTitle}" instead of "Đề số ${idx + 1}"`,
+      );
+    });
+  }
+});
+
+
+
+
+

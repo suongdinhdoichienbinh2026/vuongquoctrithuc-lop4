@@ -10,6 +10,7 @@ import {
   shuffleIds,
 } from '../../utils/gradingEngine';
 import { sanitizeRewardEventId } from '../gamification/gamificationEngine';
+import { isLichSuKnttB15B17ExamOnlyQuestion } from '../../data/questionBank/lichSuDiaLiKnttB15B17Helpers';
 import { getMiniGameTemplateById } from './miniGameRegistry';
 import {
   LiveMiniGameTemplateId,
@@ -66,10 +67,10 @@ export function filterCompatibleQuestions(params: {
       return q.examIds.includes(targetId);
     }
     if (sourceScope === 'topic' && targetId) {
-      return q.topicId === targetId;
+      return q.topicId === targetId && !isLichSuKnttB15B17ExamOnlyQuestion(q);
     }
     if (sourceScope === 'lesson' && targetId) {
-      return q.lessonId === targetId;
+      return q.lessonId === targetId && !isLichSuKnttB15B17ExamOnlyQuestion(q);
     }
     return true;
   });

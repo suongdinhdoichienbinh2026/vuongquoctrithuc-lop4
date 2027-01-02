@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 210" width="680" height="210" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif">
+  <rect x="1" y="1" width="678" height="208" rx="14" fill="#FFFDF7" stroke="#CBD5E1" stroke-width="2"/>
+  
+    <g transform="translate(26, 20)">
+      <rect x="0" y="0" width="300" height="170" rx="14" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+      <rect x="0" y="0" width="300" height="32" rx="12" fill="#FEF3C7"/>
+      <text x="150" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Khay trái</text>
+      <g transform="translate(0, 34)"><rect x="82" y="54" width="136" height="24" rx="12" fill="#E2E8F0" stroke="#334155" stroke-width="1.8"/><circle cx="91.0" cy="66" r="4.5" fill="#FFFDF7" stroke="#334155" stroke-width="1.4"/><circle cx="120.5" cy="66" r="4.5" fill="#FFFDF7" stroke="#334155" stroke-width="1.4"/><circle cx="150.0" cy="66" r="4.5" fill="#FFFDF7" stroke="#334155" stroke-width="1.4"/><circle cx="179.5" cy="66" r="4.5" fill="#FFFDF7" stroke="#334155" stroke-width="1.4"/><circle cx="209.0" cy="66" r="4.5" fill="#FFFDF7" stroke="#334155" stroke-width="1.4"/></g>
+    </g>
+    <g transform="translate(354, 20)">
+      <rect x="0" y="0" width="300" height="170" rx="14" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+      <rect x="0" y="0" width="300" height="32" rx="12" fill="#DBEAFE"/>
+      <text x="150" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Khay phải</text>
+      <g transform="translate(0, 34)"><g transform="translate(64, -12)">
+    <circle cx="86" cy="80" r="38" fill="#94A3B8" stroke="#1E293B" stroke-width="2.4"/>
+    <circle cx="86" cy="80" r="30" fill="#E2E8F0" stroke="#475569" stroke-width="2" stroke-dasharray="6 3"/>
+    <circle cx="86" cy="80" r="18" fill="#CBD5E1" stroke="#334155" stroke-width="1.8"/>
+    <circle cx="86" cy="80" r="6.5" fill="#FFFDF7" stroke="#1E293B" stroke-width="1.8"/></g></g>
+    </g>
+</svg>

@@ -8,21 +8,24 @@ export type LsdlTopicId =
   | 'lsdl_sgk_cd2'
   | 'lsdl_sgk_cd3'
   | 'lsdl_sgk_cd4'
-  | 'lsdl_sgk_cd5'
-  | 'lsdl_sgk_cd6';
+  | 'lsdl_sgk_cd5';
 
 const TOPIC_HINT_STEP1: Record<LsdlTopicId, string> = {
   lsdl_sgk_cd2:
-    'Đọc kĩ câu hỏi và nhớ lại kiến thức Chủ đề 2: Trung du và miền núi phía Bắc (thiên nhiên, dân cư, văn hóa, Đền Hùng).',
+    'Đọc kĩ câu hỏi và nhớ lại kiến thức Chủ đề 2: Trung du và miền núi phía Bắc (thiên nhiên, dân cư, văn hoá, Đền Hùng).',
   lsdl_sgk_cd3:
-    'Đọc kĩ câu hỏi và liên hệ Chủ đề 3: Đồng bằng Bắc Bộ (thiên nhiên, sản xuất, văn hóa, sông Hồng, Thăng Long – Hà Nội, Văn Miếu).',
+    'Đọc kĩ câu hỏi và liên hệ Chủ đề 3: Đồng bằng Bắc Bộ (thiên nhiên, sản xuất, văn hoá, sông Hồng, Thăng Long – Hà Nội, Văn Miếu).',
   lsdl_sgk_cd4:
-    'Đọc kĩ câu hỏi và liên hệ Chủ đề 4: Duyên hải miền Trung (Bắc Trung Bộ, Nam Trung Bộ, Cố đô Huế, Phố cổ Hội An).',
+    'Đọc kĩ câu hỏi và liên hệ Chủ đề 4: Bắc Trung Bộ và Nam Trung Bộ (thiên nhiên, dân cư, sản xuất, văn hoá, Cố đô Huế, Phố cổ Hội An, Lễ hội Cồng chiêng Tây Nguyên).',
   lsdl_sgk_cd5:
-    'Đọc kĩ câu hỏi và liên hệ Chủ đề 5: Tây Nguyên (Không gian văn hóa và Lễ hội Cồng chiêng Tây Nguyên).',
-  lsdl_sgk_cd6:
-    'Đọc kĩ câu hỏi và liên hệ Chủ đề 6: Nam Bộ (thiên nhiên, dân cư, sản xuất, Thành phố Hồ Chí Minh, Địa đạo Củ Chi).',
+    'Đọc kĩ câu hỏi và liên hệ Chủ đề 5: Nam Bộ (thiên nhiên, dân cư, sản xuất, Thành phố Hồ Chí Minh, Địa đạo Củ Chi).',
 };
+
+function resolveLsdlExamIds(examId: string): string[] {
+  const m = /^lsdl_nh_b(\d+)$/.exec(examId);
+  if (m && Number(m[1]) >= 15) return [];
+  return examId ? [examId] : [];
+}
 
 export function lsMc(
   num: number,
@@ -47,7 +50,7 @@ export function lsMc(
     subjectId: 'lich_su_dia_li',
     topicId,
     lessonId,
-    examIds: [examId],
+    examIds: resolveLsdlExamIds(examId),
     type: 'multiple_choice',
     difficulty,
     prompt,
@@ -140,7 +143,7 @@ export function lsTf(
     subjectId: 'lich_su_dia_li',
     topicId,
     lessonId,
-    examIds: [examId],
+    examIds: resolveLsdlExamIds(examId),
     type: 'multi_part_choice',
     difficulty: 'van_dung',
     prompt,

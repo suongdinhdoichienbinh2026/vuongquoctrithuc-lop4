@@ -5,7 +5,7 @@ import { lsMc, lsTf } from './lichSuBank483Helpers';
 export const LICH_SU_BANK_483_PART3: Question[] = [
   lsMc(
     379,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "co_ban",
@@ -21,7 +21,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     380,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "co_ban",
@@ -37,7 +37,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     381,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "co_ban",
@@ -53,7 +53,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     382,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "co_ban",
@@ -69,7 +69,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     383,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "co_ban",
@@ -85,7 +85,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     384,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "co_ban",
@@ -101,7 +101,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     385,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "co_ban",
@@ -117,7 +117,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     386,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "co_ban",
@@ -133,7 +133,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     387,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "van_dung",
@@ -149,7 +149,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     388,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "van_dung",
@@ -165,7 +165,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     389,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "van_dung",
@@ -181,7 +181,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     390,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "van_dung",
@@ -197,7 +197,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     391,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "van_dung",
@@ -213,7 +213,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     392,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "van_dung",
@@ -229,7 +229,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     393,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "nang_cao",
@@ -245,7 +245,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     394,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "nang_cao",
@@ -261,7 +261,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     395,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "nang_cao",
@@ -277,7 +277,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     396,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "nang_cao",
@@ -293,7 +293,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     397,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "Cho các nhận định về vị trí địa lí và địa hình vùng Nam Bộ:",
@@ -307,7 +307,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     398,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "Cho các nhận định về khí hậu và sông ngòi vùng Nam Bộ:",
@@ -321,7 +321,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     399,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b22",
     "lsdl_nh_b22",
     "Cho các nhận định về đất và ảnh hưởng của thiên nhiên vùng Nam Bộ:",
@@ -335,7 +335,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     400,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "co_ban",
@@ -351,7 +351,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     401,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "co_ban",
@@ -367,7 +367,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     402,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "co_ban",
@@ -383,7 +383,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     403,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "co_ban",
@@ -399,7 +399,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     404,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "co_ban",
@@ -415,7 +415,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     405,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "co_ban",
@@ -431,7 +431,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     406,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "co_ban",
@@ -447,7 +447,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     407,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "co_ban",
@@ -463,7 +463,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     408,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "van_dung",
@@ -479,7 +479,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     409,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "van_dung",
@@ -495,7 +495,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     410,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "van_dung",
@@ -511,7 +511,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     411,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "van_dung",
@@ -527,7 +527,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     412,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "van_dung",
@@ -543,7 +543,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     413,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "van_dung",
@@ -559,7 +559,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     414,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "nang_cao",
@@ -575,7 +575,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     415,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "nang_cao",
@@ -591,7 +591,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     416,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "nang_cao",
@@ -607,7 +607,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     417,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "nang_cao",
@@ -623,7 +623,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     418,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "Cho các nhận định về dân cư và đặc điểm ngành nông nghiệp vùng Nam Bộ:",
@@ -637,7 +637,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     419,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "Cho các nhận định về ngành công nghiệp vùng Nam Bộ:",
@@ -651,7 +651,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     420,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b23",
     "lsdl_nh_b23",
     "Cho các nhận định về sự phân bố sản xuất nông nghiệp và công nghiệp ở vùng Nam Bộ:",
@@ -665,7 +665,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     421,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "co_ban",
@@ -681,7 +681,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     422,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "co_ban",
@@ -697,7 +697,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     423,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "co_ban",
@@ -713,7 +713,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     424,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "co_ban",
@@ -729,7 +729,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     425,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "co_ban",
@@ -745,7 +745,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     426,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "co_ban",
@@ -761,7 +761,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     427,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "co_ban",
@@ -777,7 +777,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     428,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "co_ban",
@@ -793,7 +793,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     429,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "van_dung",
@@ -809,7 +809,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     430,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "van_dung",
@@ -825,7 +825,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     431,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "van_dung",
@@ -841,7 +841,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     432,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "van_dung",
@@ -857,7 +857,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     433,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "van_dung",
@@ -873,7 +873,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     434,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "van_dung",
@@ -889,7 +889,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     435,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "nang_cao",
@@ -905,7 +905,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     436,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "nang_cao",
@@ -921,7 +921,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     437,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "nang_cao",
@@ -937,7 +937,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     438,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "nang_cao",
@@ -953,7 +953,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     439,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "Cho các nhận định về vị trí địa lí và tên gọi lịch sử của Thành phố Hồ Chí Minh:",
@@ -967,7 +967,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     440,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "Cho các nhận định về các sự kiện lịch sử tiêu biểu diễn ra tại Thành phố Hồ Chí Minh:",
@@ -981,7 +981,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     441,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b25",
     "lsdl_nh_b25",
     "Cho các nhận định về vai trò trung tâm kinh tế, văn hoá, giáo dục của Thành phố Hồ Chí Minh:",
@@ -995,7 +995,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     442,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "co_ban",
@@ -1011,7 +1011,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     443,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "co_ban",
@@ -1027,7 +1027,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     444,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "co_ban",
@@ -1043,7 +1043,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     445,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "co_ban",
@@ -1059,7 +1059,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     446,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "co_ban",
@@ -1075,7 +1075,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     447,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "co_ban",
@@ -1091,7 +1091,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     448,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "co_ban",
@@ -1107,7 +1107,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     449,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "co_ban",
@@ -1123,7 +1123,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     450,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "van_dung",
@@ -1139,7 +1139,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     451,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "van_dung",
@@ -1155,7 +1155,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     452,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "van_dung",
@@ -1171,7 +1171,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     453,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "van_dung",
@@ -1187,7 +1187,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     454,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "van_dung",
@@ -1203,7 +1203,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     455,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "van_dung",
@@ -1219,7 +1219,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     456,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "nang_cao",
@@ -1235,7 +1235,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     457,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "nang_cao",
@@ -1251,7 +1251,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     458,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "nang_cao",
@@ -1267,7 +1267,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     459,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "nang_cao",
@@ -1283,7 +1283,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     460,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "Cho các nhận định về vị trí địa lí và cấu trúc của Địa đạo Củ Chi:",
@@ -1297,7 +1297,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     461,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "Cho các nhận định về các công trình tiêu biểu và kĩ thuật đào Địa đạo Củ Chi:",
@@ -1311,7 +1311,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     462,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b26",
     "lsdl_nh_b26",
     "Cho các nhận định về cuộc chiến đấu trong lòng đất và danh hiệu của Củ Chi:",
@@ -1325,7 +1325,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     463,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "co_ban",
@@ -1341,7 +1341,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     464,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "co_ban",
@@ -1357,7 +1357,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     465,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "co_ban",
@@ -1373,7 +1373,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     466,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "co_ban",
@@ -1389,7 +1389,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     467,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "co_ban",
@@ -1405,7 +1405,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     468,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "co_ban",
@@ -1421,7 +1421,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     469,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "co_ban",
@@ -1437,7 +1437,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     470,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "co_ban",
@@ -1453,7 +1453,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     471,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "van_dung",
@@ -1469,7 +1469,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     472,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "van_dung",
@@ -1485,7 +1485,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     473,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "van_dung",
@@ -1501,7 +1501,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     474,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "van_dung",
@@ -1517,7 +1517,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     475,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "van_dung",
@@ -1533,7 +1533,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     476,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "van_dung",
@@ -1549,7 +1549,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     477,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "nang_cao",
@@ -1565,7 +1565,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     478,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "nang_cao",
@@ -1581,7 +1581,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     479,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "nang_cao",
@@ -1597,7 +1597,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsMc(
     480,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "nang_cao",
@@ -1613,7 +1613,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     481,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "Cho các nhận định về tự nhiên, dân cư và hoạt động sản xuất nông nghiệp của vùng Nam Bộ:",
@@ -1627,7 +1627,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     482,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "Cho các nhận định về văn hoá truyền thống và phong trào yêu nước, cách mạng của đồng bào Nam Bộ:",
@@ -1641,7 +1641,7 @@ export const LICH_SU_BANK_483_PART3: Question[] = [
   ),
   lsTf(
     483,
-    "lsdl_sgk_cd6",
+    "lsdl_sgk_cd5",
     "lsdl_sgk_b27",
     "lsdl_nh_b27",
     "Cho các nhận định về Thành phố Hồ Chí Minh và di tích Địa đạo Củ Chi:",

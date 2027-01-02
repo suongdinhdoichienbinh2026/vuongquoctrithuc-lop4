@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 210" width="680" height="210" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif">
+  <rect x="1" y="1" width="678" height="208" rx="14" fill="#FFFDF7" stroke="#CBD5E1" stroke-width="2"/>
+  
+    <g transform="translate(26, 20)">
+      <rect x="0" y="0" width="300" height="170" rx="14" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+      <rect x="0" y="0" width="300" height="32" rx="12" fill="#FEF3C7"/>
+      <text x="150" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Khay trái</text>
+      <g transform="translate(0, 34)">
+    <path d="M 40 24 L 40 48 Q 40 54 46 54 L 254 54 Q 260 54 260 48 L 260 24 L 250 24 L 250 44 L 50 44 L 50 24 Z" fill="#CBD5E1" stroke="#334155" stroke-width="1.8"/>
+    <circle cx="66" cy="49" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="87" cy="49" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="108" cy="49" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="129" cy="49" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="150" cy="49" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="171" cy="49" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="192" cy="49" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="213" cy="49" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="234" cy="49" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/>
+    <path d="M 40 82 L 40 106 Q 40 112 46 112 L 254 112 Q 260 112 260 106 L 260 82 L 250 82 L 250 102 L 50 102 L 50 82 Z" fill="#CBD5E1" stroke="#334155" stroke-width="1.8"/>
+    <circle cx="66" cy="107" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="87" cy="107" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="108" cy="107" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="129" cy="107" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="150" cy="107" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="171" cy="107" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="192" cy="107" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="213" cy="107" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="234" cy="107" r="3.4" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/></g>
+    </g>
+    <g transform="translate(354, 20)">
+      <rect x="0" y="0" width="300" height="170" rx="14" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+      <rect x="0" y="0" width="300" height="32" rx="12" fill="#DBEAFE"/>
+      <text x="150" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Khay phải</text>
+      <g transform="translate(0, 34)">
+    <path d="M 45 42 L 255 42 L 255 64 L 69 64 L 69 94 L 45 94 Z" fill="#E2E8F0" stroke="#334155" stroke-width="2"/>
+    <circle cx="59" cy="53" r="3.6" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="81" cy="53" r="3.6" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="103" cy="53" r="3.6" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="125" cy="53" r="3.6" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="147" cy="53" r="3.6" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="169" cy="53" r="3.6" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="191" cy="53" r="3.6" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="213" cy="53" r="3.6" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/><circle cx="235" cy="53" r="3.6" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/>
+    <circle cx="57" cy="79" r="3.6" fill="#FFFDF7" stroke="#334155" stroke-width="1.2"/></g>
+    </g>
+</svg>

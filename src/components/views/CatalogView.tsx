@@ -86,6 +86,10 @@ import {
   isTntvExamId,
   TNTV_EXAM_DISPLAY_META,
 } from '../../data/questionBank/tiengVietTntvCurriculum';
+import {
+  getExamCardDisplayInfo,
+  organizeExamsForCatalog,
+} from '../../utils/examCatalogOrganizer';
 import { audioManager } from '../../game/audioManager';
 import { useGamification } from '../../game/gamification/gamificationContext';
 import { getKingdomTheme } from '../../game/kingdomThemes';
@@ -114,6 +118,7 @@ const getMathTrack = (topic: TopicMeta): MathTrack => {
 
 const getTopicIndexLabel = (topic: TopicMeta, idx: number): string => {
   if (topic.id === 'toan_hk2_cd_chon_loc') return 'CL';
+  if (topic.id === 'lsdl_sgk_cd0') return 'MĐ';
   const cdMatch = topic.title.match(/^Chuyên đề\s+(\d+)/i);
   if (cdMatch) return `CĐ ${cdMatch[1].padStart(2, '0')}`;
   const topicMatch = topic.title.match(/^Chủ đề\s+(\d+)/i);
@@ -239,7 +244,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const [vnTntvDifficultyFilter, setVnTntvDifficultyFilter] = useState<
     'all' | 'co_ban' | 'nang_cao'
   >('all');
-  const [tntvSectionCollapsed, setTntvSectionCollapsed] = useState<boolean>(false);
+  const [selectedExamGroupId, setSelectedExamGroupId] = useState<string>('all');
+  const [collapsedExamGroupIds, setCollapsedExamGroupIds] = useState<Record<string, boolean>>({});
   const [englishLessonTab, setEnglishLessonTab] = useState<'units' | 'skills'>('units');
   const [expandedUnitIds, setExpandedUnitIds] = useState<Record<string, boolean>>({});
   const [expandedSpecialistTopicIds, setExpandedSpecialistTopicIds] = useState<
@@ -282,7 +288,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     setLearningOpenedFromLibrary(false);
     setVnExamScope(null);
     setVnTntvDifficultyFilter('all');
-    setTntvSectionCollapsed(false);
+    setSelectedExamGroupId('all');
+    setCollapsedExamGroupIds({});
   }, [selectedSubjectId]);
 
   const semesterSimulations = useMemo(
@@ -416,6 +423,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     setSearchQuery('');
     setStatusFilter('all');
     setSortBy('default');
+    setSelectedExamGroupId('all');
     setMobileFiltersOpen(false);
     if (preserveTopicFilterRef.current) {
       preserveTopicFilterRef.current = false;
@@ -537,6 +545,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const isEnglishSubject = subject.id === 'tieng_anh';
   const isVietnameseSubject = subject.id === 'tieng_viet';
   const isMathSubject = subject.id === 'toan';
+  const isHistoryGeoSubject = subject.id === 'lich_su_dia_li';
 
   // For English, Step 4 showcases real Mock Exams & Review sets (hiding duplicate per-unit practice packs)
   // while keeping all unit_practice IDs in EXAMS so existing student drafts still resume cleanly.
@@ -1636,7 +1645,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             : `Làm trọn bộ đề thi Violympic thuộc ${activeViolympicLevelLabel}.`
           : isVietnameseSubject && vietnameseExamBuckets
             ? 'Bộ đề kiểm tra định kì (HK1, HK2) và 12 đề Trạng Nguyên Tiếng Việt.'
-            : 'Làm trọn vẹn các bộ đề ôn tập và kiểm tra định kì lớp 4.',
+            : isHistoryGeoSubject
+              ? selectedSemester === 'hk1'
+                ? '10 bộ đề ôn tập tổng hợp và 11 đề kiểm tra theo bài học (HK1).'
+                : selectedSemester === 'hk2'
+                  ? '54 bài kiểm tra Bài 15–23 (mỗi bài 6 đề chuẩn Học kì 2).'
+                  : '54 bài kiểm tra Bài 15–23 (HK2), 10 đề tổng hợp và 11 đề kiểm tra theo bài (HK1).'
+              : 'Làm trọn vẹn các bộ đề ôn tập và kiểm tra định kì lớp 4.',
       ctaLabel: 'Chọn bộ đề',
       icon: FileSpreadsheet,
       tone: 'exam',
@@ -1854,12 +1869,53 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     ? 'Trạng Nguyên Tiếng Việt · Vòng Phường/xã · Thang 300 điểm'
     : activeScopeLabel;
 
+  const organizedExamGroups = useMemo(
+    () =>
+      pickerMode === 'exam'
+        ? organizeExamsForCatalog({
+            subjectId: selectedSubjectId,
+            exams: filteredExams,
+            selectedSemester,
+            selectedViolympicLevel,
+            isVietnameseTntvExamScope,
+            hasSearchQuery: Boolean(normalizedQuery),
+          })
+        : [],
+    [
+      filteredExams,
+      isVietnameseTntvExamScope,
+      normalizedQuery,
+      pickerMode,
+      selectedSemester,
+      selectedSubjectId,
+      selectedViolympicLevel,
+    ],
+  );
+
+  const activeExamGroupId =
+    selectedExamGroupId !== 'all' && organizedExamGroups.some((g) => g.id === selectedExamGroupId)
+      ? selectedExamGroupId
+      : 'all';
+
+  const visibleExamGroups = useMemo(
+    () =>
+      activeExamGroupId === 'all'
+        ? organizedExamGroups
+        : organizedExamGroups.filter((g) => g.id === activeExamGroupId),
+    [activeExamGroupId, organizedExamGroups],
+  );
+
+  const visibleExamsCount = useMemo(
+    () => visibleExamGroups.reduce((sum, g) => sum + g.exams.length, 0),
+    [visibleExamGroups],
+  );
+
   const pickerSubtitle = (() => {
     const unit =
       pickerMode === 'exam' ? 'bộ đề' : pickerMode === 'topic' ? 'chuyên đề' : 'bài học';
     const visibleCount =
       pickerMode === 'exam'
-        ? filteredExams.length
+        ? visibleExamsCount
         : pickerMode === 'topic'
           ? filteredTopics.length
           : totalFilteredLessons;
@@ -1872,11 +1928,24 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     const hasNarrowFilter =
       Boolean(normalizedQuery) ||
       statusFilter !== 'all' ||
+      (pickerMode === 'exam' && activeExamGroupId !== 'all') ||
       (isVietnameseTntvExamScope && vnTntvDifficultyFilter !== 'all') ||
       (effectiveMathTrackFilter !== 'all' && (pickerMode === 'topic' || pickerMode === 'lesson')) ||
       (!isEnglishSubject && pickerMode === 'lesson' && selectedTopicFilter !== 'all');
     if (hasNarrowFilter) {
-      return `Hiển thị ${visibleCount}/${scopedTotal} ${unit} · ${modalScopeLabel}`;
+      const activeGroupLabel =
+        pickerMode === 'exam' && activeExamGroupId !== 'all'
+          ? organizedExamGroups.find((g) => g.id === activeExamGroupId)?.jumpLabel
+          : null;
+      return `Hiển thị ${visibleCount}/${scopedTotal} ${unit} · ${activeGroupLabel ? `${activeGroupLabel} · ` : ''}${modalScopeLabel}`;
+    }
+    if (pickerMode === 'exam' && scopedTotal > 0) {
+      const doneExamsCount = semesterExams.filter((ex) => {
+        const modeForExam: StudyMode = ex.defaultStudyMode === 'mock_exam' ? 'mock_exam' : studyMode;
+        const best = findBestCompleted('exam', ex.id, modeForExam);
+        return best !== null && best.accuracyPercent >= 80;
+      }).length;
+      return `${modalScopeLabel} · ${scopedTotal} ${unit} · Đã đạt ${doneExamsCount}/${scopedTotal}`;
     }
     return `${modalScopeLabel} · ${scopedTotal} ${unit} · Bấm chọn để vào làm bài ngay`;
   })();
@@ -1885,6 +1954,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     Boolean(normalizedQuery) ||
     statusFilter !== 'all' ||
     sortBy !== 'default' ||
+    (pickerMode === 'exam' && selectedExamGroupId !== 'all') ||
     (isVietnameseTntvExamScope && vnTntvDifficultyFilter !== 'all') ||
     (effectiveMathTrackFilter !== 'all' && (pickerMode === 'topic' || pickerMode === 'lesson')) ||
     (!isEnglishSubject && pickerMode === 'lesson' && selectedTopicFilter !== 'all');
@@ -1902,6 +1972,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     setStatusFilter('all');
     setSortBy('default');
     setSelectedTopicFilter('all');
+    setSelectedExamGroupId('all');
     setMathTrackFilter('all');
     setVnTntvDifficultyFilter('all');
   };
@@ -2735,7 +2806,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             onClick={() => setPickerMode(null)}
           >
             <div
-              className="w-full max-w-4xl max-h-[92dvh] sm:max-h-[min(90dvh,calc(100dvh-3rem))] rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+              className="w-full max-w-5xl max-h-[92dvh] sm:max-h-[min(90dvh,calc(100dvh-3rem))] rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
             {/* Streamlined 2-Tier Modal Header */}
@@ -2950,14 +3021,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           key={sem.id}
                           type="button"
                           aria-pressed={isActive}
-                          onClick={() => {
-                            audioManager.play('click');
-                            setVnExamScope(null);
-                            setVnTntvDifficultyFilter('all');
-                            setSelectedSemester(sem.id);
-                            setSelectedTopicFilter('all');
-                            setMathTrackFilter('all');
-                          }}
+                            onClick={() => {
+                              audioManager.play('click');
+                              setVnExamScope(null);
+                              setVnTntvDifficultyFilter('all');
+                              setSelectedSemester(sem.id);
+                              setSelectedTopicFilter('all');
+                              setSelectedExamGroupId('all');
+                              setMathTrackFilter('all');
+                            }}
                           className={`min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 ${
                             isActive
                               ? 'bg-sky-600 text-white shadow-xs'
@@ -2976,6 +3048,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           audioManager.play('click');
                           setVnExamScope('tntv');
                           setVnTntvDifficultyFilter('all');
+                          setSelectedExamGroupId('all');
                         }}
                         className={`min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 ${
                           isVietnameseTntvExamScope
@@ -3053,11 +3126,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       )}
                     </div>
 
-                    {/* Desktop/Tablet Always-Open Toolbar & Mobile Collapsible Drawer */}
+                    {/* Desktop/Tablet Flat Inline Toolbar & Mobile Collapsible Drawer (No nested box chrome) */}
                     <div
                       className={`${
                         mobileFiltersOpen ? 'flex' : 'hidden sm:flex'
-                      } flex-wrap items-center gap-2 p-2 rounded-2xl bg-slate-50 border border-slate-200`}
+                      } flex-wrap items-center gap-2 pt-0.5`}
                     >
                       {/* Compact Math Track Select */}
                       {showMathTrackFilter && mathTrackSummary && (
@@ -3415,7 +3488,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             {/* Modal Scrollable List Body with Subtle Scroll-Bottom Fade */}
             <div className="relative flex-1 min-h-0 flex flex-col">
               <div className="flex-1 overflow-y-auto px-4 sm:px-6 pt-3.5 sm:pt-4 pb-7 space-y-2.5 bg-slate-50/60">
-              {/* List 1: Bộ đề */}
+              {/* List 1: Bộ đề — Grouped by Lesson/Theme with 1-Tap Quick-Jump & Responsive 2/3-Col Cards */}
               {pickerMode === 'exam' &&
                 (displayExams.length === 0 ? (
                   renderEmptyIslandState('bộ đề')
@@ -3423,11 +3496,47 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   renderSmartEmptyState('bộ đề')
                 ) : (
                   (() => {
-                    const renderExamRow = (exam: ExamMeta, idx: number) => {
+                    const examGroups = organizedExamGroups;
+                    const activeGroupId = activeExamGroupId;
+                    const visibleGroups = visibleExamGroups;
+
+                    // Find the most recent in-progress exam draft in current filtered list for 1-click resume
+                    const resumeCandidate = (() => {
+                      let latest: {
+                        exam: ExamMeta;
+                        draft: SavedSession;
+                        qsLength: number;
+                        rowStudyMode: StudyMode;
+                        effectiveDuration: number;
+                      } | null = null;
+                      for (const ex of filteredExams) {
+                        const rowMode: StudyMode =
+                          ex.defaultStudyMode === 'mock_exam' ? 'mock_exam' : studyMode;
+                        const d = findDraftForTarget('exam', ex.id, rowMode);
+                        if (!d) continue;
+                        if (
+                          !latest ||
+                          (d.updatedAtIso ?? '').localeCompare(latest.draft.updatedAtIso ?? '') > 0
+                        ) {
+                          latest = {
+                            exam: ex,
+                            draft: d,
+                            qsLength: getQuestionsByExam(ex.id).length,
+                            rowStudyMode: rowMode,
+                            effectiveDuration: adminDurationOverride ?? ex.durationMinutes,
+                          };
+                        }
+                      }
+                      return latest;
+                    })();
+
+                    const renderExamCard = (
+                      exam: ExamMeta,
+                      groupId: string,
+                      compactGrid: boolean,
+                    ) => {
                       const qs = getQuestionsByExam(exam.id);
                       const hasQuestions = qs.length > 0;
-                      const totalPoints =
-                        Math.round(qs.reduce((acc, q) => acc + q.points, 0) * 100) / 100;
                       const isDedicatedMock = exam.defaultStudyMode === 'mock_exam';
                       const rowStudyMode: StudyMode = isDedicatedMock ? 'mock_exam' : studyMode;
                       const rowIsMock = rowStudyMode === 'mock_exam';
@@ -3444,9 +3553,26 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         ? findBestCompleted('exam', exam.id, 'practice')
                         : null;
                       const effectiveDuration = adminDurationOverride ?? exam.durationMinutes;
+                      const cardInfo = getExamCardDisplayInfo(exam, groupId);
+                      const isDone = Boolean(!draft && best && best.accuracyPercent >= 80);
+                      const isNeedsReview = Boolean(!draft && best && best.accuracyPercent < 80);
+                      const isDraftOutdated = Boolean(
+                        draft && qs.length > 0 && draft.questionIds.length !== qs.length,
+                      );
 
-                      const tntvMeta = TNTV_EXAM_DISPLAY_META[exam.id];
-                      const displayTitle = tntvMeta ? tntvMeta.shortTitle : exam.title;
+                      const handleOpenExam = () => {
+                        if (!hasQuestions) return;
+                        launchItem({
+                          mode: 'exam',
+                          durationMinutes: effectiveDuration,
+                          targetId: exam.id,
+                          targetTitle: exam.title,
+                          questionIds: qs.map((q) => q.id),
+                          draft,
+                          best,
+                          overrideStudyMode: rowStudyMode,
+                        });
+                      };
 
                       return (
                         <div
@@ -3454,120 +3580,126 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           role="button"
                           tabIndex={hasQuestions ? 0 : -1}
                           aria-disabled={!hasQuestions}
-                          onClick={() => {
-                            if (!hasQuestions) return;
-                            launchItem({
-                              mode: 'exam',
-                              durationMinutes: effectiveDuration,
-                              targetId: exam.id,
-                              targetTitle: exam.title,
-                              questionIds: qs.map((q) => q.id),
-                              draft,
-                              best,
-                              overrideStudyMode: rowStudyMode,
-                            });
-                          }}
+                          onClick={handleOpenExam}
                           onKeyDown={(e) => {
                             if (!hasQuestions) return;
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
-                              launchItem({
-                                mode: 'exam',
-                                durationMinutes: effectiveDuration,
-                                targetId: exam.id,
-                                targetTitle: exam.title,
-                                questionIds: qs.map((q) => q.id),
-                                draft,
-                                best,
-                                overrideStudyMode: rowStudyMode,
-                              });
+                              handleOpenExam();
                             }
                           }}
-                          className={`group w-full rounded-2xl bg-white border border-slate-200 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
-                            hasQuestions
-                              ? 'hover:border-sky-400 hover:bg-sky-50/50 cursor-pointer'
-                              : 'opacity-65 cursor-not-allowed'
+                          className={`group rounded-xl bg-white border p-3.5 flex flex-col justify-between gap-2.5 transition-all focus-visible:outline-2 focus-visible:outline-sky-600 ${
+                            !hasQuestions
+                              ? 'border-slate-200 opacity-60 cursor-not-allowed'
+                              : draft
+                                ? 'border-amber-300 bg-amber-50/30 hover:border-amber-400 hover:bg-amber-50/60 cursor-pointer'
+                                : isDone
+                                  ? 'border-emerald-200/90 bg-emerald-50/20 hover:border-emerald-400 hover:bg-emerald-50/45 cursor-pointer'
+                                  : 'border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 cursor-pointer'
                           }`}
                         >
-                          <div className="flex items-center gap-3.5 min-w-0">
-                            <span className="font-mono text-sm font-bold text-slate-500 w-7 shrink-0 tabular-nums">
-                              {String(tntvMeta ? tntvMeta.num : idx + 1).padStart(2, '0')}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="font-display text-base sm:text-[17px] font-extrabold text-slate-950 leading-snug group-hover:text-sky-900">
-                                {displayTitle}
+                          {/* Top Content: Clean Title + Optional 1-Line Focus + Unboxed Metadata */}
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <p
+                                className={`font-display font-extrabold text-slate-950 leading-snug group-hover:text-sky-900 ${
+                                  compactGrid ? 'text-[15px]' : 'text-base'
+                                }`}
+                              >
+                                {cardInfo.shortTitle}
                               </p>
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-600 mt-0.5 tabular-nums">
-                                {isEnglishSubject && exam.semester && (
-                                  <>
-                                    <span className="font-extrabold text-indigo-700">
-                                      {exam.semester === 'hk1' ? 'HK1' : 'HK2'}
-                                    </span>
-                                    <span aria-hidden="true">·</span>
-                                  </>
-                                )}
-                                {isViolympicSubject && (
-                                  <>
-                                    <span className="font-extrabold text-rose-700">
-                                      {getViolympicLevelDef(resolveViolympicExamLevel(exam)).shortLabel}
-                                    </span>
-                                    <span aria-hidden="true">·</span>
-                                  </>
-                                )}
-                                <span>{qs.length} câu hỏi</span>
-                                {tntvMeta && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span
-                                      className={`font-semibold ${
-                                        tntvMeta.difficulty === 'nang_cao'
-                                          ? 'text-rose-700'
-                                          : 'text-emerald-700'
-                                      }`}
-                                    >
-                                      {tntvMeta.difficulty === 'nang_cao' ? 'Nâng cao' : 'Cơ bản'}
-                                    </span>
-                                  </>
-                                )}
-                                {hasQuestions && rowIsMock && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="font-semibold text-slate-700">
-                                      {totalPoints} điểm
-                                    </span>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
-                                      <Clock className="w-3.5 h-3.5" />
-                                      {effectiveDuration} phút
-                                    </span>
-                                  </>
-                                )}
-                                {hasAudio && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="inline-flex items-center gap-1 text-indigo-700 font-semibold">
-                                      <Headphones className="w-3.5 h-3.5" />
-                                      Có bài nghe
-                                    </span>
-                                  </>
-                                )}
-                                {isDedicatedMock && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="text-amber-800 font-bold">
-                                      Đề thi thử
-                                    </span>
-                                  </>
-                                )}
-                                {draft && renderDraftMeta(draft, qs.length)}
-                                {!draft && best && renderBestMeta(best)}
-                              </div>
+                              {cardInfo.codeLabel && (
+                                <span className="text-[11px] font-bold text-slate-400 whitespace-nowrap shrink-0 pt-0.5 tabular-nums">
+                                  {cardInfo.codeLabel}
+                                </span>
+                              )}
+                            </div>
+
+                            {cardInfo.subtitle && (
+                              <p
+                                className="text-xs sm:text-[13px] font-medium text-slate-600 line-clamp-1"
+                                title={cardInfo.subtitle}
+                              >
+                                {cardInfo.subtitle}
+                              </p>
+                            )}
+
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium text-slate-500 tabular-nums pt-0.5">
+                              {isEnglishSubject && exam.semester && (
+                                <>
+                                  <span className="font-bold text-indigo-700">
+                                    {exam.semester === 'hk1' ? 'HK1' : 'HK2'}
+                                  </span>
+                                  <span aria-hidden="true">·</span>
+                                </>
+                              )}
+                              <span>{qs.length} câu</span>
+                              {hasQuestions && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span>{effectiveDuration} phút</span>
+                                </>
+                              )}
+                              {cardInfo.difficultyLabel && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span
+                                    className={`font-semibold ${
+                                      cardInfo.difficultyLabel === 'Nâng cao'
+                                        ? 'text-rose-700'
+                                        : 'text-slate-600'
+                                    }`}
+                                  >
+                                    {cardInfo.difficultyLabel}
+                                  </span>
+                                </>
+                              )}
+                              {hasAudio && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="inline-flex items-center gap-1 text-indigo-700 font-semibold">
+                                    <Headphones className="w-3 h-3 shrink-0" />
+                                    Có nghe
+                                  </span>
+                                </>
+                              )}
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
-                            {hasQuestions ? (
-                              <>
+                          {/* Footer Row: Dual-Coded Status on Left, Clean Actions on Right */}
+                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <div className="min-w-0 flex items-center gap-1.5 text-xs tabular-nums">
+                              {!hasQuestions ? (
+                                <span className="font-semibold text-slate-400">Đang cập nhật</span>
+                              ) : draft ? (
+                                <span className="inline-flex items-center gap-1 font-bold text-amber-700 truncate">
+                                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="truncate">
+                                    Đang làm {Math.min(draft.currentIndex + 1, Math.max(1, draft.questionIds.length))}/
+                                    {Math.max(1, draft.questionIds.length)}
+                                  </span>
+                                </span>
+                              ) : isDone && best ? (
+                                <span className="inline-flex items-center gap-1 font-bold text-emerald-700 truncate">
+                                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="truncate">
+                                    Đạt {best.accuracyPercent}%
+                                  </span>
+                                </span>
+                              ) : isNeedsReview && best ? (
+                                <span className="inline-flex items-center gap-1 font-bold text-amber-700 truncate">
+                                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="truncate">
+                                    {best.accuracyPercent}% · Cần ôn
+                                  </span>
+                                </span>
+                              ) : (
+                                <span className="font-medium text-slate-400">Chưa làm</span>
+                              )}
+                            </div>
+
+                            {hasQuestions && (
+                              <div className="flex items-center gap-1.5 shrink-0">
                                 {isDedicatedMock && !draft && (
                                   <button
                                     type="button"
@@ -3584,41 +3716,34 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                         overrideStudyMode: 'practice',
                                       });
                                     }}
-                                    className="hidden sm:inline-flex px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer"
+                                    className="hidden sm:inline-flex items-center min-h-[32px] px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer transition-colors"
                                   >
                                     Luyện tập
                                   </button>
                                 )}
-                                {draft && (() => {
-                                  const isDraftOutdated =
-                                    qs.length > 0 && draft.questionIds.length !== qs.length;
-                                  return (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        launchItem({
-                                          mode: 'exam',
-                                          durationMinutes: effectiveDuration,
-                                          targetId: exam.id,
-                                          targetTitle: exam.title,
-                                          questionIds: qs.map((q) => q.id),
-                                          draft,
-                                          best,
-                                          forceFresh: true,
-                                          overrideStudyMode: rowStudyMode,
-                                        });
-                                      }}
-                                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                                        isDraftOutdated
-                                          ? 'border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800'
-                                          : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700'
-                                      }`}
-                                    >
-                                      {isDraftOutdated ? `Làm mới (${qs.length} câu)` : 'Làm mới'}
-                                    </button>
-                                  );
-                                })()}
+                                {draft && (
+                                  <button
+                                    type="button"
+                                    title={isDraftOutdated ? `Làm mới theo bộ ${qs.length} câu` : 'Làm lại từ đầu'}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      launchItem({
+                                        mode: 'exam',
+                                        durationMinutes: effectiveDuration,
+                                        targetId: exam.id,
+                                        targetTitle: exam.title,
+                                        questionIds: qs.map((q) => q.id),
+                                        draft,
+                                        best,
+                                        forceFresh: true,
+                                        overrideStudyMode: rowStudyMode,
+                                      });
+                                    }}
+                                    className="inline-flex items-center min-h-[32px] px-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer transition-colors"
+                                  >
+                                    Làm mới
+                                  </button>
+                                )}
                                 {onOpenPrintWorksheet && (
                                   <button
                                     type="button"
@@ -3636,245 +3761,251 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                         questions: qs,
                                       });
                                     }}
-                                    className="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors"
+                                    className="inline-flex items-center justify-center gap-1 min-h-[32px] px-2 rounded-lg border border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50 text-slate-600 hover:text-sky-800 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
                                   >
                                     <Printer className="w-3.5 h-3.5 shrink-0" />
-                                    <span className="hidden md:inline">In PDF</span>
+                                    <span className="hidden sm:inline">PDF</span>
                                   </button>
                                 )}
                                 <span
-                                  className={`inline-flex items-center gap-1 text-sm font-extrabold whitespace-nowrap ${
+                                  className={`inline-flex items-center gap-0.5 text-xs sm:text-sm font-extrabold whitespace-nowrap pl-0.5 ${
                                     draft || rowIsMock ? 'text-amber-700' : 'text-sky-700'
                                   }`}
                                 >
-                                  <span className="hidden sm:inline">
+                                  <span>
                                     {draft ? 'Tiếp tục' : rowIsMock ? 'Thi thử' : 'Làm bài'}
                                   </span>
-                                  <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+                                  <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                                 </span>
-                              </>
-                            ) : (
-                              <span className="text-xs font-bold text-slate-400 whitespace-nowrap">
-                                Chưa có câu hỏi
-                              </span>
+                              </div>
                             )}
                           </div>
                         </div>
                       );
                     };
 
-                    if (isEnglishSubject) {
-                      const mockExams = filteredExams.filter((e) => e.examCategory === 'mock_exam');
-                      const reviewExams = filteredExams.filter((e) => e.examCategory !== 'mock_exam');
-                      return (
-                        <div className="space-y-5">
-                          {mockExams.length > 0 && (
-                            <div className="space-y-2.5">
-                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
-                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                                  Đề thi thử chuẩn 40 phút (Có bài nghe)
-                                </h3>
-                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                  {mockExams.length} đề
-                                </span>
+                    return (
+                      <div className="space-y-4">
+                        {/* Conditional 1-Click Resume Bar — appears ONLY when student has an active draft */}
+                        {resumeCandidate && (
+                          <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                            <div className="min-w-0 flex items-center gap-2.5">
+                              <RotateCcw className="w-4 h-4 text-amber-700 shrink-0" />
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-amber-800">
+                                  Đang làm dở · Câu{' '}
+                                  {Math.min(
+                                    resumeCandidate.draft.currentIndex + 1,
+                                    Math.max(1, resumeCandidate.draft.questionIds.length),
+                                  )}
+                                  /{Math.max(1, resumeCandidate.draft.questionIds.length)}
+                                </p>
+                                <p className="font-display text-sm font-extrabold text-slate-950 truncate">
+                                  {resumeCandidate.exam.title}
+                                </p>
                               </div>
-                              {mockExams.map((exam, idx) => renderExamRow(exam, idx))}
                             </div>
-                          )}
-                          {reviewExams.length > 0 && (
-                            <div className="space-y-2.5">
-                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
-                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                                  Bộ đề Tổng ôn Review & Đề cương
-                                </h3>
-                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                  {reviewExams.length} bộ đề
-                                </span>
-                              </div>
-                              {reviewExams.map((exam, idx) => renderExamRow(exam, idx))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    }
-
-                    if (
-                      isViolympicSubject &&
-                      selectedViolympicLevel === 'all' &&
-                      violympicHasMultipleLevels
-                    ) {
-                      const groupedByLevel = availableViolympicLevels
-                        .map((def) => ({
-                          def,
-                          exams: filteredExams.filter(
-                            (e) => resolveViolympicExamLevel(e) === def.id,
-                          ),
-                        }))
-                        .filter((group) => group.exams.length > 0);
-                      if (groupedByLevel.length > 1) {
-                        return (
-                          <div className="space-y-5">
-                            {groupedByLevel.map(({ def, exams: levelExams }) => (
-                              <div key={def.id} className="space-y-2.5">
-                                <div className="px-1 pb-1 border-b border-rose-200/80 flex items-center justify-between gap-2">
-                                  <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900">
-                                    {def.sectionTitle}
-                                  </h3>
-                                  <span className="text-xs font-bold text-rose-700 tabular-nums shrink-0">
-                                    {levelExams.length} bộ đề
-                                  </span>
-                                </div>
-                                {levelExams.map((exam, idx) => renderExamRow(exam, idx))}
-                              </div>
-                            ))}
-                          </div>
-                        );
-                      }
-                    }
-
-                    if (isVietnameseSubject) {
-                      const tntvXaExams = filteredExams.filter((e) => isTntvExamId(e.id));
-                      const hk1RegularExams = filteredExams.filter(
-                        (e) => !isTntvExamId(e.id) && (e.semester ?? 'hk1') === 'hk1',
-                      );
-                      const hk2RegularExams = filteredExams.filter(
-                        (e) => !isTntvExamId(e.id) && e.semester === 'hk2',
-                      );
-                      const sections: {
-                        id: string;
-                        title: string;
-                        items: ExamMeta[];
-                        isTntv?: boolean;
-                      }[] = [];
-                      if (hk1RegularExams.length > 0) {
-                        sections.push({
-                          id: 'tv_hk1',
-                          title: 'Học kì 1 — Đề ôn tập & Kiểm tra định kì Tiếng Việt 4',
-                          items: hk1RegularExams,
-                        });
-                      }
-                      if (hk2RegularExams.length > 0) {
-                        sections.push({
-                          id: 'tv_hk2_regular',
-                          title: 'Học kì 2 — Đề ôn tập & Kiểm tra định kì Tiếng Việt 4',
-                          items: hk2RegularExams,
-                        });
-                      }
-                      if (tntvXaExams.length > 0) {
-                        sections.push({
-                          id: 'tv_tntv_xa',
-                          title: 'Trạng Nguyên Tiếng Việt — Vòng Phường/xã',
-                          items: tntvXaExams,
-                          isTntv: true,
-                        });
-                      }
-                      if (sections.length > 0) {
-                        const allowCollapseTntv =
-                          sections.length > 1 && !normalizedQuery && !isVietnameseTntvExamScope;
-                        return (
-                          <div className="space-y-5">
-                            {sections.map((section) => {
-                              const completedCount = section.items.filter((ex) =>
-                                Boolean(
-                                  findBestCompleted(
-                                    'exam',
-                                    ex.id,
-                                    ex.defaultStudyMode === 'mock_exam' ? 'mock_exam' : studyMode,
+                            <button
+                              type="button"
+                              onClick={() => {
+                                launchItem({
+                                  mode: 'exam',
+                                  durationMinutes: resumeCandidate.effectiveDuration,
+                                  targetId: resumeCandidate.exam.id,
+                                  targetTitle: resumeCandidate.exam.title,
+                                  questionIds: getQuestionsByExam(resumeCandidate.exam.id).map(
+                                    (q) => q.id,
                                   ),
-                                ),
-                              ).length;
-                              const isCollapsed = Boolean(
-                                section.isTntv && allowCollapseTntv && tntvSectionCollapsed,
-                              );
+                                  draft: resumeCandidate.draft,
+                                  best: findBestCompleted(
+                                    'exam',
+                                    resumeCandidate.exam.id,
+                                    resumeCandidate.rowStudyMode,
+                                  ),
+                                  overrideStudyMode: resumeCandidate.rowStudyMode,
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 min-h-[36px] px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                            >
+                              <span>Tiếp tục</span>
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
+
+                        {/* 1-Tap Quick-Jump Strip when 2+ groups exist (e.g. Bài 15 → Bài 23) */}
+                        {examGroups.length >= 2 && (
+                          <div
+                            role="group"
+                            aria-label="Chọn nhanh nhóm bộ đề"
+                            className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-0.5 px-0.5"
+                          >
+                            <button
+                              type="button"
+                              aria-pressed={activeGroupId === 'all'}
+                              onClick={() => {
+                                audioManager.play('click');
+                                setSelectedExamGroupId('all');
+                              }}
+                              className={`min-h-[34px] px-3 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                                activeGroupId === 'all'
+                                  ? 'bg-sky-600 text-white shadow-xs'
+                                  : 'bg-white border border-slate-200 text-slate-700 hover:border-sky-300 hover:text-sky-800'
+                              }`}
+                            >
+                              Tất cả ({examGroups.length})
+                            </button>
+                            {examGroups.map((group) => {
+                              const groupDoneCount = group.exams.filter((ex) => {
+                                const m: StudyMode =
+                                  ex.defaultStudyMode === 'mock_exam' ? 'mock_exam' : studyMode;
+                                const b = findBestCompleted('exam', ex.id, m);
+                                return b !== null && b.accuracyPercent >= 80;
+                              }).length;
+                              const isAllDone =
+                                group.exams.length > 0 && groupDoneCount === group.exams.length;
+                              const isSelected = activeGroupId === group.id;
                               return (
-                                <div key={section.id} className="space-y-2.5">
-                                  <div
-                                    className={`px-1 pb-1.5 border-b flex items-center justify-between gap-2 ${
-                                      section.isTntv ? 'border-rose-200/80' : 'border-slate-200'
-                                    }`}
-                                  >
-                                    <div className="flex items-center gap-2 min-w-0">
-                                      <h3
-                                        className={`font-display text-sm sm:text-base font-extrabold truncate ${
-                                          section.isTntv ? 'text-rose-900' : 'text-slate-800'
-                                        }`}
-                                      >
-                                        {section.title}
-                                      </h3>
-                                    </div>
-                                    <div className="flex items-center gap-2.5 shrink-0">
-                                      <span
-                                        className={`text-xs font-bold tabular-nums ${
-                                          section.isTntv ? 'text-rose-700' : 'text-slate-500'
-                                        }`}
-                                      >
-                                        {section.items.length} bộ đề · Đã xong {completedCount}/
-                                        {section.items.length}
-                                      </span>
-                                      {section.isTntv && allowCollapseTntv && (
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            audioManager.play('click');
-                                            setTntvSectionCollapsed((prev) => !prev);
-                                          }}
-                                          aria-expanded={!isCollapsed}
-                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 cursor-pointer transition-colors"
-                                        >
-                                          <span>{isCollapsed ? 'Mở rộng' : 'Thu gọn'}</span>
-                                          <ChevronDown
-                                            className={`w-3.5 h-3.5 transition-transform ${
-                                              isCollapsed ? '' : 'rotate-180'
-                                            }`}
-                                          />
-                                        </button>
-                                      )}
-                                    </div>
-                                  </div>
-                                  {!isCollapsed &&
-                                    section.items.map((exam, idx) => renderExamRow(exam, idx))}
-                                </div>
+                                <button
+                                  key={group.id}
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  onClick={() => {
+                                    audioManager.play('click');
+                                    setSelectedExamGroupId(group.id);
+                                    setCollapsedExamGroupIds((prev) => ({
+                                      ...prev,
+                                      [group.id]: false,
+                                    }));
+                                  }}
+                                  className={`inline-flex items-center gap-1 min-h-[34px] px-3 py-1 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                                    isSelected
+                                      ? 'bg-sky-600 text-white shadow-xs'
+                                      : isAllDone
+                                        ? 'bg-emerald-50 border border-emerald-200 text-emerald-800 hover:border-emerald-400'
+                                        : 'bg-white border border-slate-200 text-slate-700 hover:border-sky-300 hover:text-sky-800'
+                                  }`}
+                                >
+                                  {isAllDone && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
+                                  <span>{group.jumpLabel}</span>
+                                </button>
                               );
                             })}
                           </div>
-                        );
-                      }
-                    }
+                        )}
 
-                    if (selectedSemester === 'all' && subjectHasMultipleSemesters) {
-                      const hk1Exams = filteredExams.filter((e) => (e.semester ?? 'hk1') === 'hk1');
-                      const hk2Exams = filteredExams.filter((e) => e.semester === 'hk2');
-                      if (hk1Exams.length > 0 && hk2Exams.length > 0) {
-                        return (
-                          <div className="space-y-5">
-                            <div className="space-y-2.5">
-                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
-                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                                  Học kì 1
-                                </h3>
-                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                  {hk1Exams.length} bộ đề
-                                </span>
-                              </div>
-                              {hk1Exams.map((exam, idx) => renderExamRow(exam, idx))}
-                            </div>
-                            <div className="space-y-2.5">
-                              <div className="px-1 pb-1 border-b border-slate-200 flex items-center justify-between gap-2">
-                                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-800">
-                                  Học kì 2
-                                </h3>
-                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-                                  {hk2Exams.length} bộ đề
-                                </span>
-                              </div>
-                              {hk2Exams.map((exam, idx) => renderExamRow(exam, idx))}
-                            </div>
-                          </div>
-                        );
-                      }
-                    }
+                        {/* Grouped Exam Sections */}
+                        <div className="space-y-6">
+                          {visibleGroups.map((group) => {
+                            const completedCount = group.exams.filter((ex) => {
+                              const m: StudyMode =
+                                ex.defaultStudyMode === 'mock_exam' ? 'mock_exam' : studyMode;
+                              const b = findBestCompleted('exam', ex.id, m);
+                              return b !== null && b.accuracyPercent >= 80;
+                            }).length;
+                            const completionPct =
+                              group.exams.length > 0
+                                ? Math.round((completedCount / group.exams.length) * 100)
+                                : 0;
+                            const canCollapse =
+                              visibleGroups.length > 1 && !normalizedQuery;
+                            const explicitCollapse = collapsedExamGroupIds[group.id];
+                            const isCollapsed = Boolean(
+                              canCollapse &&
+                                (explicitCollapse !== undefined
+                                  ? explicitCollapse
+                                  : group.collapsibleByDefault),
+                            );
 
-                    return filteredExams.map((exam, idx) => renderExamRow(exam, idx));
+                            const headerBorderClass =
+                              group.accentTone === 'rose'
+                                ? 'border-rose-200/90'
+                                : group.accentTone === 'indigo'
+                                  ? 'border-indigo-200/90'
+                                  : 'border-slate-200';
+                            const headerTitleClass =
+                              group.accentTone === 'rose'
+                                ? 'text-rose-900'
+                                : group.accentTone === 'indigo'
+                                  ? 'text-indigo-950'
+                                  : 'text-slate-900';
+
+                            return (
+                              <section key={group.id} className="space-y-2.5">
+                                {group.themeKicker && activeGroupId === 'all' && (
+                                  <p className="text-xs font-extrabold text-sky-700 px-0.5 pt-1">
+                                    {group.themeKicker}
+                                  </p>
+                                )}
+
+                                <div
+                                  className={`pb-2 border-b ${headerBorderClass} flex items-center justify-between gap-3`}
+                                >
+                                  <div className="min-w-0">
+                                    <h3
+                                      className={`font-display text-sm sm:text-base font-extrabold leading-snug ${headerTitleClass}`}
+                                    >
+                                      {group.title}
+                                    </h3>
+                                  </div>
+
+                                  <div className="flex items-center gap-2.5 shrink-0">
+                                    <div className="hidden sm:flex items-center gap-2">
+                                      <div className="w-14 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                                        <div
+                                          className={`h-full rounded-full transition-all ${
+                                            completionPct === 100 ? 'bg-emerald-500' : 'bg-sky-500'
+                                          }`}
+                                          style={{ width: `${completionPct}%` }}
+                                        />
+                                      </div>
+                                    </div>
+                                    <span className="text-xs font-bold text-slate-500 tabular-nums whitespace-nowrap">
+                                      {completedCount}/{group.exams.length} đề
+                                    </span>
+                                    {canCollapse && (
+                                      <button
+                                        type="button"
+                                        aria-expanded={!isCollapsed}
+                                        aria-label={`${isCollapsed ? 'Mở rộng' : 'Thu gọn'} ${group.title}`}
+                                        onClick={() => {
+                                          audioManager.play('click');
+                                          setCollapsedExamGroupIds((prev) => ({
+                                            ...prev,
+                                            [group.id]: !isCollapsed,
+                                          }));
+                                        }}
+                                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 cursor-pointer transition-colors"
+                                      >
+                                        <ChevronDown
+                                          className={`w-4 h-4 transition-transform ${
+                                            isCollapsed ? '' : 'rotate-180'
+                                          }`}
+                                        />
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {!isCollapsed && (
+                                  <div
+                                    className={
+                                      group.gridCols === 3
+                                        ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5'
+                                        : 'grid grid-cols-1 sm:grid-cols-2 gap-2.5'
+                                    }
+                                  >
+                                    {group.exams.map((exam) =>
+                                      renderExamCard(exam, group.id, group.gridCols === 3),
+                                    )}
+                                  </div>
+                                )}
+                              </section>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
                   })()
                 ))}
 

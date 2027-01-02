@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 326" width="700" height="326">
+  <rect x="2" y="2" width="696" height="322" rx="14" fill="#FFFDF7" stroke="#D6C7A9" stroke-width="2"/>
+  <rect x="2" y="2" width="696" height="42" rx="14" fill="#7C2D12"/>
+  <rect x="2" y="28" width="696" height="16" fill="#7C2D12"/>
+  <text x="20" y="29" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="15" font-weight="800" fill="#FFFBEB">Sơ đồ vị trí tương đối và sông chính ở Nam Bộ (Bài 22 – Đề số 2)</text>
+
+  <!-- Map canvas -->
+  <rect x="20" y="56" width="660" height="232" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <path d="M 480 288 L 680 288 L 680 140 Q 600 185 520 225 Z" fill="#EFF6FF"/>
+  <path d="M 20 228 L 20 288 L 210 288 Q 145 258 20 228 Z" fill="#EFF6FF"/>
+
+  <!-- Compass (North arrow) -->
+  <g transform="translate(632, 72)">
+    <rect x="-28" y="-6" width="56" height="66" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2"/>
+    <text x="0" y="12" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#92400E">Bắc</text>
+    <line x1="0" y1="50" x2="0" y2="23" stroke="#92400E" stroke-width="2.4" stroke-linecap="round"/>
+    <polygon points="0,17 -5.5,27 5.5,27" fill="#92400E"/>
+  </g>
+
+  <!-- Surrounding regions & sea labels -->
+  <text x="58" y="88" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="16" font-weight="800" fill="#1E293B">Cam-pu-chia</text>
+  <text x="480" y="80" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#334155">Bắc Trung Bộ và</text>
+  <text x="480" y="98" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#334155">Nam Trung Bộ</text>
+
+  <!-- Sub-region names -->
+  <text x="462" y="132" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="16.5" font-weight="800" fill="#7C2D12">Đông Nam Bộ</text>
+  <text x="235" y="252" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="16.5" font-weight="800" fill="#7C2D12">Tây Nam Bộ</text>
+
+  <!-- Sea labels -->
+  <text x="556" y="238" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="15" font-style="italic" font-weight="700" fill="#0369A1">Biển Đông</text>
+  <text x="64" y="274" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="14" font-style="italic" font-weight="700" fill="#0369A1">Vịnh Thái Lan</text>
+
+  <!-- River: Sông Tiền (northern branch in Tây Nam Bộ) -> Number 1 -->
+  <path d="M 186 112 L 222 124 L 252 146 L 348 176 L 418 206" fill="none" stroke="#0284C7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="424,209 410,208 415,199" fill="#0284C7"/>
+  <circle cx="296" cy="144" r="13" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+  <text x="296" y="149" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#92400E">1</text>
+
+  <!-- River: Sông Hậu (southern branch in Tây Nam Bộ) -> Number 2 -->
+  <path d="M 146 128 L 194 166 L 266 196 L 354 236" fill="none" stroke="#0284C7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="360,239 346,238 351,229" fill="#0284C7"/>
+  <circle cx="204" cy="190" r="13" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+  <text x="204" y="195" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#92400E">2</text>
+
+  <!-- River: Sông Đồng Nai (in Đông Nam Bộ) -> Number 3 -->
+  <path d="M 564 106 L 528 134 L 510 156 L 478 164 L 464 198 L 494 216" fill="none" stroke="#0284C7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="498,219 485,216 492,208" fill="#0284C7"/>
+  <circle cx="524" cy="158" r="13" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+  <text x="524" y="163" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#92400E">3</text>
+
+  <text x="350" y="310" text-anchor="middle" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#64748B">Sơ đồ vị trí tương đối và sông chính – giản lược, không theo tỉ lệ, không vẽ địa giới</text>
+</svg>

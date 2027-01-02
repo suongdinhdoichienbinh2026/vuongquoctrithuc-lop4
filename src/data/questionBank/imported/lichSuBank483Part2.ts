@@ -1655,7 +1655,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     337,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "co_ban",
@@ -1671,7 +1671,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     338,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "co_ban",
@@ -1687,7 +1687,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     339,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "co_ban",
@@ -1703,7 +1703,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     340,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "co_ban",
@@ -1719,7 +1719,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     341,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "co_ban",
@@ -1735,7 +1735,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     342,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "co_ban",
@@ -1751,7 +1751,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     343,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "co_ban",
@@ -1767,7 +1767,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     344,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "co_ban",
@@ -1783,7 +1783,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     345,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "van_dung",
@@ -1799,7 +1799,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     346,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "van_dung",
@@ -1815,7 +1815,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     347,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "van_dung",
@@ -1831,7 +1831,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     348,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "van_dung",
@@ -1847,7 +1847,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     349,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "van_dung",
@@ -1863,7 +1863,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     350,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "van_dung",
@@ -1879,7 +1879,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     351,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "nang_cao",
@@ -1895,7 +1895,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     352,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "nang_cao",
@@ -1911,7 +1911,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     353,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "nang_cao",
@@ -1927,7 +1927,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     354,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "nang_cao",
@@ -1943,7 +1943,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsTf(
     355,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "Cho các nhận định về chủ nhân và địa bàn của Không gian văn hoá Cồng chiêng Tây Nguyên:",
@@ -1957,7 +1957,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsTf(
     356,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "Cho các nhận định về vai trò của cồng chiêng và các lễ hội dân gian ở Tây Nguyên:",
@@ -1971,7 +1971,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsTf(
     357,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b20",
     "lsdl_nh_b20",
     "Cho các nhận định về Lễ hội Cồng chiêng Tây Nguyên và việc bảo tồn di sản:",
@@ -1985,7 +1985,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     358,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "co_ban",
@@ -2001,7 +2001,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     359,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "co_ban",
@@ -2017,7 +2017,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     360,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "co_ban",
@@ -2033,7 +2033,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     361,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "co_ban",
@@ -2049,7 +2049,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     362,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "co_ban",
@@ -2065,7 +2065,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     363,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "co_ban",
@@ -2081,7 +2081,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     364,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "co_ban",
@@ -2097,7 +2097,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     365,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "co_ban",
@@ -2113,7 +2113,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     366,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "van_dung",
@@ -2129,7 +2129,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     367,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "van_dung",
@@ -2145,7 +2145,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     368,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "van_dung",
@@ -2161,7 +2161,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     369,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "van_dung",
@@ -2177,7 +2177,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     370,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "van_dung",
@@ -2193,7 +2193,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     371,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "van_dung",
@@ -2209,7 +2209,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     372,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "nang_cao",
@@ -2225,7 +2225,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     373,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "nang_cao",
@@ -2241,7 +2241,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     374,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "nang_cao",
@@ -2257,7 +2257,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsMc(
     375,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "nang_cao",
@@ -2273,7 +2273,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsTf(
     376,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "Cho các nhận định về chủ nhân và địa bàn của Không gian văn hoá Cồng chiêng Tây Nguyên:",
@@ -2287,7 +2287,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsTf(
     377,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "Cho các nhận định về vai trò của cồng chiêng và các lễ hội dân gian ở Tây Nguyên:",
@@ -2301,7 +2301,7 @@ export const LICH_SU_BANK_483_PART2: Question[] = [
   ),
   lsTf(
     378,
-    "lsdl_sgk_cd5",
+    "lsdl_sgk_cd4",
     "lsdl_sgk_b21",
     "lsdl_nh_b21",
     "Cho các nhận định về Lễ hội Cồng chiêng Tây Nguyên và các hoạt động bảo tồn di sản:",
